@@ -22,7 +22,12 @@ export default function SuaCampanha() {
   const [volta] = useState<{ aba: Aba; semana: number; y: number } | null>(() => {
     try { const v = sessionStorage.getItem("campanha-volta"); sessionStorage.removeItem("campanha-volta"); return v ? JSON.parse(v) : null; } catch { return null; }
   });
-  const [aba, setAba] = useState<Aba>(volta?.aba ?? "antes");
+  // Link direto para uma aba: /campanha?aba=semanas (ex.: o link que a Camilla manda para a loja).
+  const [aba, setAba] = useState<Aba>(() => {
+    if (volta?.aba) return volta.aba;
+    const q = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("aba");
+    return q === "semanas" || q === "resultado" ? q : "antes";
+  });
   const [feitos, setFeitos] = useState<Record<string, string> | null>(null);
   const [erro, setErro] = useState("");
   if (dados === undefined) return <Carregando />;

@@ -17,6 +17,11 @@ import {
   postImagemUrl, postSalvar, type ImagemPost, type Post,
 } from "@/lib/instagram";
 
+/** Junta o roteiro e a mensagem da lista de transmissão de volta num texto só. */
+function juntarRoteiro(roteiro: string, msg: string) {
+  return msg.trim() ? `${roteiro.trim()}\nMENSAGEM DA LISTA DE TRANSMISSÃO:\n${msg.trim()}` : roteiro.trim();
+}
+
 /** Arquivos prontos (imagens e vídeos). A loja também sobe o que aprovou por fora. */
 function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
   const itens = p.imagens ?? [];
@@ -277,6 +282,48 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
   );
 }
 
+/** Bloco de texto do post com "editar" e "excluir": a loja corrige ou tira o texto sem abrir "Editar o post". */
+function BlocoTexto({ titulo, texto, copiar, borda, ajuda, lista, aoSalvar, vazio }: {
+  titulo: string; texto: string; copiar?: string; borda?: string; ajuda?: string; lista?: boolean;
+  aoSalvar: (novo: string) => Promise<void>; vazio?: string;
+}) {
+  const [edit, setEdit] = useState<string | null>(null);
+  const [msg, setMsg] = useState("");
+  const salvar = async (novo: string) => {
+    setMsg("");
+    try { await aoSalvar(novo); setEdit(null); } catch (e) { setMsg((e as Error).message); }
+  };
+  const passos = lista ? texto.split("\n").map((l) => l.replace(/^\s*[-•\d.)]+\s*/, "").trim()).filter(Boolean) : [];
+  return (
+    <div className={`card mb${borda ? " card-borda" : ""}`} style={borda ? { ["--c" as string]: borda } : undefined}>
+      <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+        <h2 style={{ margin: 0 }}>{titulo}</h2>
+        <span className="linha" style={{ gap: 10 }}>
+          {texto && edit === null && copiar && <Copiar texto={texto} rotulo={copiar} />}
+          {edit === null && <button type="button" className="link-loja" style={{ fontSize: 13.5 }} onClick={() => setEdit(texto)}>{texto ? "editar" : "escrever"}</button>}
+          {texto && edit === null && <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }} onClick={() => { if (confirm(`Excluir o texto de "${titulo}"? Não dá para desfazer.`)) salvar(""); }}>excluir</button>}
+        </span>
+      </div>
+      {ajuda && edit === null && texto && <p className="ajuda">{ajuda}</p>}
+      {edit !== null ? (
+        <>
+          <textarea rows={Math.min(14, Math.max(4, edit.split("\n").length + 1))} value={edit} onChange={(e) => setEdit(e.target.value)} style={{ marginTop: 8 }} autoFocus />
+          {lista && <p className="ajuda">Um passo por linha.</p>}
+          <div className="linha mt" style={{ gap: 6 }}>
+            <button type="button" className="btn p peq" onClick={() => salvar(edit.trim())}>Salvar</button>
+            <button type="button" className="btn s peq" onClick={() => { setEdit(null); setMsg(""); }}>Cancelar</button>
+          </div>
+        </>
+      ) : texto ? (
+        lista
+          ? <ol style={{ margin: "8px 0 0 18px", padding: 0, display: "grid", gap: 6 }}>{passos.map((s, k) => <li key={k}>{s}</li>)}</ol>
+          : <div style={{ whiteSpace: "pre-wrap", marginTop: 8, fontSize: 15, lineHeight: 1.5 }}>{texto}</div>
+      ) : <p className="mudo" style={{ marginTop: 8 }}>{vazio ?? "Sem texto."}</p>}
+      {msg && <div className="aviso mt">{msg}</div>}
+    </div>
+  );
+}
+
 function Editar({ p, aoSalvar }: { p: Post; aoSalvar: () => void }) {
   const router = useRouter();
   const [f, setF] = useState(p);
@@ -328,7 +375,6 @@ function PostDaLoja() {
   if (comoLoja && portal.conteudo_ate && p.data > portal.conteudo_ate) return <p className="mudo">Este post ainda está em preparo: a Camilla libera a semana dele antes de ela começar. <Link href="/conteudo/semana">Voltar</Link></p>;
 
   const proximo = STATUS[STATUS.indexOf(p.status) + 1];
-  const passos = (p.fazer ?? "").split("\n").map((l) => l.replace(/^\s*[-•\d.)]+\s*/, "").trim()).filter(Boolean);
   const salvarNum = (k: "alcance" | "envios" | "salvamentos" | "vendas") => async (e: React.FocusEvent<HTMLInputElement>) => {
     await postSalvar(p.id, { [k]: e.target.value ? Number(e.target.value) : null }); recarregar();
   };
@@ -354,34 +400,24 @@ function PostDaLoja() {
         {p.tema && p.gancho && <p className="mudo" style={{ margin: "10px 0 0" }}>{p.tema}</p>}
       </div>
 
-      {passos.length > 0 && p.status !== "Publicado" && (
-        <div className="card mb card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
-          <h2 style={{ marginTop: 0 }}>O que você precisa fazer</h2>
-          <ol style={{ margin: "4px 0 0 18px", padding: 0, display: "grid", gap: 6 }}>{passos.map((s) => <li key={s}>{s}</li>)}</ol>
-        </div>
+      {p.status !== "Publicado" && (
+        <BlocoTexto titulo="O que você precisa fazer" texto={p.fazer ?? ""} lista borda="var(--orange)" vazio="Este post já vai pronto: não tem passo a fazer."
+          aoSalvar={async (t) => { await postSalvar(p.id, { fazer: t }); recarregar(); }} />
       )}
 
       <Arquivos p={p} aoMudar={recarregar} />
 
-      {roteiroSemMsg && (
-        <div className="card mb">
-          <div className="linha entre"><h2 style={{ margin: 0 }}>Roteiro</h2><Copiar texto={roteiroSemMsg} rotulo="Copiar roteiro" /></div>
-          <div style={{ whiteSpace: "pre-wrap", marginTop: 8, fontSize: 15, lineHeight: 1.5 }}>{roteiroSemMsg}</div>
-        </div>
-      )}
+      <BlocoTexto titulo="Roteiro" texto={roteiroSemMsg} copiar="Copiar roteiro" vazio="Sem roteiro neste post."
+        aoSalvar={async (t) => { await postSalvar(p.id, { roteiro: juntarRoteiro(t, msgLista) }); recarregar(); }} />
 
       {msgLista && (
-        <div className="card mb card-borda" style={{ ["--c" as string]: "var(--green, #3B4835)" }}>
-          <div className="linha entre"><h2 style={{ margin: 0 }}>Mensagem para a lista de transmissão</h2><Copiar texto={msgLista} rotulo="Copiar a mensagem" /></div>
-          <p className="ajuda">Cada pessoa da equipe manda pela lista de transmissão dela, trocando [seu nome] pelo próprio nome.</p>
-          <div style={{ whiteSpace: "pre-wrap", marginTop: 8, fontSize: 15, lineHeight: 1.5 }}>{msgLista}</div>
-        </div>
+        <BlocoTexto titulo="Mensagem para a lista de transmissão" texto={msgLista} copiar="Copiar a mensagem" borda="var(--green, #3B4835)"
+          ajuda="Cada pessoa da equipe manda pela lista de transmissão dela, trocando [seu nome] pelo próprio nome."
+          aoSalvar={async (t) => { await postSalvar(p.id, { roteiro: juntarRoteiro(roteiroSemMsg, t) }); recarregar(); }} />
       )}
 
-      <div className="card mb">
-        <div className="linha entre"><h2 style={{ margin: 0 }}>{p.formato === "Stories" ? "Texto do story" : "Legenda"}</h2>{p.legenda && <Copiar texto={p.legenda} rotulo={p.formato === "Stories" ? "Copiar o texto" : "Copiar legenda"} />}</div>
-        {p.legenda ? <div style={{ whiteSpace: "pre-wrap", marginTop: 8, fontSize: 15, lineHeight: 1.5 }}>{p.legenda}</div> : <p className="mudo">Sem legenda ainda. Escreva em “Editar o post”.</p>}
-      </div>
+      <BlocoTexto titulo={p.formato === "Stories" ? "Texto do story" : "Legenda"} texto={p.legenda ?? ""} copiar={p.formato === "Stories" ? "Copiar o texto" : "Copiar legenda"}
+        vazio="Sem legenda ainda. Toque em “escrever”." aoSalvar={async (t) => { await postSalvar(p.id, { legenda: t }); recarregar(); }} />
 
       {p.status === "Publicado" && (
         <div className="card mb">

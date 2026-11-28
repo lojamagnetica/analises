@@ -17,6 +17,13 @@ import {
   postImagemUrl, postSalvar, type ImagemPost, type Post,
 } from "@/lib/instagram";
 
+/** Links no texto (ex.: o vídeo de referência) viram clicáveis. */
+function comLinks(t: string) {
+  return t.split(/(https?:\/\/[^\s)]+)/g).map((p, i) => /^https?:\/\//.test(p)
+    ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent, #7A1E2A)", textDecoration: "underline" }}>{p}</a>
+    : p);
+}
+
 /** Junta o roteiro e a mensagem da lista de transmissão de volta num texto só. */
 function juntarRoteiro(roteiro: string, msg: string) {
   return msg.trim() ? `${roteiro.trim()}\nMENSAGEM DA LISTA DE TRANSMISSÃO:\n${msg.trim()}` : roteiro.trim();
@@ -317,7 +324,7 @@ function BlocoTexto({ titulo, texto, copiar, borda, ajuda, lista, aoSalvar, vazi
       ) : texto ? (
         lista
           ? <ol style={{ margin: "8px 0 0 18px", padding: 0, display: "grid", gap: 6 }}>{passos.map((s, k) => <li key={k}>{s}</li>)}</ol>
-          : <div style={{ whiteSpace: "pre-wrap", marginTop: 8, fontSize: 15, lineHeight: 1.5 }}>{texto}</div>
+          : <div style={{ whiteSpace: "pre-wrap", marginTop: 8, fontSize: 15, lineHeight: 1.5, overflowWrap: "anywhere" }}>{comLinks(texto)}</div>
       ) : <p className="mudo" style={{ marginTop: 8 }}>{vazio ?? "Sem texto."}</p>}
       {msg && <div className="aviso mt">{msg}</div>}
     </div>

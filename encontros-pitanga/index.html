@@ -220,15 +220,16 @@
 </style>
 <style>
   :root{--bg:#12100E;--card:#1B1714;--line:#2E2722;--neon:#C9965F;--terra:#A8683A;--txt:#F3EDE4;--muted:#A99D8E}
-  .hero{position:relative;margin:0 -20px;min-height:92vh;display:flex;flex-direction:column;justify-content:space-between;padding:28px 6vw 40px;background:#0d0b09 center/cover no-repeat;overflow:hidden}
-  .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,11,9,.55) 0%,rgba(13,11,9,.25) 40%,rgba(13,11,9,.85) 100%)}
-  .hero>*{position:relative}
-  .htop{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:#E9DFCF}
-  .hmid{text-align:center}
-  .hmid .k{font-size:11px;letter-spacing:.4em;text-transform:uppercase;color:#E9DFCF;opacity:.85}
-  .hmid h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:300;letter-spacing:.2em;padding-left:.2em;font-size:clamp(40px,8.4vw,104px);margin:14px 0 6px;line-height:1;color:#F6F1E8;text-transform:uppercase}
-  .hmid .s{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(18px,2.6vw,26px);color:#E9DFCF}
-  .hbot{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:#E9DFCF}
+  .hero{position:relative;margin:0 -20px;min-height:86vh;display:flex;flex-direction:column;justify-content:flex-start;gap:16vh;padding:34px 6vw 40px;background:#F8F0E6;overflow:hidden;color:#321517}
+  .htop{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:.32em;text-transform:uppercase;color:#5C1F26}
+  .hlogos{display:flex;align-items:center;gap:12px}.hlogos img{width:auto;display:block}.hsep{width:1px;height:30px;background:#5C1F26;opacity:.35}
+  .hmid{text-align:center;position:relative;z-index:1}
+  .hmid .k{font-size:11px;letter-spacing:.4em;text-transform:uppercase;color:#5C1F26}
+  .hmid h1{font-family:"Cormorant Garamond",Georgia,serif;font-weight:300;letter-spacing:.16em;padding-left:.16em;font-size:clamp(38px,7vw,92px);margin:16px 0 10px;line-height:1;color:#421519;text-transform:uppercase}
+  .hmid .s{font-family:"Cormorant Garamond",serif;font-style:italic;font-size:clamp(18px,2.4vw,26px);color:#5C1F26}
+  .hmid .d{margin-top:14px;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:#8A6A5A}
+  .hpres{position:absolute;right:-24px;bottom:-18px;width:clamp(230px,36vw,400px);pointer-events:none}
+  .hbot{display:none}
   .hbot .stores{display:flex;gap:28px}
   .intro{max-width:760px;margin:64px auto 0;text-align:center}
   .intro p{font-family:"Cormorant Garamond",serif;font-size:clamp(20px,2.6vw,28px);line-height:1.45;color:var(--txt);font-weight:300;margin:0}
@@ -241,7 +242,7 @@
   .moodcap{text-align:center;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-top:8px}
   .ogal{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:28px}
   .oc{background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:flex;flex-direction:column}
-  .oc.big{grid-column:1/-1;flex-direction:row;min-height:300px}
+  .oc.big{grid-column:1/-1;flex-direction:row}
   .oc.big .oimg{flex:0 0 42%;aspect-ratio:auto}
   .oimg{aspect-ratio:4/3;background:center/cover no-repeat}
   .obody{padding:18px 20px}
@@ -257,10 +258,10 @@
   @media(max-width:520px){.ogal{grid-template-columns:1fr}}
 </style><body>
 <div class="wrap">
-  <header class="hero" style="background-position:center 68%;background-image:url(https://i.pinimg.com/1200x/37/d2/7d/37d27d5c87b8120d5eca3bac0fa3f47c.jpg)">
-    <div class="htop"><span style="display:flex;align-items:center;gap:10px"><img src="logos/morena-claro.png" alt="" style="height:26px;width:auto;display:block"><span style="width:1px;height:26px;background:currentColor;opacity:.4"></span><img src="logos/formen-claro.png" alt="" style="height:33px;width:auto;display:block"></span><span>Dezembro · 2026</span></div>
-    <div class="hmid"><div class="k" id="heroK">Pitanga Morena · Pitanga For Men</div><h1>Encontros</h1><div class="s" id="heroS">De 30 de novembro a 31 de dezembro</div></div>
-    <div class="hbot"><div class="stores"><span>Família</span><span>Amigos</span><span>A dois</span><span>Fé</span></div><span>Eunápolis · BA</span></div>
+  <header class="hero">
+    <div class="htop"><span class="hlogos"><img src="logos/morena-vinho.png" alt="" style="height:34px"><span class="hsep"></span><img src="logos/formen-vinho.png" alt="" style="height:44px"></span><span>Dezembro · 2026</span></div>
+    <div class="hmid"><div class="k" id="heroK">Pitanga Morena · Pitanga For Men</div><h1>Encontros</h1><div class="s">O ano passa. Os encontros ficam.</div><div class="d" id="heroS">De 30 de novembro a 31 de dezembro · Eunápolis</div></div>
+    <img class="hpres" src="logos/presente.png" alt="">
   </header>
   <nav class="topnav">
     <a href="#objetivos">Objetivos</a><a href="#entenda">1 · Entenda</a><a href="#identidade">2 · Identidade</a><a href="#vender">3 · O que vender</a><a href="#calendario">4 · Calendário</a><a href="#roteiros">5 · Roteiros</a><a href="#top10">6 · Club Pitanga</a><a href="#preparo">7 · Preparo</a>
@@ -268,12 +269,10 @@
   <section class="intro">
     <p>Num tempo em que todo mundo está online e distante, o fim de ano é sobre <b>presença</b>. A campanha mostra os encontros que importam e coloca as duas Pitangas como o lugar do <b>presente</b> para cada pessoa e do <b>look</b> para cada ocasião.</p>
   </section>
-  <div class="mood"><a class="mi tall" href="https://br.pinterest.com/pin/1002262092082751752/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/37/d2/7d/37d27d5c87b8120d5eca3bac0fa3f47c.jpg" alt="Família" loading="lazy" referrerpolicy="no-referrer"><span>Família</span></a><a class="mi " href="https://br.pinterest.com/pin/1150458667339696922/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/c8/6e/28/c86e2865ee1cbaad214d93732e8d7c57.jpg" alt="O presente" loading="lazy" referrerpolicy="no-referrer"><span>O presente</span></a><a class="mi tall" href="https://br.pinterest.com/pin/780952391681497969/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/70/89/ea/7089eabb7dfcdcbe3390797109eb7601.jpg" alt="Amigos" loading="lazy" referrerpolicy="no-referrer"><span>Amigos</span></a><a class="mi " href="https://br.pinterest.com/pin/134122895149528013/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/b0/c3/e3/b0c3e327301bb1175fabb6d32d9902ac.jpg" alt="Fé" loading="lazy" referrerpolicy="no-referrer"><span>Fé</span></a><a class="mi " href="https://br.pinterest.com/pin/1117666832559805781/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/1a/f9/34/1af934bb3e69bbc299aa559853dc6c97.jpg" alt="A mesa" loading="lazy" referrerpolicy="no-referrer"><span>A mesa</span></a><a class="mi tall" href="https://br.pinterest.com/pin/952581758710315820/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/e4/b0/f7/e4b0f784464e458875dba000ceacb786.jpg" alt="A dois" loading="lazy" referrerpolicy="no-referrer"><span>A dois</span></a><a class="mi tall" href="https://br.pinterest.com/pin/1142858842972549813/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/a2/da/3c/a2da3cd088dfcda9fff87e2d395ba4e3.jpg" alt="Ele" loading="lazy" referrerpolicy="no-referrer"><span>Ele</span></a><a class="mi " href="https://br.pinterest.com/pin/1127377719245598094/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/54/20/1c/54201c09cf01805c583234e3e1094286.jpg" alt="O brinde" loading="lazy" referrerpolicy="no-referrer"><span>O brinde</span></a><a class="mi tall" href="https://br.pinterest.com/pin/515521488618308900/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/52/60/d9/5260d9a9175b84969d495738c421584a.jpg" alt="A virada" loading="lazy" referrerpolicy="no-referrer"><span>A virada</span></a><a class="mi " href="https://br.pinterest.com/pin/4603452970995589888/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/04/63/7f/04637f66f38edf45569a90d4f777b839.jpg" alt="Embrulho" loading="lazy" referrerpolicy="no-referrer"><span>Embrulho</span></a><a class="mi " href="https://br.pinterest.com/pin/63683782252492030/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/05/5b/9d/055b9d7b4fa7f4bd805361212c9503ac.jpg" alt="Presença" loading="lazy" referrerpolicy="no-referrer"><span>Presença</span></a><a class="mi " href="https://br.pinterest.com/pin/48765608461114120/" target="_blank" rel="noopener"><img src="https://i.pinimg.com/736x/e0/de/ac/e0deac9e75e85f6f793b65bfe4ebcbf8.jpg" alt="Silêncio" loading="lazy" referrerpolicy="no-referrer"><span>Silêncio</span></a></div>
-  <div class="moodcap">Moodboard · a emoção da campanha (referências via Pinterest)</div>
 
   <section class="sec" id="objetivos" style="margin-top:72px">
     <div class="sech"><span class="n">00</span><h2>Objetivos</h2></div>
-    <div class="ogal"><div class="oc big"><div class="oimg" style="background-image:url(https://i.pinimg.com/1200x/fc/02/72/fc0272e9a8e0da50f2052349c4339cb8.jpg)"></div><div class="obody"><div class="on">01</div><h3>Faturamento histórico</h3><p>O maior dezembro das duas lojas. O feminino dobrou de tamanho e de custo, e o resultado precisa acompanhar.</p><div class="onum"><div><small>Morena · referência dez/2025</small><b>R$ 368 mil</b></div><div><small>For Men · maior mês até set/26</small><b>R$ 108 mil</b></div></div><div class="ometa">Meta de dezembro: o maior dezembro da história · Morena acima de R$ 368 mil · For Men acima de R$ 108 mil</div></div></div><div class="oc"><div class="oimg" style="background-image:url(https://i.pinimg.com/736x/92/07/d8/9207d85f33d1a8aeeb2475fb7722248a.jpg)"></div><div class="obody"><div class="on">02</div><h3>Vender presente e look</h3><p>Presente por pessoa e por faixa de preço, e um look para cada ocasião de dezembro.</p></div></div><div class="oc"><div class="oimg" style="background-image:url(https://i.pinimg.com/736x/a0/f8/5a/a0f85a2e2da88e1203353acc27fd8782.jpg)"></div><div class="obody"><div class="on">03</div><h3>Fazer a For Men conhecida</h3><p>Usar a base da Morena (13 mil) para levar a cliente a comprar o presente dele na For Men.</p></div></div><div class="oc"><div class="oimg" style="background-image:url(https://i.pinimg.com/736x/25/01/b7/2501b772511fe03ee7b0aeaba609a820.jpg)"></div><div class="obody"><div class="on">04</div><h3>Ser a escolha da cidade</h3><p>A primeira loja que vem à cabeça para presentear e para se vestir nas festas.</p></div></div><div class="oc"><div class="oimg" style="background-image:url(https://i.pinimg.com/736x/d3/45/26/d345269e5918cdea29506749a1387c54.jpg)"></div><div class="obody"><div class="on">05</div><h3>Lançar o Club Pitanga</h3><p>A nova tradição anual: os clientes que mais estiveram com a loja no ano são celebrados em dezembro. Não é escolha dos donos, é o resultado do ano.</p></div></div></div>
+    <div class="ogal"><div class="oc big"><div class="obody"><div class="on">01</div><h3>Faturamento histórico</h3><p>O maior dezembro das duas lojas. O feminino dobrou de tamanho e de custo, e o resultado precisa acompanhar.</p><div class="onum"><div><small>Morena · referência dez/2025</small><b>R$ 368 mil</b></div><div><small>For Men · maior mês até set/26</small><b>R$ 108 mil</b></div></div><div class="ometa">Meta de dezembro: o maior dezembro da história · Morena acima de R$ 368 mil · For Men acima de R$ 108 mil</div></div></div><div class="oc"><div class="obody"><div class="on">02</div><h3>Vender presente e look</h3><p>Presente por pessoa e por faixa de preço, e um look para cada ocasião de dezembro.</p></div></div><div class="oc"><div class="obody"><div class="on">03</div><h3>Fazer a For Men conhecida</h3><p>Usar a base da Morena (13 mil) para levar a cliente a comprar o presente dele na For Men.</p></div></div><div class="oc"><div class="obody"><div class="on">04</div><h3>Ser a escolha da cidade</h3><p>A primeira loja que vem à cabeça para presentear e para se vestir nas festas.</p></div></div><div class="oc"><div class="obody"><div class="on">05</div><h3>Lançar o Club Pitanga</h3><p>A nova tradição anual: os clientes que mais estiveram com a loja no ano são celebrados em dezembro. Não é escolha dos donos, é o resultado do ano.</p></div></div></div>
   </section>
 
   <!-- 1 ENTENDA -->

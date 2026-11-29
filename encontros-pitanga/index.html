@@ -79,7 +79,7 @@
   .blank{color:var(--neon);font-weight:600}
   footer{margin-top:64px;color:var(--muted);font-size:11px;letter-spacing:.2em;text-transform:uppercase}
 </style>
-<style>.card10{aspect-ratio:3/4;border-radius:6px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}.c10in{height:100%;border:1px solid;outline:1px solid;outline-color:inherit;outline-offset:-5px;border-radius:3px;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:16px 14px}</style><style>
+<style>.card10{aspect-ratio:3/4;display:flex;flex-direction:column;border-radius:6px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.35)}.c10in{flex:1;box-sizing:border-box;border:1px solid;outline:1px solid;outline-color:inherit;outline-offset:-5px;border-radius:3px;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:16px 14px}</style><style>
 .sim{position:relative;aspect-ratio:9/16;border-radius:4px;overflow:hidden;background:#0d0b09}
 .simf{position:absolute;inset:0;background:center/cover;opacity:0;animation:simf 15s infinite}
 .simf:nth-child(1){animation-delay:0s}.simf:nth-child(2){animation-delay:3s}.simf:nth-child(3){animation-delay:6s}.simf:nth-child(4){animation-delay:9s}
@@ -345,19 +345,13 @@
       <div class="mock"><div class="art" style="background:radial-gradient(120% 80% at 50% 30%,#5C1F26 0%,#421519 55%,#2A0C0F 100%);color:#F6F1E8">
         <div style="display:flex;justify-content:space-between;align-items:center;color:#E9DFCF"><span style="display:flex;align-items:center;gap:10px"><img src="logos/morena-claro.png" alt="" style="height:16px;width:auto;display:block"><span style="width:1px;height:16px;background:currentColor;opacity:.4"></span><img src="logos/formen-claro.png" alt="" style="height:20px;width:auto;display:block"></span><span style="font-size:9px;letter-spacing:.25em">PITANGA</span></div>
         <div style="text-align:center"><div class="wm" style="font-size:19px;letter-spacing:.2em">ENCONTROS</div><div class="serif" style="font-style:italic;font-size:17px;margin-top:6px;color:#E9DFCF">com a família</div></div>
-        <div style="text-align:center;font-size:9px;letter-spacing:.25em;color:#C9AA6B">29.11</div></div><span class="cap">Capa do filme e dos reels de marca (sobre uma cena do filme, com véu bordô)</span></div>
-      <div class="mock"><div class="art" style="background:#F6F1E8;color:#3A2A20">
-        <div style="font-size:9px;letter-spacing:.25em;color:#421519;font-weight:600">ENCONTROS · GUIA DE PRESENTES</div>
-        <div><div class="serif" style="font-size:30px;line-height:1.05;font-style:italic;color:#421519">Pra quem é o presente?</div>
-        <div style="margin-top:14px;display:grid;gap:6px;font-size:11px;letter-spacing:.12em;text-transform:uppercase">
-          <div style="border-top:1px solid #C9AA6B;padding-top:6px">Até R$ 150</div><div style="border-top:1px solid #C9AA6B;padding-top:6px">Até R$ 300</div><div style="border-top:1px solid #C9AA6B;padding-top:6px">Acima de R$ 300</div></div></div>
-        <div style="display:flex;justify-content:space-between;align-items:center;color:#421519"><img src="logos/morena-cafe.png" alt="" style="height:20px;width:auto;display:block"><span style="font-size:9px;letter-spacing:.2em;color:#7A5539">PITANGA MORENA</span></div></div><span class="cap">Story do guia de presentes</span></div>
+        <div style="text-align:center;font-size:9px;letter-spacing:.25em;color:#C9AA6B">O FILME</div></div><span class="cap">Capa do filme e dos reels de marca (sobre uma cena do filme, com véu bordô)</span></div>
       <div class="mock"><div class="art" style="background:linear-gradient(180deg,#421519 0%,#2A0C0F 100%);color:#F6F1E8">
         <div style="font-size:9px;letter-spacing:.25em;color:#C9AA6B">ENCONTROS · FOR MEN</div>
         <div><div class="serif" style="font-size:28px;line-height:1.05;font-style:italic">O presente dele está aqui.</div><div style="margin-top:10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#E9DFCF">Lacoste · Reserva · Oficina · Tommy</div></div>
         <div style="display:flex;justify-content:space-between;align-items:center"><img src="logos/formen-claro.png" alt="" style="height:30px;width:auto;display:block"><span style="font-size:9px;letter-spacing:.2em;color:#A88A72">PITANGA FOR MEN</span></div></div><span class="cap">"Presente pra ele" (collab com a Morena)</span></div>
       <div class="mock" style="grid-column:span 2"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="card10" style="background:#F3ECE1;color:#3A2A20">
-  <div class="c10in" style="border-color:#9C7A4E">
+  <div class="c10in" style="border-color:#9C7A4E;outline-color:#9C7A4E">
     <img src="logos/morena-cafe.png" alt="" style="height:34px;margin:0 auto 14px;display:block">
     <div style="font-size:8px;letter-spacing:.34em;text-transform:uppercase;color:#9C7A4E">Club Pitanga · 2026</div>
     <div class="serif" style="font-size:12px;font-style:italic;margin-top:18px;color:#9C7A4E">Clientes do ano</div>
@@ -367,7 +361,7 @@
     <div class="serif" style="font-size:12px;font-style:italic;margin-top:16px;color:#9C7A4E">Valquíria e Deyvid</div>
     <div style="font-size:7px;letter-spacing:.3em;text-transform:uppercase;margin-top:6px;opacity:.7">Pitanga Morena</div>
   </div></div><div class="card10" style="background:#421519;color:#F6F1E8">
-  <div class="c10in" style="border-color:#C9AA6B">
+  <div class="c10in" style="border-color:#C9AA6B;outline-color:#C9AA6B">
     <img src="logos/formen-claro.png" alt="" style="height:34px;margin:0 auto 14px;display:block">
     <div style="font-size:8px;letter-spacing:.34em;text-transform:uppercase;color:#C9AA6B">Club Pitanga · 2026</div>
     <div class="serif" style="font-size:12px;font-style:italic;margin-top:18px;color:#C9AA6B">Clientes do ano</div>
@@ -376,7 +370,7 @@
     <div class="serif" style="font-size:13px;font-style:italic;line-height:1.35">Em 2026, você esteve com a gente como poucos. Obrigada por fazer parte da nossa história.</div>
     <div class="serif" style="font-size:12px;font-style:italic;margin-top:16px;color:#C9AA6B">Valquíria e Deyvid</div>
     <div style="font-size:7px;letter-spacing:.3em;text-transform:uppercase;margin-top:6px;opacity:.7">Pitanga For Men</div>
-  </div></div></div><span class="cap">Cartão do Club Pitanga · clientes do ano (Morena e For Men)</span></div><div class="mock" style="grid-column:1/-1"><div style="display:flex;flex-wrap:wrap;gap:14px"><div style="background:#F8F0E6;color:#321517;width:172px;height:292px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.35);border-radius:2px;overflow:hidden">
+  </div></div></div><span class="cap">Cartão do Club Pitanga · clientes do ano. O nome de cada cliente se escreve no Hub (Conteúdo › Montador › Modelos da campanha) e o cartão sai pronto para imprimir em 9 × 12 cm.</span></div><div class="mock" style="grid-column:1/-1"><div style="display:flex;flex-wrap:wrap;gap:14px"><div style="background:#F8F0E6;color:#321517;width:172px;height:292px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.35);border-radius:2px;overflow:hidden">
 <div style="width:13px;height:13px;border-radius:50%;border:1px solid #321517;opacity:.35;background:#fff;position:absolute;left:79px;top:12px"></div>
 <div style="position:absolute;left:0;right:0;top:34px;text-align:center"><img src="logos/morena-vinho.png" alt="" style="height:30px;display:block;margin:0 auto 8px"><div style="font-size:7px;letter-spacing:.32em;text-transform:uppercase;color:#421519">Pitanga Morena</div>
 <div style="font-size:8.5px;letter-spacing:.24em;text-transform:uppercase;line-height:1.7;color:#421519;margin-top:16px;font-weight:500">Para o seu<br>próximo encontro</div></div>
@@ -466,7 +460,7 @@
       <div class="tcard"><b>Resposta da equipe</b>"O Club Pitanga é anual: em dezembro a gente celebra quem mais esteve com a loja no ano. Você já faz parte do Club, e toda compra sua a partir de janeiro já conta para o próximo dezembro."</div>
     </div>
     <div style="margin-top:20px;max-width:520px"><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="card10" style="background:#F3ECE1;color:#3A2A20">
-  <div class="c10in" style="border-color:#9C7A4E">
+  <div class="c10in" style="border-color:#9C7A4E;outline-color:#9C7A4E">
     <img src="logos/morena-cafe.png" alt="" style="height:34px;margin:0 auto 14px;display:block">
     <div style="font-size:8px;letter-spacing:.34em;text-transform:uppercase;color:#9C7A4E">Club Pitanga · 2026</div>
     <div class="serif" style="font-size:12px;font-style:italic;margin-top:18px;color:#9C7A4E">Clientes do ano</div>
@@ -476,7 +470,7 @@
     <div class="serif" style="font-size:12px;font-style:italic;margin-top:16px;color:#9C7A4E">Valquíria e Deyvid</div>
     <div style="font-size:7px;letter-spacing:.3em;text-transform:uppercase;margin-top:6px;opacity:.7">Pitanga Morena</div>
   </div></div><div class="card10" style="background:#421519;color:#F6F1E8">
-  <div class="c10in" style="border-color:#C9AA6B">
+  <div class="c10in" style="border-color:#C9AA6B;outline-color:#C9AA6B">
     <img src="logos/formen-claro.png" alt="" style="height:34px;margin:0 auto 14px;display:block">
     <div style="font-size:8px;letter-spacing:.34em;text-transform:uppercase;color:#C9AA6B">Club Pitanga · 2026</div>
     <div class="serif" style="font-size:12px;font-style:italic;margin-top:18px;color:#C9AA6B">Clientes do ano</div>
@@ -892,6 +886,7 @@ document.addEventListener('click',async e=>{
     document.querySelectorAll('.sw').forEach(e=>{ if(e.textContent.includes(OUTRA==='formen'?'For Men':'Morena')) e.style.display='none'; });
     document.querySelectorAll('.brands > div').forEach(e=>{ if(e.textContent.includes(OUTRO_NOME)) e.style.display='none'; });
     document.querySelectorAll('.brands').forEach(e=>e.style.gridTemplateColumns='1fr');
+    document.querySelectorAll('.card10').forEach(c=>{ const g=c.parentElement; if(g&&g.style.display==='grid'){ g.style.gridTemplateColumns='minmax(0,260px)'; g.style.justifyContent='center'; } });
     document.querySelectorAll('.htop img').forEach(i=>{ if(i.src.includes(OUTRA)){ i.style.display='none'; const sep=i.previousElementSibling||i.nextElementSibling; if(sep&&sep.tagName==='SPAN') sep.style.display='none'; } });
     document.querySelectorAll('.card10, .mocks div[style*="width:172px"]').forEach(e=>{ if(e.textContent.includes(OUTRO_NOME)) e.style.display='none'; });
     document.querySelectorAll('.mock').forEach(e=>{ const imgs=[...e.querySelectorAll('img')].map(i=>i.src); if(imgs.length && imgs.every(s=>s.includes(OUTRA))) e.style.display='none'; });

@@ -6,10 +6,11 @@ import { Copiar } from "@/components/Copiar";
 import { Excluir } from "@/components/Excluir";
 import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje } from "@/lib/formato";
 import { MESES } from "@/lib/conteudo";
 import { somarDias } from "@/lib/acoes-mes";
+import { faltaNoPost, temPassoDaLoja } from "@/lib/post-pronto";
 import { variaveisDaLoja } from "@/lib/scripts";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buscarPlanos, mesDoPlano, semanaDoDia } from "@/lib/plano-mes";
@@ -73,6 +74,7 @@ function Mes({ inicio, posts, datas, lancamentos, aoMudarMes, aoAbrirDia }: {
   );
 }
 
+
 function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: () => void }) {
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState(p);
@@ -81,7 +83,7 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
   const salvar = async (extra: Partial<Post> = {}) => {
     setErro("");
     try {
-      const { id: _id, portal_id: _p, created_at: _c, ...resto } = { ...f, ...extra };
+      const { id: _id, portal_id: _p, created_at: _c, imagens: _i, fazer: _f, ...resto } = { ...f, ...extra };
       await postSalvar(p.id, resto); setAberto(false); aoMudar();
     } catch (e) { setErro((e as Error).message); }
   };
@@ -89,12 +91,21 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
     <div className="card" style={{ padding: 12, borderLeft: `4px solid ${COR_OBJETIVO[p.objetivo]}`, opacity: p.status === "Publicado" ? 0.7 : 1 }}>
       <div className="linha entre" style={{ gap: 4 }}>
         <small><b>{p.formato}</b> · {p.hora ?? ""}</small>
-        <span className={`selo ${p.status === "Publicado" ? "feito" : p.status === "Ideia" ? "espera" : "andamento"}`} style={{ fontSize: 11 }}>{p.status}</span>
+        {(() => {
+          // Arquivos prontos e nada para produzir: mostra "Pronto" no lugar de "Roteiro".
+          const pronto = p.status !== "Publicado" && (p.imagens?.length ?? 0) > 0 && !faltaNoPost(p) && !temPassoDaLoja(p);
+          return <span className={`selo ${p.status === "Publicado" || pronto ? "feito" : p.status === "Ideia" ? "espera" : "andamento"}`} style={{ fontSize: 11 }}>{pronto ? "Pronto" : p.status}</span>;
+        })()}
       </div>
       <div style={{ fontWeight: 700, margin: "6px 0 2px", fontSize: 14 }}>{p.gancho || p.tema}</div>
       <small className="mudo">{p.tema}</small>
+      {(p.imagens?.length ?? 0) > 0 && (faltaNoPost(p)
+        ? <div className="mt"><span className="selo andamento" style={{ fontSize: 11 }}>Falta: {faltaNoPost(p)}</span></div>
+        : <div className="mt"><span className="selo feito" style={{ fontSize: 11 }}>✅ Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
+      {temPassoDaLoja(p) && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: 11 }}>Tem um passo para você</span></div>}
       <div className="linha mt" style={{ gap: 6 }}>
-        <button type="button" className="btn s peq" onClick={() => setAberto(!aberto)}>{aberto ? "Fechar" : "Abrir"}</button>
+        <Link className="btn p peq" href={`/conteudo/post?id=${p.id}`}>Abrir</Link>
+        <button type="button" className="btn s peq" onClick={() => setAberto(!aberto)}>{aberto ? "Fechar edição" : "Editar aqui"}</button>
         {p.status !== "Publicado" && (
           <button type="button" className="btn s peq" onClick={() => salvar({ status: STATUS[STATUS.indexOf(p.status) + 1] })}>→ {STATUS[STATUS.indexOf(p.status) + 1]}</button>
         )}
@@ -137,10 +148,11 @@ export default function Semana() {
   const [gravacao, setGravacao] = useState(false);
   const [vista, setVista] = useState<"semana" | "mes">("semana");
   const [mesInicio, setMesInicio] = useState(hoje().slice(0, 8) + "01");
+  const [lojaFoco] = useLojaFoco();
   const { dados, recarregar } = useDados(async () => {
     const sb = supabaseBrowser();
     const [c, datas, la, planos] = await Promise.all([
-      carregarConteudo(portal.id, comoLoja),
+      carregarConteudo(portal.id, comoLoja, lojaFoco),
       sb.from("datas_comerciais").select("mes, dia, titulo"),
       sb.from("loja_acoes").select("acao_id").eq("portal_id", portal.id),
       buscarPlanos(portal.id).catch(() => []),
@@ -150,9 +162,11 @@ export default function Semana() {
     // As ações do plano do mês (PLANEJE AQUI) também ganham stories de espera.
     const doPlano = planos.flatMap((pl) => (pl.dados.acoes ?? []).filter((x) => x.titulo && x.inicio && !(x.acao_id && ids.includes(x.acao_id))).map((x) => ({ titulo: x.titulo, data: x.inicio })));
     return { ...c, planos, datas: (datas.data ?? []) as { mes: number; dia: number | null; titulo: string }[], lancamentos: [...acoes.map((x) => ({ titulo: x.titulo as string, data: (x.venda_inicio ?? x.data_acao) as string })), ...doPlano] };
-  }, [portal.id, comoLoja]);
+  }, [portal.id, comoLoja, lojaFoco]);
   if (!dados) return <Carregando />;
-  const { m, a, conteudo, posts } = dados;
+  const { m, a, conteudo } = dados;
+  // No "ver como loja", esconde o que a loja ainda não vê (o banco já esconde para a própria loja).
+  const posts = comoLoja && portal.conteudo_ate ? dados.posts.filter((p) => p.data <= portal.conteudo_ate!) : dados.posts;
   if (!a) return <Trancado titulo="Programação da semana" texto={m.textos.trancado} />;
 
   const aj: Ajustes = ajustes ?? conteudo.ajustes ?? {};

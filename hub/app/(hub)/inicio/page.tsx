@@ -22,8 +22,9 @@ import { SeusCombinados } from "@/components/SeusCombinados";
 import { chaveDoAtalho, lerVisto, marcarVisto, temNovidade } from "@/lib/atalho-novo";
 import { buscarNovidades } from "@/lib/novidades-atalhos";
 import { RankingDoMes } from "@/components/RankingVendedoras";
-import { buscarEncontro, linkAgenda, proximoEncontro } from "@/lib/encontro";
 import { areaFechada } from "@/lib/bussola";
+import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
+import { CampanhaNoTopo, HojeNaCampanha } from "@/components/HojeNaCampanha";
 
 const ATALHOS = [
   { href: "/consultoria/planner", rotulo: "Planner de gestão", icone: "cal", cor: "var(--red)" },
@@ -59,8 +60,7 @@ export default function Inicio() {
   const { dados: temMontador } = useDados(async () => ((await supabaseBrowser().from("loja_montadores").select("id").eq("portal_id", portal.id).eq("ativo", true).eq("liberado", true).limit(1)).data ?? []).length > 0, [portal.id]);
   const { dados } = useDados(async () => {
     const sb = supabaseBrowser();
-    const [{ data: prox }, { data: plano }, { data: datas }, { data: passos }, consult, { count: respondidas }, contrato, planosMes, grupo] = await Promise.all([
-      sb.from("reunioes").select("titulo, data").eq("portal_id", portal.id).gte("data", new Date().toISOString()).neq("selecionar", "Adiado").order("data").limit(1).maybeSingle(),
+    const [{ data: plano }, { data: datas }, { data: passos }, consult, { count: respondidas }, contrato, planosMes] = await Promise.all([
       sb.from("plano_itens").select("feito").eq("portal_id", portal.id),
       sb.from("datas_comerciais").select("mes, dia, titulo").in("mes", [mes, (mes + 1) % 12]).order("dia", { nullsFirst: true }),
       sb.from("jornada_passos").select("numero, titulo, descricao").order("numero"),
@@ -68,9 +68,8 @@ export default function Inicio() {
       sb.from("solicitacoes").select("id", { count: "exact", head: true }).eq("portal_id", portal.id).eq("status", "Respondida"),
       buscarMeuContrato(portal.id).catch(() => null),
       buscarPlanos(portal.id).catch(() => []),
-      portal.tipo === "Mentoria" ? buscarEncontro().catch(() => null) : Promise.resolve(null),
     ]);
-    return { prox, plano, datas, passos: (passos ?? []) as Passo[], consult, respondidas: respondidas ?? 0, contrato, planosMes, grupo };
+    return { plano, datas, passos: (passos ?? []) as Passo[], consult, respondidas: respondidas ?? 0, contrato, planosMes };
   }, [portal.id]);
   // Contrato de Foco vigente: fica no topo para lembrar o resultado nº 1 sempre que entrar (o da loja em foco, quando há várias).
   const [lojaFoco] = useLojaFoco();
@@ -82,14 +81,15 @@ export default function Inicio() {
     const { data } = await supabaseBrowser().rpc("responsaveis_das_lojas", { p: portal.id });
     return (data ?? []) as { loja: string; nome: string }[];
   }, [portal.id]);
+  // Modo campanha: com uma campanha valendo (do preparo ao fim), ela sobe para o topo e o time fica recolhido.
+  const { dados: camp } = useDados(async () => {
+    const c = await buscarCampanhaAtiva(portal.id, undefined, lojaFoco || portal.lojas?.[0] || "").catch(() => null);
+    return c ? { c, posts: await buscarPostsDoDia(portal.id, undefined, c.loja).catch(() => []) } : null;
+  }, [portal.id, lojaFoco]);
+  const campanha = camp?.c ?? null;
   const donoDaLoja = lojaFoco ? donos?.find((x) => x.loja === lojaFoco)?.nome : undefined;
   if (!dados) return <Carregando />;
-  const { prox, plano, datas, passos, consult, respondidas, contrato, planosMes, grupo } = dados;
-  // No quadro do Meet vale o encontro mais próximo: a reunião individual ou o encontro em grupo.
-  const pg = grupo ? proximoEncontro(grupo) : null;
-  const usaGrupo = !!grupo && !!pg && (!prox || pg.iso < new Date(prox.data).toISOString());
-  const proxEncontro = usaGrupo ? { data: pg!.iso, titulo: grupo!.titulo } : prox;
-  const salaMeet = usaGrupo ? grupo!.link : portal.meet_url;
+  const { plano, datas, passos, consult, respondidas, contrato, planosMes } = dados;
   // 45 dias antes do fim do contrato: aviso de renovação.
   const fimContrato = contrato?.atual && pertoDoFim(contrato.atual) ? tempoDoContrato(contrato.atual) : null;
   const passo = passos.find((p) => p.numero === portal.passo_atual);
@@ -111,7 +111,8 @@ export default function Inicio() {
   const escondido = (href: string) => ocultos.includes(href.split("?")[0]) || (ocultos.includes("gestao") && /^\/(gestao|metas)/.test(href)) || (ocultos.includes("clientes") && href.startsWith("/clientes"));
   const mesProx = mesesDoInicio().proximo;
   // Consultoria: sem o atalho do Plano 90 dias nem o da própria Consultoria (a gestão usa o Planner, a Lista da vez e as Reuniões).
-  const atalhos = (consultoria ? ATALHOS.filter((a) => a.href !== "/plano") : ATALHOS)
+  const atalhos = (campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
+    .concat(consultoria ? ATALHOS.filter((a) => a.href !== "/plano") : ATALHOS)
     // A análise da semana e do mês fica à mão da gestão (consultoria).
     .concat(consultoria ? [{ href: "/consultoria/reunioes", rotulo: "Reuniões de gestão", icone: "users", cor: "var(--blue)" }] : [])
     .concat(temMontador ? [{ href: "/conteudo/montador", rotulo: "Montador de carrossel", icone: "pencil", cor: "var(--blue)" }] : [])
@@ -166,23 +167,8 @@ export default function Inicio() {
             ? `Este é o Hub da ${portal.lojas.join(" e ")}. Tudo das suas lojas em um lugar só.`
             : `Este é o Hub da ${portal.loja}. Tudo da sua loja em um lugar só.`}</p>
         </div>
-        <div className="meet">
-          <small>Próximo encontro no Meet</small>
-          {proxEncontro ? (
-            <>
-              <b style={{ textTransform: "capitalize" }}>{dataHora(proxEncontro.data)}</b>
-              <div style={{ opacity: 0.9 }}>{proxEncontro.titulo}</div>
-            </>
-          ) : (
-            <b>Ainda sem data marcada</b>
-          )}
-          {salaMeet && (
-            <div className="mt">
-              <a className="btn b peq" href={salaMeet} target="_blank" rel="noopener">Entrar na sala</a>
-              {usaGrupo && <a className="link-loja" style={{ marginLeft: 10, color: "inherit" }} href={linkAgenda(grupo!)} target="_blank" rel="noopener">📅 Colocar na agenda</a>}
-            </div>
-          )}
-        </div>
+        {/* O quadro "Próximo encontro no Meet" saiu do Início (pedido da Camilla, 22/11/2026). */}
+        {!onboarding && campanha && <CampanhaNoTopo c={campanha} />}
         {/* Contrato de Foco: faixa larga e baixa logo abaixo do nome (o resultado à esquerda, a meta e o de acordo à direita). */}
         {!onboarding && foco?.resultado && (
           <Link href="/painel" className="meet foco" style={{ color: "inherit", textDecoration: "none" }}>
@@ -198,13 +184,14 @@ export default function Inicio() {
         )}
       </div>
 
+      {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
       {!equipe && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}
 
       {entradaAberta && ent && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
           <h3 style={{ marginTop: 0 }}>Para montar o seu Diagnóstico · {passosEntrada.filter((p) => ent[p.chave]).length} de {passosEntrada.length}</h3>
-          <p className="mudo" style={{ marginTop: -4 }}>Com esses dados a equipe monta o Diagnóstico da sua loja em até 5 dias úteis. É dele que saem o seu Plano de Ação e o resto do Hub.</p>
+          <p className="mudo" style={{ marginTop: -4 }}>Com esses dados a equipe monta o Diagnóstico da sua loja: ele fica pronto na quarta-feira depois de 5 dias úteis do envio completo. É dele que saem o seu Plano de Ação e o resto do Hub.</p>
           <div className="grade g3" style={{ gap: 10 }}>
             {passosEntrada.map((p, i) => (
               <Link key={p.chave} href={p.href} className="marcar" style={{ gap: 10 }}>
@@ -220,7 +207,7 @@ export default function Inicio() {
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--green)" }}>
           <h3 style={{ marginTop: 0 }}>Recebemos tudo! 🎉</h3>
           <p className="mudo" style={{ margin: 0 }}>
-            Seu Diagnóstico fica pronto em até 5 dias úteis{ent.dadosEm ? <>, até <b>{dataCurta(prazoDiagnostico(ent.dadosEm))}</b></> : ""}.
+            Seu Diagnóstico fica pronto na quarta-feira depois de 5 dias úteis do envio{ent.dadosEm ? <>: <b>{dataCurta(prazoDiagnostico(ent.dadosEm))}</b></> : ""}.
             Assim que ele sair, o Plano de Ação e as outras áreas abrem para você.
           </p>
           <p style={{ margin: "10px 0 0" }}>Lembrou de algo ou tem mais algum arquivo? Mande em <Link className="link-loja" href="/personalizacao/etapa?n=8">Estoque e relatórios</Link> ou no Fale com a Camilla.</p>
@@ -285,7 +272,7 @@ export default function Inicio() {
 
       {/* Sua rotina de hoje logo abaixo dos atalhos; antes do Diagnóstico (caixa trancado), a loja ainda vê os 7 passos. */}
       {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
-        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} /></div>
+        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} /></div>
       ) : !consultoria && passos.length > 0 && !escondido("/jornada") && (
         <>
           <div className="secao">Os 7 passos da sua mentoria</div>

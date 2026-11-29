@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Simbolo } from "@/components/Simbolo";
 import { moeda } from "@/lib/formato";
-import { TEMPOS, abrirLink, apagarLancamento, lancar, rotuloTempo, type Aberta } from "@/lib/canais";
+import { TEMPOS, ehSessao, abrirLink, apagarLancamento, lancar, rotuloTempo, type Aberta } from "@/lib/canais";
 
 const CHAVE_QUEM = "canais-quem";
 const dm = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
@@ -83,8 +83,11 @@ function Lancar() {
                 Lançar a venda
               </button>
 
-              <b style={{ display: "block", marginTop: 18 }}>3. Tempo gasto · {canal}</b>
-              <p className="ajuda" style={{ margin: "2px 0 6px" }}>Preparar e vender: separar peças, fotografar, gravar, postar, responder. Uma estimativa já basta.</p>
+              <b style={{ display: "block", marginTop: 18 }}>3. {ehSessao(canal) ? `Tempo da ${canal.toLowerCase()} de hoje` : `Tempo gasto · ${canal}`}</b>
+              {ehSessao(canal) ? (
+                <p className="ajuda" style={{ margin: "2px 0 6px" }}>Lance uma vez só, no dia, com o tempo inteiro da {canal.toLowerCase()}. As vendas da {canal.toLowerCase()} não levam tempo: só o valor e as peças.
+                  {m.lancamentos.some((l) => l.canal === canal && l.tipo === "tempo") && <b> O tempo de hoje já foi lançado.</b>}</p>
+              ) : <p className="ajuda" style={{ margin: "2px 0 6px" }}>Preparar e vender: separar peças, fotografar, gravar, postar, responder. Uma estimativa já basta.</p>}
               <div className="chips">
                 {TEMPOS.map((t) => (
                   <button key={t} type="button" className="chip" style={{ padding: "10px 14px", fontSize: 15 }} disabled={ocupado}

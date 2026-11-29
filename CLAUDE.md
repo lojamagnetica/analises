@@ -39,6 +39,8 @@ senhas, chaves ou tokens. Dados de clientes ficam só no Supabase.
 - Todo pedido de arquivo para a loja tem também um espaço para responder à mão (pode ser estimativa) ou marcar "Ainda não tenho". Nada trava por falta de arquivo.
 - Antes de apontar que falta um dado ou que algo não bate (caixa, relatórios, envios), o agente procura primeiro nos arquivos que a loja já anexou e preenche dali; só o que não estiver em nenhum arquivo vira aviso. A loja pode fechar com o motivo escrito ("O motivo foi…"), e a Camilla vê o motivo na análise.
 - Análises e conteúdos gerados para clientes ficam como rascunho até a Camilla liberar.
+- Plano do mês aprovado (`loja_plano_mes.status = ok`) só muda com pedido da Camilla. A meta e a premiação ficam em `canais`/`metas`/`premiacao`, o horário na devolutiva: nunca nas `acoes` (as ações são só ações de venda com data, e alimentam semanas e calendário). Devolutiva, Planeje e Plano de 90 dias dizem sempre a mesma coisa; mudou um, muda os outros. Toda mudança fica em `loja_plano_historico`.
+- Todo combinado da loja responde "esse passo vira o resultado?" (`loja_combinados.impacta`): sim, a Claudia acompanha; rotina, só o Hub lembra a loja (alerta laranja no Início); sem resposta, a Claudia acompanha. A loja é alertada de todos. Critério em `.claude/skills/reunioes-tactiq/SKILL.md`.
 - Toda pendência nova (combinado em `loja_combinados` ou lembrete em `equipe_lembretes`) nasce com `link`: o caminho de onde ela se resolve (página do Hub, post `/empresa/conteudo/post?id=`, página da campanha, link da reunião). É o botão "Resolver" do Meu dia. Sem link, o Hub deduz pelo texto (`hub/lib/pendencia.ts`).
 - Nunca perguntar à loja o que ela já respondeu (formulário, áudios, reuniões, arquivos, Hub). Todo agente procura a resposta no material antes de perguntar; se está em parte, pergunta só o que falta, no formato "Entendi que você já faz X, porém ainda preciso entender melhor Y". Pergunta repetida soa como desorganização.
 - Roteiros de gravação da Camilla: sempre em formato de teleprompter (só as falas, frases curtas, um bloco por respiração). No Hub, as falas ficam em linhas com "> " para o Teleprompter do Meu estúdio.
@@ -50,6 +52,7 @@ senhas, chaves ou tokens. Dados de clientes ficam só no Supabase.
   - No mês: estratégia do mês seguinte (até o dia 20) e análise do mês que fechou + reunião do mês com o time; feedback individual no meio do mês.
   - Na semana: dia da análise de resultado (time, marcas e produtos, Instagram, vitrine e revisão do plano), conversa individual, VM geral, conteúdo e gravações, missão da semana, compras; dia do conhecimento só para quem tem equipe e passou dos 3 meses.
   - As demandas do dia aparecem em "Sua rotina de hoje" (Meu dia) quando o planner é liberado.
+- Diagnóstico: a Camilla faz só às quartas-feiras. A data é a primeira quarta depois de 5 dias úteis contados do envio completo dos dados (`prazoDiagnostico` em `hub/lib/entrada.ts`). A CS vê o que cada cliente já mandou e o que falta na Central do Cliente (`hub/lib/envio-dados.ts`).
 - Reunião de entrega do Hub (individual extra, uma vez só): quando o portal fica "Entregue" no Painel dos portais, o roteiro sai em `/equipe/entrega?id=` com os dados da loja; foco na clareza do uso, tudo no celular dela, e os combinados saem dela.
 - Plano de Ação mês a mês (norteia a satisfação da cliente):
   - Os desejos vêm SEMPRE das palavras da própria cliente: loja que subimos do Drive = formulário "Diagnóstico da Sua Loja" (planilha de respostas no Drive); loja que entrou direto pelo portal = as respostas dela no Hub. Nunca do resumo do Comercial, do Raio-X ou de outro agente. Citar a pergunta e a resposta de onde saiu cada desejo.
@@ -65,6 +68,20 @@ senhas, chaves ou tokens. Dados de clientes ficam só no Supabase.
 - Retorno do teste de perfil para a equipe: Relatório de Perfil Comportamental (página com a marca, tom profissional, link curto no WhatsApp).
   Os pontos de desenvolvimento falam do jeito do perfil, nunca da pessoa, para ela refletir sem se sentir apontada. Textos em `hub/lib/perfil-pessoa.ts`.
 - Fuso: America/Recife.
+
+## Campanhas no Hub (padrão de toda campanha)
+Valem para toda campanha nova, de qualquer loja. As ferramentas abaixo já existem no Hub para todas as lojas; a campanha só precisa vir montada para usá-las.
+- A campanha começa no dia do lançamento (`loja_campanhas.inicio`). O que vem antes (convite, prévia, teaser) fica só no Conteúdo; antes do início, "Sua campanha" mostra só o Antes. A aba Semanas começa na semana 1.
+- Cada semana tem o foco em `dias["semana-N"].destaque`: o tema, o CRM da semana com a mensagem pronta e o que fazer na loja. Os dias importantes têm o resumo em `dias[data].destaque`.
+- Cada post diz a mesma coisa em todos os campos: hora do post, "O que você precisa fazer" (com o dia e a hora), roteiro (começa com "DIA, DD/MM, ÀS HH") e legenda pronta para copiar. Mudou um, muda os outros e o resumo do dia e da semana.
+- Filme da campanha: a loja só grava (narração e cenas, sem editar) e manda na pasta do Drive da campanha; a equipe da Camilla edita (música, legenda, assinatura) e sobe o filme pronto no post. A capa do filme é uma cena do próprio filme com o nome da campanha por cima (o roteiro traz a "cena da capa"), nunca um card liso: o feed precisa de vida. O roteiro diz isso, com as cenas pensadas para o lugar e as pessoas reais da gravação.
+- Horário de lançamento combinado com a Camilla (ex.: 16h, com a loja já fechada, para não atrapalhar as compras).
+- Divulgação para clientes pela lista de transmissão, com a mensagem pronta no post ("Aqui é a [seu nome], da {loja}"), no fim do roteiro depois da linha `MENSAGEM DA LISTA DE TRANSMISSÃO:` (vira um quadro com "Copiar a mensagem"). A legenda do story é o texto do story, nunca a mensagem. A mensagem fala do momento do post (ex.: no lançamento, "Hoje chegou…"). Grupo VIP só se a loja já tiver um ativo.
+- Arte em dúvida: subir 2 opções no mesmo post para a loja escolher ("Escolha uma das 2 opções…"); feed e stories do mesmo dia com a mesma arte.
+- Carrossel e card que a loja monta com as próprias fotos: o roteiro cita o nome exato do modelo da loja (`loja_modelos`), uma linha por slide, no formato `SLIDE 1 · <nome do modelo>: …` ou `SLIDES 2 a 4 · <nome do modelo>: …`. Assim o post mostra "Monte o carrossel aqui" com os slides numerados (1, 2, 3…), cada um abrindo o seu modelo, e os cards prontos entram em "Pronto para postar" na ordem. Card que não é carrossel mostra "Montar aqui no Hub". Card pronto que saiu de modelo leva `modelo_id`, para ter o botão "Editar o card".
+- Vídeo de referência: quando o post se inspira num vídeo, o link vai no roteiro (linha "VÍDEO DE REFERÊNCIA: <link>", com uma frase do que observar) e o "O que você precisa fazer" manda assistir antes de gravar. As referências são buscadas e mandadas para a Camilla aprovar antes de subir.
+- Emoji das legendas: ✨. Linguagem da cliente: "look", nunca "composição".
+- Destaque de produto (traço com o nome no card, legenda, roteiro) fala do benefício para a cliente ("espaçosa", "confortável", "ajustável"), nunca da cor ou de detalhe sem uso: cor não faz ninguém comprar.
 
 ## Gamificação Brasil
 Processo e agente em `.claude/skills/gamificacao-brasil/SKILL.md`: depois do diagnóstico e do plano de ação, transforma os principais desafios em processo medido pelo Hub e termina com a loja no ranking Brasil. A Lista da vez fica só nas lojas piloto.

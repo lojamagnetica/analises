@@ -33,7 +33,7 @@ function primeirosPassos(e: Entrada | null, persFaltam: number): PassoGuia[] {
       titulo: "Receber o seu Diagnóstico", href: "/painel", estado: estado(!!e?.diagnostico, false),
       nota: e?.diagnostico ? `Liberado em ${dataCurta(e.diagnosticoEm)}.`
         : enviado && e?.dadosEm ? `A equipe está montando. Fica pronto até ${dataCurta(prazoDiagnostico(e.dadosEm))}.`
-        : `Fica pronto em até ${PRAZO_DIAGNOSTICO} dias úteis depois que você mandar tudo.`,
+        : `Fica pronto na quarta-feira depois de ${PRAZO_DIAGNOSTICO} dias úteis do seu envio completo.`,
     },
     {
       titulo: "Seguir o Plano de Ação e usar as ferramentas", href: "/plano", estado: estado(false, diag),

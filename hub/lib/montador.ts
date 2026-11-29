@@ -26,7 +26,10 @@ export type Identidade = {
   campanha?: string; // nome da campanha escrito no rodapé das peças de live (ex.: ENCONTROS)
   canto_img?: string;
   /** true: o fundo das artes é sempre a cor de fundo (os cartões internos ficam com a cor de apoio). */
-  fundo_sempre?: boolean; // imagem do símbolo da campanha que entra de lado no canto de baixo (link, data URL ou arquivo de public/, ex.: simbolos/presentes-veludo.webp)
+  fundo_sempre?: boolean;
+  /** Cor da logo (rodapé e foto do perfil) e o fundo da bolinha do perfil. Sem isso: rodapé na cor do texto, perfil preto no branco. */
+  logo_cor?: string;
+  logo_fundo?: string; // imagem do símbolo da campanha que entra de lado no canto de baixo (link, data URL ou arquivo de public/, ex.: simbolos/presentes-veludo.webp)
 };
 
 // Imagem do canto: carrega uma vez e avisa a tela para desenhar de novo quando chegar.
@@ -124,7 +127,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   const logo = (cx: number, cy: number, largura: number) => {
     if (!logoPath) return;
     const s = largura / vb[2];
-    x.save(); x.translate(cx - largura / 2 - vb[0] * s, cy - (vb[3] * s) / 2 - vb[1] * s); x.scale(s, s); x.fillStyle = c.texto; x.fill(logoPath); x.restore();
+    x.save(); x.translate(cx - largura / 2 - vb[0] * s, cy - (vb[3] * s) / 2 - vb[1] * s); x.scale(s, s); x.fillStyle = id.logo_cor ?? c.texto; x.fill(logoPath); x.restore();
   };
   const espacado = (t: string, px: number, cx: number, y: number, cor: string, peso = 400) => {
     x.font = `${peso} ${px}px MontMS, Arial`; x.fillStyle = cor; x.textAlign = "left";
@@ -411,8 +414,8 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     // Cartão de post (estilo tweet) com a foto embaixo: humor do dia a dia da cliente.
     x.fillStyle = id.fundo_sempre ? c.fundo : c.apoio; x.fillRect(0, 0, 1080, 1350);
     x.fillStyle = id.fundo_sempre ? c.apoio : c.fundo; x.beginPath(); x.roundRect(80, 200, 920, 1010, 36); x.fill();
-    x.fillStyle = "#FFFFFF"; x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.12)"; x.stroke();
-    if (logoPath) { x.save(); x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.clip(); const s2 = 100 / vb[2]; x.translate(190 - 50 - vb[0] * s2, 320 - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = "#151515"; x.fill(logoPath); x.restore(); }
+    x.fillStyle = id.logo_fundo ?? "#FFFFFF"; x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.12)"; x.stroke();
+    if (logoPath) { x.save(); x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.clip(); const s2 = 100 / vb[2]; x.translate(190 - 50 - vb[0] * s2, 320 - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); }
     const [nome, arroba] = (d.kic || "").split("·").map((v) => v.trim());
     x.textAlign = "left"; x.font = "600 36px MontMS, Arial"; x.fillStyle = c.destaque; x.fillText(nome || "", 280, 312);
     x.font = "400 26px MontMS, Arial"; x.fillStyle = c.texto; x.fillText(arroba || "", 280, 352);
@@ -465,9 +468,9 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     const [nome0, arroba0] = (d.kic || "").split("·").map((v) => v.trim());
     const nome = nome0 || id.perfil?.nome || "", arroba = arroba0 || id.perfil?.arroba || "";
     const cx = 150, cy = 330, r = 62;
-    // a bolinha repete a foto do perfil: fundo branco e a logo escura
-    x.fillStyle = "#FFFFFF"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.12)"; x.stroke();
-    if (logoPath) { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); const lw = r * 1.55, s2 = lw / vb[2]; x.translate(cx - lw / 2 - vb[0] * s2, cy - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = "#151515"; x.fill(logoPath); x.restore(); }
+    // a bolinha repete a foto do perfil: a logo na cor da marca (logo_cor/logo_fundo) ou preta no branco
+    x.fillStyle = id.logo_fundo ?? "#FFFFFF"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.12)"; x.stroke();
+    if (logoPath) { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); const lw = r * 1.55, s2 = lw / vb[2]; x.translate(cx - lw / 2 - vb[0] * s2, cy - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); }
     x.textAlign = "left"; x.font = "600 38px MontMS, Arial"; x.fillStyle = c.texto; x.fillText(nome, 240, 322);
     const nw = x.measureText(nome).width;
     if (nome) { x.fillStyle = c.destaque; x.beginPath(); x.arc(240 + nw + 30, 309, 17, 0, Math.PI * 2); x.fill();

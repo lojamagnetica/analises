@@ -14,6 +14,14 @@ Estas regras valem para toda resposta, criação e texto do Hub. A linha de gest
 - **Ser interessante antes de ser interesseiro.**
 - Modelo: "Oi, {nome}! Aqui é {consultora}, da {loja}. Foi muito bom te atender! 💛 Este é o meu WhatsApp: salva aí, que qualquer coisa que você precisar, um ajuste, uma troca ou uma dica de como usar a peça, é só me chamar."
 
+### Pós-venda gerado em lote (vendas de vários dias, `loja_chamar` tipo `pos_venda`)
+- **Sempre o modelo acima, nunca um texto inventado.** Só mudam o nome da cliente, quem fala, a loja e a peça. Não citar o dia da semana ("na segunda"): a mensagem sai depois e o dia confunde.
+- **Personalização:** no fim, "uma dica de como usar {a peça}". Uma peça só: "o vestido", "a blusa", "o biquíni", "a saia", "a bolsa", "a calça", "o conjunto", "o short". Mais de uma ou sem categoria: "as peças".
+- **Nada de "te aviso das novidades"**: isso já é oferta. Pós-venda não oferece nada.
+- Número só quando a cliente tem um único WhatsApp válido na ficha ou no relatório de cadastro do ERP. Número repetido ou de enchimento (11111111111, 73999999999) fica de fora.
+- A mesma cliente não recebe duas mensagens de vendedoras diferentes: fica com quem a atendeu primeiro ou mais vendeu.
+- Antes de gravar, mostrar a Camilla a prévia das mensagens.
+
 ## Aniversariantes do mês
 - O presente (ex.: x% de desconto nas compras) **vale o mês inteiro** do aniversário.
 - **Dia 25 do mês anterior:** a gestora puxa no sistema as aniversariantes do mês seguinte e divide pela carteira de cada vendedora.

@@ -98,7 +98,7 @@ export function itensDeHoje(c: Campanha, posts: (Pick<Post, "id" | "data" | "tem
   // Na semana do preparo (e na semana 1), o que falta do Antes também entra no dia.
   const sem = semanaDaCampanha(c, dia).atual;
   const doAntes = sem <= 1 ? c.antes.filter((p) => !c.feitos[p.id]).slice(0, 3).map((p) => ({
-    chave: p.id, titulo: p.titulo, texto: p.ate ? `Até ${p.ate}` : p.texto, botao: "Ver", link: "/campanha", feito: false,
+    chave: p.id, titulo: p.titulo, texto: p.ate ? `Até ${p.ate}` : p.texto, botao: p.link ? p.botao || "Abrir" : "Ver", link: p.link || "/campanha", feito: false,
   })) : [];
   // Antes de a campanha começar, os posts do dia ficam só no Conteúdo: aqui entra só o que falta do Antes.
   const doDia = dia >= c.inicio && dia <= c.fim ? itensDoDia(c, posts, dia) : [];

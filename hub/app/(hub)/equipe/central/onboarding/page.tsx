@@ -71,7 +71,7 @@ function Fechar({ c, nome, aoMudar }: { c: ClienteJornada; nome: string; aoMudar
     <>
       <Passos itens={[
         ["Você envia tudo", `Combinado: as 8 etapas até ${dataCurta(prazo)}.`],
-        ["A equipe confere e monta", "Com tudo recebido e sem pendências, o seu Diagnóstico fica pronto em até 5 dias úteis."],
+        ["A equipe confere e monta", "Com tudo recebido e sem pendências, o seu Diagnóstico fica pronto na quarta-feira depois de 5 dias úteis."],
         ["Reunião com a Camilla", "Marcamos com você assim que o Diagnóstico estiver pronto: 1h30 para ver tudo juntas e sair com o seu Plano de Ação."],
       ]} />
       <div className="card mt">
@@ -229,7 +229,7 @@ function Apresentacao() {
       roteiro: "Mostre que é simples: ela preenche, a equipe monta e a Camilla apresenta. Reforce que nada trava: o que ela não tiver, escreve ou marca \"ainda não tenho\".",
       corpo: <Passos itens={[
         ["Você preenche os Dados da loja", "8 etapas no Hub, uma abre a outra. Leva poucos dias, no seu ritmo."],
-        ["A equipe monta o seu Diagnóstico", "Em até 5 dias úteis depois que você envia tudo."],
+        ["A equipe monta o seu Diagnóstico", "Na quarta-feira depois de 5 dias úteis do seu envio completo."],
         ["Reunião com a Camilla", "Vocês veem o Diagnóstico juntas e você sai com o Plano de Ação."],
       ]} />,
     },

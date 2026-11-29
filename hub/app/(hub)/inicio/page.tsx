@@ -191,7 +191,7 @@ export default function Inicio() {
       {entradaAberta && ent && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
           <h3 style={{ marginTop: 0 }}>Para montar o seu Diagnóstico · {passosEntrada.filter((p) => ent[p.chave]).length} de {passosEntrada.length}</h3>
-          <p className="mudo" style={{ marginTop: -4 }}>Com esses dados a equipe monta o Diagnóstico da sua loja em até 5 dias úteis. É dele que saem o seu Plano de Ação e o resto do Hub.</p>
+          <p className="mudo" style={{ marginTop: -4 }}>Com esses dados a equipe monta o Diagnóstico da sua loja: ele fica pronto na quarta-feira depois de 5 dias úteis do envio completo. É dele que saem o seu Plano de Ação e o resto do Hub.</p>
           <div className="grade g3" style={{ gap: 10 }}>
             {passosEntrada.map((p, i) => (
               <Link key={p.chave} href={p.href} className="marcar" style={{ gap: 10 }}>
@@ -207,7 +207,7 @@ export default function Inicio() {
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--green)" }}>
           <h3 style={{ marginTop: 0 }}>Recebemos tudo! 🎉</h3>
           <p className="mudo" style={{ margin: 0 }}>
-            Seu Diagnóstico fica pronto em até 5 dias úteis{ent.dadosEm ? <>, até <b>{dataCurta(prazoDiagnostico(ent.dadosEm))}</b></> : ""}.
+            Seu Diagnóstico fica pronto na quarta-feira depois de 5 dias úteis do envio{ent.dadosEm ? <>: <b>{dataCurta(prazoDiagnostico(ent.dadosEm))}</b></> : ""}.
             Assim que ele sair, o Plano de Ação e as outras áreas abrem para você.
           </p>
           <p style={{ margin: "10px 0 0" }}>Lembrou de algo ou tem mais algum arquivo? Mande em <Link className="link-loja" href="/personalizacao/etapa?n=8">Estoque e relatórios</Link> ou no Fale com a Camilla.</p>

@@ -40,7 +40,7 @@ export function Bloqueado({ req, entrada, faltamEtapas }: { req: Requisito; entr
               Diagnóstico pronto
               {!entrada.diagnostico && (enviado && entrada.dadosEm
                 ? ` · até ${dataCurta(prazoDiagnostico(entrada.dadosEm))}`
-                : ` · em até ${PRAZO_DIAGNOSTICO} dias úteis depois que você mandar tudo`)}
+                : ` · na quarta-feira depois de ${PRAZO_DIAGNOSTICO} dias úteis do seu envio completo`)}
             </span>
           </div>
         )}

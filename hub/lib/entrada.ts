@@ -60,10 +60,18 @@ export function liberado(req: Requisito | null, e: Entrada) {
 /** A loja já mandou tudo o que o Diagnóstico precisa. */
 export const dadosCompletos = (e: Entrada) => e.video && e.loja && e.equipe;
 
-/** Até quando o Diagnóstico fica pronto: 5 dias úteis depois que a loja mandou tudo. */
+/** Até quando o Diagnóstico fica pronto: 5 dias úteis depois que a loja mandou tudo, no Diagnóstico de quarta-feira
+ *  (a Camilla faz os Diagnósticos só às quartas): passou dos 5 dias úteis, vale a primeira quarta a partir dali. */
 export const PRAZO_DIAGNOSTICO = 5;
-export const prazoDiagnostico = (dadosEm: string) =>
-  diasUteisDepois(new Date(dadosEm).toLocaleDateString("sv-SE", { timeZone: "America/Recife" }), PRAZO_DIAGNOSTICO);
+export const DIA_DO_DIAGNOSTICO = "quarta-feira";
+export const prazoDiagnostico = (dadosEm: string) => quartaAPartirDe(
+  diasUteisDepois(new Date(dadosEm).toLocaleDateString("sv-SE", { timeZone: "America/Recife" }), PRAZO_DIAGNOSTICO));
+/** A primeira quarta-feira no dia ou depois ("AAAA-MM-DD"). */
+export function quartaAPartirDe(d: string) {
+  const x = new Date(`${d}T12:00:00Z`);
+  x.setUTCDate(x.getUTCDate() + ((3 - x.getUTCDay() + 7) % 7));
+  return x.toISOString().slice(0, 10);
+}
 
 /** Mensagem que a equipe manda no WhatsApp quando o Diagnóstico é liberado. */
 export const mensagemDiagnosticoPronto = (nome: string, site: string) =>

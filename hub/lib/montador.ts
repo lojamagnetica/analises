@@ -34,6 +34,8 @@ export type Identidade = {
   logo_escala?: number;
   /** "citacao": a Frase da semana sai como citação (logo no alto, frase grande em serifa com o trecho entre *asteriscos* em itálico, traço e a logo grande bem clara ao fundo). */
   frase_estilo?: "citacao";
+  /** Sugestões de frase da semana para a loja ver prontas e usar no montador. */
+  frases_sugeridas?: string[];
 };
 
 // Imagem do canto: carrega uma vez e avisa a tela para desenhar de novo quando chegar.

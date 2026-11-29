@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { antesFeitos, buscarCampanhaAtiva, buscarPostsDaCampanha, itensDoDia, marcarCampanha, semanaDaCampanha, semanasDaCampanha, type Aba, type Campanha } from "@/lib/campanha";
 
@@ -17,7 +17,9 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 
 export default function SuaCampanha() {
   const { portal, equipe } = usePortal();
-  const { dados } = useDados(() => buscarCampanhaAtiva(portal.id), [portal.id]);
+  // Portal com mais de uma loja: cada loja tem a sua campanha (com "as lojas juntas", abre a primeira).
+  const [lojaFoco] = useLojaFoco(true);
+  const { dados } = useDados(() => buscarCampanhaAtiva(portal.id, undefined, lojaFoco), [portal.id, lojaFoco]);
   // Ao voltar de um post (botão Fazer), reabre a mesma aba e a mesma semana, no mesmo ponto da página.
   const [volta] = useState<{ aba: Aba; semana: number; y: number } | null>(() => {
     try { const v = sessionStorage.getItem("campanha-volta"); sessionStorage.removeItem("campanha-volta"); return v ? JSON.parse(v) : null; } catch { return null; }
@@ -53,7 +55,7 @@ export default function SuaCampanha() {
 
   return (
     <>
-      <Titulo titulo={`Sua campanha · ${c.nome}`} aba="Sua campanha" voltar={voltar}
+      <Titulo titulo={`Sua campanha · ${c.nome}${c.loja ? ` · ${c.loja}` : ""}`} aba="Sua campanha" voltar={voltar}
         sub={<>{dataCurta(c.inicio).slice(0, 5)} a {dataCurta(c.fim).slice(0, 5)}{s.atual ? ` · semana ${s.atual} de ${s.total}` : " · semana de preparo"}{c.aprovada_em ? ` · aprovada pela Camilla em ${dataCurta(c.aprovada_em).slice(0, 5)}` : ""}</>} />
       {equipe && c.status === "rascunho" && <div className="aviso mb">Rascunho: a loja ainda não vê esta campanha.</div>}
       {erro && <div className="aviso mb">{erro}</div>}

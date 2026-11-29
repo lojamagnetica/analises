@@ -6,7 +6,7 @@ import { Copiar } from "@/components/Copiar";
 import { Excluir } from "@/components/Excluir";
 import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje } from "@/lib/formato";
 import { MESES } from "@/lib/conteudo";
 import { somarDias } from "@/lib/acoes-mes";
@@ -148,10 +148,11 @@ export default function Semana() {
   const [gravacao, setGravacao] = useState(false);
   const [vista, setVista] = useState<"semana" | "mes">("semana");
   const [mesInicio, setMesInicio] = useState(hoje().slice(0, 8) + "01");
+  const [lojaFoco] = useLojaFoco();
   const { dados, recarregar } = useDados(async () => {
     const sb = supabaseBrowser();
     const [c, datas, la, planos] = await Promise.all([
-      carregarConteudo(portal.id, comoLoja),
+      carregarConteudo(portal.id, comoLoja, lojaFoco),
       sb.from("datas_comerciais").select("mes, dia, titulo"),
       sb.from("loja_acoes").select("acao_id").eq("portal_id", portal.id),
       buscarPlanos(portal.id).catch(() => []),
@@ -161,7 +162,7 @@ export default function Semana() {
     // As ações do plano do mês (PLANEJE AQUI) também ganham stories de espera.
     const doPlano = planos.flatMap((pl) => (pl.dados.acoes ?? []).filter((x) => x.titulo && x.inicio && !(x.acao_id && ids.includes(x.acao_id))).map((x) => ({ titulo: x.titulo, data: x.inicio })));
     return { ...c, planos, datas: (datas.data ?? []) as { mes: number; dia: number | null; titulo: string }[], lancamentos: [...acoes.map((x) => ({ titulo: x.titulo as string, data: (x.venda_inicio ?? x.data_acao) as string })), ...doPlano] };
-  }, [portal.id, comoLoja]);
+  }, [portal.id, comoLoja, lojaFoco]);
   if (!dados) return <Carregando />;
   const { m, a, conteudo } = dados;
   // No "ver como loja", esconde o que a loja ainda não vê (o banco já esconde para a própria loja).

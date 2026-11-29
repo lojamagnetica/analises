@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Copiar } from "@/components/Copiar";
 import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
 import { buscarExtras, caracteresBio, carregarConteudo, completar, conteudoSalvar, type LojaConteudo } from "@/lib/instagram";
 
@@ -26,10 +26,11 @@ function Analise() {
   const x = useSearchParams().get("x") ?? "";
   const [feitasLocal, setFeitas] = useState<string[] | null>(null);
   const [checklist, setChecklist] = useState<number[]>([]);
+  const [lojaFoco] = useLojaFoco();
   const { dados } = useDados(async () => {
-    const [c, extras] = await Promise.all([carregarConteudo(portal.id, comoLoja), buscarExtras(portal.id)]);
+    const [c, extras] = await Promise.all([carregarConteudo(portal.id, comoLoja, lojaFoco), buscarExtras(portal.id)]);
     return { ...c, extras: extras.filter((e) => e.status === "liberada" || (equipe && !comoLoja)) };
-  }, [portal.id, comoLoja]);
+  }, [portal.id, comoLoja, lojaFoco]);
   if (!dados) return <Carregando />;
   const { m, analise, conteudo, extras } = dados;
   const extra = x ? extras.find((e) => e.id === x) : undefined;

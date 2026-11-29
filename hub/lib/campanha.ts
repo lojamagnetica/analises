@@ -16,6 +16,7 @@ export type Campanha = {
   antes: PassoCampanha[]; dias: Record<string, DiaCampanha>; feitos: Record<string, string>;
   abas: Aba[]; status: "rascunho" | "liberada";
   visual?: Visual; foto?: string | null;
+  loja?: string | null; // portal com mais de uma loja: a campanha de uma loja (vazio = das lojas juntas)
 };
 export type Cores = { fundo?: string; texto?: string; cor?: string };
 export type Visual = Cores & { fases?: (Cores & { desde: string })[] };
@@ -56,11 +57,16 @@ const DIA = 86_400_000;
 const ms = (d: string) => new Date(`${d}T12:00:00Z`).getTime();
 
 /** A campanha valendo hoje (do preparo até o fim). A equipe também vê o rascunho. */
-export async function buscarCampanhaAtiva(portalId: string, dia = hoje()): Promise<Campanha | null> {
+export async function buscarCampanhaAtiva(portalId: string, dia = hoje(), loja = ""): Promise<Campanha | null> {
   const { data } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId)
-    .lte("preparo_desde", dia).gte("fim", dia).order("inicio").limit(1);
-  return ((data ?? [])[0] as Campanha | undefined) ?? null;
+    .lte("preparo_desde", dia).gte("fim", dia).order("inicio");
+  const lista = (data ?? []) as Campanha[];
+  // Portal com mais de uma loja: a campanha da loja em foco; senão a das lojas juntas; senão a primeira.
+  return (loja ? lista.find((c) => c.loja === loja) : undefined) ?? lista.find((c) => !c.loja) ?? lista[0] ?? null;
 }
+
+/** Filtro dos posts de uma loja: os dela e os das lojas juntas (collab). */
+const daLoja = <Q extends { or: (f: string) => Q }>(q: Q, loja?: string | null) => (loja ? q.or(`loja.is.null,loja.eq.${JSON.stringify(loja)}`) : q);
 
 export async function buscarCampanha(id: string): Promise<Campanha | null> {
   const { data } = await sb().from("loja_campanhas").select("*").eq("id", id).maybeSingle();
@@ -137,8 +143,8 @@ export function semanasDaCampanha(c: Campanha) {
 
 /** Os posts da campanha, do início ao fim (para a aba Semanas). */
 export async function buscarPostsDaCampanha(c: Campanha) {
-  const { data } = await sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro")
-    .eq("portal_id", c.portal_id).gte("data", c.inicio).lte("data", c.fim).order("data").order("hora");
+  const { data } = await daLoja(sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro")
+    .eq("portal_id", c.portal_id).gte("data", c.inicio).lte("data", c.fim), c.loja).order("data").order("hora");
   return (data ?? []) as (Pick<Post, "id" | "data" | "tema" | "formato" | "status" | "fazer" | "imagens"> & { hora?: string | null })[];
 }
 
@@ -149,7 +155,7 @@ export function limparTema(tema: string) {
 }
 
 /** Posts de um dia (para o "Hoje na campanha"). */
-export async function buscarPostsDoDia(portalId: string, dia = hoje()) {
-  const { data } = await sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro").eq("portal_id", portalId).eq("data", dia).order("hora");
+export async function buscarPostsDoDia(portalId: string, dia = hoje(), loja?: string | null) {
+  const { data } = await daLoja(sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro").eq("portal_id", portalId).eq("data", dia), loja).order("hora");
   return (data ?? []) as (Pick<Post, "id" | "data" | "tema" | "formato" | "status" | "fazer" | "imagens"> & { hora?: string | null })[];
 }

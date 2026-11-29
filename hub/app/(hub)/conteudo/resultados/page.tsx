@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje } from "@/lib/formato";
 import { carregarConteudo, metaViews, postSalvar, resultados, roteirosDaLoja, segundaDe, taxaEnvio, type Post } from "@/lib/instagram";
 import { somarDias } from "@/lib/acoes-mes";
@@ -38,10 +38,11 @@ function Linha({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
 
 export default function Resultados() {
   const { portal, comoLoja } = usePortal();
+  const [lojaFoco] = useLojaFoco();
   const { dados, recarregar } = useDados(async () => ({
-    ...(await carregarConteudo(portal.id, comoLoja)),
+    ...(await carregarConteudo(portal.id, comoLoja, lojaFoco)),
     bio: await cliquesDaBio(portal.id).catch(() => null),
-  }), [portal.id, comoLoja]);
+  }), [portal.id, comoLoja, lojaFoco]);
   if (!dados) return <Carregando />;
   const { m, a, posts, bio } = dados;
   if (!a) return <Trancado titulo="Resultados" texto={m.textos.trancado} />;

@@ -153,11 +153,13 @@ function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
     const meuAberto = p.atend.find((a) => a.pessoa_id === p.pessoa.id && !a.resultado) ?? null;
     const metas = metasDoTime(p.plano.meta_loja, p.plano.vendedoras, p.plano.ajustes);
     const meta = metas[p.pessoa.id] ?? null;
-    const real = p.mes?.faturamento ?? 0;
+    // Loja com uma vendedora só: a meta mostrada é a da loja, com tudo o que a loja vendeu (caixa), não só o que saiu no nome dela.
+    const daLoja = p.plano.vendedoras.length === 1 && !!p.loja_mes;
+    const real = daLoja ? p.loja_mes!.faturamento : (p.mes?.faturamento ?? 0);
     const md = meta ? metaDoDia({ meta, realizado: real, hoje: p.hoje }) : null;
     const pa = p.mes && p.mes.vendas ? p.mes.pecas / p.mes.vendas : null;
     const tkm = p.mes && p.mes.vendas ? p.mes.faturamento / p.mes.vendas : null;
-    return { eu, espera, minha: eu?.status === "fila" ? espera.findIndex((f) => f.pessoa_id === p.pessoa.id) + 1 : 0, meuAberto, meta, real, md, pa, tkm, resumo: resumoDoDia(p.atend), meus: p.atend.filter((a) => a.pessoa_id === p.pessoa.id) };
+    return { eu, espera, minha: eu?.status === "fila" ? espera.findIndex((f) => f.pessoa_id === p.pessoa.id) + 1 : 0, meuAberto, meta, real, daLoja, ate: daLoja ? p.loja_mes!.ate : (p.mes?.ate ?? null), suas: p.mes?.faturamento ?? 0, md, pa, tkm, resumo: resumoDoDia(p.atend), meus: p.atend.filter((a) => a.pessoa_id === p.pessoa.id) };
   }, [p]);
 
   if (p === undefined) return <div className="carregando">Carregando…</div>;
@@ -180,7 +182,7 @@ function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
   };
   const motivoMsg = md
     ? md.batida ? "Meta do mês batida! 🎉 Agora cada venda é a mais."
-      : md.ritmo === null || md.ritmo >= 1 ? "Você está no ritmo da meta. Segue assim! 💪"
+      : md.ritmo === null || md.ritmo >= 1 ? (d.daLoja ? "A loja está no ritmo da meta. Falta pouco! 💪" : "Você está no ritmo da meta. Segue assim! 💪")
       : `Faltam ${brl(Math.max(0, md.esperado - d.real))} para voltar ao ritmo. Hoje dá!`
     : "";
 
@@ -214,21 +216,22 @@ function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
       {toast && gamificacao && <div className="vez-toast" role="status">{toast}</div>}
       {/* Meus números: meta, P.A. e ticket médio, atualizados pelo caixa lançado */}
       <div className="card mb">
-        <b style={{ fontSize: 18 }}>Meus números do mês</b>
+        <b style={{ fontSize: 18 }}>{d.daLoja ? "A meta da loja no mês" : "Meus números do mês"}</b>
         {d.meta ? (
           <div className="linha" style={{ gap: 16, alignItems: "center", marginTop: 10 }}>
             <Anel pct={md?.pct ?? 0} cor={cor} centro={`${Math.round((md?.pct ?? 0) * 100)}%`} legenda="da meta" />
             <div>
               <div style={{ fontSize: 22, fontWeight: 800 }}>{brl(d.real)}</div>
-              <div className="mudo">de {brl(d.meta)}</div>
+              <div className="mudo">de {brl(d.meta)}{d.daLoja ? " · vendas da loja" : ""}</div>
               {md && !md.batida && <div style={{ marginTop: 6 }}>Faltam <b>{brl(md.faltam)}</b> em {md.diasRestantes} {md.diasRestantes === 1 ? "dia" : "dias"} de loja.</div>}
             </div>
           </div>
         ) : <p className="mudo">A sua meta do mês aparece aqui quando a gestora definir.</p>}
         {motivoMsg && <p style={{ margin: "10px 0 0", fontWeight: 700 }}>{motivoMsg}</p>}
+        {d.daLoja && d.suas > 0 && <p className="mudo" style={{ margin: "6px 0 0", fontSize: 14 }}>Suas vendas no mês: <b>{brl(d.suas)}</b></p>}
         <Barra rotulo="P.A." valor={d.pa} meta={p.mural.pa} texto={d.pa === null ? "" : n1(d.pa)} />
         {p.mural.tkm !== null && <Barra rotulo="Ticket médio" valor={d.tkm} meta={p.mural.tkm} texto={d.tkm === null ? "" : brl(d.tkm)} />}
-        <p className="ajuda" style={{ marginBottom: 0 }}>{p.mes?.ate ? `Atualizado com o caixa lançado até ${p.mes.ate.slice(8)}/${p.mes.ate.slice(5, 7)}.` : "Aparece quando o caixa do mês for lançado."}</p>
+        <p className="ajuda" style={{ marginBottom: 0 }}>{d.ate ? `Atualizado com o caixa lançado até ${d.ate.slice(8)}/${d.ate.slice(5, 7)}.` : "Aparece quando o caixa do mês for lançado."}</p>
       </div>
 
       {/* O objetivo do dia: o que fazer hoje para chegar na meta */}

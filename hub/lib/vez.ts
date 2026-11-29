@@ -18,6 +18,8 @@ export type Painel = {
   atend: Atend[];
   missoes: MissaoDia[];
   mes: { faturamento: number; vendas: number; pecas: number; ate: string | null } | null;
+  /** Tudo o que a loja vendeu no mês (caixa), para a meta da loja. */
+  loja_mes?: { faturamento: number; ate: string | null } | null;
   plano: { meta_loja: number | null; ajustes: Record<string, number>; vendedoras: string[] };
   mural: { pa: number; tkm: number | null };
 };

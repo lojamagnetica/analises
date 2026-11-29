@@ -96,7 +96,9 @@ export function HojeNaCampanha({ c, posts }: { c: Campanha; posts: Pick<Post, "i
             <span style={it.feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>{it.titulo}</span>
             {it.texto && !it.feito && <small>{it.texto}</small>}
           </div>
-          {!it.feito && <Link className={`btn ${it.botao === "Fazer" ? "p" : "s"} peq`} href={it.link}>{it.botao}</Link>}
+          {!it.feito && (/^https?:/.test(it.link)
+            ? <a className="btn s peq" href={it.link} target="_blank" rel="noopener">{it.botao}</a>
+            : <Link className={`btn ${it.botao === "Fazer" ? "p" : "s"} peq`} href={it.link}>{it.botao}</Link>)}
         </div>
       ))}
     </div>

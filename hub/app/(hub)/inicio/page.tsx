@@ -83,9 +83,9 @@ export default function Inicio() {
   }, [portal.id]);
   // Modo campanha: com uma campanha valendo (do preparo ao fim), ela sobe para o topo e o time fica recolhido.
   const { dados: camp } = useDados(async () => {
-    const c = await buscarCampanhaAtiva(portal.id).catch(() => null);
-    return c ? { c, posts: await buscarPostsDoDia(portal.id).catch(() => []) } : null;
-  }, [portal.id]);
+    const c = await buscarCampanhaAtiva(portal.id, undefined, lojaFoco || portal.lojas?.[0] || "").catch(() => null);
+    return c ? { c, posts: await buscarPostsDoDia(portal.id, undefined, c.loja).catch(() => []) } : null;
+  }, [portal.id, lojaFoco]);
   const campanha = camp?.c ?? null;
   const donoDaLoja = lojaFoco ? donos?.find((x) => x.loja === lojaFoco)?.nome : undefined;
   if (!dados) return <Carregando />;

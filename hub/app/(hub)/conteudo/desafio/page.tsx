@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, diasAte, hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
 import { variaveisDaLoja } from "@/lib/scripts";
@@ -14,7 +14,8 @@ export default function Desafio() {
   const { portal, pers, comoLoja } = usePortal();
   const [estado, setEstado] = useState<LojaConteudo["desafio"] | null>(null);
   const [aviso, setAviso] = useState("");
-  const { dados, recarregar } = useDados(() => carregarConteudo(portal.id, comoLoja), [portal.id, comoLoja]);
+  const [lojaFoco] = useLojaFoco();
+  const { dados, recarregar } = useDados(() => carregarConteudo(portal.id, comoLoja, lojaFoco), [portal.id, comoLoja, lojaFoco]);
   if (!dados) return <Carregando />;
   const { m, a, conteudo, posts } = dados;
   const d = m.desafio;

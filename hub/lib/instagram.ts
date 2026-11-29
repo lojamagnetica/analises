@@ -61,6 +61,7 @@ export type Post = {
   alcance: number | null; envios: number | null; salvamentos: number | null; modelo: string | null; created_at: string;
   imagens?: ImagemPost[]; // imagens e vídeos prontos para baixar e postar
   fazer?: string; // "O que você precisa fazer": passos, um por linha
+  loja?: string | null; // portal com mais de uma loja: de qual loja é o post (vazio = das lojas juntas, ex.: collab)
 };
 /** modelo_id e valores: o card saiu de um modelo da campanha e pode ser editado no Hub. */
 export type ImagemPost = { path: string; nome: string; modelo_id?: string; valores?: Record<string, string> };
@@ -106,11 +107,14 @@ export function analiseInicial(m: MetodoConteudo, loja: { instagram?: string; ci
 /** Junta a análise salva com o padrão, para nunca faltar campo. */
 export const completar = (m: MetodoConteudo, d: Partial<Analise>): Analise => ({ ...analiseInicial(m, {}), ...d, numeros: { ...analiseInicial(m, {}).numeros, ...(d.numeros ?? {}) } });
 
-export async function buscarConteudo(portalId: string) {
+/** loja: portal com mais de uma loja, os posts dessa loja e os das lojas juntas (collab). Vazio = todos. */
+export async function buscarConteudo(portalId: string, loja = "") {
+  let q = sb().from("loja_posts").select("*").eq("portal_id", portalId);
+  if (loja) q = q.or(`loja.is.null,loja.eq.${JSON.stringify(loja)}`);
   const [a, c, p] = await Promise.all([
     sb().from("loja_analise_perfil").select("*").eq("portal_id", portalId).maybeSingle(),
     sb().from("loja_conteudo").select("*").eq("portal_id", portalId).maybeSingle(),
-    sb().from("loja_posts").select("*").eq("portal_id", portalId).order("data").order("hora"),
+    q.order("data").order("hora"),
   ]);
   return {
     analise: (a.data ?? null) as AnaliseLinha | null,
@@ -386,8 +390,8 @@ export function resultados(posts: Post[]) {
 export const caracteresBio = (bio: string) => [...bio.split("\n").slice(1).join("\n")].length;
 
 /** Tudo o que as telas de Conteúdo precisam. Sem análise liberada, a loja vê o módulo trancado (a equipe vê sempre). */
-export async function carregarConteudo(portalId: string, comoLoja = false) {
-  const [m, c] = await Promise.all([buscarMetodoConteudo(), buscarConteudo(portalId)]);
+export async function carregarConteudo(portalId: string, comoLoja = false, loja = "") {
+  const [m, c] = await Promise.all([buscarMetodoConteudo(), buscarConteudo(portalId, loja)]);
   // A equipe lê o rascunho pelo banco; vendo "como a loja", o rascunho fica escondido como para a loja.
   const visivel = c.analise && (!comoLoja || c.analise.status === "liberada");
   return { m, ...c, a: visivel ? completar(m, c.analise!.dados) : null };

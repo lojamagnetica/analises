@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Copiar } from "@/components/Copiar";
 import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
 import { variaveisDaLoja } from "@/lib/scripts";
 import {
@@ -28,10 +28,11 @@ function Gerador() {
   const [check, setCheck] = useState<number[]>([]);
   const [aviso, setAviso] = useState("");
   const pautaId = params.get("pauta");
+  const [lojaFoco] = useLojaFoco();
   const { dados } = useDados(async () => ({
-    ...(await carregarConteudo(portal.id, comoLoja)),
+    ...(await carregarConteudo(portal.id, comoLoja, lojaFoco)),
     pauta: pautaId ? await buscarPauta(pautaId) : null,
-  }), [portal.id, comoLoja, pautaId]);
+  }), [portal.id, comoLoja, pautaId, lojaFoco]);
   const post = dados?.posts.find((p) => p.id === postId) ?? null;
   const pauta = dados?.pauta ?? null;
   useEffect(() => { if (post?.data) setData(post.data); }, [post?.data]);

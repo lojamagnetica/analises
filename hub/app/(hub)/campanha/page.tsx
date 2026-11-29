@@ -109,7 +109,7 @@ function Antes({ c, marcar }: { c: Campanha; marcar: (chave: string, feito: bool
             <div style={{ flex: 1, minWidth: 0 }}>
               <b style={feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>{p.titulo}</b>
               {(p.texto || p.ate) && <div className="mudo" style={{ fontSize: 13, margin: "2px 0 0" }}>{p.ate && !feito ? <b style={{ color: "var(--red)" }}>Até {p.ate}. </b> : null}{p.texto}</div>}
-              {p.link && !feito && (
+              {p.link && (
                 externo
                   ? <a className="btn s peq mt" style={{ marginTop: 8 }} href={p.link} target="_blank" rel="noopener">{p.botao || "Abrir"}</a>
                   : <Link className="btn s peq" style={{ marginTop: 8 }} href={p.link}>{p.botao || "Abrir"}</Link>
@@ -181,7 +181,7 @@ function Semanas({ c, marcar, volta }: { c: Campanha; marcar: (chave: string, fe
                         <span style={it.feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>{it.titulo}</span>
                         {it.texto && !it.feito && <small>{it.texto}</small>}
                       </div>
-                      {!it.feito && <Link className={`btn ${it.botao === "Fazer" ? "p" : "s"} peq`} href={it.post ? `${it.link}&de=campanha` : it.link} onClick={guardar}>{it.botao}</Link>}
+                      {it.link && <Link className={`btn ${it.botao === "Fazer" && !it.feito ? "p" : "s"} peq`} href={it.post ? `${it.link}&de=campanha` : it.link} onClick={guardar}>{it.feito && it.botao === "Fazer" ? "Rever" : it.botao}</Link>}
                     </div>
                   ))}
                 </div>

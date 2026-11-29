@@ -24,7 +24,9 @@ export type Identidade = {
   aviso?: string;
   perfil?: { nome?: string; arroba?: string; assinatura?: string };
   campanha?: string; // nome da campanha escrito no rodapé das peças de live (ex.: ENCONTROS)
-  canto_img?: string; // imagem do símbolo da campanha que entra de lado no canto de baixo (link, data URL ou arquivo de public/, ex.: simbolos/presentes-veludo.webp)
+  canto_img?: string;
+  /** true: o fundo das artes é sempre a cor de fundo (os cartões internos ficam com a cor de apoio). */
+  fundo_sempre?: boolean; // imagem do símbolo da campanha que entra de lado no canto de baixo (link, data URL ou arquivo de public/, ex.: simbolos/presentes-veludo.webp)
 };
 
 // Imagem do canto: carrega uma vez e avisa a tela para desenhar de novo quando chegar.
@@ -380,7 +382,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   }
   if (formato === "passos") {
     // Etiquetas penduradas com o passo a passo (como participar, como funciona).
-    x.fillStyle = c.apoio; x.fillRect(0, 0, 1080, 1350);
+    x.fillStyle = id.fundo_sempre ? c.fundo : c.apoio; x.fillRect(0, 0, 1080, 1350);
     const tag = (X: number, Y: number, W: number, H: number, rot: number, cor: string) => {
       x.save(); x.translate(X, Y); x.rotate(rot);
       x.strokeStyle = c.texto; x.lineWidth = 3; x.beginPath(); x.moveTo(0, -Y); x.lineTo(0, 10); x.stroke();
@@ -389,7 +391,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
       x.restore();
     };
     tag(760, 250, 420, 900, 0.03, "rgba(255,255,255,.35)");
-    tag(470, 180, 700, 1080, -0.015, c.fundo);
+    tag(470, 180, 700, 1080, -0.015, id.fundo_sempre ? c.apoio : c.fundo);
     x.save(); x.translate(470, 180); x.rotate(-0.015);
     let pk = 44; x.font = `600 ${pk}px MontMS, Arial`;
     while (x.measureText(d.kic || "").width > 560 && pk > 26) { pk -= 2; x.font = `600 ${pk}px MontMS, Arial`; }
@@ -407,8 +409,8 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   }
   if (formato === "post") {
     // Cartão de post (estilo tweet) com a foto embaixo: humor do dia a dia da cliente.
-    x.fillStyle = c.apoio; x.fillRect(0, 0, 1080, 1350);
-    x.fillStyle = c.fundo; x.beginPath(); x.roundRect(80, 200, 920, 1010, 36); x.fill();
+    x.fillStyle = id.fundo_sempre ? c.fundo : c.apoio; x.fillRect(0, 0, 1080, 1350);
+    x.fillStyle = id.fundo_sempre ? c.apoio : c.fundo; x.beginPath(); x.roundRect(80, 200, 920, 1010, 36); x.fill();
     x.fillStyle = "#FFFFFF"; x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.12)"; x.stroke();
     if (logoPath) { x.save(); x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.clip(); const s2 = 100 / vb[2]; x.translate(190 - 50 - vb[0] * s2, 320 - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = "#151515"; x.fill(logoPath); x.restore(); }
     const [nome, arroba] = (d.kic || "").split("·").map((v) => v.trim());
@@ -421,8 +423,8 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   }
   if (formato === "meme") {
     // Cartão com rótulo (expectativa, realidade) e a foto com legenda de filme.
-    x.fillStyle = c.apoio; x.fillRect(0, 0, 1080, 1350);
-    x.fillStyle = c.fundo; x.beginPath(); x.roundRect(90, 260, 900, 960, 36); x.fill();
+    x.fillStyle = id.fundo_sempre ? c.fundo : c.apoio; x.fillRect(0, 0, 1080, 1350);
+    x.fillStyle = id.fundo_sempre ? c.apoio : c.fundo; x.beginPath(); x.roundRect(90, 260, 900, 960, 36); x.fill();
     x.textAlign = "left"; x.font = "400 40px MontMS, Arial"; x.fillStyle = c.destaque; x.fillText(d.kic || "", 150, 360);
     foto(d.f1, 150, 410, 780, 740);
     if (d.pre) {

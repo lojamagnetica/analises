@@ -250,6 +250,14 @@
   .oc h3{margin:6px 0 6px;font-size:14px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
   .oc.big h3{font-size:22px}
   .oc p{margin:0;color:var(--muted);font-size:14px}
+  .mdiv{margin-top:18px;border-top:1px solid var(--line)}
+  .mrow2{display:grid;grid-template-columns:1.1fr 1fr 1.4fr;gap:14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center;font-size:14px}
+  .mrow2.cab{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);padding:8px 0}
+  .mrow2 small{display:block;font-size:10px;letter-spacing:.08em;color:var(--muted)}
+  .mrow2 .lj{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:800}
+  .mrow2 .mv{font-family:"Cormorant Garamond",serif;font-size:32px;font-weight:300;line-height:1.1;color:var(--txt);display:block}
+  .mrow2.tot .mv{color:var(--neon)}
+  @media(max-width:600px){.mrow2{grid-template-columns:1fr 1fr}.mrow2>span:first-child{grid-column:1/-1}.mrow2.cab{display:none}}
   .onum{display:flex;gap:28px;flex-wrap:wrap;margin-top:18px}
   .onum small{display:block;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
   .onum b{font-family:"Cormorant Garamond",serif;font-size:40px;font-weight:300;color:var(--txt)}
@@ -272,7 +280,12 @@
 
   <section class="sec" id="objetivos" style="margin-top:72px">
     <div class="sech"><span class="n">00</span><h2>Objetivos</h2></div>
-    <div class="ogal"><div class="oc big"><div class="obody"><div class="on">01</div><h3>Faturamento histórico</h3><p>O maior dezembro das duas lojas. O feminino dobrou de tamanho e de custo, e o resultado precisa acompanhar.</p><div class="onum"><div><small>Morena · referência dez/2025</small><b>R$ 368 mil</b></div><div><small>For Men · maior mês até set/26</small><b>R$ 108 mil</b></div></div><div class="ometa">Meta de dezembro: o maior dezembro da história · Morena acima de R$ 368 mil · For Men acima de R$ 108 mil</div></div></div><div class="oc"><div class="obody"><div class="on">02</div><h3>Vender presente e look</h3><p>Presente por pessoa e por faixa de preço, e um look para cada ocasião de dezembro.</p></div></div><div class="oc"><div class="obody"><div class="on">03</div><h3>Fazer a For Men conhecida</h3><p>Usar a base da Morena (13 mil) para levar a cliente a comprar o presente dele na For Men.</p></div></div><div class="oc"><div class="obody"><div class="on">04</div><h3>Ser a escolha da cidade</h3><p>A primeira loja que vem à cabeça para presentear e para se vestir nas festas.</p></div></div><div class="oc"><div class="obody"><div class="on">05</div><h3>Lançar o Club Pitanga</h3><p>A nova tradição anual: os clientes que mais estiveram com a loja no ano são celebrados em dezembro. Não é escolha dos donos, é o resultado do ano.</p></div></div></div>
+    <div class="ogal"><div class="oc big"><div class="obody"><div class="on">01</div><h3>Faturamento histórico</h3><p>O maior dezembro da história das duas lojas. O feminino dobrou de tamanho e de custo, e o resultado precisa acompanhar. A meta de cada loja segue a regra do método: o mesmo mês do ano passado +20%.</p><div class="mdiv">
+<div class="mrow2 cab"><span>Loja</span><span>Base</span><span>Meta de dezembro</span></div>
+<div class="mrow2" data-loja="morena"><span><b class="lj">Pitanga Morena</b></span><span><small>Dezembro/2025</small>R$ 368,8 mil</span><span><b class="mv">R$ 442,6 mil</b><small>+20% sobre o mesmo mês do ano passado</small></span></div>
+<div class="mrow2" data-loja="formen"><span><b class="lj">Pitanga For Men</b></span><span><small>Maior mês (agosto/2026)</small>R$ 108,4 mil</span><span><b class="mv">R$ 130 mil</b><small>+20% sobre o maior mês (a loja não tem dezembro anterior)</small></span></div>
+<div class="mrow2 tot"><span><b class="lj">As duas lojas</b></span><span>R$ 477,2 mil</span><span><b class="mv">R$ 572,6 mil</b></span></div>
+</div></div></div><div class="oc"><div class="obody"><div class="on">02</div><h3>Vender presente e look</h3><p>Presente por pessoa e por faixa de preço, e um look para cada ocasião de dezembro.</p></div></div><div class="oc"><div class="obody"><div class="on">03</div><h3>Fazer a For Men conhecida</h3><p>Usar a base da Morena (13 mil) para levar a cliente a comprar o presente dele na For Men.</p></div></div><div class="oc"><div class="obody"><div class="on">04</div><h3>Ser a escolha da cidade</h3><p>A primeira loja que vem à cabeça para presentear e para se vestir nas festas.</p></div></div><div class="oc"><div class="obody"><div class="on">05</div><h3>Lançar o Club Pitanga</h3><p>A nova tradição anual: os clientes que mais estiveram com a loja no ano são celebrados em dezembro. Não é escolha dos donos, é o resultado do ano.</p></div></div></div>
   </section>
 
   <!-- 1 ENTENDA -->
@@ -885,6 +898,7 @@ document.addEventListener('click',async e=>{
     document.querySelectorAll('.sw').forEach(e=>{ if(e.textContent.includes(OUTRA==='formen'?'For Men':'Morena')) e.style.display='none'; });
     document.querySelectorAll('.brands > div').forEach(e=>{ if(e.textContent.includes(OUTRO_NOME)) e.style.display='none'; });
     document.querySelectorAll('.brands').forEach(e=>e.style.gridTemplateColumns='1fr');
+    document.querySelectorAll('.mrow2[data-loja], .mrow2.tot').forEach(r=>{ if(r.dataset.loja!==LJ) r.style.display='none'; });
     document.querySelectorAll('.card10').forEach(c=>{ const g=c.parentElement; if(g&&g.style.display==='grid'){ g.style.gridTemplateColumns='minmax(0,260px)'; g.style.justifyContent='center'; } });
     document.querySelectorAll('.htop img').forEach(i=>{ if(i.src.includes(OUTRA)){ i.style.display='none'; const sep=i.previousElementSibling||i.nextElementSibling; if(sep&&sep.tagName==='SPAN') sep.style.display='none'; } });
     document.querySelectorAll('.card10, .mocks div[style*="width:172px"]').forEach(e=>{ if(e.textContent.includes(OUTRO_NOME)) e.style.display='none'; });

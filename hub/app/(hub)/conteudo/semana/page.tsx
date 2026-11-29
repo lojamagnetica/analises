@@ -10,7 +10,7 @@ import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia, hoje } from "@/lib/formato";
 import { MESES } from "@/lib/conteudo";
 import { somarDias } from "@/lib/acoes-mes";
-import { faltaNoPost } from "@/lib/post-pronto";
+import { faltaNoPost, temPassoDaLoja } from "@/lib/post-pronto";
 import { variaveisDaLoja } from "@/lib/scripts";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buscarPlanos, mesDoPlano, semanaDoDia } from "@/lib/plano-mes";
@@ -91,14 +91,18 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
     <div className="card" style={{ padding: 12, borderLeft: `4px solid ${COR_OBJETIVO[p.objetivo]}`, opacity: p.status === "Publicado" ? 0.7 : 1 }}>
       <div className="linha entre" style={{ gap: 4 }}>
         <small><b>{p.formato}</b> · {p.hora ?? ""}</small>
-        <span className={`selo ${p.status === "Publicado" ? "feito" : p.status === "Ideia" ? "espera" : "andamento"}`} style={{ fontSize: 11 }}>{p.status}</span>
+        {(() => {
+          // Arquivos prontos e nada para produzir: mostra "Pronto" no lugar de "Roteiro".
+          const pronto = p.status !== "Publicado" && (p.imagens?.length ?? 0) > 0 && !faltaNoPost(p) && !temPassoDaLoja(p);
+          return <span className={`selo ${p.status === "Publicado" || pronto ? "feito" : p.status === "Ideia" ? "espera" : "andamento"}`} style={{ fontSize: 11 }}>{pronto ? "Pronto" : p.status}</span>;
+        })()}
       </div>
       <div style={{ fontWeight: 700, margin: "6px 0 2px", fontSize: 14 }}>{p.gancho || p.tema}</div>
       <small className="mudo">{p.tema}</small>
       {(p.imagens?.length ?? 0) > 0 && (faltaNoPost(p)
         ? <div className="mt"><span className="selo andamento" style={{ fontSize: 11 }}>Falta: {faltaNoPost(p)}</span></div>
         : <div className="mt"><span className="selo feito" style={{ fontSize: 11 }}>✅ Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
-      {!!p.fazer?.trim() && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: 11 }}>Tem um passo para você</span></div>}
+      {temPassoDaLoja(p) && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: 11 }}>Tem um passo para você</span></div>}
       <div className="linha mt" style={{ gap: 6 }}>
         <Link className="btn p peq" href={`/conteudo/post?id=${p.id}`}>Abrir</Link>
         <button type="button" className="btn s peq" onClick={() => setAberto(!aberto)}>{aberto ? "Fechar edição" : "Editar aqui"}</button>

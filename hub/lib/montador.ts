@@ -24,14 +24,16 @@ export type Identidade = {
   aviso?: string;
   perfil?: { nome?: string; arroba?: string; assinatura?: string };
   campanha?: string; // nome da campanha escrito no rodapé das peças de live (ex.: ENCONTROS)
-  canto_img?: string;
+  canto_img?: string; // imagem do símbolo da campanha que entra de lado no canto de baixo (link, data URL ou arquivo de public/, ex.: simbolos/presentes-veludo.webp)
   /** true: o fundo das artes é sempre a cor de fundo (os cartões internos ficam com a cor de apoio). */
   fundo_sempre?: boolean;
   /** Cor da logo (rodapé e foto do perfil) e o fundo da bolinha do perfil. Sem isso: rodapé na cor do texto, perfil preto no branco. */
   logo_cor?: string;
   logo_fundo?: string;
   /** Largura da logo dentro da bolinha do perfil, em fração do diâmetro (padrão 0,78). */
-  logo_escala?: number; // imagem do símbolo da campanha que entra de lado no canto de baixo (link, data URL ou arquivo de public/, ex.: simbolos/presentes-veludo.webp)
+  logo_escala?: number;
+  /** "citacao": a Frase da semana sai como citação (logo no alto, frase grande em serifa com o trecho entre *asteriscos* em itálico, traço e a logo grande bem clara ao fundo). */
+  frase_estilo?: "citacao";
 };
 
 // Imagem do canto: carrega uma vez e avisa a tela para desenhar de novo quando chegar.
@@ -465,7 +467,37 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     }
     if (d.pre) rico(d.pre, 32, 540, 1350 - 110, 900, "#fff", c.apoio, "center");
   }
-  if (formato === "tweet") {
+  if (formato === "tweet" && id.frase_estilo === "citacao") {
+    // Frase como citação: a logo bem clara ao fundo, a logo no alto, a frase centralizada e um traço.
+    if (logoPath) { x.save(); x.globalAlpha = 0.05; logo(540, 800, 1040); x.restore(); }
+    logo(540, 190, 190);
+    const px = 96, lh = 1.12, max = 860;
+    // pedaços: normal ou itálico (*...*); "|" força a quebra de linha
+    const pal: { p: string; i: boolean; q?: boolean }[] = [];
+    let it = false;
+    (d.tit || "").split(/(\*|\|)/).forEach((pd) => {
+      if (pd === "*") { it = !it; return; }
+      if (pd === "|") { pal.push({ p: "", i: it, q: true }); return; }
+      pd.split(" ").forEach((w, k) => { if (!w) return; if (k === 0 && /^[.,!?;:…]/.test(w) && pal.length && !pd.startsWith(" ")) { pal[pal.length - 1].p += w; return; } pal.push({ p: w, i: it }); });
+    });
+    const fonte = (i: boolean) => (i ? `italic 300 ${px}px MontCG, Georgia, serif` : `300 ${px}px MontCGR, Georgia, serif`);
+    const med = (w: { p: string; i: boolean }) => { x.font = fonte(w.i); return x.measureText(w.p).width; };
+    x.font = fonte(false); const esp = x.measureText(" ").width;
+    const linhas: { p: string; i: boolean }[][] = [[]]; let larg = 0;
+    pal.forEach((w) => {
+      if (w.q) { if (linhas[linhas.length - 1].length) { linhas.push([]); larg = 0; } return; }
+      const m = med(w); if (larg + m > max && linhas[linhas.length - 1].length) { linhas.push([]); larg = 0; }
+      linhas[linhas.length - 1].push(w); larg += m + esp;
+    });
+    const alto = linhas.length * px * lh;
+    const y0 = 700 - alto / 2 + px * 0.8;
+    linhas.forEach((ln, k) => {
+      const total = ln.reduce((a, w) => a + med(w) + esp, -esp);
+      let p0 = 540 - total / 2;
+      ln.forEach((w) => { x.font = fonte(w.i); x.fillStyle = c.texto; x.textAlign = "left"; x.fillText(w.p, p0, y0 + k * px * lh); p0 += med(w) + esp; });
+    });
+    x.fillStyle = id.logo_cor ?? c.destaque; x.fillRect(510, y0 + (linhas.length - 1) * px * lh + 80, 60, 3);
+  } else if (formato === "tweet") {
     // Frase da semana no formato de post (tweet): logo, nome e @ da loja, a frase com o começo em negrito.
     const [nome0, arroba0] = (d.kic || "").split("·").map((v) => v.trim());
     const nome = nome0 || id.perfil?.nome || "", arroba = arroba0 || id.perfil?.arroba || "";

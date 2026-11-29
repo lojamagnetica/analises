@@ -4,7 +4,7 @@
 // ano passado e esfriaram, sumiram ou não voltaram). Para cada uma: o que ela sabe, quem fala com ela e o que fazer.
 import { useMemo, useState } from "react";
 import { Titulo } from "@/components/Titulo";
-import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
+import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia, moeda } from "@/lib/formato";
 import { buscarPessoas, quemVende } from "@/lib/pessoas";
 import { EU, NINGUEM, buscarReconquista, salvarReconquista, type ClienteReconquista } from "@/lib/reconquista";
@@ -14,11 +14,10 @@ const PASSO = 30;
 
 export default function Reconquista() {
   const { portal } = usePortal();
-  const [lojaFoco] = useLojaFoco();
   const { dados } = useDados(async () => {
-    const [cs, p] = await Promise.all([buscarReconquista(portal.id, lojaFoco), buscarPessoas(portal.id, lojaFoco)]);
+    const [cs, p] = await Promise.all([buscarReconquista(portal.id), buscarPessoas(portal.id)]);
     return { cs, time: quemVende(p.pessoas.filter((x) => x.ativo)).map((x) => ({ nome: x.nome, loja: x.loja ?? null })) };
-  }, [portal.id, lojaFoco]);
+  }, [portal.id]);
   // O que a dona muda aqui entra na hora, sem buscar a lista de novo.
   const [ajustes, setAjustes] = useState<Record<string, Partial<ClienteReconquista>>>({});
   const [filtro, setFiltro] = useState<Filtro>("falta");

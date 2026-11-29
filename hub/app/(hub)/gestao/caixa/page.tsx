@@ -8,7 +8,7 @@ import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
 import {
   FORMAS, buscarCaixa, daLoja, diaDaSemana, fmtPa, indicadores, mensagemCaixa, mesDeHoje, mesValido, nomeMes, numeroDe, removerCaixa, salvarCaixa,
-  juntar, lerArquivosDoCaixa, problemasDoCaixa, somaPagamentos, somar, somarCadastros, somarMalinha, somarMes, somarPagamentos, somarVendedoras, type Caixa, type Forma, type LinhaVendedora, type Pagamentos,
+  juntar, lerArquivosDoCaixa, mesmaPessoa, problemasDoCaixa, somaPagamentos, somar, somarCadastros, somarMalinha, somarMes, somarPagamentos, somarVendedoras, type Caixa, type Forma, type LinhaVendedora, type Pagamentos,
 } from "@/lib/caixa";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { feriadoNacional } from "@/lib/feriados";
@@ -167,6 +167,49 @@ function FechamentoCaixa() {
     } catch (x) { setErro((x as Error).message); } finally { setSalvando(false); }
   }
 
+  /** Preenche o formulário com o que o agente leu nos arquivos do caixa do dia. */
+  function comArquivos(lido: NonNullable<Awaited<ReturnType<typeof lerArquivosDoCaixa>>>, trocar: boolean): Form {
+    // trocar = refazer o dia pelos arquivos (troca o que já estava digitado).
+    const vazio = (x?: string) => trocar || !x || !x.trim();
+    const nf: Form = trocar ? { ...f, faturamento: "", vendas: "", pecas: "", pag: {}, vend: {} } : { ...f };
+    if (!porPessoa && vazio(f.faturamento) && lido.faturamento) nf.faturamento = texto(lido.faturamento);
+    if (!porPessoa && vazio(f.vendas) && lido.vendas) nf.vendas = String(lido.vendas);
+    if (!porPessoa && vazio(f.pecas) && lido.pecas) nf.pecas = String(lido.pecas);
+    if (!Object.values(f.pag).some((v) => !vazio(v)) && lido.pagamentos)
+      nf.pag = Object.fromEntries(FORMAS.filter((x) => (lido.pagamentos?.[x.chave] ?? 0) > 0).map((x) => [x.chave, texto(lido.pagamentos![x.chave]!)]));
+    if (porPessoa && !Object.values(f.vend).some((v) => !vazio(v.faturamento)) && lido.vendedoras?.length) {
+      const prim = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().split(/\s+/)[0];
+      const vend: Form["vend"] = {};
+      for (const v of lido.vendedoras) {
+        // Nome completo primeiro; pelo primeiro nome só se ninguém mais da loja tiver o mesmo.
+        const cheio = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+        const mesmos = doTime.filter((e) => prim(e.nome) === prim(v.nome));
+        // Login do sistema ("traz.mell") também vale, se só uma pessoa do time combinar.
+        const parecidos = doTime.filter((e) => mesmaPessoa(e.nome, v.nome));
+        const p = doTime.find((e) => cheio(e.nome) === cheio(v.nome)) ?? (mesmos.length === 1 ? mesmos[0] : parecidos.length === 1 ? parecidos[0] : undefined);
+        const k = p?.id ?? OUTRAS; const a = vend[k];
+        vend[k] = { faturamento: texto((numeroDe(a?.faturamento) ?? 0) + v.faturamento), vendas: String((numeroDe(a?.vendas) ?? 0) + v.vendas), pecas: String((numeroDe(a?.pecas) ?? 0) + v.pecas) };
+      }
+      nf.vend = vend;
+    } else if (porPessoa && trocar && lido.faturamento) {
+      // O arquivo não separa por vendedora: o total entra em "Outras vendas" para a loja dividir.
+      nf.vend = { [OUTRAS]: { faturamento: texto(lido.faturamento), vendas: String(lido.vendas || ""), pecas: String(lido.pecas || "") } };
+    }
+    return nf;
+  }
+
+  /** Refaz o dia pelos arquivos anexados (a loja trocou o arquivo ou lançou errado). */
+  async function refazerComArquivos() {
+    if (!f.dia) return;
+    if ((f.faturamento || Object.values(f.vend).some((v) => v.faturamento)) && !confirm(`Trocar os números de ${dia(f.dia)} pelos arquivos do caixa anexados neste dia?`)) return;
+    setErro(""); setSalvando(true); setAviso("Lendo os arquivos do caixa deste dia…");
+    const lido = await lerArquivosDoCaixa(portal.id, f.dia, varias ? f.loja : "").catch(() => null);
+    setSalvando(false);
+    if (!lido?.achou) { setAviso(""); return setErro("Não achei os números nos arquivos deste dia. Confira se o arquivo é deste dia ou digite à mão."); }
+    setF(comArquivos(lido, true));
+    setAviso(`Preenchi com os arquivos do caixa deste dia (${lido.observacao}) Confira os números e toque em salvar.`);
+  }
+
   async function salvar(e: React.FormEvent) {
     e.preventDefault();
     setErro(""); setAviso("");
@@ -202,26 +245,7 @@ function FechamentoCaixa() {
       const lido = await lerArquivosDoCaixa(portal.id, f.dia, varias ? f.loja : "").catch(() => null);
       setSalvando(false);
       if (lido?.achou) {
-        const vazio = (x?: string) => !x || !x.trim();
-        const nf: Form = { ...f };
-        if (!porPessoa && vazio(f.faturamento) && lido.faturamento) nf.faturamento = texto(lido.faturamento);
-        if (!porPessoa && vazio(f.vendas) && lido.vendas) nf.vendas = String(lido.vendas);
-        if (!porPessoa && vazio(f.pecas) && lido.pecas) nf.pecas = String(lido.pecas);
-        if (!Object.values(f.pag).some((v) => !vazio(v)) && lido.pagamentos)
-          nf.pag = Object.fromEntries(FORMAS.filter((x) => (lido.pagamentos?.[x.chave] ?? 0) > 0).map((x) => [x.chave, texto(lido.pagamentos![x.chave]!)]));
-        if (porPessoa && !Object.values(f.vend).some((v) => !vazio(v.faturamento)) && lido.vendedoras?.length) {
-          const prim = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().split(/\s+/)[0];
-          const vend: Form["vend"] = {};
-          for (const v of lido.vendedoras) {
-            // Nome completo primeiro; pelo primeiro nome só se ninguém mais da loja tiver o mesmo.
-            const cheio = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
-            const mesmos = doTime.filter((e) => prim(e.nome) === prim(v.nome));
-            const p = doTime.find((e) => cheio(e.nome) === cheio(v.nome)) ?? (mesmos.length === 1 ? mesmos[0] : undefined);
-            const k = p?.id ?? OUTRAS; const a = vend[k];
-            vend[k] = { faturamento: texto((numeroDe(a?.faturamento) ?? 0) + v.faturamento), vendas: String((numeroDe(a?.vendas) ?? 0) + v.vendas), pecas: String((numeroDe(a?.pecas) ?? 0) + v.pecas) };
-          }
-          nf.vend = vend;
-        }
+        const nf = comArquivos(lido, false);
         setF(nf); setBuscou({ ...buscou, [chaveBusca]: lido.observacao });
         setAviso(`Completei com os arquivos do caixa deste dia (${lido.observacao}) Confira os números e toque em salvar.`);
         return;
@@ -438,6 +462,12 @@ function FechamentoCaixa() {
 
       <LerRelatorioDoCaixa portalId={portal.id} loja={varias ? f.loja : ""} equipe={equipe.filter((p) => !varias || !p.loja || p.loja === f.loja).map((p) => ({ id: p.id, nome: p.nome }))} aoLancar={recarregar} />
       {f.dia && <ArquivosDoCaixa portalId={portal.id} dia={f.dia} loja={varias ? f.loja : ""} />}
+      {f.dia && (
+        <div className="linha mb" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+          <button type="button" className="btn s peq" disabled={salvando} onClick={refazerComArquivos}>Refazer {dia(f.dia)} pelos arquivos anexados</button>
+          <small className="mudo">Trocou o arquivo ou o dia ficou errado? O Hub lê os arquivos de novo e preenche o formulário para você conferir e salvar.</small>
+        </div>
+      )}
 
       {portal.regras_caixa && <RegrasDoCaixa portalId={portal.id} nome={nome} abertoDeInicio={params.get("regras") === "1"} />}
       <RelatoriosGestao portalId={portal.id} lojas={portal.lojas ?? []} />

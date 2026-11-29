@@ -21,3 +21,13 @@ export function faltaNoPost(p: PostArquivos): string | null {
   if (slides > arquivos.length) return `${arquivos.length} de ${slides} slides prontos`;
   return null;
 }
+
+/** Tem algo para a loja produzir antes de postar (gravar, fotografar, montar, trocar fotos)?
+ *  Post com os arquivos prontos e só o passo a passo de postar não conta: aparece como "Pronto para postar". */
+export function temPassoDaLoja(p: PostArquivos & { fazer?: string | null }): boolean {
+  const fazer = (p.fazer ?? "").trim();
+  if (!fazer) return false;
+  const prontos = (p.imagens ?? []).length > 0 && !faltaNoPost(p);
+  if (!prontos) return true;
+  return /\b(grave|gravar|fotografe|fotografar|separe|monte|montar|troque|trocar as fotos|edite)\b/i.test(fazer.replace(/troque a música/gi, ""));
+}

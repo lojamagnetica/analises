@@ -9,6 +9,7 @@ import { LinkAcesso } from "@/components/LinkAcesso";
 import { MensagensCS } from "@/components/MensagensCS";
 import { ContatosDaLoja } from "@/components/ContatosDoDia";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
+import { buscarEnvios, etapasFeitas, faltasDoEnvio } from "@/lib/envio-dados";
 import { BASE } from "@/lib/config";
 import { dataCurta, dataHora, isoParaLocal, localParaIso, moeda } from "@/lib/formato";
 import { contratoAnexar, contratoRemoverAnexo, gerarLink, type Acesso } from "@/lib/acoes";
@@ -123,11 +124,11 @@ function Cliente() {
   const [link, setLink] = useState<Acesso | null>(null);
   const [erro, setErro] = useState("");
   const { dados, recarregar } = useDados(async () => {
-    const [j, p] = await Promise.all([buscarJornada(id), buscarPendencias(id)]);
-    return { c: j[0] ?? null, pend: p[0] ?? null };
+    const [j, p, env] = await Promise.all([buscarJornada(id), buscarPendencias(id), buscarEnvios([id])]);
+    return { c: j[0] ?? null, pend: p[0] ?? null, envio: env.get(id) ?? null };
   }, [id]);
   if (!dados) return <Carregando />;
-  const { c, pend } = dados;
+  const { c, pend, envio } = dados;
   if (!c) return <div className="card">Cliente não encontrada ou inativa.</div>;
   const s = situacao(c);
   const etapas = etapasDoPlano(c.plano).filter((e) => e.n <= 8);
@@ -196,6 +197,22 @@ function Cliente() {
         <Link className="btn s peq" href={`/equipe/portal?id=${c.id}`}>Editar portal</Link>
       </div>
       {erro && <div className="aviso mb">{erro}</div>}
+      {envio && !envio.diagnostico && (
+        <div className="card card-borda mb" style={{ ["--c" as string]: envio.enviadoEm ? "var(--green)" : "var(--orange)" }}>
+          <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+            <b>Envio dos dados</b>
+            {envio.enviadoEm
+              ? <span className="selo feito">Mandou tudo em {dataCurta(new Date(envio.enviadoEm).toLocaleDateString("sv-SE", { timeZone: "America/Recife" }))} · Diagnóstico na quarta {dataCurta(envio.prazo!)}</span>
+              : <span className="selo andamento">{etapasFeitas(envio)}</span>}
+          </div>
+          <div className="linha mt" style={{ gap: 6, flexWrap: "wrap" }}>
+            <span className={`selo ${envio.video ? "feito" : "alerta"}`}>{envio.video ? "✓" : "✗"} Vídeo de boas-vindas</span>
+            {envio.etapas.map((x) => <span key={x.numero} className={`selo ${x.feita ? "feito" : "alerta"}`}>{x.feita ? "✓" : "✗"} {x.titulo}</span>)}
+            {envio.equipe !== null && <span className={`selo ${envio.equipe ? "feito" : "alerta"}`}>{envio.equipe ? "✓" : "✗"} Equipe cadastrada</span>}
+          </div>
+          {!envio.enviadoEm && faltasDoEnvio(envio).length > 0 && <p className="ajuda" style={{ margin: "8px 0 0" }}>Falta: {faltasDoEnvio(envio).join(" · ")}. Quando terminar, o Diagnóstico fica para a quarta-feira depois de 5 dias úteis.</p>}
+        </div>
+      )}
 
       {!p && (
         <div className="card card-borda mb linha entre" style={{ ["--c" as string]: "var(--orange)" }}>

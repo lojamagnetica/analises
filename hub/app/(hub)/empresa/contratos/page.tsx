@@ -33,12 +33,13 @@ function Mudancas({ antes, depois }: { antes: VersaoModelo; depois: VersaoModelo
 /** Histórico do modelo: toda alteração fica guardada; dá para ver o que mudou e voltar para uma versão. */
 function Historico({ planoId, voltar, mudou }: { planoId: string; voltar: (v: VersaoModelo) => Promise<void>; mudou: string }) {
   const { dados: versoes } = useDados(() => buscarVersoes(planoId), [planoId, mudou]);
-  const [aberta, setAberta] = useState<number | null>(null);
+  // Link do alerta (?versao=) já abre o que mudou naquela alteração.
+  const [aberta, setAberta] = useState<number | null>(() => { try { return Number(new URLSearchParams(window.location.search).get("versao")) || null; } catch { return null; } });
   if (!versoes) return null;
   return (
     <div className="card mt">
       <h3 style={{ margin: "0 0 4px" }}>Histórico de alterações</h3>
-      <p className="ajuda" style={{ marginTop: 0 }}>Toda alteração fica guardada aqui e vira um alerta para a Camilla e a Claudia. O histórico começou em 07/11/2026; antes disso só existe a versão que estava valendo.</p>
+      <p className="ajuda" style={{ marginTop: 0 }}>Toda alteração fica guardada aqui e vira um alerta para a Camilla e a Claudia, com o trecho que mudou. As duas podem alterar, salvar e voltar versões. O histórico começou em 07/11/2026; antes disso só existe a versão que estava valendo.</p>
       {versoes.map((v, i) => {
         const anterior = versoes[i + 1];
         return (

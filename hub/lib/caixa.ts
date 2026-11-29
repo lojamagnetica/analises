@@ -329,6 +329,16 @@ export type LidoDoArquivo = {
   achou: boolean; faturamento: number | null; vendas: number | null; pecas: number | null;
   pagamentos: Partial<Record<Forma, number>> | null; vendedoras: { nome: string; faturamento: number; vendas: number; pecas: number }[] | null; observacao: string;
 };
+/** O nome que veio do arquivo do sistema é desta pessoa do time? Aceita o login do sistema ("traz.mell" → Mellany,
+ *  "traz.millene" → Milene): tira o prefixo da loja, ignora acento e letra dobrada e vale começo de nome. */
+export function mesmaPessoa(nomeDoTime: string, nomeDoArquivo: string) {
+  const limpo = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/(.)\1+/g, "$1");
+  const prim = limpo(nomeDoTime).trim().split(/\s+/)[0] ?? "";
+  if (!prim) return false;
+  const partes = limpo(nomeDoArquivo).split(/[\s._@-]+/).filter((x) => x.length >= 3);
+  return partes.some((x) => x === prim || prim.startsWith(x) || x.startsWith(prim));
+}
+
 export async function lerArquivosDoCaixa(portalId: string, dia: string, loja: string): Promise<LidoDoArquivo | null> {
   const { data, error } = await sb().functions.invoke("caixa-arquivos", { body: { portal_id: portalId, dia, loja } });
   if (error) return null;

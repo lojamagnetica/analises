@@ -140,7 +140,11 @@ async function numeros(admin: SupabaseClient, portalId: string) {
     return [...new Set(rs.map((r) => r.canal))].map((canal) => {
       const v = rs.filter((r) => r.canal === canal && r.tipo === "venda");
       const valor = v.reduce((t, r) => t + Number(r.valor), 0), pecas = v.reduce((t, r) => t + Number(r.pecas), 0);
-      const min = rs.filter((r) => r.canal === canal && r.tipo === "tempo").reduce((t, r) => t + Number(r.minutos), 0);
+      // Live e evento: o tempo é o da sessão, uma vez por dia (o maior lançado no dia), não o de cada venda.
+      const tempos = rs.filter((r) => r.canal === canal && r.tipo === "tempo");
+      const porDia = new Map<string, number>();
+      for (const r of tempos) porDia.set(r.dia, Math.max(porDia.get(r.dia) ?? 0, Number(r.minutos)));
+      const min = /\b(live|evento)\b/i.test(canal) ? [...porDia.values()].reduce((t, m) => t + m, 0) : tempos.reduce((t, r) => t + Number(r.minutos), 0);
       return { canal, vendas: v.length, faturamento: Math.round(valor), pct_da_venda_do_link: total ? Math.round((valor / total) * 100) : 0, pecas,
         pa: v.length ? +(pecas / v.length).toFixed(2) : null, ticket: v.length ? Math.round(valor / v.length) : null,
         horas_de_trabalho: +(min / 60).toFixed(1), vende_por_hora: min ? Math.round(valor / (min / 60)) : null };

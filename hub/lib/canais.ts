@@ -7,6 +7,17 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 
 export const CANAIS_SUGERIDOS = ["Loja física", "Stories", "Grupo VIP", "WhatsApp", "Live", "Evento", "Site ou marketplace"];
 export const TEMPOS = [15, 30, 60, 120, 180];
+/** Canais de sessão (a live, o evento): o tempo é o da sessão inteira, uma vez por dia, não o de cada venda.
+ *  Se lançarem o tempo em cada venda, conta só o maior tempo do dia. */
+export const ehSessao = (canal: string) => /\b(live|evento)\b/i.test(canal);
+/** Os minutos do canal: somados, ou um por dia (o maior) nos canais de sessão. */
+export function minutosDoCanal(canal: string, regs: Pick<Registro, "tipo" | "minutos" | "dia">[]) {
+  const tempos = regs.filter((r) => r.tipo === "tempo");
+  if (!ehSessao(canal)) return tempos.reduce((s, r) => s + r.minutos, 0);
+  const porDia = new Map<string, number>();
+  for (const r of tempos) porDia.set(r.dia, Math.max(porDia.get(r.dia) ?? 0, r.minutos));
+  return [...porDia.values()].reduce((s, m) => s + m, 0);
+}
 export const rotuloTempo = (min: number) => (min < 60 ? `${min} min` : `${min / 60}h`.replace(".5h", "h30"));
 
 export type Medicao = { id: string; portal_id: string; token: string; inicio: string; fim: string; canais: string[]; ativa: boolean; obs: string; created_at: string };
@@ -46,7 +57,7 @@ export function resultado(canais: string[], regs: Registro[]) {
     const rs = regs.filter((r) => r.canal === canal);
     const valor = rs.reduce((s, r) => s + (r.tipo === "venda" ? r.valor : 0), 0);
     const pecas = rs.reduce((s, r) => s + (r.tipo === "venda" ? r.pecas : 0), 0);
-    const minutos = rs.reduce((s, r) => s + (r.tipo === "tempo" ? r.minutos : 0), 0);
+    const minutos = minutosDoCanal(canal, rs);
     const vendas = rs.filter((r) => r.tipo === "venda").length;
     return { canal, valor, pecas, minutos, porHora: minutos ? valor / (minutos / 60) : null, pct: total ? (valor / total) * 100 : 0,
       vendas, pa: vendas ? pecas / vendas : null, ticket: vendas ? valor / vendas : null };

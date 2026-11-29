@@ -111,6 +111,14 @@ async function ler(admin: SupabaseClient, portal: string, loja: string, dia: str
 }
 
 const n = (v: unknown) => Number(v) || 0;
+/** O nome do arquivo é desta pessoa? Tira o prefixo da loja, ignora acento e letra dobrada, vale começo de nome (igual a lib/caixa.ts). */
+function mesmaPessoa(nomeDoTime: string, nomeDoArquivo: string) {
+  const limpo = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/(.)\1+/g, "$1");
+  const prim = limpo(nomeDoTime).trim().split(/\s+/)[0] ?? "";
+  if (!prim) return false;
+  const partes = limpo(nomeDoArquivo).split(/[\s._@-]+/).filter((x) => x.length >= 3);
+  return partes.some((x) => x === prim || prim.startsWith(x) || x.startsWith(prim));
+}
 /** Junta o que o arquivo trouxe com o que já está lançado: só preenche o que falta. */
 function completar(atual: Record<string, unknown> | null, lido: Lido, equipe: { id: string; nome: string }[]) {
   const semAc = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().split(/\s+/)[0];
@@ -119,7 +127,9 @@ function completar(atual: Record<string, unknown> | null, lido: Lido, equipe: { 
   const pagLido = lido.pagamentos ? Object.fromEntries(Object.entries(lido.pagamentos).filter(([, v]) => n(v) > 0)) : null;
   const vendAtual = (atual?.vendedoras ?? null) as unknown[] | null;
   const vendLido = lido.vendedoras?.length ? lido.vendedoras.map((v) => {
-    const p = equipe.find((e) => semAc(e.nome) === semAc(v.nome));
+    // Nome igual; senão o login do sistema ("traz.mell" → Mellany), se só uma pessoa do time combinar.
+    const parecidos = equipe.filter((e) => mesmaPessoa(e.nome, v.nome));
+    const p = equipe.find((e) => semAc(e.nome) === semAc(v.nome)) ?? (parecidos.length === 1 ? parecidos[0] : undefined);
     return { pessoa_id: p?.id ?? null, nome: p ? p.nome : v.nome, faturamento: n(v.faturamento), vendas: n(v.vendas), pecas: n(v.pecas) };
   }) : null;
   return {

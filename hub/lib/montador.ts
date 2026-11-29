@@ -470,7 +470,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   if (formato === "tweet" && id.frase_estilo === "citacao") {
     // Frase como citação: a logo bem clara ao fundo, a logo no alto, a frase centralizada e um traço.
     if (logoPath) { x.save(); x.globalAlpha = 0.05; logo(540, 800, 1040); x.restore(); }
-    logo(540, 190, 190);
+    logo(540, 180, 130);
     const px = 96, lh = 1.12, max = 860;
     // pedaços: normal ou itálico (*...*); "|" força a quebra de linha
     const pal: { p: string; i: boolean; q?: boolean }[] = [];

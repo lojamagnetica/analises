@@ -896,7 +896,7 @@ document.addEventListener('click',async e=>{
     document.querySelectorAll('.card10, .mocks div[style*="width:172px"]').forEach(e=>{ if(e.textContent.includes(OUTRO_NOME)) e.style.display='none'; });
     document.querySelectorAll('.mock').forEach(e=>{ const imgs=[...e.querySelectorAll('img')].map(i=>i.src); if(imgs.length && imgs.every(s=>s.includes(OUTRA))) e.style.display='none'; });
   };
-  if(document.readyState==='complete') setTimeout(ap,200); else addEventListener('load',()=>setTimeout(ap,200));
+  [300,1200,3000,6000].forEach(ms=>setTimeout(ap,ms)); addEventListener('load',()=>setTimeout(ap,200));
 })();
 </script>
 </body>

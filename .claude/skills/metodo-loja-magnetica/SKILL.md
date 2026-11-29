@@ -14,6 +14,15 @@ Estas regras valem para toda resposta, criação e texto do Hub. A linha de gest
 - **Ser interessante antes de ser interesseiro.**
 - Modelo: "Oi, {nome}! Aqui é {consultora}, da {loja}. Foi muito bom te atender! 💛 Este é o meu WhatsApp: salva aí, que qualquer coisa que você precisar, um ajuste, uma troca ou uma dica de como usar a peça, é só me chamar."
 
+### Pós-venda gerado em lote (vendas de vários dias, `loja_chamar` tipo `pos_venda`)
+- **Modelo do lote (definido pela Camilla, 29/11):** "Oi, {nome}! Aqui é {consultora}, da {loja}. Foi muito bom te atender! 💛 Você fez uma ótima escolha: {a peça} vai arrasar nos seus looks. Esse é o meu contato profissional, salva para sempre que precisar. Estou à disposição. Até breve."
+- **Faz menção à compra da cliente.** Uma peça só: "o vestido", "a blusa", "o biquíni", "a saia", "a bolsa", "a calça", "o conjunto", "o short". Mais de uma ou sem categoria: "Você fez ótimas escolhas, vai arrasar com as peças que levou." Nunca um texto inventado fora desse padrão. Não citar o dia da semana: a mensagem sai depois e o dia confunde.
+- **Loja masculina (Pitanga For Men):** muita mulher compra para o marido ou de presente, então não usar "seu look" nem "vai arrasar". Citar uma qualidade universal da peça, igual para homem e mulher: "Você fez uma ótima escolha: essa blusa é super atemporal." (calça: "super versátil e combina com tudo"; short: "super confortável e versátil"; várias peças: "Você fez ótimas escolhas: são peças atemporais, que combinam com tudo.")
+- **Nada de "te aviso das novidades"**: isso já é oferta. Pós-venda não oferece nada.
+- Número só quando a cliente tem um único WhatsApp válido na ficha ou no relatório de cadastro do ERP. Número repetido ou de enchimento (11111111111, 73999999999) fica de fora.
+- A mesma cliente não recebe duas mensagens de vendedoras diferentes: fica com quem a atendeu primeiro ou mais vendeu.
+- Antes de gravar, mostrar a Camilla a prévia das mensagens.
+
 ## Aniversariantes do mês
 - O presente (ex.: x% de desconto nas compras) **vale o mês inteiro** do aniversário.
 - **Dia 25 do mês anterior:** a gestora puxa no sistema as aniversariantes do mês seguinte e divide pela carteira de cada vendedora.

@@ -61,6 +61,13 @@ function Miniatura({ slide, id, cta, fontes, tick }: { slide: Slide; id: Identid
   return <canvas ref={ref} style={{ width: 84, height: "auto", display: "block", borderRadius: 4, boxShadow: "0 2px 6px rgba(20,18,16,.15)" }} />;
 }
 
+/** Miniatura de uma sugestão de frase, já desenhada com a marca da loja. */
+function FraseSugerida({ id, frase, fontes }: { id: Identidade; frase: string; fontes: boolean }) {
+  const cv = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { if (cv.current) desenhar(cv.current, "tweet", { kic: "", tit: frase, pre: id.perfil?.assinatura ?? "", cta: "", f1: fotoVazia(10), f2: fotoVazia(10) }, id); }, [id, frase, fontes]);
+  return <canvas ref={cv} aria-label={`Sugestão: ${frase.replace(/[*|]/g, "")}`} style={{ width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--borda, #e5e0d8)" }} />;
+}
+
 function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const [fontes, setFontes] = useState(false);
@@ -120,8 +127,27 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
     desenhar(cv.current, formatoAtual, dados, id);
   };
 
+  const usarFrase = (f: string) => {
+    setModelo(null); setFormato("tweet"); setKic(""); setTit(f); setPre(id.perfil?.assinatura ?? "");
+    document.getElementById("montar")?.scrollIntoView({ behavior: "smooth" });
+  };
+
   return (
     <>
+      {(id.frases_sugeridas ?? []).length > 0 && (
+        <div className="card mb">
+          <b>Sugestões de frase</b>
+          <p className="mudo" style={{ margin: "4px 0 12px" }}>Frases prontas com a sua marca. Toque em &quot;Usar esta frase&quot; para abrir no montador, trocar o que quiser e baixar.</p>
+          <div className="grade g3">
+            {(id.frases_sugeridas ?? []).map((f) => (
+              <div key={f} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <FraseSugerida id={id} frase={f} fontes={fontes} />
+                <button type="button" className="btn s peq" onClick={() => usarFrase(f)}>Usar esta frase</button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {modelos.length > 0 && (
         <div className="card mb">
           <div className="linha entre"><b>Modelos do mês · {modelos[0].segmento}</b>{modelos.some((m) => !m.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}</div>

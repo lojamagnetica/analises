@@ -12,6 +12,7 @@ import * as XLSX from "npm:xlsx@0.18.5";
 import { strFromU8, unzipSync } from "npm:fflate@0.8.2";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.9.1";
+import { completarFaltando, ehVideo, grupos, naoLi } from "./leitura.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -93,7 +94,7 @@ const ESQUEMAS: Record<Exclude<Parada, "mercado">, unknown> = {
 const TAREFA: Record<Parada, string> = {
   raiox: [
     "Faça a PARADA 1 (Raio-X e proposta de gargalo e alavanca). Em \"faltando\", liste o que falta e para que serve.",
-    "SEJA EXTREMAMENTE MINUCIOSO: leia todo o material (formulário, planilhas de respostas, contrato, pedidos de fornecedor, relatórios, transcrições, anotações, Análise do Instagram) antes de dizer que algo falta. Nunca liste em \"faltando\" o que já está no material, nem em parte: diga o que já tem e peça só o resto.",
+    "SEJA EXTREMAMENTE MINUCIOSO: leia todo o material (formulário, planilhas de respostas, contrato, pedidos de fornecedor, relatórios, transcrições, anotações, Análise do Instagram) antes de dizer que algo falta. Nunca liste em \"faltando\" o que já está no material, nem em parte: diga o que já tem e peça só o resto. Imagens (prints) já vêm transcritas em texto: leia todas. Se algum arquivo ficou sem leitura (avisos \"não li o arquivo\"), não aponte como faltando um dado que pode estar nele: escreva \"não li o arquivo X; pode ter este dado\".",
     "Em \"dados_da_loja\", preencha TODOS os campos dos Dados da loja que estão vazios no Hub (veja dados_da_loja em \"Dados que estão no Hub\") e cuja resposta está no material, um item por campo, com a etapa e o id do campo exatamente como na lista abaixo, o valor em linguagem simples (número sem R$ nem pontos nos campos de número; nas opções, exatamente uma das opções; em \"várias de\", as opções separadas por \" | \") e a fonte. situacao: \"tenho\" quando o dado está escrito no material; \"estimado\" quando você calculou ou montou (ex.: a cliente ideal pela Análise do Instagram, pelas marcas, pelo ticket e pela forma de pagamento; o tempo de loja pela data do CNPJ); \"nao_tenho\" quando o material mostra que a loja não tem esse dado (ex.: não controla a base de clientes) e não vale pedir de novo. Não repita campo já preenchido no Hub.",
     "Em \"equipe\", cada pessoa que trabalha na loja (nome e função), se o material trouxer. Em \"contato\", o WhatsApp da dona, a cidade (cidade-UF), o @ e o e-mail que aparecem no material (contrato, pedidos, formulário); vazio quando não tiver.",
     `Campos dos Dados da loja (etapa título: id (pergunta; tipo)):\n${CAMPOS_TEXTO}`,
@@ -150,8 +151,38 @@ function textoWord(buf: Uint8Array) {
 const MAX_TEXTO_PDF = 1_600_000; // letras de PDFs lidos como texto, somadas
 const MAX_PAGINAS = 550;
 const MAX_BYTES = 14 * 1024 * 1024; // em base64 vira uns 19 MB; o pedido todo tem de ficar abaixo de 32 MB
+// Imagens (prints de relatório, Instagram) são transcritas em texto uma vez e guardadas em _texto/<nome>.txt; no pedido
+// entra o texto, sem limite de quantidade. MAX_IMAGENS vale só para as que não puderam ser transcritas e vão como imagem.
 const MAX_IMAGENS = 20;
 const MAX_IMAGEM = 5 * 1024 * 1024;
+const MODELO_LEITURA = "claude-sonnet-5-5"; // lê as imagens (mais barato que o modelo das paradas)
+const LEITURA_PARALELO = 6; // imagens lidas ao mesmo tempo
+const MAX_LEITURA_IMAGENS_MS = 90_000; // tempo de relógio por chamada; passou disso, a função se chama de novo
+const EXT_IMAGEM = ["png", "jpg", "jpeg", "webp", "gif"];
+
+const PEDIDO_TRANSCRICAO = [
+  "Esta imagem foi enviada por uma loja de roupas para o diagnóstico dela (print de relatório do sistema, do caixa, do Instagram, foto ou outro).",
+  "Transcreva TUDO o que ela mostra, sem resumir e sem inventar: título e período do relatório, nome do sistema, cabeçalhos, todas as linhas e colunas das tabelas (como linhas de texto com colunas separadas por |), todos os números e totais, textos e legendas.",
+  "Se for gráfico, escreva os valores que aparecem. Se for foto da loja ou de pessoas, descreva em 2 ou 3 linhas o que se vê. Se algo estiver ilegível, escreva [ilegível] no lugar.",
+  "Na primeira linha escreva: TIPO: <o que é, ex.: relatório de vendas por mês, faturamento, forma de pagamento, estoque, Instagram, foto>. Responda só com a transcrição.",
+].join("\n");
+
+/** Lê uma imagem com o Claude e devolve o texto. null quando não deu (o arquivo vai como imagem, dentro do limite). */
+async function transcrever(client: Anthropic, nome: string, buf: Uint8Array, tipo: string): Promise<string | null> {
+  try {
+    const r = await client.messages.create({
+      model: MODELO_LEITURA, max_tokens: 6000,
+      messages: [{ role: "user", content: [
+        { type: "image", source: { type: "base64", media_type: tipo as "image/png", data: base64(buf) } },
+        { type: "text", text: PEDIDO_TRANSCRICAO },
+      ] }],
+    });
+    const txt = r.content.filter((b) => b.type === "text").map((b) => (b as Anthropic.TextBlock).text).join("").trim();
+    return txt.length > 20 ? txt : null;
+  } catch {
+    return null;
+  }
+}
 const MAX_TOKENS_ENTRADA = 850_000; // a janela é de 1 milhão; o resto fica para a resposta
 
 /** Páginas de um PDF lidas por um leitor de PDF de verdade (conta certo também nos PDFs com páginas comprimidas).
@@ -275,22 +306,51 @@ async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp
     return { itens, avisos, faltam: novos.length - feitos, leu: true };
   }
 
+  // 1b) Imagens ainda não transcritas: lidas em grupos em paralelo, dentro do tempo da chamada; se sobrar, a função se chama de novo.
+  const imgs = lista.filter((f) => EXT_IMAGEM.includes(f.name.split(".").pop()?.toLowerCase() ?? "")
+    && Number(f.metadata?.size ?? 0) <= MAX_IMAGEM && !jaLidos.has(`${f.name}.txt`));
+  if (imgs.length) {
+    const client = new Anthropic({ apiKey: CHAVE });
+    const t0 = Date.now();
+    let feitas = 0;
+    for (const g of grupos(imgs, LEITURA_PARALELO)) {
+      if (Date.now() - t0 > MAX_LEITURA_IMAGENS_MS) break;
+      await Promise.all(g.map(async (f) => {
+        const { data: blob } = await admin.storage.from("relatorios").download(`${portalId}/${f.name}`);
+        const buf = blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+        const tipo = buf ? tipoImagem(buf) : null;
+        // Formato que o Claude não lê (ex.: HEIC) ou falha ao ler: guarda vazio para não tentar de novo; o aviso sai depois.
+        const txt = buf && tipo ? await transcrever(client, f.name, buf, tipo) : null;
+        await guardar(`${f.name}.txt`, txt ?? "");
+      }));
+      feitas += g.length;
+    }
+    return { itens, avisos, faltam: imgs.length - feitas, leu: true };
+  }
+
   // 2) Tudo lido: monta o pedido.
   for (const f of lista) {
     const nome = f.name;
     const ext = nome.split(".").pop()?.toLowerCase() ?? "";
     const tam = Number(f.metadata?.size ?? 0);
-    const ehImagem = ["png", "jpg", "jpeg", "webp", "gif"].includes(ext);
-    if (tam > MAX_ARQUIVO) { avisos.push(`${nome}: grande demais (${Math.round(tam / 1048576)} MB), não foi lido`); continue; }
-    if (ehImagem && tam > MAX_IMAGEM) { avisos.push(`${nome}: imagem acima de 5 MB, não foi lida`); continue; }
-    if (ehImagem && imagens >= MAX_IMAGENS) { avisos.push(`${nome}: ficou de fora (já entraram ${MAX_IMAGENS} imagens)`); continue; }
-    if (ehImagem && bytes + tam > MAX_BYTES) { avisos.push(`${nome}: ficou de fora (o pedido já estava no limite de tamanho)`); continue; }
+    const ehImagem = EXT_IMAGEM.includes(ext);
+    if (tam > MAX_ARQUIVO) { avisos.push(naoLi(nome, `grande demais, ${Math.round(tam / 1048576)} MB`)); continue; }
+    if (ehImagem && tam > MAX_IMAGEM) { avisos.push(naoLi(nome, "imagem acima de 5 MB")); continue; }
+    if (ehImagem && jaLidos.has(`${nome}.txt`)) {
+      // Transcrição guardada: entra como texto, sem limite de quantidade de imagens.
+      const { data: b } = await admin.storage.from("relatorios").download(`${portalId}/_texto/${nome}.txt`);
+      const txt = b ? (await b.text()).trim() : "";
+      if (txt) { itens.push({ nome, est: Math.ceil(txt.length / 3), blocos: [{ type: "text", text: `Imagem: ${nome} (transcrição do que aparece na imagem)\n${txt}` }] }); continue; }
+      // Sem transcrição: tenta como imagem, dentro do limite.
+    }
+    if (ehImagem && imagens >= MAX_IMAGENS) { avisos.push(naoLi(nome, `imagem que não deu para transcrever, e o limite de ${MAX_IMAGENS} imagens enviadas já estava cheio`)); continue; }
+    if (ehImagem && bytes + tam > MAX_BYTES) { avisos.push(naoLi(nome, "o pedido já estava no limite de tamanho")); continue; }
     const { data: blob } = await admin.storage.from("relatorios").download(`${portalId}/${nome}`);
-    if (!blob) { avisos.push(`${nome}: não deu para abrir`); continue; }
+    if (!blob) { avisos.push(naoLi(nome, "não deu para abrir")); continue; }
     const buf = new Uint8Array(await blob.arrayBuffer());
     if (ext === "pdf") {
       const cabeca = new TextDecoder("latin1").decode(buf.subarray(0, 1024));
-      if (!cabeca.includes("%PDF")) { avisos.push(`${nome}: não é um PDF de verdade, não foi lido`); continue; }
+      if (!cabeca.includes("%PDF")) { avisos.push(naoLi(nome, "não é um PDF de verdade")); continue; }
       // Formulário e diagnóstico vão sempre como documento (as caixinhas marcadas só aparecem na imagem).
       let txt: string | null = null;
       if (prioridade(nome) > 0) {
@@ -303,16 +363,16 @@ async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp
       }
       // As páginas vêm do texto já lido; sem ele, do leitor de PDF (que também acusa PDF com senha ou quebrado).
       const pg = txt ? Math.max(1, (txt.match(/^--- página \d+ ---$/gm) ?? []).length) : await paginasPdf(buf);
-      if (pg === null) { avisos.push(`${nome}: PDF com senha ou danificado, não foi lido (salve de novo como PDF, sem senha, e suba)`); continue; }
+      if (pg === null) { avisos.push(naoLi(nome, "PDF com senha ou danificado; salve de novo como PDF, sem senha, e suba")); continue; }
       // Com texto de verdade (não escaneado), vai como texto.
       if (txt && txt.length / pg >= 400) {
-        if (textoPdfs + txt.length > MAX_TEXTO_PDF) { avisos.push(`${nome}: ficou de fora (o limite de texto dos relatórios já estava cheio)`); continue; }
+        if (textoPdfs + txt.length > MAX_TEXTO_PDF) { avisos.push(naoLi(nome, "o limite de texto dos relatórios já estava cheio")); continue; }
         textoPdfs += txt.length;
         itens.push({ nome, est: Math.ceil(txt.length / 3), blocos: [{ type: "text", text: `Arquivo: ${nome} (texto do PDF)\n${txt}` }] });
         continue;
       }
-      if (bytes + buf.length > MAX_BYTES) { avisos.push(`${nome}: ficou de fora (o pedido já estava no limite de tamanho)`); continue; }
-      if (paginas + pg > MAX_PAGINAS) { avisos.push(`${nome}: ficou de fora (${pg} páginas; o limite de páginas de PDF já estava cheio)`); continue; }
+      if (bytes + buf.length > MAX_BYTES) { avisos.push(naoLi(nome, "o pedido já estava no limite de tamanho")); continue; }
+      if (paginas + pg > MAX_PAGINAS) { avisos.push(naoLi(nome, `${pg} páginas; o limite de páginas de PDF já estava cheio`)); continue; }
       paginas += pg; bytes += buf.length;
       itens.push({ nome, est: pg * 2500, blocos: [
         { type: "text", text: `Arquivo: ${nome}` },
@@ -320,7 +380,7 @@ async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp
       ] });
     } else if (ehImagem) {
       const tipo = tipoImagem(buf);
-      if (!tipo) { avisos.push(`${nome}: formato de imagem que o Claude não lê (ex.: HEIC do iPhone), não foi lida`); continue; }
+      if (!tipo) { avisos.push(naoLi(nome, "formato de imagem que o Claude não lê, ex.: HEIC do iPhone")); continue; }
       imagens++; bytes += buf.length;
       itens.push({ nome, est: 1600, blocos: [
         { type: "text", text: `Imagem: ${nome}` },
@@ -335,7 +395,7 @@ async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp
           const wb = XLSX.read(buf, { type: "array" });
           conteudo = wb.SheetNames.map((s) => `--- aba ${s} ---\n${XLSX.utils.sheet_to_csv(wb.Sheets[s], { blankrows: false })}`).join("\n");
         }
-      } catch { avisos.push(`${nome}: não deu para ler (salve como PDF e suba de novo)`); continue; }
+      } catch { avisos.push(naoLi(nome, "não deu para ler; salve como PDF e suba de novo")); continue; }
       if (texto + conteudo.length > MAX_TEXTO) {
         const cabe = Math.max(0, MAX_TEXTO - texto);
         avisos.push(`${nome}: só as primeiras ${cabe.toLocaleString("pt-BR")} de ${conteudo.length.toLocaleString("pt-BR")} letras couberam na leitura`);
@@ -343,7 +403,7 @@ async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp
       }
       texto += conteudo.length;
       if (conteudo) itens.push({ nome, est: Math.ceil(conteudo.length / 3), blocos: [{ type: "text", text: `Arquivo: ${nome}\n${conteudo}` }] });
-    } else avisos.push(`${nome}: formato .${ext} não é lido (use PDF, Word, planilha, CSV ou imagem)`);
+    } else avisos.push(naoLi(nome, ehVideo(ext) ? "vídeo, o agente não assiste vídeos" : `formato .${ext} não é lido; use PDF, Word, planilha, CSV ou imagem`));
   }
   return { itens, avisos, faltam: 0, leu: false };
 }
@@ -376,7 +436,7 @@ async function caber(system: string, itens: Item[], fim: () => string, avisos: s
           if (!pesados.includes(i) || k === 0) continue;
           itens.splice(k, 1);
           tirar -= i.est;
-          avisos.push(`${i.nome}: ficou de fora (o pedido passou do tamanho de arquivos que o Claude aceita de uma vez)`);
+          avisos.push(naoLi(i.nome, "o pedido passou do tamanho de arquivos que o Claude aceita de uma vez"));
         }
         if (!pesados.length) break;
         continue;
@@ -393,7 +453,7 @@ async function caber(system: string, itens: Item[], fim: () => string, avisos: s
     while (falta > 0 && itens.length) {
       const i = itens.pop()!;
       falta -= i.est * fator;
-      avisos.push(`${i.nome}: ficou de fora (o material todo passou do tamanho que o Claude lê de uma vez)`);
+      avisos.push(naoLi(i.nome, "o material todo passou do tamanho que o Claude lê de uma vez"));
     }
   }
   throw new Error("O material desta loja é grande demais mesmo sem os arquivos menos importantes. Tire arquivos repetidos ou antigos da pasta e tente de novo.");
@@ -496,7 +556,7 @@ async function pedido(admin: SupabaseClient, portalId: string, parada: Parada, h
   // A lista de arquivos lidos e os avisos entram no texto depois de saber o que coube.
   const fim = () => partes.filter(Boolean).join("\n\n").replace("@@ARQUIVOS@@", [
     docs.itens.length ? `Arquivos lidos: ${docs.itens.map((i) => i.nome).join(", ")}.` : "Nenhum relatório foi subido no Hub para esta loja.",
-    docs.avisos.length ? `Avisos sobre os arquivos (conte isso nas pendências): ${docs.avisos.join("; ")}.` : "",
+    docs.avisos.length ? `Avisos sobre os arquivos (conte isso nas pendências): ${docs.avisos.join("; ")}.\nREGRA: os arquivos acima que começam com "não li o arquivo" NÃO foram lidos e podem conter justamente o dado que parece faltar. Nunca diga que a loja não mandou um relatório ou dado que pode estar neles: em "faltando" escreva "não li o arquivo X; pode ter este dado", e só peça à loja o que continuar sem resposta depois disso.` : "",
   ].filter(Boolean).join("\n\n"));
   const { conteudo, total, contagens } = await caber(system, docs.itens, fim, docs.avisos);
   return { system, conteudo, avisos: docs.avisos, tokens: total, lidos: docs.itens.length, contagens };
@@ -669,7 +729,7 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
       const bloco = msg.content.find((b) => b.type === "text");
       if (!bloco || bloco.type !== "text") throw new Error("O Claude não devolveu a resposta.");
       const saida = lerJson(bloco.text);
-      if (parada === "raiox") await preencher(admin, portalId, saida).catch(() => {});
+      if (parada === "raiox") { await preencher(admin, portalId, saida).catch(() => {}); Object.assign(saida, completarFaltando(saida, (ag.avisos ?? []) as string[])); }
       campo = parada === "raiox" ? { raiox: saida } : parada === "perguntas" ? { perguntas: saida.perguntas } : parada === "solucao" ? { solucao: saida } : parada === "plano" ? { plano: saida } : { hub: saida };
     }
     await admin.from("diagnostico_preparo").update({ ...campo, agente, updated_at: new Date().toISOString() }).eq("portal_id", portalId);

@@ -17,7 +17,7 @@ const soma = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x
 const pastaDaLoja = (loja: string) => (loja.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "geral");
 const sem = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const primeiro = (s: string) => sem(s).split(" ")[0] ?? "";
-// mesma vendedora no relatório e no time: tira o prefixo do login ("traz.mell"), as letras dobradas e aceita o começo do nome ("Mell" = "Mellany")
+// mesma vendedora no relatório e no time: tira o prefixo do login ("loja.ana"), as letras dobradas e aceita o começo do nome ("Ana" = "Anabel")
 const raiz = (s: string) => primeiro(s.replace(/^[^\s]*\./, "")).replace(/(.)\1+/g, "$1");
 const mesma = (time: string, relatorio: string) => { const a = raiz(time), b = raiz(relatorio); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)))); };
 const cap = (s: string) => s.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());

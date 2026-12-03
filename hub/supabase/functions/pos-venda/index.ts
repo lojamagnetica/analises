@@ -88,8 +88,10 @@ async function posVenda(admin: SupabaseClient, portal: { id: string; loja: strin
       const { data: ja } = await admin.from("loja_chamar").select("id").eq("pessoa_id", pessoa.id).eq("tipo", "pos_venda").eq("dia", soma(dia, 1)).ilike("nome", nome).limit(1);
       if ((ja ?? []).length) continue;
       const marca = loja || portal.loja;
-      const mensagem = `Oi, ${nome.split(" ")[0]}! Aqui é a ${pessoa.nome.split(" ")[0]}, da ${marca}. Foi um prazer te receber ontem. Salva o meu número que eu te aviso das novidades e te ajudo no que precisar :)`;
-      const { error } = await admin.from("loja_chamar").insert({ portal_id: portal.id, pessoa_id: pessoa.id, nome, whatsapp: cad?.whatsapp ?? "", resumo: `Comprou ontem (${dia.slice(8)}/${dia.slice(5, 7)})`, comprou: v.produtos ?? "", mensagem, ordem: feitos, tipo: "pos_venda", dia: soma(dia, 1) });
+      // venda de ontem: "ontem"; pós-venda atrasado (rodado depois): a data da compra
+      const ddmm = `${dia.slice(8)}/${dia.slice(5, 7)}`, deOntem = dia === soma(hoje(), -1);
+      const mensagem = `Oi, ${nome.split(" ")[0]}! Aqui é a ${pessoa.nome.split(" ")[0]}, da ${marca}. Foi um prazer te receber ${deOntem ? "ontem" : `aqui na loja no dia ${ddmm}`}. Salva o meu número que eu te aviso das novidades e te ajudo no que precisar :)`;
+      const { error } = await admin.from("loja_chamar").insert({ portal_id: portal.id, pessoa_id: pessoa.id, nome, whatsapp: cad?.whatsapp ?? "", resumo: deOntem ? `Comprou ontem (${ddmm})` : `Comprou em ${ddmm}`, comprou: v.produtos ?? "", mensagem, ordem: feitos, tipo: "pos_venda", dia: soma(dia, 1) });
       if (error) { console.error("pós-venda", portal.id, nome, error.message); continue; }
       feitos++;
     }

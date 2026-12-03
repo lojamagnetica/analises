@@ -78,6 +78,8 @@ function Vez() {
   if (chave) return <VezPainel token={chave} perdeu={sair} />;
   if (acesso === undefined) return <div className="carregando">Carregando…</div>;
   if (!acesso) return <div className="card">Este link não vale mais. Peça o seu link para a gestora.</div>;
+  // loja com o link sem senha: o próprio link abre o painel (quem tem senha também pode usar a senha em outro aparelho)
+  if (acesso.sem_senha) return <VezPainel token={link} perdeu={sair} />;
   const criar = !acesso.tem_senha;
   const enviar = async () => {
     setErro("");

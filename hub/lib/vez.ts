@@ -27,7 +27,7 @@ export type Painel = {
 const sb = () => supabaseBrowser();
 
 // Senha do link: o link (vez_token) só abre a tela da senha; depois o aparelho guarda a chave (não expira).
-export type AcessoVez = { nome: string; loja: string; tem_senha: boolean };
+export type AcessoVez = { nome: string; loja: string; tem_senha: boolean; sem_senha?: boolean };
 export const vezAcesso = async (link: string) => ((await sb().rpc("vez_acesso", { p_link: link })).data as AcessoVez | null) ?? null;
 const chaveOuErro = async (r: PromiseLike<{ data: unknown; error: { message: string } | null }>) => { const { data, error } = await r; if (error) throw new Error(error.message); return data as string; };
 export const vezCriarSenha = (link: string, senha: string) => chaveOuErro(sb().rpc("vez_criar_senha", { p_link: link, p_senha: senha }));

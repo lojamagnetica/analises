@@ -17,6 +17,9 @@ const soma = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x
 const pastaDaLoja = (loja: string) => (loja.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "geral");
 const sem = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 const primeiro = (s: string) => sem(s).split(" ")[0] ?? "";
+// mesma vendedora no relatório e no time: tira o prefixo do login ("traz.mell"), as letras dobradas e aceita o começo do nome ("Mell" = "Mellany")
+const raiz = (s: string) => primeiro(s.replace(/^[^\s]*\./, "")).replace(/(.)\1+/g, "$1");
+const mesma = (time: string, relatorio: string) => { const a = raiz(time), b = raiz(relatorio); return !!a && !!b && (a === b || (Math.min(a.length, b.length) >= 3 && (a.startsWith(b) || b.startsWith(a)))); };
 const cap = (s: string) => s.toLowerCase().replace(/(^|\s)\S/g, (m) => m.toUpperCase());
 
 type Venda = { cliente: string; vendedora: string; produtos: string };
@@ -78,7 +81,7 @@ async function posVenda(admin: SupabaseClient, portal: { id: string; loja: strin
     for (const v of vendas) {
       if (!v.cliente?.trim()) continue;
       const doTime = (equipe ?? []).filter((e) => !loja || !e.loja || e.loja === loja);
-      const pessoa = doTime.find((e) => primeiro(e.nome) === primeiro(v.vendedora)) ?? (equipe ?? []).find((e) => primeiro(e.nome) === primeiro(v.vendedora));
+      const pessoa = doTime.find((e) => mesma(e.nome, v.vendedora)) ?? (equipe ?? []).find((e) => mesma(e.nome, v.vendedora));
       if (!pessoa) continue;
       // O WhatsApp vem do cadastro de clientes (nome igual; ou nome e sobrenome iguais).
       const { data: cads } = await admin.from("loja_clientes").select("nome, whatsapp").eq("portal_id", portal.id).ilike("nome", `${v.cliente.trim().split(/\s+/)[0]}%`).limit(50);

@@ -3,10 +3,11 @@
 import { TextoComLinks } from "@/components/TextoComLinks";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Simbolo } from "@/components/Simbolo";
 import { metasDoTime } from "@/lib/plano-mes";
 import { MOTIVOS, corDaMeta, filaDeEspera, horaDe, horaMin, metaDoDia, ordenarFila, resumoDoDia } from "@/lib/vez-calculo";
-import { vezAcesso, vezCriarSenha, vezEntrarSenha, type AcessoVez, vezAbrir, vezRankingLojas, vezAtender, vezChamarMarcar, vezCorrigir, vezEncerrar, vezEntrar, vezExtras, vezMissaoMarcar, vezPassar, vezSair, type Extras, type Painel, type RankingDaLoja } from "@/lib/vez";
+import { vezAcesso, vezCriarSenha, vezEntrarSenha, type AcessoVez, vezAbrir, vezAtalhos, type Atalhos, vezRankingLojas, vezAtender, vezChamarMarcar, vezCorrigir, vezEncerrar, vezEntrar, vezExtras, vezMissaoMarcar, vezPassar, vezSair, type Extras, type Painel, type RankingDaLoja } from "@/lib/vez";
 import { PontosDaVez } from "@/components/PontosDaVez";
 import { ClientesParaChamar } from "@/components/ClientesParaChamar";
 import { FaltaFazer } from "@/components/FaltaFazer";
@@ -130,9 +131,10 @@ function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
   const [lojinha, setLojinha] = useState<LojinhaDaPessoa | null>(null);
   const [ranking, setRanking] = useState<RankingDaLoja | null>(null);
   const [desafios, setDesafios] = useState<DesafioHoje[]>([]);
+  const [atalhos, setAtalhos] = useState<Atalhos | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
 
-  const carregar = useCallback(async () => { if (valido) { setP(await vezAbrir(token)); vezExtras(token).then(setExtras).catch(() => {}); vezLojinha(token).then(setLojinha).catch(() => {}); vezDesafios(token).then(setDesafios).catch(() => {}); vezRankingLojas(token).then(setRanking).catch(() => {}); } else setP(null); }, [token, valido]);
+  const carregar = useCallback(async () => { if (valido) { setP(await vezAbrir(token)); vezExtras(token).then(setExtras).catch(() => {}); vezLojinha(token).then(setLojinha).catch(() => {}); vezDesafios(token).then(setDesafios).catch(() => {}); vezRankingLojas(token).then(setRanking).catch(() => {}); vezAtalhos(token).then(setAtalhos).catch(() => {}); } else setP(null); }, [token, valido]);
   useEffect(() => {
     document.title = "Lista da vez · magnética.hub";
     carregar();
@@ -374,6 +376,17 @@ function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
 
       {/* Clientes para chamar: logo depois do resumo de hoje */}
       {extras && <ClientesParaChamar lista={extras.chamar} marcar={(id, feito) => { setExtras({ ...extras, chamar: extras.chamar.map((c) => (c.id === id ? { ...c, feito } : c)) }); vezChamarMarcar(token, id, feito).then(carregar); }} />}
+
+      {/* Os outros links da vendedora num lugar só: a missão da semana e as Vendas por canal (quando a loja tem). */}
+      {(atalhos?.missao || atalhos?.canais) && (
+        <div className="card mb">
+          <b style={{ fontSize: 17 }}>Também é seu</b>
+          <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
+            {atalhos.missao && <Link className="btn p" href={`/missao?t=${atalhos.missao}`}>📣 Missão da semana</Link>}
+            {atalhos.canais && <Link className="btn s" href={`/canais?t=${atalhos.canais}`}>🧾 Lançar venda por canal</Link>}
+          </div>
+        </div>
+      )}
 
       {/* Gamificação: liberada em todas as lojas a partir de 01/12. Antes disso, fica trancada para gerar desejo (o crachá aparece). */}
       {gamificacao ? (

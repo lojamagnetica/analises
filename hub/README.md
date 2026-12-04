@@ -106,5 +106,4 @@ Em aberto (mapa de dezembro/2026):
 1. **Jornada da cliente** (`docs/jornada-da-cliente.md`): quase toda no ar; conferir ali o que ainda falta do desenho.
 2. **Contrato assinado dentro do Hub**, para a etapa de Primeiros passos andar sozinha.
 3. **Início da vendedora**: uma tela que junte Lista da vez, missão da semana, vendas por canal e clientes para chamar.
-4. **Mural**: metas de todas as semanas calculadas pelo plano do mês.
-5. Pesquisas de satisfação (30 dias e encerramento), para 2027.
+4. Pesquisas de satisfação (30 dias e encerramento), para 2027.

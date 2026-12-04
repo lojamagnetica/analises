@@ -39,15 +39,18 @@ export function FichaLoja({ portalId }: { portalId: string }) {
   const [aviso, setAviso] = useState<{ ok?: string; erro?: string; onde?: "ficha" | "contrato" }>({});
   const { dados, recarregar } = useDados(async () => {
     const sb = supabaseBrowser();
-    const [{ data: ficha }, { data: contratos }, { data: planos }, { data: equipe }] = await Promise.all([
+    const [{ data: ficha }, { data: contratos }, { data: planos }, { data: equipe }, { data: gerados }] = await Promise.all([
       sb.from("fichas").select("*").eq("portal_id", portalId).maybeSingle(),
       sb.from("contratos").select("*").eq("portal_id", portalId).order("inicio", { ascending: false }),
       sb.from("planos").select("*").order("ordem"),
       sb.from("perfis").select("id, nome, email, funcao, ultimo_acesso").eq("papel", "equipe").order("nome"),
+      sb.from("contratos_gerados").select("*").eq("portal_id", portalId),
     ]);
     return {
       ficha: ficha as Ficha | null, contratos: (contratos ?? []) as Contrato[],
       planos: (planos ?? []) as Plano[], equipe: (equipe ?? []) as PessoaEquipe[],
+      // Contrato aceito no Hub (aceite eletrônico) vale como assinado.
+      aceitoNoHub: ((gerados ?? []) as { aceite_em?: string | null }[]).some((g) => !!g.aceite_em),
     };
   }, [portalId]);
   if (!dados) return null;
@@ -153,7 +156,7 @@ export function FichaLoja({ portalId }: { portalId: string }) {
             <summary style={{ cursor: "pointer" }}>
               <span className={`selo ${c.status === "Ativo" ? "feito" : "espera"}`} style={{ marginRight: 8 }}>{c.status}</span>
               <b>{nomePlano(c.plano_id)}</b> · {dia(c.inicio)} a {dia(c.fim)}{c.valor ? ` · ${moeda(Number(c.valor))}` : ""}
-              {c.arquivo ? <span className="selo feito" style={{ marginLeft: 8 }}>Assinado anexado</span> : <span className="selo alerta" style={{ marginLeft: 8 }}>Falta o assinado</span>}
+              {c.arquivo ? <span className="selo feito" style={{ marginLeft: 8 }}>Assinado anexado</span> : dados.aceitoNoHub ? <span className="selo feito" style={{ marginLeft: 8 }}>Aceito no Hub</span> : <span className="selo alerta" style={{ marginLeft: 8 }}>Falta o assinado</span>}
             </summary>
             <div className="mt">
               <label className="rotulo">Contrato assinado (a cliente vê no portal dela)</label>

@@ -28,8 +28,14 @@ import {
 /** Contrato assinado: a Claudia anexa o PDF aqui, na Central, e a cliente vê no portal dela (Contrato e renovação). */
 function ContratoAssinado({ portalId }: { portalId: string }) {
   const { dados, recarregar } = useDados(async () => {
-    const { data } = await supabaseBrowser().from("contratos").select("id, status, inicio, fim, arquivo").eq("portal_id", portalId).order("inicio", { ascending: false });
-    return (data ?? []) as { id: string; status: string; inicio: string | null; fim: string | null; arquivo: string | null }[];
+    const [{ data }, { data: gerados }] = await Promise.all([
+      supabaseBrowser().from("contratos").select("id, status, inicio, fim, arquivo").eq("portal_id", portalId).order("inicio", { ascending: false }),
+      supabaseBrowser().from("contratos_gerados").select("*").eq("portal_id", portalId).order("created_at", { ascending: false }),
+    ]);
+    const g = (gerados ?? []) as { status: string; aceite_em?: string | null; aceite_nome?: string | null }[];
+    return Object.assign((data ?? []) as { id: string; status: string; inicio: string | null; fim: string | null; arquivo: string | null }[], {
+      aceito: g.find((x) => x.aceite_em) ?? null, esperando: g.some((x) => x.status === "Enviado" && !x.aceite_em),
+    });
   }, [portalId]);
   const [msg, setMsg] = useState<{ ok?: string; erro?: string }>({});
   const [subindo, setSubindo] = useState(false);
@@ -44,8 +50,11 @@ function ContratoAssinado({ portalId }: { portalId: string }) {
     <div className="card mb">
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
         <h3 style={{ margin: 0 }}>Contrato assinado</h3>
-        {ct && <span className={`selo ${ct.arquivo ? "feito" : "alerta"}`}>{ct.arquivo ? "Anexado · a cliente já vê" : "Falta anexar"}</span>}
+        {dados.aceito ? <span className="selo feito">Aceito no Hub em {dataHora(dados.aceito.aceite_em!)}</span>
+          : dados.esperando ? <span className="selo andamento">Esperando o aceite no Hub</span>
+          : ct && <span className={`selo ${ct.arquivo ? "feito" : "alerta"}`}>{ct.arquivo ? "Anexado · a cliente já vê" : "Falta anexar"}</span>}
       </div>
+      {dados.aceito && <p className="ajuda">A cliente aceitou no Hub ({dados.aceito.aceite_nome}). O contrato aceito, com o registro, sai em <Link href={`/equipe/central/contrato?id=${portalId}`}>Gerar contrato</Link>. Anexar o PDF aqui fica opcional.</p>}
       {!ct ? (
         <p className="mudo" style={{ marginBottom: 0 }}>Esta cliente ainda não tem contrato cadastrado. Cadastre o plano e as datas em <Link href={`/equipe/portal?id=${portalId}`}>Editar portal</Link> (parte Contratos) e volte aqui para anexar o assinado.</p>
       ) : (

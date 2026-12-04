@@ -2,9 +2,12 @@
 
 import { Renovacao } from "@/components/Renovacao";
 import { Titulo } from "@/components/Titulo";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useHub, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
-import { abrirContratoAssinado, buscarMeuContrato, pertoDoFim, tempoDoContrato, type MeuContrato } from "@/lib/contrato";
+import { useState } from "react";
+import { abrirContratoAssinado, aceitarContrato, buscarMeuContrato, buscarParaAceite, pertoDoFim, registroDoAceite, tempoDoContrato, type ContratoAceite, type MeuContrato } from "@/lib/contrato";
+import { baixarPdf } from "@/lib/contratos";
+import { dataHora } from "@/lib/formato";
 
 const SELO: Record<string, string> = { Ativo: "andamento", Renovado: "feito", Encerrado: "espera" };
 
@@ -16,17 +19,76 @@ function Situacao({ c }: { c: MeuContrato }) {
   return <span className="selo andamento">Ativo</span>;
 }
 
+/** Aceite no Hub: a cliente lê o contrato inteiro, marca que leu e concorda, escreve o nome completo e aceita. */
+function AceiteDoContrato({ c, equipe, aoAceitar }: { c: ContratoAceite; equipe: boolean; aoAceitar: () => void }) {
+  const [leu, setLeu] = useState(false);
+  const [nome, setNome] = useState("");
+  const [erro, setErro] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const aceitar = async () => {
+    setErro("");
+    if (!leu) return setErro("Marque que você leu e concorda com o contrato.");
+    if (nome.trim().split(/\s+/).length < 2) return setErro("Escreva o seu nome completo.");
+    setEnviando(true);
+    try { await aceitarContrato(c.id, nome.trim()); aoAceitar(); } catch (e) { setErro((e as Error).message); } finally { setEnviando(false); }
+  };
+  return (
+    <div className="card card-borda mb" style={{ ["--c" as string]: "var(--orange)", maxWidth: 760 }}>
+      <h2 style={{ marginTop: 0 }}>Seu contrato para aceitar</h2>
+      <p className="mudo" style={{ marginTop: 0 }}>Leia com calma. Ao aceitar aqui, o seu contrato fica assinado: não precisa imprimir nem assinar em outro lugar.</p>
+      <div style={{ whiteSpace: "pre-wrap", maxHeight: 420, overflowY: "auto", border: "1px solid var(--line)", borderRadius: 10, padding: 14, fontSize: 14.5, lineHeight: 1.55 }}>{c.texto}</div>
+      <div className="linha mt" style={{ gap: 8 }}>
+        <button type="button" className="btn s peq" onClick={() => baixarPdf("Contrato Loja Magnética", c.texto).catch(() => {})}>Baixar em PDF para ler</button>
+      </div>
+      {equipe ? (
+        <p className="aviso mt" style={{ marginBottom: 0 }}>Só a própria cliente consegue aceitar, com o acesso dela.</p>
+      ) : (
+        <>
+          <label className="linha mt" style={{ gap: 8, alignItems: "flex-start", cursor: "pointer" }}>
+            <input type="checkbox" checked={leu} onChange={(e) => setLeu(e.target.checked)} style={{ marginTop: 4 }} />
+            <span>Li o contrato inteiro e concordo com todas as cláusulas.</span>
+          </label>
+          <label className="rotulo">Seu nome completo</label>
+          <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="name" style={{ width: "100%", maxWidth: 420 }} />
+          {erro && <div className="aviso mt">{erro}</div>}
+          <button type="button" className="btn p mt" disabled={enviando} onClick={aceitar}>{enviando ? "Registrando…" : "Aceitar o contrato"}</button>
+          <p className="ajuda" style={{ marginBottom: 0 }}>O Hub guarda o seu nome, a sua conta, a data, a hora e o código do texto aceito. É um aceite eletrônico com validade jurídica.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function Contrato() {
   const { portal } = usePortal();
   const consultoria = portal.tipo === "Consultoria";
-  const { dados } = useDados(() => buscarMeuContrato(portal.id).catch(() => ({ atual: null, anteriores: [], pedida: false })), [portal.id]);
+  const { equipe } = useHub();
+  const { dados, recarregar } = useDados(async () => {
+    const [m, aceite] = await Promise.all([buscarMeuContrato(portal.id).catch(() => ({ atual: null, anteriores: [], pedida: false })), buscarParaAceite(portal.id)]);
+    return { ...m, aceite };
+  }, [portal.id]);
   if (!dados) return <Carregando />;
-  const { atual, anteriores, pedida } = dados;
+  const { atual, anteriores, pedida, aceite } = dados;
+  const esperando = aceite.find((x) => x.status === "Enviado" && !x.aceite_em);
+  const aceitos = aceite.filter((x) => x.aceite_em);
   const t = atual ? tempoDoContrato(atual) : null;
 
   return (
     <>
       <Titulo titulo="Contrato e renovação" sub={`O tempo da sua ${consultoria ? "consultoria" : "mentoria"} com a Loja Magnética.`} />
+
+      {esperando && <AceiteDoContrato c={esperando} equipe={equipe} aoAceitar={recarregar} />}
+      {aceitos.length > 0 && (
+        <div className="card mb" style={{ maxWidth: 760 }}>
+          <h3 style={{ marginTop: 0 }}>Contrato aceito no Hub</h3>
+          {aceitos.map((x) => (
+            <div key={x.id} className="linha entre" style={{ gap: 8, padding: "8px 0", borderTop: "1px solid var(--line)", flexWrap: "wrap" }}>
+              <span><span className="selo feito">Aceito</span> em {dataHora(x.aceite_em!)} por {x.aceite_nome}</span>
+              <button type="button" className="btn s peq" onClick={() => baixarPdf("Contrato Loja Magnética (aceito)", x.texto, registroDoAceite(x)).catch(() => {})}>Baixar o contrato aceito</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {!atual ? (
         <div className="card" style={{ maxWidth: 640 }}>

@@ -226,7 +226,7 @@ function EscalaA4({ children }: { children: React.ReactNode }) {
 function Metas({ portalId, loja, varias, d, guardar }: { portalId: string; loja: string; varias: boolean; d: DadosMural; guardar: (n: DadosMural) => void }) {
   const [semana, setSemana] = useState(semanaDe(hoje()));
   const mes = semana.slice(0, 7);
-  // Qual semana do mês é (1 = a primeira segunda-feira do mês). Só a semana 1 sai com a meta preenchida.
+  // Qual semana do mês é (1 = a primeira segunda-feira do mês).
   const nSemana = Math.max(1, semanasDoMes(mes).indexOf(semana) + 1);
   const { dados } = useDados(async () => {
     const meses = [...new Set([mes, somaDias(semana, 6).slice(0, 7)])];

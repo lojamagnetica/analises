@@ -1,6 +1,9 @@
 # Jornada da cliente (desenho aprovado pela Camilla em novembro/2026)
 
-Status: **desenho fechado, ainda não construído.** Substitui os seis marcadores manuais de hoje
+Status (dezembro/2026): **em grande parte construído.** As etapas e os checks estão em `lib/jornada.ts`; a etapa anda
+sozinha pelas entregas (migrações 0199, 0212 e 0213); o Hoje da CS é o Meu dia (`/empresa/cs`), as Clientes pelas etapas são
+Minhas lojas (`/equipe/lojas`, em tabela ou quadro por etapa) e a Ficha da loja é `/equipe/loja`. Ainda manual: o contrato
+assinado (a equipe anexa o PDF). Antes de mexer, confira no código o que já existe. O desenho substitui os seis marcadores manuais de hoje
 (`fichas.etapa`, `fichas.situacao`, `portais.passo_atual`, `portais.acesso_liberado`, `portais.entrega`,
 `portais.cs_acompanha`) por uma jornada única, da qual todo o resto é consequência.
 

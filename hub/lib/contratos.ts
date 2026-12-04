@@ -124,7 +124,7 @@ export function preencher(texto: string, campos: Record<string, string>, blocos:
 }
 
 /** Arquivo .pdf do contrato (A4, texto justificado, títulos das cláusulas em negrito, página X de Y). */
-export async function baixarPdf(titulo: string, texto: string) {
+export async function baixarPdf(titulo: string, texto: string, registro: string[] = []) {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ unit: "mm", format: "a4" });
   const M = 22, L = 210 - 2 * M, ALTURA = 297, LH = 5.4;
@@ -197,6 +197,14 @@ export async function baixarPdf(titulo: string, texto: string) {
       assinaturas.forEach((a, i) => { desenhar(a, M, y); y += linhasQuadro[i] + 6; });
     }
   }
+  // Aceite eletrônico: o registro numa página própria, no fim.
+  if (registro.length) {
+    pdf.addPage(); y = M;
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(12);
+    pdf.text("Registro do aceite eletrônico", M, y); y += 9;
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(10);
+    for (const l of registro) { for (const parte of pdf.splitTextToSize(l, L) as string[]) { quebra(5); pdf.text(parte, M, y); y += 5; } y += 2; }
+  }
   const total = pdf.getNumberOfPages();
   pdf.setFont("helvetica", "normal");
   pdf.setFontSize(8.5);
@@ -210,12 +218,22 @@ export async function baixarPdf(titulo: string, texto: string) {
 
 /** Contratos já gerados desta cliente (o texto fica guardado; dá para baixar de novo em PDF). */
 export async function buscarGerados(portalId: string) {
-  const { data, error } = await sb().from("contratos_gerados").select("id, plano_id, texto, status, gerado_por, created_at").eq("portal_id", portalId).order("created_at", { ascending: false });
+  const { data, error } = await sb().from("contratos_gerados").select("*").eq("portal_id", portalId).order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return (data ?? []) as { id: string; plano_id: string | null; texto: string; status: string | null; gerado_por: string | null; created_at: string }[];
+  return (data ?? []) as {
+    id: string; plano_id: string | null; texto: string; status: string | null; gerado_por: string | null; created_at: string;
+    enviado_em?: string | null; aceite_em?: string | null; aceite_nome?: string | null; aceite_email?: string | null; aceite_ip?: string | null; aceite_codigo?: string | null;
+  }[];
 }
 
 export async function registrarContrato(portalId: string, planoId: string | null, texto: string, porNome: string) {
   const { error } = await sb().from("contratos_gerados").insert({ portal_id: portalId, plano_id: planoId, texto, gerado_por: porNome });
+  if (error) throw new Error(error.message);
+}
+
+/** Manda o contrato para a cliente aceitar no Hub (ela vê em Contrato e renovação). Um novo envio substitui o que ainda não foi aceito. */
+export async function enviarParaAceite(portalId: string, planoId: string | null, texto: string, porNome: string) {
+  await sb().from("contratos_gerados").update({ status: "Gerado" }).eq("portal_id", portalId).eq("status", "Enviado").is("aceite_em", null);
+  const { error } = await sb().from("contratos_gerados").insert({ portal_id: portalId, plano_id: planoId, texto, gerado_por: porNome, status: "Enviado", enviado_em: new Date().toISOString() });
   if (error) throw new Error(error.message);
 }

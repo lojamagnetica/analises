@@ -32,7 +32,7 @@ O visual segue o Escritório Virtual de referência (Geração N), com as cores 
   - Resultados: views, alcance, envios e vendas por post; a métrica-norte (envios ÷ alcance), os 3 formatos carro-chefe e com você × só produto
   - Desafio Loja Viral: os 21 dias em 3 semanas (Destravar, Ganchos, Conversão), missões diárias e a semana inteira na programação com um clique
 - Notas, gravações dos encontros, Dúvidas (respostas às 10h e às 16h)
-- **Assistente Magnética**: o Claude conhece o método e os dados daquela loja
+- **Fale com a Camilla**: a conversa da loja com a Camilla e a equipe (texto ou áudio), também como app no celular
 - Modo escuro, letra maior, largura da tela e instalação como app no celular
 
 **Empresa** (só a equipe)
@@ -59,13 +59,18 @@ Ninguém se cadastra sozinho: só entra quem a equipe convida.
 
 ## Onde fica no ar
 
-O Hub é um **site estático** publicado no GitHub Pages deste repositório:
-**https://lojamagnetica.github.io/analises/portal/**
+O Hub é um **site estático**. O endereço das lojas é **https://hub.ometodolojamagnetica.com.br/analises/portal/** (Cloudflare),
+com o GitHub Pages deste repositório de reserva: https://lojamagnetica.github.io/analises/portal/
 
 - Os dados vêm direto do Supabase pelo navegador. Quem protege tudo são as regras do banco (RLS), testadas em `supabase/migrations/`.
 - As operações que precisam da chave de serviço rodam em funções do Supabase (`supabase/functions/`):
   - `acesso`: gera o link de uso único da mentorada (ou, com `equipe: true`, de uma pessoa nova da equipe). Só atende a equipe.
   - `primeiro-acesso`: cria a conta da equipe uma única vez, só para o e-mail autorizado.
+  - `agenda-chave` e `agenda-sincronizar`: leem o Google Agenda a cada 10 minutos e criam as Reuniões de cada loja.
+  - `avisar`: os avisos no celular (Web Push) da equipe e das lojas.
+  - `pos-venda`: todo dia às 7h40 (Recife), as clientes de ontem e as 10 de resgate na área de cada vendedora.
+  - `diagnostico-agente`, `analise-perfil`, `leitura-rascunho`, `historia-narrativa`: os agentes (Claude) que montam rascunhos para a Camilla revisar.
+  - `caixa-arquivos` e `drive-importar`: leem os arquivos que a loja anexa e o que vem do Drive.
 - O endereço e a chave pública do Supabase ficam em `lib/config.ts`.
 
 ### Publicar uma nova versão
@@ -79,9 +84,9 @@ Depois é só fazer o commit da pasta `portal/` no `main`. O GitHub Pages atuali
 ### Primeiro acesso da equipe
 Abra https://lojamagnetica.github.io/analises/portal/primeiro-acesso/ e crie a conta com o e-mail autorizado. Isso funciona uma única vez.
 
-### Ainda a ligar
-- **Assistente Magnética:** vai rodar numa função do Supabase que chama o Claude. Precisa de uma chave da Anthropic guardada como segredo da função (Supabase → Edge Functions → Secrets).
-- **Google Agenda → Reuniões:** vai rodar numa função do Supabase agendada todo dia às 07h05 (Recife). As regras de leitura já estão em `lib/agenda-regras.ts`, com testes: a loja é encontrada pelo **nome no título** do evento (nome da loja ou um apelido do portal); eventos **roxos** (leads do comercial), de dia inteiro e com club/curso/treinamento/semanal/ausente ficam de fora; nada é duplicado.
+### Já ligado
+- **Google Agenda → Reuniões:** a cada 10 minutos (migração 0033). As regras de leitura estão em `lib/agenda-regras.ts`, com testes: a loja é encontrada pelo **nome no título** do evento (nome da loja ou um apelido do portal); eventos **roxos** (leads do comercial), de dia inteiro e com club/curso/treinamento/semanal/ausente ficam de fora; nada é duplicado.
+- **Fale com a Camilla:** o canal da loja com a Camilla e a equipe (texto ou áudio), com aviso no celular a cada resposta. Substituiu a antiga ideia da "Assistente Magnética".
 
 ## Para desenvolver
 
@@ -95,7 +100,11 @@ npm run typecheck
 
 ## Próximas fases
 
-1. **Migrar os portais ativos do Notion** (respostas, Plano de Ação, reuniões e PLANEJE AQUI de cada mentorada).
-2. **Gestão de clientes**: base com aniversário, última compra, curva A/B/C e lista de inativas.
-3. **Giro de estoque**: subir a planilha do sistema e gerar a Curva ABC e os blocos de queima.
-4. Notificações por e-mail/WhatsApp quando a Camilla responder uma dúvida.
+Já feito das fases antigas: portais saíram do Notion (desde 08/11/2026 nada novo vai para o Notion), Gestão de clientes (De cliente a fã), giro de estoque (Diagnóstico de estoque e Guia de compras) e avisos no celular.
+
+Em aberto (mapa de dezembro/2026):
+1. **Jornada da cliente** (`docs/jornada-da-cliente.md`): quase toda no ar; conferir ali o que ainda falta do desenho.
+2. **Contrato assinado dentro do Hub**, para a etapa de Primeiros passos andar sozinha.
+3. **Início da vendedora**: uma tela que junte Lista da vez, missão da semana, vendas por canal e clientes para chamar.
+4. **Mural**: metas de todas as semanas calculadas pelo plano do mês.
+5. Pesquisas de satisfação (30 dias e encerramento), para 2027.

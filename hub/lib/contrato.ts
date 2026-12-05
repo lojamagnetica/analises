@@ -49,3 +49,32 @@ export async function abrirContratoAssinado(caminho: string) {
   const { data } = await supabaseBrowser().storage.from("relatorios").createSignedUrl(caminho, 300);
   if (data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener");
 }
+
+/** Contrato para aceitar no Hub (aceite eletrônico): o que espera o aceite e os já aceitos. */
+export type ContratoAceite = {
+  id: string; texto: string; status: string; enviado_em: string | null; aceite_em: string | null; aceite_nome: string | null;
+  aceite_email: string | null; aceite_ip: string | null; aceite_codigo: string | null;
+};
+export async function buscarParaAceite(portalId: string) {
+  const { data, error } = await supabaseBrowser().rpc("contratos_para_aceite", { p_portal: portalId });
+  if (error) return [] as ContratoAceite[]; // banco ainda sem a função: a página segue como antes
+  return (data ?? []) as ContratoAceite[];
+}
+export async function aceitarContrato(id: string, nome: string) {
+  const { data, error } = await supabaseBrowser().rpc("aceitar_contrato", { p_id: id, p_nome: nome, p_navegador: navigator.userAgent });
+  if (error) throw new Error(error.message);
+  return data as string;
+}
+/** As linhas do registro do aceite, que vão na última página do PDF. */
+export function registroDoAceite(c: Pick<ContratoAceite, "aceite_em" | "aceite_nome" | "aceite_email" | "aceite_ip" | "aceite_codigo">) {
+  if (!c.aceite_em) return [];
+  const quando = new Date(c.aceite_em).toLocaleString("pt-BR", { timeZone: "America/Recife", dateStyle: "long", timeStyle: "medium" });
+  return [
+    `Aceito por: ${c.aceite_nome ?? "—"}`,
+    `Conta usada no magnética.hub: ${c.aceite_email ?? "—"}`,
+    `Data e hora: ${quando} (horário de Recife)`,
+    `Endereço de internet (IP): ${c.aceite_ip ?? "não informado"}`,
+    `Código do texto aceito (SHA-256): ${c.aceite_codigo ?? "—"}`,
+    "A contratante leu o contrato acima no magnética.hub, marcou que leu e concorda com todas as cláusulas, escreveu o nome completo e confirmou o aceite com o acesso pessoal dela. Aceite eletrônico com validade jurídica (MP 2.200-2/2001, art. 10, § 2º). O código confere que o texto não mudou depois do aceite.",
+  ];
+}

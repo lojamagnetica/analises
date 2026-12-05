@@ -8,7 +8,8 @@ import { Copiar } from "@/components/Copiar";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataHora, hoje } from "@/lib/formato";
 import { buscarJornada, marcarCheck } from "@/lib/jornada";
-import { baixarPdf, buscarGerados, buscarModelos, camposDoContrato, preencher, registrarContrato } from "@/lib/contratos";
+import { baixarPdf, buscarGerados, buscarModelos, camposDoContrato, enviarParaAceite, preencher, registrarContrato } from "@/lib/contratos";
+import { registroDoAceite } from "@/lib/contrato";
 
 // Gera o contrato da cliente a partir do modelo do plano e dos dados da passagem do Comercial.
 function GerarContrato() {
@@ -44,6 +45,17 @@ function GerarContrato() {
       setMsg("Contrato baixado e marcado como gerado no checklist. Agora é só subir no Autentique e mandar para a assinatura.");
     } catch (e) { alert(`Não deu para baixar: ${(e as Error).message}`); }
   };
+  // Aceite no Hub: a cliente lê e aceita em Contrato e renovação, sem assinar por fora.
+  const mandarAceite = async () => {
+    if (/[\[]PREENCHER/.test(texto) && !confirm("Ainda há campos [PREENCHER] no texto. Mandar assim mesmo?")) return;
+    if (!confirm(`Mandar este contrato para ${c.loja} aceitar no Hub? Ela vê em Contrato e renovação.`)) return;
+    try {
+      await enviarParaAceite(c.id, c.plano, texto, nome);
+      await marcarCheck(c.id, "contrato", { feito: true }, nome);
+      recarregar();
+      setMsg("Contrato enviado para o aceite no Hub. A cliente vê em Contrato e renovação, e você recebe o aviso quando ela aceitar. Mande para ela a mensagem com o link do Hub.");
+    } catch (e) { alert(`Não deu para mandar: ${(e as Error).message}`); }
+  };
 
   return (
     <>
@@ -57,7 +69,8 @@ function GerarContrato() {
         <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={28} style={{ fontFamily: "inherit", fontSize: 14, lineHeight: 1.5 }} />
       </div>
       <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="btn p" onClick={() => baixar(() => baixarPdf(titulo, texto))}>Baixar em PDF e marcar como gerado</button>
+        <button type="button" className="btn p" onClick={mandarAceite}>Mandar para a cliente aceitar no Hub</button>
+        <button type="button" className="btn s" onClick={() => baixar(() => baixarPdf(titulo, texto))}>Baixar em PDF e marcar como gerado</button>
         <Copiar texto={texto} rotulo="Copiar o texto" />
       </div>
       {/[\[]PREENCHER/.test(texto) && <p className="ajuda mt">Ainda há campos [PREENCHER] no texto.</p>}
@@ -67,8 +80,11 @@ function GerarContrato() {
           <p className="ajuda" style={{ marginTop: 0 }}>O texto de cada contrato gerado fica guardado. Baixe de novo em PDF quando precisar.</p>
           {dados.gerados.map((g) => (
             <div key={g.id} className="linha entre" style={{ gap: 8, padding: "8px 0", borderTop: "1px solid var(--line)", flexWrap: "wrap" }}>
-              <span>{dataHora(g.created_at)}{g.gerado_por ? ` · ${g.gerado_por}` : ""}{g.status ? ` · ${g.status.toLowerCase()}` : ""}</span>
-              <button type="button" className="btn s peq" onClick={() => baixarPdf(`${titulo} · ${g.created_at.slice(0, 10)}`, g.texto).catch((e) => alert(`Não deu para baixar: ${(e as Error).message}`))}>Baixar em PDF</button>
+              <span>{dataHora(g.created_at)}{g.gerado_por ? ` · ${g.gerado_por}` : ""}
+                {g.aceite_em ? <span className="selo feito" style={{ marginLeft: 8 }}>Aceito no Hub em {dataHora(g.aceite_em)} por {g.aceite_nome}</span>
+                  : g.status === "Enviado" ? <span className="selo andamento" style={{ marginLeft: 8 }}>Esperando o aceite da cliente</span>
+                  : g.status ? ` · ${g.status.toLowerCase()}` : ""}</span>
+              <button type="button" className="btn s peq" onClick={() => baixarPdf(`${titulo} · ${g.created_at.slice(0, 10)}`, g.texto, registroDoAceite({ aceite_em: g.aceite_em ?? null, aceite_nome: g.aceite_nome ?? null, aceite_email: g.aceite_email ?? null, aceite_ip: g.aceite_ip ?? null, aceite_codigo: g.aceite_codigo ?? null })).catch((e) => alert(`Não deu para baixar: ${(e as Error).message}`))}>{g.aceite_em ? "Baixar com o registro do aceite" : "Baixar em PDF"}</button>
             </div>
           ))}
         </div>

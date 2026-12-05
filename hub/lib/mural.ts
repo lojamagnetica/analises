@@ -16,7 +16,7 @@ export type DadosMural = {
   pa: number; tkm: number;
   /** Metas da semana: com mais de uma loja, mostra as vendedoras de todas as lojas na mesma folha. */
   metas_todas?: boolean;
-  /** Meta da semana de cada vendedora (R$), escrita pela equipe a partir do caixa: segunda-feira da semana (AAAA-MM-DD) → id da pessoa → meta. Só a semana 1 sai calculada pelo plano; as outras saem em branco até a equipe preencher. */
+  /** Meta da semana de cada vendedora (R$), escrita pela equipe a partir do caixa: segunda-feira da semana (AAAA-MM-DD) → id da pessoa → meta. Sem nada escrito, toda semana sai calculada pelo plano: o que falta da meta do mês dividido pelas semanas que restam. */
   metas_semana?: Record<string, Record<string, number>>;
   /** Mensagem da semana para imprimir (segunda-feira AAAA-MM-DD → frase e versículo). Sem texto escrito, o Hub mostra uma sugestão pronta para a loja trocar. */
   mensagens?: Record<string, { texto: string; ref: string }>;

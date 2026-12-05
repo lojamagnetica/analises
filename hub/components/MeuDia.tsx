@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Carregando, useDados, useLojaFoco } from "@/lib/hub";
+import { Carregando, useDados, useHub, useLojaFoco } from "@/lib/hub";
 import { dataCurta, moeda } from "@/lib/formato";
 import { Copiar } from "@/components/Copiar";
 import { fmtPa, pmDoEstoque } from "@/lib/caixa";
@@ -32,6 +32,8 @@ function dobra(campanha: boolean, conteudo: React.ReactNode) {
 export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], lateral, campanha = false }: { lateral?: React.ReactNode; campanha?: boolean; portalId: string; estoque: Respostas | undefined; modo?: Modo; lojas?: string[]; canais?: string[] }) {
   // Mais de uma loja: vale a loja em foco do portal inteiro (seletor no topo).
   const [loja] = useLojaFoco();
+  // Loja com o Planner escondido do menu: o "como fazer" não leva para uma página que ela não acha.
+  const comPlanner = !(useHub().portal?.menu_oculto ?? []).includes("/consultoria/planner");
   // O planner é de cada loja: com as lojas juntas, ele não aparece aqui.
   const lojaPlanner = lojas.length > 1 ? (loja || null) : "";
   const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner), m: await buscarMetodo().catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner]);
@@ -145,7 +147,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
             <div key={b.id} className="marcar" style={{ cursor: "default", gap: 10 }}>
               <input type="checkbox" checked={feito} onChange={(e) => marcarPlanner(b.id, e.target.checked)} aria-label={b.titulo} />
               <span style={feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>
-                {b.titulo}{b.detalhe ? <span className="mudo"> · {b.detalhe}</span> : null}{!feito && <> · <Link className="link-loja" href="/consultoria/planner">como fazer</Link></>}
+                {b.titulo}{b.detalhe ? <span className="mudo"> · {b.detalhe}</span> : null}{!feito && comPlanner && <> · <Link className="link-loja" href="/consultoria/planner">como fazer</Link></>}
               </span>
             </div>
           );

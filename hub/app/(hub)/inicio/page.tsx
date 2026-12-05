@@ -30,17 +30,17 @@ const ATALHOS = [
   { href: "/consultoria/planner", rotulo: "Planner de gestão", icone: "cal", cor: "var(--red)" },
   { href: "/leitura", rotulo: "Leitura da semana", icone: "chart", cor: "var(--purple)" },
   { href: "/gestao/vez", rotulo: "Lista da vez", icone: "users", cor: "var(--orange)" },
-  { href: "/gestao/pontos", rotulo: "Gamificação", icone: "target", cor: "var(--orange)" },
+  { href: "/gestao/pontos", rotulo: "Gamificação do time", icone: "target", cor: "var(--orange)" },
   { href: "/plano", rotulo: "Plano 90 dias", icone: "target", cor: "var(--purple)" },
-  { href: "/gestao/caixa", rotulo: "Fechar o caixa", icone: "calc", cor: "var(--green)" },
+  { href: "/gestao/caixa", rotulo: "Fechamento de caixa", icone: "calc", cor: "var(--green)" },
   // A dona confere o que o time lançou no caixa, dia a dia, e quem lançou.
   { href: "/gestao/conferencia", rotulo: "Conferência do caixa", icone: "check", cor: "var(--green)" },
   // O Planeje do próximo mês: o nome do mês e o endereço são montados na tela.
   { href: "/planeje/mes", rotulo: "Planeje o próximo mês", icone: "cal", cor: "var(--green)" },
   // Conteúdo: abre direto a programação da semana (o Montador de carrossel entra quando a loja tem um liberado).
-  { href: "/conteudo/semana", rotulo: "Conteúdo da semana", icone: "insta", cor: "var(--blue)" },
+  { href: "/conteudo/semana", rotulo: "Programação da semana", icone: "insta", cor: "var(--blue)" },
   // O mural é atualizado toda semana (metas, dia do conhecimento, escala do mês e calendário).
-  { href: "/mural", rotulo: "Mural da semana", icone: "target", cor: "var(--orange)" },
+  { href: "/mural", rotulo: "Mural da loja", icone: "target", cor: "var(--orange)" },
 ];
 
 const PASSOS_ENTRADA = [
@@ -248,6 +248,17 @@ export default function Inicio() {
       {!onboarding && <SeusCombinados portalId={portal.id} />}
 
       {!onboarding && <>
+      {/* Primeiro o que fazer hoje (Meu dia), depois os atalhos; antes do Diagnóstico (caixa trancado), a loja ainda vê os 7 passos. */}
+      {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
+        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} /></div>
+      ) : !consultoria && passos.length > 0 && !escondido("/jornada") && (
+        <>
+          <div className="secao">Os 7 passos da sua mentoria</div>
+          <SetePassos passos={passos} atual={portal.passo_atual} />
+          <SempreComVoce />
+        </>
+      )}
+
       <div className="secao">Seus atalhos</div>
       <div className="atalhos">
         {/* Atalhos com cadeado (liberados em outra etapa) ficam no fim. */}
@@ -269,17 +280,6 @@ export default function Inicio() {
           </Link>
         ))}
       </div>
-
-      {/* Sua rotina de hoje logo abaixo dos atalhos; antes do Diagnóstico (caixa trancado), a loja ainda vê os 7 passos. */}
-      {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
-        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} /></div>
-      ) : !consultoria && passos.length > 0 && !escondido("/jornada") && (
-        <>
-          <div className="secao">Os 7 passos da sua mentoria</div>
-          <SetePassos passos={passos} atual={portal.passo_atual} />
-          <SempreComVoce />
-        </>
-      )}
       </>}
       {ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
         <p className="ajuda"><Link className="link-loja" href="/comece">▶ Rever o vídeo de boas-vindas e o passo a passo</Link></p>

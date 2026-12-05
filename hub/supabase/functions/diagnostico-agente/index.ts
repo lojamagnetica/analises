@@ -150,8 +150,16 @@ function textoWord(buf: Uint8Array) {
 const MAX_TEXTO_PDF = 1_600_000; // letras de PDFs lidos como texto, somadas
 const MAX_PAGINAS = 550;
 const MAX_BYTES = 14 * 1024 * 1024; // em base64 vira uns 19 MB; o pedido todo tem de ficar abaixo de 32 MB
-const MAX_IMAGENS = 20;
+const MAX_IMAGENS = 20; // só para as imagens que não deu para transcrever e vão como imagem no pedido
 const MAX_IMAGEM = 5 * 1024 * 1024;
+// As imagens (prints de vendas, de estoque, do Instagram) são transcritas antes, em lotes pequenos, como os PDFs:
+// cada chamada da função manda um lote ao Claude, guarda o texto em relatorios/<loja>/_texto/<imagem>.txt e se chama
+// de novo para o próximo. Assim entram TODAS as imagens, sem limite de quantidade, e as próximas paradas reaproveitam o texto.
+const LOTE_IMAGENS = 6;
+const LOTE_BYTES = 12 * 1024 * 1024;
+const TEMPO_LOTE_MS = 120_000; // abaixo do tempo máximo de uma função do Supabase (150 s)
+const EXT_IMAGEM = ["png", "jpg", "jpeg", "webp", "gif"];
+const ehArquivoImagem = (nome: string) => EXT_IMAGEM.includes(nome.split(".").pop()?.toLowerCase() ?? "");
 const MAX_TOKENS_ENTRADA = 850_000; // a janela é de 1 milhão; o resto fica para a resposta
 
 /** Páginas de um PDF lidas por um leitor de PDF de verdade (conta certo também nos PDFs com páginas comprimidas).
@@ -231,6 +239,37 @@ function prioridade(nome: string) {
 const MAX_LEITURA_MS = 400;
 class Continua extends Error { constructor(public faltam: number) { super(faltam ? `Lendo os arquivos: faltam ${faltam}` : "Arquivos lidos: montando o pedido"); } }
 
+/** Transcreve um lote de imagens em texto (um texto por imagem, na mesma ordem). Erro quando o Claude não responde. */
+async function transcrever(imagens: { nome: string; tipo: string; buf: Uint8Array }[]) {
+  const client = new Anthropic({ apiKey: CHAVE, timeout: TEMPO_LOTE_MS, maxRetries: 0 });
+  const conteudo: Anthropic.ContentBlockParam[] = imagens.flatMap((im, i) => [
+    { type: "text" as const, text: `Imagem ${i + 1}: ${im.nome}` },
+    { type: "image" as const, source: { type: "base64" as const, media_type: im.tipo as "image/png", data: base64(im.buf) } },
+  ]);
+  conteudo.push({ type: "text", text: [
+    "Estas imagens são arquivos que uma loja de moda mandou para o diagnóstico da mentoria (prints de relatórios de venda, de estoque, de sistema, do Instagram, fotos de anotações).",
+    "Transcreva CADA imagem em texto, fielmente e por completo, para que outra leitura use só o texto no lugar da imagem:",
+    "- todos os números, exatamente como aparecem (valores em R$, quantidades, percentuais, datas), com o rótulo de cada um;",
+    "- o período ou o mês a que o print se refere (ex.: \"Vendas de março de 2025\"), quando aparecer;",
+    "- tabelas linha por linha, com as colunas separadas por \" | \";",
+    "- gráficos: o tipo, os eixos e cada valor que dá para ler (diga quando o valor é aproximado pela altura da barra);",
+    "- o que estiver ilegível ou cortado, diga que está ilegível. Não invente, não resuma e não analise.",
+    `Devolva um item por imagem, na mesma ordem (são ${imagens.length}), com o nome do arquivo em "arquivo".`,
+  ].join("\n") });
+  // @ts-ignore: output_config pode não estar no tipo desta versão do SDK
+  const msg = await client.messages.create({
+    model: MODELO, max_tokens: 16000, messages: [{ role: "user", content: conteudo }],
+    output_config: { effort: "low", format: { type: "json_schema", schema: obj({ imagens: lista(obj({ arquivo: t, texto: t })) }) } },
+  }) as Anthropic.Message;
+  if (msg.stop_reason === "refusal") throw new Error("recusou");
+  if (msg.stop_reason === "max_tokens") throw new Error("resposta cortada");
+  const bloco = msg.content.find((b) => b.type === "text");
+  if (!bloco || bloco.type !== "text") throw new Error("sem resposta");
+  const lidas = (lerJson(bloco.text).imagens ?? []) as { arquivo: string; texto: string }[];
+  // Casa pelo nome; se o nome vier diferente, pela posição.
+  return imagens.map((im, i) => (lidas.find((l) => l.arquivo === im.nome) ?? lidas[i])?.texto?.trim() ?? "");
+}
+
 /** Um arquivo pronto para entrar no pedido, com a estimativa de tokens (para escolher quem sai se não couber). */
 type Item = { nome: string; blocos: Bloco[]; est: number };
 
@@ -272,7 +311,50 @@ async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp
       await guardar(guardado, txt ?? "");
       feitos++;
     }
-    return { itens, avisos, faltam: novos.length - feitos, leu: true };
+    const imgs = lista.filter((f) => ehArquivoImagem(f.name) && prioridade(f.name) > 0 && !jaLidos.has(`${f.name}.txt`)
+      && Number(f.metadata?.size ?? 0) <= MAX_IMAGEM).length;
+    return { itens, avisos, faltam: novos.length - feitos + imgs, leu: true };
+  }
+
+  // 2) Depois dos PDFs, as imagens novas: um lote por chamada, transcrito em texto.
+  //    Marcas em _texto/: "<img>.txt.lendo" = estava num lote que caiu ou deu erro (tenta de novo, sozinha);
+  //    "<img>.txt.sozinha" = já tentou sozinha (desiste: a imagem vai como imagem no pedido, como antes).
+  const imagensNovas = lista.filter((f) => ehArquivoImagem(f.name) && prioridade(f.name) > 0
+    && !jaLidos.has(`${f.name}.txt`) && Number(f.metadata?.size ?? 0) <= MAX_IMAGEM);
+  if (imagensNovas.length) {
+    let feitos = 0;
+    const lote: { nome: string; tipo: string; buf: Uint8Array }[] = [];
+    let bytesLote = 0, sozinha = false;
+    for (const f of imagensNovas) {
+      const guardado = `${f.name}.txt`;
+      if (jaLidos.has(`${guardado}.sozinha`)) { await guardar(guardado, ""); feitos++; continue; }
+      const repetir = jaLidos.has(`${guardado}.lendo`);
+      // Imagem que já falhou num lote vai sozinha; o lote atual fecha antes dela.
+      if (repetir && lote.length) break;
+      const tam = Number(f.metadata?.size ?? 0);
+      if (lote.length && (lote.length >= LOTE_IMAGENS || bytesLote + tam > LOTE_BYTES)) break;
+      const { data: blob } = await admin.storage.from("relatorios").download(`${portalId}/${f.name}`);
+      const buf = blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+      const tipo = buf ? tipoImagem(buf) : null;
+      // Não abre ou é HEIC: marca como lida sem texto; o pedido avisa como antes.
+      if (!buf || !tipo) { await guardar(guardado, ""); feitos++; continue; }
+      lote.push({ nome: f.name, tipo, buf });
+      bytesLote += buf.length;
+      if (repetir) { sozinha = true; break; }
+    }
+    if (lote.length) {
+      for (const im of lote) await guardar(`${im.nome}.txt.${sozinha ? "sozinha" : "lendo"}`, "1");
+      try {
+        const textos = await transcrever(lote);
+        for (let i = 0; i < lote.length; i++) await guardar(`${lote[i].nome}.txt`, textos[i] ? `[Imagem transcrita]\n${textos[i]}` : "");
+        feitos += lote.length;
+      } catch {
+        // Lote com várias imagens: ficam com a marca "lendo" e vão uma a uma nas próximas chamadas.
+        // Sozinha: desiste da transcrição e ela vai como imagem.
+        if (sozinha) { await guardar(`${lote[0].nome}.txt`, ""); feitos++; }
+      }
+    }
+    return { itens, avisos, faltam: imagensNovas.length - feitos, leu: true };
   }
 
   // 2) Tudo lido: monta o pedido.
@@ -280,9 +362,18 @@ async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp
     const nome = f.name;
     const ext = nome.split(".").pop()?.toLowerCase() ?? "";
     const tam = Number(f.metadata?.size ?? 0);
-    const ehImagem = ["png", "jpg", "jpeg", "webp", "gif"].includes(ext);
+    const ehImagem = EXT_IMAGEM.includes(ext);
     if (tam > MAX_ARQUIVO) { avisos.push(`${nome}: grande demais (${Math.round(tam / 1048576)} MB), não foi lido`); continue; }
     if (ehImagem && tam > MAX_IMAGEM) { avisos.push(`${nome}: imagem acima de 5 MB, não foi lida`); continue; }
+    // Imagem já transcrita: entra como texto (sem contar no limite de imagens nem no tamanho do pedido).
+    if (ehImagem && prioridade(nome) > 0 && jaLidos.has(`${nome}.txt`)) {
+      const { data: b } = await admin.storage.from("relatorios").download(`${portalId}/_texto/${nome}.txt`);
+      const txt = b ? (await b.text()).trim() : "";
+      if (txt) {
+        itens.push({ nome, est: Math.ceil(txt.length / 3), blocos: [{ type: "text", text: `Imagem: ${nome} (transcrita)\n${txt}` }] });
+        continue;
+      }
+    }
     if (ehImagem && imagens >= MAX_IMAGENS) { avisos.push(`${nome}: ficou de fora (já entraram ${MAX_IMAGENS} imagens)`); continue; }
     if (ehImagem && bytes + tam > MAX_BYTES) { avisos.push(`${nome}: ficou de fora (o pedido já estava no limite de tamanho)`); continue; }
     const { data: blob } = await admin.storage.from("relatorios").download(`${portalId}/${nome}`);

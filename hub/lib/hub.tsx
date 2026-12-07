@@ -61,6 +61,8 @@ export type Hub = {
   foto: string | null;
   /** Tem o "Meu estúdio" (espaço particular de criação de produtos e roteiros). */
   estudio: boolean;
+  /** Perfil próprio no Conteúdo da casa (ex.: "claudia"): o calendário de conteúdos só dela. */
+  perfilConteudo: string | null;
   /** Acesso só do caixa: vê só o Fechamento de caixa da loja. */
   soCaixa: boolean;
   /** Acesso de envios travado em uma loja do portal ("" = todas). */
@@ -193,6 +195,9 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     const comoLojaAgora = equipe && !!portal && lerComoLoja();
     // "Ver como a Claudia": só para quem aprova; vale até sair.
     const comoCsAgora = equipe && !!perfil?.aprova && lerComoCs();
+    // Calendário de conteúdos próprio (consulta à parte: se a coluna ainda não existir, nada quebra).
+    const perfilConteudo = !equipe ? null : comoCsAgora ? "claudia"
+      : ((await sb.from("perfis").select("perfil_conteudo").eq("id", user.id).maybeSingle()).data as { perfil_conteudo?: string | null } | null)?.perfil_conteudo ?? null;
     const csId = comoCsAgora ? ((await sb.from("perfis").select("id").is("portal_id", null).eq("monta", true).eq("aprova", false).limit(1).maybeSingle()).data?.id as string | undefined) : undefined;
     const comoEnviosAgora = comoLojaAgora ? lerComoEnvios() : "";
     // Quem comprou só o curso não passa pela entrada da mentoria.
@@ -228,6 +233,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       email: perfil?.email ?? user.email ?? "",
       foto: perfil?.foto ?? null,
       estudio: !!perfil?.estudio,
+      perfilConteudo,
       soCaixa: (!equipe && !!perfil?.so_caixa) || !!comoEnviosAgora,
       veConteudo: equipe ? comoEnviosAgora === "c" : !!perfil?.ve_conteudo,
       comoEnvios: comoEnviosAgora,
@@ -333,7 +339,7 @@ export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente
 export const DE_TIME = /^\/(pessoas|mural|clientes\/missoes)(\/|$)/;
 
 /** Para onde mandar quem abriu uma página que não pode ver (null = pode ver). */
-export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean }) {
+export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null }) {
   const livre = caminho === "/" || caminho.startsWith("/conta") || caminho.startsWith("/sem-portal");
   // Página escondida da loja (guardada pelo endereço em menu_oculto): a loja não abre nem pelo link.
   if (!hub.equipe && hub.portal && (hub.portal.menu_oculto ?? []).includes(caminho.replace(/(.)\/$/, "$1"))) return "/inicio";
@@ -352,6 +358,8 @@ export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { 
   // Só da Camilla: conteúdo (estúdio, conteúdo da casa, análises do Instagram) e a central dela.
   if (hub.equipe && !hub.aprova && caminho.startsWith("/equipe/analise")) return "/equipe/central";
   if (caminho.startsWith("/empresa/minha-central/diagnostico") || caminho.startsWith("/empresa/agentes")) return hub.equipe ? null : "/inicio";
+  // Calendário de conteúdos próprio (a Claudia): abre o Conteúdo da casa e os posts, só no perfil dela.
+  if (hub.equipe && !hub.aprova && hub.perfilConteudo && /^\/empresa\/conteudo(\/post)?\/?$/.test(caminho)) return null;
   if (caminho.startsWith("/empresa/estudio") || caminho.startsWith("/empresa/conteudo") || caminho.startsWith("/empresa/minha-central")) return hub.equipe && hub.aprova ? null : hub.equipe ? "/equipe/central" : "/inicio";
   if (caminho.startsWith("/equipe") || caminho.startsWith("/empresa")) return hub.equipe ? null : "/inicio";
   // Portal só do curso: tudo que não é o curso leva para a área de membros.

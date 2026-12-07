@@ -129,8 +129,12 @@ export async function lerFotos(ids: string[]) {
   return Object.fromEntries(((data ?? []) as { id: string; dados: string }[]).map((f) => [f.id, f.dados]));
 }
 
-export async function guardarFoto(perfil: Perfil, nome: string, dados: string, mini: string) {
-  const { data, error } = await sb().from("conteudo_fotos").insert({ perfil, nome, dados, mini }).select("id").single();
+/** Guarda uma foto do montador. Com `id`, grava naquele id (importação das fotos do ensaio). */
+export async function guardarFoto(perfil: Perfil, nome: string, dados: string, mini: string, id?: string) {
+  const q = id
+    ? sb().from("conteudo_fotos").upsert({ id, perfil, nome, dados, mini })
+    : sb().from("conteudo_fotos").insert({ perfil, nome, dados, mini });
+  const { data, error } = await q.select("id").single();
   if (error) throw new Error(error.message);
   return data.id as string;
 }

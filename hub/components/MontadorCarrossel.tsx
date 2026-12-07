@@ -61,6 +61,42 @@ function html2canvas(): Promise<H2C> {
   return h2cPromessa;
 }
 
+/** Fontes do Google embutidas (data URL), para a foto do slide sair com as mesmas letras da tela. */
+let fontesPromessa: Promise<string> | null = null;
+const paraDataUrl = (b: Blob) => new Promise<string>((ok, erro) => { const f = new FileReader(); f.onload = () => ok(String(f.result)); f.onerror = () => erro(f.error); f.readAsDataURL(b); });
+function fontesEmbutidas(): Promise<string> {
+  fontesPromessa ??= (async () => {
+    const css = await (await fetch(FONTES)).text();
+    const blocos = css.split(/(?=\/\*)/).filter((b) => /^\/\*\s*(latin|latin-ext)\s*\*\//.test(b));
+    const out: string[] = [];
+    for (const b of blocos) {
+      const m = b.match(/url\((https:[^)]+)\)/);
+      out.push(m ? b.replace(m[1], await paraDataUrl(await (await fetch(m[1])).blob())) : b);
+    }
+    return out.join("\n");
+  })();
+  fontesPromessa.catch(() => { fontesPromessa = null; });
+  return fontesPromessa;
+}
+/** Fotografa o slide com o próprio navegador (SVG foreignObject): sai igual ao que aparece na tela,
+ *  com rotações, filtros e fontes. Se o navegador recusar, o montador cai no html2canvas. */
+async function fotografarNativo(html: string, bg: string, css: string): Promise<Blob> {
+  const fontes = await fontesEmbutidas();
+  const caixa = document.createElement("div");
+  caixa.setAttribute("xmlns", "http://www.w3.org/1999/xhtml");
+  caixa.innerHTML = `<style>${fontes}\n${css}</style><div class="mc-s" style="background:${bg}">${html}</div>`;
+  const xml = new XMLSerializer().serializeToString(caixa);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+  const img = new Image();
+  img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  await img.decode();
+  const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const c = cv.getContext("2d")!;
+  const pintar = () => { c.fillStyle = bg; c.fillRect(0, 0, W, H); c.drawImage(img, 0, 0, W, H); };
+  pintar(); await new Promise((r) => setTimeout(r, 250)); pintar(); // Safari só pinta as fotos na 2ª vez
+  return await new Promise<Blob>((ok, erro) => { try { cv.toBlob((b) => (b ? ok(b) : erro(new Error("png"))), "image/png"); } catch (e) { erro(e as Error); } });
+}
+
 function useFontes() {
   useEffect(() => {
     if (document.querySelector(`link[data-mc-fontes]`)) return;
@@ -104,6 +140,16 @@ const posicao = (el: HTMLElement) => {
   const [x, y] = (el.style.backgroundPosition || "50% 50%").split(" ").map((v) => parseFloat(v));
   return { x: isNaN(x) ? 50 : x, y: isNaN(y) ? 50 : y };
 };
+
+/** UUID v5 (namespace URL), o mesmo id que os carrosséis prontos usam para cada foto do ensaio. */
+async function uuid5(nome: string) {
+  const ns = "6ba7b8119dad11d180b400c04fd430c8".match(/../g)!.map((h) => parseInt(h, 16));
+  const dados = new Uint8Array([...ns, ...new TextEncoder().encode(nome)]);
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-1", dados)).slice(0, 16);
+  b[6] = (b[6] & 0x0f) | 0x50; b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
 
 async function reduzir(f: File, lado: number, q: number): Promise<string> {
   const img = await createImageBitmap(f);
@@ -234,6 +280,29 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
     } catch (e) { setMsg(`Não consegui subir a foto: ${(e as Error).message}`); }
   };
 
+  // Fotos que os slides usam e ainda não estão no Hub (antes da importação das fotos do ensaio).
+  const faltando = useMemo(() => (pronto ? idsDe(slides.map((x) => x.html).join(" ")).filter((id) => !cache[id]) : []), [pronto, slides, cache]);
+  const importar = async (lista: FileList | null) => {
+    const fs = [...(lista ?? [])]; if (!fs.length) return;
+    const novas: Record<string, string> = {};
+    for (let k = 0; k < fs.length; k++) {
+      const f = fs[k];
+      setMsg(`Importando ${k + 1} de ${fs.length}…`);
+      const nome = f.name.replace(/\.[^.]+$/, "");
+      const id = await uuid5(`${perfil}-ensaio-${nome.replace(/^IMG_/i, "")}`);
+      try {
+        const [dados, mini] = await Promise.all([reduzir(f, 1350, 0.85), reduzir(f, 200, 0.7)]);
+        await guardarFoto(perfil, nome, dados, mini, id);
+        novas[id] = dados;
+      } catch (e) { setMsg(`Não consegui importar ${f.name}: ${(e as Error).message}`); return; }
+    }
+    setCache((c) => ({ ...c, ...novas }));
+    setGaleria(await listarFotos(perfil).catch(() => galeria));
+    const el = arte.current;
+    if (el) { el.innerHTML = mostrar(slides[i].html, { ...vistas, ...novas }); marcarEditaveis(el); }
+    setMsg(`${Object.keys(novas).length} fotos importadas ✓`);
+  };
+
   const mover = (dx: number, dy: number) => {
     const el = alvo; if (!el) return;
     const cs = getComputedStyle(el);
@@ -268,11 +337,16 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
   };
 
   const renderizar = async (k: number) => {
-    const h2c = await html2canvas();
     await document.fonts.ready;
     const faltam = idsDe(slides[k].html).filter((id) => !cache[id]);
     const novas = faltam.length ? await lerFotos(faltam) : {};
     if (faltam.length) setCache((c) => ({ ...c, ...novas }));
+    const nome = `${arquivo}-${String(k + 1).padStart(2, "0")}.png`;
+    try {
+      const b = await fotografarNativo(mostrar(slides[k].html, { ...cache, ...novas }), slides[k].bg, css);
+      return new File([b], nome, { type: "image/png" });
+    } catch { /* cai no html2canvas abaixo */ }
+    const h2c = await html2canvas();
     const fora = document.createElement("div");
     fora.style.cssText = "position:fixed;left:-20000px;top:0;";
     fora.innerHTML = `<style>${css}</style><div class="mc-s" style="background:${slides[k].bg}">${mostrar(slides[k].html, { ...cache, ...novas })}</div>`;
@@ -280,7 +354,7 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
     try {
       const alvoEl = fora.querySelector<HTMLElement>(".mc-s")!;
       const cv = await h2c(alvoEl, { scale: 1, width: W, height: H, backgroundColor: slides[k].bg, useCORS: true, logging: false });
-      return await new Promise<File>((ok) => cv.toBlob((b) => ok(new File([b!], `${arquivo}-${String(k + 1).padStart(2, "0")}.png`, { type: "image/png" })), "image/png"));
+      return await new Promise<File>((ok) => cv.toBlob((b) => ok(new File([b!], nome, { type: "image/png" })), "image/png"));
     } finally { fora.remove(); }
   };
   const baixar = (f: File) => {
@@ -322,6 +396,16 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
           <button type="button" className="btn s peq" onClick={aprovar}>Aprovar carrossel</button>
         </div>
       </div>
+      {faltando.length > 0 && (
+        <div className="card" style={{ border: "2px dashed #E55812", padding: 12, margin: "8px 0" }}>
+          <b>Faltam {faltando.length} {faltando.length === 1 ? "foto" : "fotos"} do ensaio neste carrossel.</b>
+          <p className="ajuda" style={{ margin: "4px 0 8px" }}>Toque em importar e escolha todas as fotos da pasta do ensaio de uma vez (IMG_4739.jpg, IMG_4362-pb.jpg…). Elas ficam guardadas para todos os carrosséis.</p>
+          <label className="btn p peq" style={{ display: "inline-block", cursor: "pointer" }}>
+            Importar fotos do ensaio
+            <input type="file" accept="image/*" multiple style={{ display: "none" }} onChange={(e) => importar(e.target.files)} />
+          </label>
+        </div>
+      )}
       <p className="mudo" style={{ fontSize: 14 }}>
         Toque num texto da arte para escrever por cima. Toque numa foto para trocar por outra do ensaio, subir uma nova ou ajustar o enquadramento.
         Depois, salve e baixe os PNGs.

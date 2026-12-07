@@ -64,20 +64,44 @@ function Editar({ p, aoSalvar }: { p: PostCasa; aoSalvar: () => void }) {
   );
 }
 
-/** Imagens prontas (PNGs gravados pelo Claude no card). No celular, "Salvar no celular" abre o compartilhar com todas de uma vez. */
+const ehVideo = (u: string) => /\.(mp4|mov|m4v|webm)($|\?)/i.test(u);
+
+/** Vídeo pronto no card. O arquivo vem como "application/octet-stream" (GitHub), que o Safari do iPhone não toca;
+ *  por isso ele é baixado e tocado com o tipo certo (video/mp4). */
+function VideoPronto({ url }: { url: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const [erro, setErro] = useState(false);
+  useEffect(() => {
+    let vivo = true; let obj = "";
+    fetch(url).then((r) => r.blob()).then((b) => {
+      obj = URL.createObjectURL(new Blob([b], { type: "video/mp4" }));
+      if (vivo) setSrc(obj); else URL.revokeObjectURL(obj);
+    }).catch(() => vivo && setErro(true));
+    return () => { vivo = false; if (obj) URL.revokeObjectURL(obj); };
+  }, [url]);
+  const estilo = { width: "100%", aspectRatio: "9 / 16", objectFit: "cover" as const, borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", background: "#000" };
+  if (erro) return <a href={url} target="_blank" rel="noreferrer" className="mudo" style={{ ...estilo, display: "grid", placeItems: "center", color: "#fff", fontSize: 13 }}>Abrir o vídeo</a>;
+  if (!src) return <div style={{ ...estilo, display: "grid", placeItems: "center", color: "#fff", fontSize: 13 }}>Carregando o vídeo…</div>;
+  return <video src={src} controls playsInline preload="metadata" style={estilo} />;
+}
+
+/** Imagens e vídeos prontos (gravados pelo Claude no card). No celular, "Salvar no celular" abre o compartilhar com todas de uma vez. */
 function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }) {
   const [msg, setMsg] = useState("");
-  const nomeDe = (i: number, u: string) => `${nomeBase}-${String(i + 1).padStart(2, "0")}.${/\.jpe?g($|\?)/i.test(u) ? "jpg" : "png"}`;
-  const arquivos = async () => Promise.all(urls.map(async (u, i) => {
+  const nomeDe = (i: number, u: string) => `${nomeBase}-${String(i + 1).padStart(2, "0")}.${ehVideo(u) ? "mp4" : /\.jpe?g($|\?)/i.test(u) ? "jpg" : "png"}`;
+  // O GitHub entrega tudo como "application/octet-stream": o tipo certo vem da extensão, senão o vídeo vira .png e não abre.
+  const tipoDe = (u: string, b: Blob) => (ehVideo(u) ? "video/mp4" : /\.jpe?g($|\?)/i.test(u) ? "image/jpeg" : b.type.startsWith("image/") ? b.type : "image/png");
+  const arquivo = async (u: string, i: number) => {
     const b = await (await fetch(u)).blob();
-    return new File([b], nomeDe(i, u), { type: b.type || "image/png" });
-  }));
+    return new File([b], nomeDe(i, u), { type: tipoDe(u, b) });
+  };
+  const arquivos = async () => Promise.all(urls.map((u, i) => arquivo(u, i)));
   const baixar = (f: File) => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
   const salvarTodas = async () => {
-    setMsg("Preparando as imagens…");
+    setMsg(urls.some(ehVideo) ? "Preparando os arquivos…" : "Preparando as imagens…");
     try {
       const fs = await arquivos();
       const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
@@ -87,13 +111,13 @@ function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }
     } catch (e) { if ((e as Error).name !== "AbortError") setMsg("Não consegui baixar agora. Toque e segure em cada imagem para salvar."); else setMsg(""); }
   };
   const salvarUma = async (i: number) => {
-    try { const b = await (await fetch(urls[i])).blob(); baixar(new File([b], nomeDe(i, urls[i]), { type: b.type || "image/png" })); }
+    try { baixar(await arquivo(urls[i], i)); }
     catch { window.open(urls[i], "_blank"); }
   };
   return (
     <div className="card mb">
       <div className="linha entre">
-        <h2 style={{ margin: 0 }}>Imagens prontas para postar</h2>
+        <h2 style={{ margin: 0 }}>{urls.some(ehVideo) ? "Pronto para postar" : "Imagens prontas para postar"}</h2>
         <button type="button" className="btn p peq" onClick={salvarTodas}>Salvar no celular ({urls.length})</button>
       </div>
       <p className="mudo" style={{ fontSize: 14 }}>Na ordem de postagem. No celular, o botão abre o compartilhar: escolha “Salvar imagens”. Também dá para tocar e segurar em cada uma.</p>
@@ -101,9 +125,11 @@ function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 10, marginTop: 10 }}>
         {urls.map((u, i) => (
           <div key={u} style={{ display: "grid", gap: 4 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={u} alt={`Slide ${i + 1}`} loading="lazy" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)" }} />
-            <button type="button" className="btn s peq" onClick={() => salvarUma(i)}>Baixar {i + 1}</button>
+            {ehVideo(u) ? <VideoPronto url={u} /> : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={u} alt={`Slide ${i + 1}`} loading="lazy" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)" }} />
+            )}
+            <button type="button" className="btn s peq" onClick={() => salvarUma(i)}>{ehVideo(u) ? "Baixar o vídeo" : `Baixar ${i + 1}`}</button>
           </div>
         ))}
       </div>

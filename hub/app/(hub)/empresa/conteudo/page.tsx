@@ -92,7 +92,7 @@ function Conteudo() {
 
   return (
     <>
-      {soMeu ? (
+      {soMeu || !hub.aprova ? (
         <Titulo titulo="Meu calendário de conteúdos" sub="Seus conteúdos estratégicos: ideias, roteiros, legendas e o dia de cada post. Só você e a Camilla veem e alimentam este espaço." />
       ) : (
         <>
@@ -126,8 +126,16 @@ function Conteudo() {
         const domingo = somarDias(segunda, 6);
         const daSemana = posts.filter((p) => p.data && p.data >= segunda && p.data <= domingo);
         const dias = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i));
+        // Prontos ainda sem data não aparecem na semana: um atalho leva até eles.
+        const semData = posts.filter((p) => !p.data && p.status !== "Ideia" && (p.conteudo || p.legenda || p.montagem?.slides?.length)).length;
         return (
           <>
+            {semData > 0 && (
+              <div className="aviso mb linha entre">
+                <span>{semData === 1 ? "1 roteiro ou carrossel pronto ainda sem data." : `${semData} roteiros e carrosséis prontos ainda sem data.`}</span>
+                <button type="button" className="btn p peq" onClick={() => ir(perfil, "prontos")}>Ver os prontos →</button>
+              </div>
+            )}
             <div className="card mb">
               <div className="linha entre">
                 <div className="linha" style={{ gap: 6 }}>

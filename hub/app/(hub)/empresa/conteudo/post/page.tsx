@@ -52,7 +52,8 @@ function Editar({ p, aoSalvar }: { p: PostCasa; aoSalvar: () => void }) {
         <button type="button" className="btn p" onClick={async () => {
           setAviso("");
           try {
-            const { id: _id, ...resto } = f;
+            // A montagem é salva só pelo montador (senão uma versão antiga apagaria os ajustes).
+            const { id: _id, montagem: _m, ...resto } = f;
             await salvarPost(p.id, resto); aoSalvar();
           } catch (e) { setAviso((e as Error).message); }
         }}>Salvar</button>
@@ -192,6 +193,15 @@ function Post() {
               {STATUS_CASA.map((s) => <option key={s}>{s}</option>)}
             </select>
             {proximo && <button type="button" className="btn p peq" onClick={async () => { await salvarPost(p.id, { status: proximo }); recarregar(); }}>Marcar: {proximo}</button>}
+            {/* Dia e horário salvam na hora: o post vai para a semana escolhida no calendário. */}
+            <label className="linha" style={{ gap: 6 }}><span className="mudo" style={{ fontSize: 13.5 }}>Dia</span>
+              <input type="date" style={{ width: "auto" }} defaultValue={p.data ?? ""} key={`d${p.data}`}
+                onChange={async (e) => { try { await salvarPost(p.id, { data: e.target.value || null }); recarregar(); } catch (x) { alert((x as Error).message); } }} /></label>
+            <label className="linha" style={{ gap: 6 }}><span className="mudo" style={{ fontSize: 13.5 }}>Horário</span>
+              <select style={{ width: "auto" }} value={p.horario ?? ""}
+                onChange={async (e) => { try { await salvarPost(p.id, { horario: e.target.value || null }); recarregar(); } catch (x) { alert((x as Error).message); } }}>
+                <option value="">—</option>{[...new Set([...HORARIOS, p.horario ?? ""])].filter(Boolean).map((h) => <option key={h}>{h}</option>)}
+              </select></label>
           </div>
           <div className="linha" style={{ gap: 8 }}>
             {p.palavra_chave && <span className="chip">Palavra-chave: <b>{p.palavra_chave}</b></span>}

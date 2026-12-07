@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CarrosselTweet } from "@/components/CarrosselTweet";
+import { MontadorCarrossel } from "@/components/MontadorCarrossel";
 import { Copiar } from "@/components/Copiar";
 import { Texto } from "@/components/Texto";
 import { Titulo } from "@/components/Titulo";
@@ -137,8 +138,10 @@ function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }
   );
 }
 
+const nomeArquivo = (t: string) => (t || "post").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+
 function Post() {
-  useEquipe();
+  const hub = useEquipe();
   const params = useSearchParams();
   const id = params.get("id") ?? "";
   const { dados, recarregar } = useDados(async () => ({ post: id ? await lerPost(id) : null }), [id]);
@@ -175,11 +178,23 @@ function Post() {
         {p.angulo && <p className="mudo" style={{ margin: 0 }}>{p.angulo}</p>}
       </div>
 
-      {(p.midias?.length ?? 0) > 0 && (
+      {p.montagem?.slides?.length ? (
+        <MontadorCarrossel
+          key={p.id}
+          perfil={p.perfil}
+          montagem={p.montagem}
+          quem={hub.nome}
+          arquivo={nomeArquivo(p.titulo)}
+          aoSalvar={async (m) => { await salvarPost(p.id, { montagem: m }); }}
+          aoAprovar={async (m) => { await salvarPost(p.id, { montagem: m, status: "Gravado ou arte pronta" }); recarregar(); }}
+        />
+      ) : null}
+
+      {(p.midias?.length ?? 0) > 0 && !p.montagem && (
         <ImagensProntas urls={p.midias!} nomeBase={(p.titulo || "post").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)} />
       )}
 
-      {slides.length > 0 && !(p.midias?.length) && (
+      {slides.length > 0 && !(p.midias?.length) && !p.montagem && (
         <div className="card mb">
           <h2>Carrossel pronto</h2>
           <p className="mudo" style={{ fontSize: 14 }}>No modelo tweet validado do perfil, com o cabeçalho de {cfg.nome}. Baixe os PNGs e poste na ordem.</p>

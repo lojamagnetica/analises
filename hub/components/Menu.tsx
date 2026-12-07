@@ -29,7 +29,7 @@ export function grupoDaPagina(lista: Grupo[], caminho: string) {
   return melhor?.g;
 }
 
-export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, consultoria: boolean, estudio = false, soCurso = false, canais: string[] = [], aprova = false, monta = aprova, conversas = false): Grupo[] {
+export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, consultoria: boolean, estudio = false, soCurso = false, canais: string[] = [], aprova = false, monta = aprova, conversas = false, calendario = false): Grupo[] {
   const g: Grupo[] = [];
   const cs = equipe && monta && !aprova;
   // Área da mentora: só da Camilla (quem aprova).
@@ -73,6 +73,8 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
         // Área da mentora vem duplicado aqui, menos o conteúdo; liberar para a loja continua só com a Camilla.
         // Meu dia junta o Controle de clientes, o Faça agora, as Lojas que precisam de atenção, as Novidades e o Caixa do dia.
         { href: "/empresa/cs", rotulo: "Meu dia", icone: "target" },
+        // Calendário de conteúdos só da Claudia (a Camilla abre pelo Conteúdo da casa).
+        ...(calendario && !aprova ? [{ href: "/empresa/conteudo", rotulo: "Meu calendário de conteúdos", icone: "cal" }] : []),
         { href: "/equipe/lojas", rotulo: "Minhas lojas", icone: "users" },
         { href: "/equipe/loja", rotulo: "Ficha da loja", icone: "folder" },
         { href: "/equipe/contatos", rotulo: "Contatos das lojas", icone: "phone" },
@@ -254,11 +256,11 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
   return g;
 }
 
-export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocultos?: string[]; equipe: boolean; temPortal: boolean; consultoria: boolean; persFaltam: number; trava?: (href: string) => boolean; nome: string; email: string; foto: string | null; estudio?: boolean; soCurso?: boolean; canais?: string[]; aprova?: boolean; monta?: boolean; conversas?: boolean; semComece?: boolean; soEnvio?: boolean; semEquipe?: boolean; apoioConteudo?: string | null; vendaDiaria?: boolean }) {
+export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocultos?: string[]; equipe: boolean; temPortal: boolean; consultoria: boolean; persFaltam: number; trava?: (href: string) => boolean; nome: string; email: string; foto: string | null; estudio?: boolean; soCurso?: boolean; canais?: string[]; aprova?: boolean; monta?: boolean; conversas?: boolean; calendario?: boolean; semComece?: boolean; soEnvio?: boolean; semEquipe?: boolean; apoioConteudo?: string | null; vendaDiaria?: boolean }) {
   const caminho = usePathname().replace(/(.)\/$/, "$1");
   const [aberta, setAberta] = useState(false);
   const [busca, setBusca] = useState<string | null>(null);
-  const lista = grupos(props.equipe, props.temPortal, props.persFaltam, props.consultoria, props.estudio, props.soCurso, props.canais, props.aprova, props.monta, props.conversas)
+  const lista = grupos(props.equipe, props.temPortal, props.persFaltam, props.consultoria, props.estudio, props.soCurso, props.canais, props.aprova, props.monta, props.conversas, props.calendario)
     .filter((g) => !props.ocultos?.includes(g.id))
     // Também dá para esconder uma página só, guardando o endereço dela (ex.: "/gestao/canais").
     .map((g) => ({ ...g, itens: g.itens.filter((i) => !props.ocultos?.includes(i.href)) }))

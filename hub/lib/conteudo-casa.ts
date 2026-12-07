@@ -1,7 +1,8 @@
-// Conteúdo da casa: planejamento do @magnetica.hub e do perfil da Camilla (só a equipe).
+// Conteúdo da casa: planejamento do @magnetica.hub, do perfil da Camilla e o calendário da Claudia.
+// A Camilla vê todos; a Claudia vê só o dela (perfis.perfil_conteudo, guardado no banco).
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-export type Perfil = "magnetica" | "camilla";
+export type Perfil = "magnetica" | "camilla" | "claudia";
 export type StatusCasa = "Ideia" | "Planejado" | "Roteiro pronto" | "Gravado ou arte pronta" | "Postado";
 
 export type PostCasa = {
@@ -42,7 +43,18 @@ export const PERFIS: Record<Perfil, { nome: string; arroba: string; titulo: stri
     avatar: "/conteudo/avatar-camilla.jpg",
     editorias: ["Prática de atendimento", "Gestão do dono", "Data e contexto", "Prova e transformação"],
   },
+  claudia: {
+    nome: "Claudia",
+    arroba: "Conteúdos estratégicos",
+    titulo: "Calendário da Claudia · Conteúdos estratégicos",
+    avatar: "/conteudo/avatar-magnetica.jpg",
+    editorias: ["Método", "Bastidores da casa", "Prova e transformação", "Dúvidas das lojas", "Turmas e eventos"],
+  },
 };
+
+/** Os perfis que a pessoa vê: a Camilla, todos; quem tem um perfil próprio (a Claudia), só o dele. */
+export const perfisVisiveis = (aprova: boolean, meu: string | null): Perfil[] =>
+  aprova ? (Object.keys(PERFIS) as Perfil[]) : meu && meu in PERFIS ? [meu as Perfil] : [];
 
 export const STATUS_CASA: StatusCasa[] = ["Ideia", "Planejado", "Roteiro pronto", "Gravado ou arte pronta", "Postado"];
 export const FORMATOS_CASA = ["Carrossel tweet", "Split-screen", "Reel no carro", "Reel 35s", "Post de frase", "Stories"];

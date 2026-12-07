@@ -11,7 +11,7 @@ import { dia, hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
 import { DIAS_SEMANA, diaDaSemana, segundaDe } from "@/lib/instagram";
 import {
-  FORMATOS_CASA, PERFIS, STATUS_CASA, apagarPost, criarPost, ehCarrossel, listarPosts, salvarPost, taxaEnvio,
+  FORMATOS_CASA, PERFIS, STATUS_CASA, apagarPost, criarPost, ehCarrossel, listarPosts, perfisVisiveis, salvarPost, taxaEnvio,
   type Perfil, type PostCasa, type StatusCasa,
 } from "@/lib/conteudo-casa";
 
@@ -66,10 +66,14 @@ function Cartao({ p, perfil, aoExcluir, mover }: { p: PostCasa; perfil: Perfil; 
 }
 
 function Conteudo() {
-  useEquipe();
+  const hub = useEquipe();
   const router = useRouter();
   const params = useSearchParams();
-  const perfil: Perfil = params.get("perfil") === "magnetica" ? "magnetica" : "camilla";
+  // A Camilla vê os três perfis; a Claudia, só o calendário dela.
+  const visiveis = perfisVisiveis(hub.aprova, hub.perfilConteudo);
+  const pedido = params.get("perfil") as Perfil | null;
+  const perfil: Perfil = pedido && visiveis.includes(pedido) ? pedido : visiveis[0] ?? "camilla";
+  const soMeu = visiveis.length === 1;
   const aba = (ABAS.find((a) => a.id === params.get("aba"))?.id ?? "semana") as Aba;
   const ir = (p: Perfil, a: Aba) => router.replace(`/empresa/conteudo?perfil=${p}&aba=${a}`);
   const [segunda, setSegunda] = useState(segundaDe(hoje()));
@@ -88,11 +92,17 @@ function Conteudo() {
 
   return (
     <>
-      <Titulo titulo="Conteúdo da casa" sub="Planejamento, roteiros e carrosséis prontos da empresa e do seu perfil." />
-      <Link className="btn s peq mb" href="/empresa/conteudo/pautas">🔥 Pautas quentes das lojas →</Link>
+      {soMeu ? (
+        <Titulo titulo="Meu calendário de conteúdos" sub="Seus conteúdos estratégicos: ideias, roteiros, legendas e o dia de cada post. Só você e a Camilla veem e alimentam este espaço." />
+      ) : (
+        <>
+          <Titulo titulo="Conteúdo da casa" sub="Planejamento, roteiros e carrosséis prontos da empresa, do seu perfil e o calendário da Claudia." />
+          <Link className="btn s peq mb" href="/empresa/conteudo/pautas">🔥 Pautas quentes das lojas →</Link>
+        </>
+      )}
 
-      <div className="grade g2 mb">
-        {(Object.keys(PERFIS) as Perfil[]).map((p) => (
+      {!soMeu && <div className="grade g3 mb">
+        {visiveis.map((p) => (
           <button key={p} type="button" className="card" onClick={() => ir(p, aba)}
             style={{ textAlign: "left", cursor: "pointer", display: "flex", gap: 14, alignItems: "center", borderColor: p === perfil ? "var(--red)" : undefined, boxShadow: p === perfil ? "0 0 0 1px var(--red)" : undefined }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -103,7 +113,7 @@ function Conteudo() {
             </div>
           </button>
         ))}
-      </div>
+      </div>}
 
       <div className="chips mb">
         {ABAS.map((a) => (

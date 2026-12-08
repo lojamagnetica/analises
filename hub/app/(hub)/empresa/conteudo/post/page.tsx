@@ -12,7 +12,7 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dia } from "@/lib/formato";
 import { DIAS_SEMANA, diaDaSemana } from "@/lib/instagram";
 import {
-  FORMATOS_CASA, FUNCOES, HORARIOS, PERFIS, STATUS_CASA, apagarPost, ehCarrossel, lerPost, lerSlides, salvarPost, taxaEnvio,
+  FORMATOS_CASA, FUNCOES, HORARIOS, PERFIS, STATUS_CASA, apagarPost, ehCarrossel, lerPost, lerSlides, salvarPost, subirMidias, taxaEnvio,
   type PostCasa, type StatusCasa,
 } from "@/lib/conteudo-casa";
 
@@ -20,6 +20,34 @@ import {
 function secao(md: string, nome: string) {
   const m = md.replace(/\r/g, "").match(new RegExp(`(^|\\n)## ${nome}[^\\n]*\\n([\\s\\S]*?)(?=\\n## |$)`, "i"));
   return m ? m[2].trim() : "";
+}
+
+/** Subir o vídeo ou as imagens prontas do post, direto do celular ou do computador. */
+function SubirPronto({ p, aoFim }: { p: PostCasa; aoFim: () => void }) {
+  const [msg, setMsg] = useState("");
+  const tem = (p.midias?.length ?? 0) > 0;
+  const subir = async (lista: FileList | null) => {
+    const fs = [...(lista ?? [])]; if (!fs.length) return;
+    setMsg(fs.length === 1 ? "Subindo o arquivo… (vídeo pode levar uns minutos)" : `Subindo ${fs.length} arquivos…`);
+    try { await subirMidias(p, fs); setMsg("Pronto ✓"); aoFim(); }
+    catch (e) { setMsg(`Não consegui subir: ${(e as Error).message}`); }
+  };
+  const tirar = async () => {
+    if (!confirm("Tirar o vídeo e as imagens prontas deste post?")) return;
+    try { await salvarPost(p.id, { midias: [] }); aoFim(); } catch (e) { setMsg((e as Error).message); }
+  };
+  return (
+    <div className="card mb linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
+      <span><b>{tem ? "Trocar ou somar arquivos prontos" : "Subir o vídeo ou as imagens prontas"}</b>{msg && <span className="mudo" style={{ fontSize: 13.5 }}> · {msg}</span>}</span>
+      <span className="linha" style={{ gap: 8 }}>
+        <label className="btn p peq" style={{ cursor: "pointer" }}>
+          {tem ? "Subir mais" : "Escolher arquivo"}
+          <input type="file" accept="video/*,image/*" multiple style={{ display: "none" }} onChange={(e) => subir(e.target.files)} />
+        </label>
+        {tem && <button type="button" className="btn s peq" onClick={tirar}>Tirar os arquivos</button>}
+      </span>
+    </div>
+  );
 }
 
 function Editar({ p, aoSalvar }: { p: PostCasa; aoSalvar: () => void }) {
@@ -223,6 +251,8 @@ function Post() {
           aoAprovar={async (m) => { await salvarPost(p.id, { montagem: m, status: "Gravado ou arte pronta" }); recarregar(); }}
         />
       ) : null}
+
+      {!p.montagem && <SubirPronto p={p} aoFim={recarregar} />}
 
       {(p.midias?.length ?? 0) > 0 && !p.montagem && (
         <ImagensProntas urls={p.midias!} nomeBase={(p.titulo || "post").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)} />

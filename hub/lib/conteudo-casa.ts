@@ -139,6 +139,21 @@ export async function guardarFoto(perfil: Perfil, nome: string, dados: string, m
   return data.id as string;
 }
 
+/** Sobe o vídeo ou as imagens prontas do post (pasta do post no bucket "conteudo") e soma em `midias`. */
+export async function subirMidias(post: Pick<PostCasa, "id" | "midias">, arquivos: File[]) {
+  const urls: string[] = [];
+  for (const f of arquivos) {
+    const nome = f.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9.]+/g, "-");
+    const caminho = `${post.id}/${Date.now()}-${nome}`;
+    const { error } = await sb().storage.from("conteudo").upload(caminho, f, { contentType: f.type || undefined, upsert: false });
+    if (error) throw new Error(error.message);
+    urls.push(sb().storage.from("conteudo").getPublicUrl(caminho).data.publicUrl);
+  }
+  const midias = [...(post.midias ?? []), ...urls];
+  await salvarPost(post.id, { midias });
+  return midias;
+}
+
 /** Métrica-norte: envios por alcance, em %. */
 export function taxaEnvio(p: Pick<PostCasa, "alcance" | "envios">) {
   return p.alcance && p.envios != null ? (p.envios / p.alcance) * 100 : null;

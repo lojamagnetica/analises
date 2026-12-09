@@ -92,7 +92,9 @@ function Quadro({ titulo, lista }: { titulo: string; lista: Awaited<ReturnType<t
 export default function Envios() {
   const { portal, lojaTravada, vendedora } = usePortal();
   const lojas = lojaTravada ? [lojaTravada] : portal.lojas ?? [];
-  const [loja, setLoja] = useState(lojaTravada);
+  const [lojaSel, setLoja] = useState(lojaTravada);
+  // Acesso travado numa loja (vendedora): sempre a loja dela, mesmo se a trava chegou depois de a página abrir.
+  const loja = lojaTravada || lojaSel;
   const { de, ate } = semanaDoDia(hoje());
   const mesFechado = somarMes(mesDeHoje(), -1);
   const { dados } = useDados(async () => ({

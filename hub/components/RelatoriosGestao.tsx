@@ -17,7 +17,9 @@ type PorLoja = Record<string, { sem: Envio[]; mes: Envio[] }>;
 /** soEnviar: login de vendedora, só sobe o que falta (sem trocar nem excluir). */
 export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portalId: string; lojas: string[]; soEnviar?: boolean }) {
   const nomes = lojas.length ? lojas : [""];
-  const [lojaSel, setLojaSel] = useState(nomes[0]);
+  const [escolhida, setLojaSel] = useState(nomes[0]);
+  // Se a lista de lojas mudar (ex.: acesso travado numa loja), a escolhida volta para uma loja da lista.
+  const lojaSel = nomes.includes(escolhida) ? escolhida : nomes[0];
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState("");
   const semana = semanaAtual();
@@ -25,7 +27,7 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
   const { dados, recarregar } = useDados(async () => {
     const pares = await Promise.all(nomes.map(async (l) => [l, { sem: await listarEnvios(portalId, l, semana), mes: await listarEnvios(portalId, l, mesFechado) }] as const));
     return Object.fromEntries(pares) as PorLoja;
-  }, [portalId, semana, mesFechado]);
+  }, [portalId, semana, mesFechado, nomes.join("|")]);
   if (!dados) return null;
 
   const faltam = (l: string) => {

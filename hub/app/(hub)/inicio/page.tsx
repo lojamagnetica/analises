@@ -189,7 +189,7 @@ export default function Inicio() {
         )}
       </div>
 
-      {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} />}
+      {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
       {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
       {!equipe && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}
@@ -251,7 +251,8 @@ export default function Inicio() {
 
       {fimContrato && contrato && <Renovacao portalId={portal.id} faltam={fimContrato.faltam} consultoria={consultoria} pedida={contrato.pedida} />}
 
-      {!onboarding && <SeusCombinados portalId={portal.id} />}
+      {/* Com o quadro do mês, os combinados ficam dentro dele ("O que acelerar"). */}
+      {!onboarding && !quadro && <SeusCombinados portalId={portal.id} />}
 
       {!onboarding && <>
       <div className="secao">Seus atalhos</div>

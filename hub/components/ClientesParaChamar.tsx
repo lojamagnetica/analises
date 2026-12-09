@@ -58,7 +58,10 @@ function ListaChamar({ titulo, ajuda, lista, marcar, hoje = 0 }: { titulo: strin
       <p className="ajuda" style={{ margin: "0 0 4px" }}>{ajuda}</p>
       {/* Com cota do dia: só as de hoje (as já chamadas hoje e as próximas até a cota); o resto em "ver todas". */}
       {(hoje > 0 && !todas ? [...lista.filter((c) => c.feito), ...lista.filter((c) => !c.feito).slice(0, Math.max(0, hoje - lista.filter((c) => c.feito).length))] : lista).map((c) => {
-        const zap = c.whatsapp ? `https://wa.me/${c.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(c.mensagem)}` : "";
+        // wa.me pede o código do país: número do Brasil sem o 55 ganha o 55 na frente.
+        const dig = (c.whatsapp ?? "").replace(/\D/g, "").replace(/^0+/, "");
+        const num = dig.length === 10 || dig.length === 11 ? `55${dig}` : dig;
+        const zap = num.length >= 12 ? `https://wa.me/${num}?text=${encodeURIComponent(c.mensagem)}` : "";
         return (
           <div key={c.id} style={{ borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 12, opacity: c.feito ? 0.55 : 1 }}>
             <b style={{ fontSize: 17 }}>{c.nome}</b>

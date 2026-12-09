@@ -67,9 +67,11 @@ export type Hub = {
   soCaixa: boolean;
   /** Acesso de envios travado em uma loja do portal ("" = todas). */
   lojaTravada: string;
+  /** Login de vendedora (acesso de envios de uma pessoa do time): só a loja dela, sem boletos, sem corrigir/excluir e sem editar o Mural. */
+  vendedora: boolean;
   /** Quem tem o acesso só do caixa também abre o Conteúdo (o ADM que faz o conteúdo da loja). */
   veConteudo: boolean;
-  /** A equipe vendo como o acesso de envios: "1" só os envios, "c" com o Conteúdo, "" desligado. */
+  /** A equipe vendo como o acesso de envios: "1" só os envios, "c" com o Conteúdo, "v:<loja>" como vendedora da loja, "" desligado. */
   comoEnvios: string;
   verComoEnvios: (modo: string) => void;
   /** Pode aprovar e liberar o que vai para a loja (a Camilla). */
@@ -131,7 +133,7 @@ function lerComoLoja() {
 }
 const CHAVE_COMO_ENVIOS = "lm-como-envios";
 function lerComoEnvios() {
-  try { const v = localStorage.getItem(CHAVE_COMO_ENVIOS); return v === "1" || v === "c" ? v : ""; } catch { return ""; }
+  try { const v = localStorage.getItem(CHAVE_COMO_ENVIOS); return v === "1" || v === "c" || (v ?? "").startsWith("v:") ? v ?? "" : ""; } catch { return ""; }
 }
 function gravarComoEnvios(modo: string) {
   try { if (modo) localStorage.setItem(CHAVE_COMO_ENVIOS, modo); else localStorage.removeItem(CHAVE_COMO_ENVIOS); } catch { /* sem armazenamento */ }
@@ -175,7 +177,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
-    const { data: perfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso").eq("id", user.id).maybeSingle();
+    const { data: perfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora").eq("id", user.id).maybeSingle();
     const equipe = perfil?.papel === "equipe";
     const portalId = equipe ? lerPortalEscolhido() : perfil?.portal_id;
 
@@ -213,7 +215,10 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     // Loja em foco: a escolhida neste aparelho; senão, a loja padrão da pessoa; senão, as lojas juntas.
     const lojasDoPortal = portal?.lojas ?? [];
     let lojaFoco = "";
-    const lojaTravada = !equipe && perfil?.loja_acesso && lojasDoPortal.includes(perfil.loja_acesso) ? perfil.loja_acesso : "";
+    // "Ver como vendedora": a equipe vê o acesso travado na loja escolhida.
+    const comoVendedora = comoEnviosAgora.startsWith("v:") ? comoEnviosAgora.slice(2) : "";
+    const lojaTravada = comoVendedora && lojasDoPortal.includes(comoVendedora) ? comoVendedora
+      : !equipe && perfil?.loja_acesso && lojasDoPortal.includes(perfil.loja_acesso) ? perfil.loja_acesso : "";
     if (lojaTravada) lojaFoco = lojaTravada;
     else if (portal && lojasDoPortal.length > 1) {
       let guardada: string | null = null;
@@ -237,6 +242,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       estudio: !!perfil?.estudio,
       perfilConteudo,
       soCaixa: (!equipe && !!perfil?.so_caixa) || !!comoEnviosAgora,
+      vendedora: (!equipe && !!perfil?.so_caixa && !!(perfil as { vendedora?: boolean } | null)?.vendedora) || !!comoVendedora,
       veConteudo: equipe ? comoEnviosAgora === "c" : !!perfil?.ve_conteudo,
       comoEnvios: comoEnviosAgora,
       verComoEnvios: (modo) => {

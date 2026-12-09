@@ -63,7 +63,7 @@ function Indicadores({ faturamento, vendas, pecas }: { faturamento: number; vend
 
 function FechamentoCaixa() {
   const params = useSearchParams();
-  const { portal, soCaixa, lojaTravada, nome } = usePortal();
+  const { portal, soCaixa, lojaTravada, nome, vendedora } = usePortal();
   const lojas = lojaTravada ? [lojaTravada] : portal.lojas ?? [];
   const varias = (portal.lojas ?? []).length > 1;
   const [mes, setMes] = useState(() => { const m = params.get("mes"); return mesValido(m) ? m : mesDeHoje(); });
@@ -325,7 +325,7 @@ function FechamentoCaixa() {
           {comErro.map(({ c, p }) => (
             <div key={c.id} className="linha entre mt" style={{ gap: 8, flexWrap: "wrap" }}>
               <span><b>{dia(c.dia)}{c.loja ? ` · ${c.loja}` : ""}</b>: {juntar(p)}.</span>
-              <button type="button" className="btn p peq" onClick={() => { editar(c); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Corrigir</button>
+              {vendedora ? <small className="mudo">A gestão corrige.</small> : <button type="button" className="btn p peq" onClick={() => { editar(c); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Corrigir</button>}
             </div>
           ))}
         </div>
@@ -480,8 +480,8 @@ function FechamentoCaixa() {
       </form>
 
       <LerRelatorioDoCaixa portalId={portal.id} loja={varias ? f.loja : ""} equipe={equipe.filter((p) => !varias || !p.loja || p.loja === f.loja).map((p) => ({ id: p.id, nome: p.nome }))} aoLancar={recarregar} />
-      {f.dia && <ArquivosDoCaixa portalId={portal.id} dia={f.dia} loja={varias ? f.loja : ""} />}
-      {f.dia && (
+      {f.dia && <ArquivosDoCaixa portalId={portal.id} dia={f.dia} loja={varias ? f.loja : ""} soEnviar={vendedora} />}
+      {f.dia && !vendedora && (
         <div className="linha mb" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <button type="button" className="btn s peq" disabled={salvando} onClick={refazerComArquivos}>Refazer {dia(f.dia)} pelos arquivos anexados</button>
           <small className="mudo">Trocou o arquivo ou o dia ficou errado? O Hub lê os arquivos de novo e preenche o formulário para você conferir e salvar.</small>
@@ -489,8 +489,9 @@ function FechamentoCaixa() {
       )}
 
       {portal.regras_caixa && <RegrasDoCaixa portalId={portal.id} nome={nome} abertoDeInicio={params.get("regras") === "1"} />}
-      <RelatoriosGestao portalId={portal.id} lojas={portal.lojas ?? []} />
-      <BoletosMes portalId={portal.id} lojas={portal.lojas ?? []} />
+      {/* Login de vendedora: só a loja dela, sem trocar/excluir relatórios e sem os boletos (são da gestão). */}
+      <RelatoriosGestao portalId={portal.id} lojas={lojaTravada ? [lojaTravada] : portal.lojas ?? []} soEnviar={vendedora} />
+      {!vendedora && <BoletosMes portalId={portal.id} lojas={lojaTravada ? [lojaTravada] : portal.lojas ?? []} />}
 
       <div className="linha entre mb">
         <div className="linha" style={{ gap: 6 }}>
@@ -594,8 +595,8 @@ function FechamentoCaixa() {
             </div>
             <div className="linha" style={{ flexWrap: "nowrap", gap: 6 }}>
               <a className="btn s peq" href={linkWhats(c, mesAte(c))} target="_blank" rel="noopener" aria-label={`Enviar o fechamento de ${dia(c.dia)} no WhatsApp`}>📲</a>
-              <button type="button" className="btn s peq" onClick={() => editar(c)}>Corrigir</button>
-              <button type="button" className="btn s peq" aria-label={`Tirar o fechamento de ${dia(c.dia)}`} onClick={() => remover(c)}>✕</button>
+              {!vendedora && <button type="button" className="btn s peq" onClick={() => editar(c)}>Corrigir</button>}
+              {!vendedora && <button type="button" className="btn s peq" aria-label={`Tirar o fechamento de ${dia(c.dia)}`} onClick={() => remover(c)}>✕</button>}
             </div>
           </div>
         ))}

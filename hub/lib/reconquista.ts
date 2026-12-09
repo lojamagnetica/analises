@@ -28,9 +28,9 @@ export async function salvarReconquista(id: string, p: Partial<Pick<ClienteRecon
   if (error) throw new Error(error.message);
 }
 
-/** Andamento das chamadas (tipo resgate) por pessoa: quantas já chamou de quantas e até quando. */
+/** Andamento das chamadas da lista com prazo (tipo resgate com "ate") por pessoa: quantas já chamou de quantas e até quando. */
 export async function andamentoChamadas(portalId: string) {
-  const { data, error } = await sb().from("loja_chamar").select("pessoa_id, chamado_em, ate").eq("portal_id", portalId).eq("tipo", "resgate");
+  const { data, error } = await sb().from("loja_chamar").select("pessoa_id, chamado_em, ate").eq("portal_id", portalId).eq("tipo", "resgate").not("ate", "is", null);
   if (error) throw error;
   const por: Record<string, { feitas: number; total: number; ate: string | null }> = {};
   for (const r of (data ?? []) as { pessoa_id: string; chamado_em: string | null; ate: string | null }[]) {

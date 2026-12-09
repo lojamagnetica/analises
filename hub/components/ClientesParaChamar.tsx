@@ -1,17 +1,40 @@
 "use client";
 
 import { useState } from "react";
-import type { ClienteChamar } from "@/lib/vez";
+import type { ClienteChamar, CotaChamar, MensagemDoDia } from "@/lib/vez";
 
 /** No link pessoal, todo dia: o pós-venda das clientes de ontem e as 10 clientes de resgate da semana, cada lista num card. */
-export function ClientesParaChamar({ lista, marcar }: { lista: ClienteChamar[]; marcar: (id: string, feito: boolean) => void }) {
+export function ClientesParaChamar({ lista, marcar, cota, transmissao }: { lista: ClienteChamar[]; marcar: (id: string, feito: boolean) => void; cota?: CotaChamar | null; transmissao?: MensagemDoDia[] }) {
   const pos = lista.filter((c) => c.tipo === "pos_venda");
   const resgate = lista.filter((c) => c.tipo !== "pos_venda");
+  // A cota se refaz a cada "Chamei": o que ela já chamou hoje sai do que falta.
+  const feitasHoje = resgate.filter((c) => c.feito).length;
+  const faltamAgora = resgate.filter((c) => !c.feito).length;
+  const metaHoje = cota ? Math.max(cota.hoje, 0) : 0;
   return (
     <>
+      {(transmissao ?? []).map((m, i) => <MensagemDaCampanha key={i} m={m} />)}
       <ListaChamar titulo="Pós-venda de ontem" ajuda="Clientes que compraram com você ontem. Mande hoje, sem oferecer nada: é para ela responder e salvar o seu número." lista={pos} marcar={marcar} />
-      <ListaChamar titulo="Clientes para chamar" ajuda="Clientes suas que não voltam há mais de 60 dias, da estratégia da semana. A mensagem já está pronta." lista={resgate} marcar={marcar} />
+      <ListaChamar titulo="Clientes para chamar"
+        ajuda={cota
+          ? `Hoje: chame ${metaHoje} (${Math.min(feitasHoje, metaHoje)} de ${metaHoje} feitas). Faltam ${faltamAgora} até ${cota.ate.slice(8, 10)}/${cota.ate.slice(5, 7)}. A mensagem já está pronta.`
+          : "Clientes suas que não voltam há mais de 60 dias, da estratégia da semana. A mensagem já está pronta."}
+        lista={resgate} marcar={marcar} />
     </>
+  );
+}
+
+/** A mensagem da lista de transmissão do post de hoje (campanha), pronta para copiar. */
+function MensagemDaCampanha({ m }: { m: MensagemDoDia }) {
+  const [copiada, setCopiada] = useState(false);
+  const copiar = async () => { try { await navigator.clipboard.writeText(m.mensagem); setCopiada(true); setTimeout(() => setCopiada(false), 1500); } catch { /* ela seleciona o texto */ } };
+  return (
+    <div className="card mb">
+      <b style={{ fontSize: 18 }}>Mensagem de hoje para a sua lista de transmissão</b>
+      {m.tema && <div className="mudo" style={{ fontSize: 13.5 }}>{m.tema}{m.hora ? ` · depois do post das ${m.hora}` : ""}</div>}
+      <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: 14.5, marginTop: 8, whiteSpace: "pre-wrap" }}>{m.mensagem}</div>
+      <button type="button" className="btn p peq mt" onClick={copiar}>{copiada ? "Copiada ✓" : "Copiar a mensagem"}</button>
+    </div>
   );
 }
 

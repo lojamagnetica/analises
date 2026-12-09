@@ -375,7 +375,7 @@ function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
       </div>}
 
       {/* Clientes para chamar: logo depois do resumo de hoje */}
-      {extras && <ClientesParaChamar lista={extras.chamar} marcar={(id, feito) => { setExtras({ ...extras, chamar: extras.chamar.map((c) => (c.id === id ? { ...c, feito } : c)) }); vezChamarMarcar(token, id, feito).then(carregar); }} />}
+      {extras && <ClientesParaChamar lista={extras.chamar} cota={extras.cota} transmissao={extras.transmissao} marcar={(id, feito) => { setExtras({ ...extras, chamar: extras.chamar.map((c) => (c.id === id ? { ...c, feito } : c)) }); vezChamarMarcar(token, id, feito).then(carregar); }} />}
 
       {/* Os outros links da vendedora num lugar só: a missão da semana e as Vendas por canal (quando a loja tem). */}
       {(atalhos?.missao || atalhos?.canais) && (

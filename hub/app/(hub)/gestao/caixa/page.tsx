@@ -8,7 +8,7 @@ import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
 import {
   FORMAS, buscarCaixa, daLoja, diaDaSemana, fmtPa, indicadores, mensagemCaixa, mesDeHoje, mesValido, nomeMes, numeroDe, removerCaixa, salvarCaixa,
-  juntar, lerArquivosDoCaixa, mesmaPessoa, problemasDoCaixa, somaPagamentos, somar, somarCadastros, somarMalinha, somarMes, somarPagamentos, somarVendedoras, type Caixa, type Forma, type LinhaVendedora, type Pagamentos,
+  juntar, lerArquivosDoCaixa, mesmaPessoa, problemasDoCaixa, somaPagamentos, somar, somarCadastros, somarMalinha, somarMes, somarPagamentos, somarVendedoras, type Caixa, type Forma, type LinhaVendedora, type Pagamentos, lerCompradoras, textoCompradoras,
 } from "@/lib/caixa";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { feriadoNacional } from "@/lib/feriados";
@@ -38,8 +38,10 @@ type Form = {
   cad: string;
   /** O motivo de fechar com algo faltando ou que não bate. */
   just: string;
+  /** Quem comprou com cada vendedora (uma cliente por linha): vira o pós-venda de amanhã no link dela. */
+  cli: Record<string, string>;
 };
-const novo = (loja: string, soTotal = false): Form => ({ dia: hoje(), loja, faturamento: "", vendas: "", pecas: "", obs: "", pag: {}, vale: "", vend: {}, soTotal, mal: { faturamento: "", vendas: "", pecas: "", saidas: "" }, cad: "", just: "" });
+const novo = (loja: string, soTotal = false): Form => ({ dia: hoje(), loja, faturamento: "", vendas: "", pecas: "", obs: "", pag: {}, vale: "", vend: {}, soTotal, mal: { faturamento: "", vendas: "", pecas: "", saidas: "" }, cad: "", just: "", cli: {} });
 const OUTRAS = "outras";
 const texto = (n: number) => String(n).replace(".", ",");
 const centavos = (n: number) => Math.round(n * 100);
@@ -118,6 +120,7 @@ function FechamentoCaixa() {
   const linhasVend: LinhaVendedora[] = pessoas.map((p) => ({
     pessoa_id: p.chave === OUTRAS ? null : p.chave, nome: p.chave === OUTRAS ? "Outras vendas" : p.nome,
     faturamento: numeroDe(f.vend[p.chave]?.faturamento) ?? 0, vendas: numeroDe(f.vend[p.chave]?.vendas) ?? 0, pecas: numeroDe(f.vend[p.chave]?.pecas) ?? 0,
+    ...(p.chave !== OUTRAS && f.cli[p.chave]?.trim() ? { clientes: lerCompradoras(f.cli[p.chave]) } : {}),
   }));
   const somaVend = linhasVend.reduce((a, v) => ({ faturamento: a.faturamento + v.faturamento, vendas: a.vendas + v.vendas, pecas: a.pecas + v.pecas }), { faturamento: 0, vendas: 0, pecas: 0 });
   const mudarVend = (chave: string, campo: keyof Numeros, v: string) =>
@@ -268,7 +271,7 @@ function FechamentoCaixa() {
     }
     setSalvando(true);
     try {
-      const vendedoras = porPessoa ? linhasVend.filter((v) => v.faturamento || v.vendas || v.pecas) : null;
+      const vendedoras = porPessoa ? linhasVend.filter((v) => v.faturamento || v.vendas || v.pecas || v.clientes?.length) : null;
       const salvo = { loja, dia: f.dia, faturamento, vendas, pecas, obs: f.obs.trim() || null, pagamentos: Object.keys(pag).length ? pag : null, vendedoras, malinha: temMalinha ? malinha : null, cadastros, justificativa: falta.length ? f.just.trim() : null };
       await salvarCaixa(portal.id, { id, ...salvo });
       // Mês até este dia, sem contar a versão antiga do mesmo dia.
@@ -296,7 +299,8 @@ function FechamentoCaixa() {
       // Dia antigo lançado só no total continua só no total.
       soTotal: !c.vendedoras?.length && c.faturamento > 0,
       mal: c.malinha ? { faturamento: texto(c.malinha.faturamento), vendas: String(c.malinha.vendas), pecas: String(c.malinha.pecas), saidas: c.malinha.saidas ? String(c.malinha.saidas) : "" } : { faturamento: "", vendas: "", pecas: "", saidas: "" },
-      cad: c.cadastros != null ? String(c.cadastros) : "", just: c.justificativa ?? "" });
+      cad: c.cadastros != null ? String(c.cadastros) : "", just: c.justificativa ?? "",
+      cli: Object.fromEntries((c.vendedoras ?? []).filter((v) => v.pessoa_id && v.clientes?.length).map((v) => [v.pessoa_id as string, textoCompradoras(v.clientes)])) });
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -393,6 +397,21 @@ function FechamentoCaixa() {
               </tbody>
             </table>
           </div>
+        )}
+        {porPessoa && pessoas.length > 1 && (
+          <details className="mt" open={Object.values(f.cli).some((t) => t.trim())}>
+            <summary><b>Quem comprou hoje</b> <span className="mudo">· vira o pós-venda de amanhã no link de cada vendedora</span></summary>
+            <p className="ajuda" style={{ margin: "6px 0" }}>Uma cliente por linha, com o WhatsApp se tiver (ex.: Ana Souza 73 99999-1234). Pode colar a lista do sistema. Não é obrigatório.</p>
+            <div className="grade g3" style={{ gap: 10 }}>
+              {pessoas.filter((p) => p.chave !== OUTRAS).map((p) => (
+                <div key={p.chave}>
+                  <label className="rotulo" htmlFor={`cx-cli-${p.chave}`}>{p.nome}</label>
+                  <textarea id={`cx-cli-${p.chave}`} rows={3} value={f.cli[p.chave] ?? ""} placeholder="Nome e WhatsApp"
+                    onChange={(e) => setF({ ...f, cli: { ...f.cli, [p.chave]: e.target.value } })} />
+                </div>
+              ))}
+            </div>
+          </details>
         )}
         <div className="ajuda">
           Vendas = atendimentos que viraram venda (cupons). Peças = total de peças dessas vendas.

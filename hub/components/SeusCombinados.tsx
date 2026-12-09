@@ -9,7 +9,8 @@ import { buscarCombinados, marcarCombinado } from "@/lib/combinados";
 export function SeusCombinados({ portalId }: { portalId: string }) {
   const { dados, recarregar } = useDados(async () => {
     const c = await buscarCombinados(portalId);
-    return { combinados: c.filter((x) => x.quem === "loja") };
+    // Combinado substituído (o plano mudou) sai da lista da loja; fica só no histórico.
+    return { combinados: c.filter((x) => x.quem === "loja" && (x.status === "aberto" || x.status === "feito")) };
   }, [portalId]);
   if (!dados) return <Carregando />;
   const { combinados } = dados;

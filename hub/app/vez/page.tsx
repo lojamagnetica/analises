@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Simbolo } from "@/components/Simbolo";
 import { metasDoTime } from "@/lib/plano-mes";
 import { MOTIVOS, corDaMeta, filaDeEspera, horaDe, horaMin, metaDoDia, ordenarFila, resumoDoDia } from "@/lib/vez-calculo";
-import { vezAcesso, vezCriarSenha, vezEntrarSenha, type AcessoVez, vezAbrir, vezAtalhos, type Atalhos, vezRankingLojas, vezAtender, vezChamarMarcar, vezCorrigir, vezEncerrar, vezEntrar, vezExtras, vezMissaoMarcar, vezPassar, vezSair, type Extras, type Painel, type RankingDaLoja } from "@/lib/vez";
+import { vezAcesso, vezCriarSenha, vezEntrarSenha, type AcessoVez, vezAbrir, vezAtalhos, type Atalhos, vezRankingLojas, vezAtender, vezChamarMarcar, vezCorrigir, vezEncerrar, vezEntrar, vezExtras, vezMissaoMarcar, vezPassar, vezSair, type Extras, type Painel, type RankingDaLoja, gamificacaoLigada } from "@/lib/vez";
 import { PontosDaVez } from "@/components/PontosDaVez";
 import { ClientesParaChamar } from "@/components/ClientesParaChamar";
 import { FaltaFazer } from "@/components/FaltaFazer";
@@ -53,7 +53,6 @@ function Barra({ rotulo, valor, meta, texto, cor }: { rotulo: string; valor: num
   );
 }
 
-const GAMIFICACAO_DESDE = "2026-12-01";
 
 // O link pessoal: no primeiro acesso a vendedora cria a senha; o aparelho fica conectado (a chave fica guardada e não expira).
 function Vez() {
@@ -170,7 +169,7 @@ function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
   if (!p || !d) return <div className="card">Este aparelho foi desconectado. <button type="button" className="btn p peq" onClick={perdeu}>Entrar de novo</button></div>;
 
   // Gamificação (pontos, estrelas, ranking, lojinha e desafios) liberada a partir de 01/12 em todas as lojas.
-  const gamificacao = p.hoje >= GAMIFICACAO_DESDE;
+  const gamificacao = gamificacaoLigada(p.hoje);
   const hora = horaDe(new Date(agora).toISOString());
   const saudacao = hora < 12 ? "Bom dia" : hora < 18 ? "Boa tarde" : "Boa noite";
   const { eu, espera, minha, meuAberto, md, resumo } = d;
@@ -388,8 +387,8 @@ function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
         </div>
       )}
 
-      {/* Gamificação: liberada em todas as lojas a partir de 01/12. Antes disso, fica trancada para gerar desejo (o crachá aparece). */}
-      {gamificacao ? (
+      {/* Gamificação: oculta até GAMIFICACAO_DESDE (lib/vez.ts); depois aparece com pontos, ranking, lojinha e desafio. */}
+      {gamificacao && (
         <>
           {extras && <PontosDaVez p={extras.pontos} vibrar={!!toast} />}
           {ranking && <RankingDasLojas r={ranking} />}
@@ -397,22 +396,8 @@ function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
           <FaltaFazer missoes={p.missoes.filter((m) => !m.feito).length} desafios={desafios} chamar={extras?.chamar ?? []} semana={extras?.pontos.semana ?? null} />
           <DesafioDoDia token={token} lista={desafios} aoMudar={carregar} />
         </>
-      ) : (
-        <div className="card mb" style={{ background: "#141210", color: "#F5F0EA", border: "none" }}>
-          <div style={{ fontSize: 30 }} aria-hidden>🔒</div>
-          <b style={{ fontSize: 19, display: "block", marginTop: 4 }}>A Gamificação será liberada a partir do dia 01/12 em todas as lojas!</b>
-          <p style={{ margin: "6px 0 0", fontSize: 16 }}>Prepare-se! Já te garanto que você vai se surpreender.</p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 8, marginTop: 14 }}>
-            {["⭐ Pontos e estrelas", "🏆 Ranking das lojas", "🎁 Lojinha de prêmios", "🎯 Desafio do dia"].map((t) => (
-              <div key={t} style={{ border: "1px solid rgba(245,240,234,.25)", borderRadius: 12, padding: "12px 10px", textAlign: "center", fontSize: 14.5 }}>
-                <span style={{ filter: "blur(.6px)", opacity: 0.85 }}>{t}</span>
-                <div style={{ fontSize: 12.5, opacity: 0.7, marginTop: 4 }}>🔒 em breve</div>
-              </div>
-            ))}
-          </div>
-        </div>
       )}
-      {lojinha?.destaque && <CrachaDestaque mes={lojinha.destaque.mes} nome={lojinha.destaque.lider} estrelas={lojinha.destaque.estrelas} foto={lojinha.destaque.foto} loja={lojinha.destaque.loja} anterior={lojinha.destaque.anterior} />}
+      {gamificacao && lojinha?.destaque && <CrachaDestaque mes={lojinha.destaque.mes} nome={lojinha.destaque.lider} estrelas={lojinha.destaque.estrelas} foto={lojinha.destaque.foto} loja={lojinha.destaque.loja} anterior={lojinha.destaque.anterior} />}
       <p className="ajuda" style={{ textAlign: "center" }}>Dica: no celular, toque em Compartilhar e em “Adicionar à tela inicial” para abrir {p.sem_fila ? "o seu link" : "a lista"} com um toque.</p>
     </>
   );

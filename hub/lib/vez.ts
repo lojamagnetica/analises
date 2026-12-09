@@ -212,3 +212,8 @@ export async function buscarDestaqueBrasil(mesISO: string) {
   };
 }
 export const destaqueBrasilPago = (mes: string, pessoaId: string, pago: boolean) => sb().from("destaque_brasil").update({ pago }).eq("mes", mes).eq("pessoa_id", pessoaId);
+
+/** Gamificação (pontos, estrelas, ranking das lojas, lojinha, desafio do dia): fica oculta no link da vendedora
+ *  e no Início até esta data. Para religar antes, é só mudar a data. Pedido da Camilla: não entra em dezembro/2026. */
+export const GAMIFICACAO_DESDE = "2027-01-01";
+export const gamificacaoLigada = (dia: string) => dia >= GAMIFICACAO_DESDE;

@@ -26,6 +26,7 @@ import { areaFechada } from "@/lib/bussola";
 import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
 import { CampanhaNoTopo, HojeNaCampanha } from "@/components/HojeNaCampanha";
 import { QuadroDoMes } from "@/components/QuadroDoMes";
+import { gamificacaoLigada } from "@/lib/vez";
 
 const ATALHOS = [
   { href: "/consultoria/planner", rotulo: "Planner de gestão", icone: "cal", cor: "var(--red)" },
@@ -126,6 +127,8 @@ export default function Inicio() {
     .map((a) => (a.href === "/planeje/mes" ? { ...a, href: `/planeje/mes?m=${mesProx}`, rotulo: `Planeje ${mesDoPlano(mesProx).toLowerCase()}` } : a))
     // Loja sem equipe não tem fila de atendimento.
     .filter((a) => !((a.href === "/gestao/vez" || a.href === "/gestao/pontos" || a.href === "/gestao/conferencia") && portal.sem_equipe))
+    // Gamificação oculta no Início até a data de liberação (lib/vez.ts).
+    .filter((a) => a.href !== "/gestao/pontos" || gamificacaoLigada(hoje()))
     .filter((a) => !escondido(a.href));
   const comNovidade = (href: string) => {
     const k = chaveDoAtalho(href);

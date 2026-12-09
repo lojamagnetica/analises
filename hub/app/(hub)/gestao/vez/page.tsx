@@ -46,6 +46,8 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
   if (!dados) return <Carregando />;
 
   const time = quemVende(dados.equipe.filter((p) => !loja || !p.loja || p.loja === loja));
+  // Links: quem vende e também a gestora/gerente da loja (ela também chama as clientes dela pelo link).
+  const comLink = [...time, ...dados.equipe.filter((p) => (!loja || p.loja === loja) && /gestor|gerent/i.test(p.funcao ?? "") && !time.some((t) => t.id === p.id))];
   const nomeDe = (id: string | null) => dados.equipe.find((p) => p.id === id)?.nome.split(" ")[0] ?? "";
   const missoesDaLoja = dados.missoes.filter((x) => time.some((p) => p.id === x.pessoa_id));
   const resumo = resumoDoDia(dados.atend);
@@ -195,7 +197,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
       <div className="secao">Links da equipe</div>
       <div className="card mb">
         <p className="mudo" style={{ marginTop: 0 }}>Cada pessoa tem o seu link com a lista da vez, a meta e a missão do dia. No primeiro acesso ela cria a senha; depois o celular fica conectado. Esqueceu a senha? Toque em “Zerar senha” e ela cria outra.</p>
-        {time.length ? time.map((p) => (
+        {comLink.length ? comLink.map((p) => (
           <div key={p.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
             <span><b>{p.nome.split(" ")[0]}</b>{p.loja ? <span className="mudo"> · {p.loja}</span> : null}{" "}
               {senhas?.some((x) => x.pessoa_id === p.id) ? <span className="selo feito">senha criada</span> : <span className="selo espera">ainda não entrou</span>}</span>

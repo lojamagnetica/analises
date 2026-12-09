@@ -27,3 +27,16 @@ export async function salvarReconquista(id: string, p: Partial<Pick<ClienteRecon
   });
   if (error) throw new Error(error.message);
 }
+
+/** Andamento das chamadas (tipo resgate) por pessoa: quantas já chamou de quantas e até quando. */
+export async function andamentoChamadas(portalId: string) {
+  const { data, error } = await sb().from("loja_chamar").select("pessoa_id, chamado_em, ate").eq("portal_id", portalId).eq("tipo", "resgate");
+  if (error) throw error;
+  const por: Record<string, { feitas: number; total: number; ate: string | null }> = {};
+  for (const r of (data ?? []) as { pessoa_id: string; chamado_em: string | null; ate: string | null }[]) {
+    const p = (por[r.pessoa_id] ??= { feitas: 0, total: 0, ate: null });
+    p.total++; if (r.chamado_em) p.feitas++;
+    if (r.ate && (!p.ate || r.ate > p.ate)) p.ate = r.ate;
+  }
+  return por;
+}

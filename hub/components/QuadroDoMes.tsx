@@ -20,10 +20,10 @@ function Itens({ itens }: { itens: ItemDoQuadro[] }) {
 }
 
 /** Os combinados da loja entram no "O que acelerar" (um lugar só): marcar feito e abrir onde se resolve. */
-function Combinados({ portalId, reserva }: { portalId: string; reserva: ItemDoQuadro[] }) {
+function Combinados({ portalId, reserva, mes }: { portalId: string; reserva: ItemDoQuadro[]; mes: string }) {
   const { dados, recarregar } = useDados(async () => (await buscarCombinados(portalId)).filter((c) => c.quem === "loja" && (c.status === "aberto" || c.status === "feito")), [portalId]);
-  // Feitos só os mais novos (do mês do quadro em diante), para não carregar o histórico.
-  const lista = (dados ?? []).filter((c) => c.status === "aberto" || (c.feito_em ?? "") >= new Date(Date.now() - 20 * 86_400_000).toISOString());
+  // Feitos só os combinados do mês do quadro (prazo no mês), para não carregar o histórico.
+  const lista = (dados ?? []).filter((c) => c.status === "aberto" || (c.prazo ?? "") >= `${mes}-01`);
   if (!dados) return null;
   if (!lista.length) return <Itens itens={reserva} />;
   return (
@@ -54,7 +54,7 @@ export function QuadroDoMes({ q, nomeMes, portalId }: { q: Quadro; nomeMes: stri
         </div>
         <div>
           <small className="mudo"><b>🚀 O que acelerar</b></small>
-          <Combinados portalId={portalId} reserva={q.acelerar} />
+          <Combinados portalId={portalId} reserva={q.acelerar} mes={q.mes} />
         </div>
         <div>
           <small className="mudo"><b>🗓️ O plano de {nomeMes}</b></small>

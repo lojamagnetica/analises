@@ -19,7 +19,7 @@ export function ClientesParaChamar({ lista, marcar, cota, transmissao }: { lista
         ajuda={cota
           ? `Hoje: chame ${metaHoje} (${Math.min(feitasHoje, metaHoje)} de ${metaHoje} feitas). Faltam ${faltamAgora} até ${cota.ate.slice(8, 10)}/${cota.ate.slice(5, 7)}. A mensagem já está pronta.`
           : "Clientes suas que não voltam há mais de 60 dias, da estratégia da semana. A mensagem já está pronta."}
-        lista={resgate} marcar={marcar} />
+        lista={resgate} marcar={marcar} hoje={cota ? metaHoje : 0} />
     </>
   );
 }
@@ -38,8 +38,9 @@ function MensagemDaCampanha({ m }: { m: MensagemDoDia }) {
   );
 }
 
-function ListaChamar({ titulo, ajuda, lista, marcar }: { titulo: string; ajuda: string; lista: ClienteChamar[]; marcar: (id: string, feito: boolean) => void }) {
+function ListaChamar({ titulo, ajuda, lista, marcar, hoje = 0 }: { titulo: string; ajuda: string; lista: ClienteChamar[]; marcar: (id: string, feito: boolean) => void; hoje?: number }) {
   const [copiada, setCopiada] = useState("");
+  const [todas, setTodas] = useState(false);
   if (lista.length === 0) return null;
   const feitas = lista.filter((c) => c.feito).length;
   const copiar = async (c: ClienteChamar) => {
@@ -55,7 +56,8 @@ function ListaChamar({ titulo, ajuda, lista, marcar }: { titulo: string; ajuda: 
         <div style={{ width: `${(feitas / lista.length) * 100}%`, height: "100%", background: "#2E9D57", transition: "width .4s" }} />
       </div>
       <p className="ajuda" style={{ margin: "0 0 4px" }}>{ajuda}</p>
-      {lista.map((c) => {
+      {/* Com cota do dia: só as de hoje (as já chamadas hoje e as próximas até a cota); o resto em "ver todas". */}
+      {(hoje > 0 && !todas ? [...lista.filter((c) => c.feito), ...lista.filter((c) => !c.feito).slice(0, Math.max(0, hoje - lista.filter((c) => c.feito).length))] : lista).map((c) => {
         const zap = c.whatsapp ? `https://wa.me/${c.whatsapp.replace(/\D/g, "")}?text=${encodeURIComponent(c.mensagem)}` : "";
         return (
           <div key={c.id} style={{ borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 12, opacity: c.feito ? 0.55 : 1 }}>
@@ -76,6 +78,9 @@ function ListaChamar({ titulo, ajuda, lista, marcar }: { titulo: string; ajuda: 
           </div>
         );
       })}
+      {hoje > 0 && lista.length > hoje && (
+        <button type="button" className="btn s peq mt" onClick={() => setTodas(!todas)}>{todas ? "Mostrar só as de hoje" : `Ver todas (${lista.filter((c) => !c.feito).length} para chamar)`}</button>
+      )}
     </div>
   );
 }

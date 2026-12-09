@@ -91,7 +91,7 @@ export function CaixaDaSemana() {
         </p>
       ) : enviado ? (
         <p style={{ margin: "0 0 10px", fontWeight: 700 }}>
-          🎉 Parabéns, você mandou o caixa da semana! Em breve a sua análise será feita e liberada pela Camilla.
+          🎉 Parabéns, você mandou o caixa da semana{fimDeSemana ? "" : " passada"}! Em breve a sua análise será feita e liberada pela Camilla.
         </p>
       ) : fecha && (
         <p style={{ margin: "0 0 10px", fontWeight: 700 }}>

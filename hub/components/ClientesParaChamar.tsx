@@ -27,13 +27,20 @@ export function ClientesParaChamar({ lista, marcar, cota, transmissao }: { lista
 /** A mensagem da lista de transmissão do post de hoje (campanha), pronta para copiar. */
 function MensagemDaCampanha({ m }: { m: MensagemDoDia }) {
   const [copiada, setCopiada] = useState(false);
-  const copiar = async () => { try { await navigator.clipboard.writeText(m.mensagem); setCopiada(true); setTimeout(() => setCopiada(false), 1500); } catch { /* ela seleciona o texto */ } };
+  const [texto, setTexto] = useState(m.mensagem);
+  const [editando, setEditando] = useState(false);
+  const copiar = async () => { try { await navigator.clipboard.writeText(texto); setCopiada(true); setTimeout(() => setCopiada(false), 1500); } catch { /* ela seleciona o texto */ } };
   return (
     <div className="card mb">
       <b style={{ fontSize: 18 }}>Mensagem de hoje para a sua lista de transmissão</b>
       {m.tema && <div className="mudo" style={{ fontSize: 13.5 }}>{m.tema}{m.hora ? ` · depois do post das ${m.hora}` : ""}</div>}
-      <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: 14.5, marginTop: 8, whiteSpace: "pre-wrap" }}>{m.mensagem}</div>
-      <button type="button" className="btn p peq mt" onClick={copiar}>{copiada ? "Copiada ✓" : "Copiar a mensagem"}</button>
+      {editando
+        ? <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={6} style={{ width: "100%", marginTop: 8, fontSize: 16, fontFamily: "inherit" }} />
+        : <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: 14.5, marginTop: 8, whiteSpace: "pre-wrap" }}>{texto}</div>}
+      <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
+        <button type="button" className="btn p peq" onClick={copiar}>{copiada ? "Copiada ✓" : "Copiar a mensagem"}</button>
+        <button type="button" className="btn s peq" onClick={() => setEditando(!editando)}>{editando ? "Pronto" : "✏️ Personalizar"}</button>
+      </div>
     </div>
   );
 }
@@ -41,10 +48,21 @@ function MensagemDaCampanha({ m }: { m: MensagemDoDia }) {
 function ListaChamar({ titulo, ajuda, lista, marcar, hoje = 0 }: { titulo: string; ajuda: string; lista: ClienteChamar[]; marcar: (id: string, feito: boolean) => void; hoje?: number }) {
   const [copiada, setCopiada] = useState("");
   const [todas, setTodas] = useState(false);
+  // A vendedora pode personalizar a mensagem de cada cliente antes de mandar (guardada só neste celular).
+  const [editadas, setEditadas] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem("vez-msg-editadas") ?? "{}") as Record<string, string>; } catch { return {}; }
+  });
+  const [editando, setEditando] = useState("");
+  const msg = (c: ClienteChamar) => editadas[c.id] ?? c.mensagem;
+  const editar = (id: string, t: string) => {
+    const n = { ...editadas, [id]: t };
+    setEditadas(n);
+    try { localStorage.setItem("vez-msg-editadas", JSON.stringify(n)); } catch { /* sem armazenamento */ }
+  };
   if (lista.length === 0) return null;
   const feitas = lista.filter((c) => c.feito).length;
   const copiar = async (c: ClienteChamar) => {
-    try { await navigator.clipboard.writeText(c.mensagem); setCopiada(c.id); setTimeout(() => setCopiada(""), 1500); } catch { /* sem permissão: ela seleciona o texto */ }
+    try { await navigator.clipboard.writeText(msg(c)); setCopiada(c.id); setTimeout(() => setCopiada(""), 1500); } catch { /* sem permissão: ela seleciona o texto */ }
   };
   return (
     <div className="card mb">
@@ -61,7 +79,7 @@ function ListaChamar({ titulo, ajuda, lista, marcar, hoje = 0 }: { titulo: strin
         // wa.me pede o código do país: número do Brasil sem o 55 ganha o 55 na frente.
         const dig = (c.whatsapp ?? "").replace(/\D/g, "").replace(/^0+/, "");
         const num = dig.length === 10 || dig.length === 11 ? `55${dig}` : dig;
-        const zap = num.length >= 12 ? `https://wa.me/${num}?text=${encodeURIComponent(c.mensagem)}` : "";
+        const zap = num.length >= 12 ? `https://wa.me/${num}?text=${encodeURIComponent(msg(c))}` : "";
         return (
           <div key={c.id} style={{ borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 12, opacity: c.feito ? 0.55 : 1 }}>
             <b style={{ fontSize: 17 }}>{c.nome}</b>
@@ -69,7 +87,10 @@ function ListaChamar({ titulo, ajuda, lista, marcar, hoje = 0 }: { titulo: strin
             {c.comprou && <p style={{ margin: "6px 0", fontSize: 14.5 }}><b>Levou:</b> {c.comprou}</p>}
             {!c.feito && (
               <>
-                <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: 14.5, marginTop: 6 }}>{c.mensagem}</div>
+                {editando === c.id
+                  ? <textarea value={msg(c)} onChange={(e) => editar(c.id, e.target.value)} rows={5} style={{ width: "100%", marginTop: 6, fontSize: 16, fontFamily: "inherit" }} />
+                  : <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: 14.5, marginTop: 6, whiteSpace: "pre-wrap" }}>{msg(c)}</div>}
+                <button type="button" className="link-loja" style={{ fontSize: 13.5, marginTop: 4 }} onClick={() => setEditando(editando === c.id ? "" : c.id)}>{editando === c.id ? "Pronto" : "✏️ Personalizar a mensagem"}</button>
                 {!c.whatsapp && <p className="ajuda" style={{ margin: "6px 0 0" }}>Sem número na ficha. Procure o nome no seu WhatsApp e salve o contato.</p>}
               </>
             )}

@@ -79,8 +79,13 @@ function Casca({ children }: { children: React.ReactNode }) {
         </div>
         {hub.equipe && (
           <div className="faixa equipe">
-            👁 Você está vendo como o acesso de envios{hub.veConteudo ? " com Conteúdo" : ""} de {hub.portal?.loja}. É o que a pessoa vê, sem o resto do portal.
-            <button type="button" onClick={() => hub.verComoEnvios(hub.veConteudo ? "1" : "c")}>{hub.veConteudo ? "Ver sem o Conteúdo" : "Ver com o Conteúdo"}</button>
+            👁 {hub.vendedora ? <>Você está vendo como uma vendedora da {hub.lojaTravada}: só a loja dela, sem boletos, sem corrigir ou excluir e sem editar o Mural.</>
+              : <>Você está vendo como o acesso de envios{hub.veConteudo ? " com Conteúdo" : ""} de {hub.portal?.loja}. É o que a pessoa vê, sem o resto do portal.</>}
+            {!hub.vendedora && <button type="button" onClick={() => hub.verComoEnvios(hub.veConteudo ? "1" : "c")}>{hub.veConteudo ? "Ver sem o Conteúdo" : "Ver com o Conteúdo"}</button>}
+            {(hub.portal?.lojas?.length ? hub.portal.lojas : [hub.portal?.loja ?? ""]).filter((l) => l && l !== hub.lojaTravada).map((l) => (
+              <button key={l} type="button" onClick={() => hub.verComoEnvios(`v:${l}`)}>Ver como vendedora{(hub.portal?.lojas?.length ?? 0) > 1 ? ` da ${l}` : ""}</button>
+            ))}
+            {hub.vendedora && <button type="button" onClick={() => hub.verComoEnvios("1")}>Ver como acesso de envios</button>}
             <button type="button" onClick={() => hub.verComoEnvios("")}>Sair deste modo</button>
           </div>
         )}

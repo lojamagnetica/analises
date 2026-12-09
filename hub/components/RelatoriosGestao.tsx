@@ -14,7 +14,8 @@ const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`
 type PorLoja = Record<string, { sem: Envio[]; mes: Envio[] }>;
 
 /** Os relatórios que alimentam a análise: da semana (sábado) e do mês que fechou. Sobem direto aqui, por loja. */
-export function RelatoriosGestao({ portalId, lojas }: { portalId: string; lojas: string[] }) {
+/** soEnviar: login de vendedora, só sobe o que falta (sem trocar nem excluir). */
+export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portalId: string; lojas: string[]; soEnviar?: boolean }) {
   const nomes = lojas.length ? lojas : [""];
   const [lojaSel, setLojaSel] = useState(nomes[0]);
   const [erro, setErro] = useState("");
@@ -59,12 +60,12 @@ export function RelatoriosGestao({ portalId, lojas }: { portalId: string; lojas:
             <div className="linha" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               <span className={`selo ${e ? "feito" : "espera"}`}>{e ? "recebido" : "pendente"}</span>
               {e && <button type="button" className="btn s peq" onClick={() => abrirEnvio(e.caminho)}>Abrir</button>}
-              <label className="btn s peq" style={{ cursor: ocupado ? "wait" : "pointer", margin: 0 }}>
+              {!(soEnviar && e) && <label className="btn s peq" style={{ cursor: ocupado ? "wait" : "pointer", margin: 0 }}>
                 {ocupado === chave ? "Enviando…" : e ? "Trocar" : "Subir arquivo"}
                 <input type="file" hidden disabled={!!ocupado} accept=".pdf,.xlsx,.xls,.csv,application/pdf"
                   onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ""; if (f) enviar(periodo, s.chave, f, e); }} />
-              </label>
-              {e && <Excluir pergunta={`Excluir o arquivo "${e.nome}"?`} fazer={() => excluirEnvio(e.caminho)} aoFim={recarregar} />}
+              </label>}
+              {e && !soEnviar && <Excluir pergunta={`Excluir o arquivo "${e.nome}"?`} fazer={() => excluirEnvio(e.caminho)} aoFim={recarregar} />}
             </div>
           </div>
         );

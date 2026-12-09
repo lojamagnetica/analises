@@ -25,6 +25,7 @@ import { RankingDoMes } from "@/components/RankingVendedoras";
 import { areaFechada } from "@/lib/bussola";
 import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
 import { CampanhaNoTopo, HojeNaCampanha } from "@/components/HojeNaCampanha";
+import { QuadroDoMes } from "@/components/QuadroDoMes";
 
 const ATALHOS = [
   { href: "/consultoria/planner", rotulo: "Planner de gestão", icone: "cal", cor: "var(--red)" },
@@ -111,7 +112,11 @@ export default function Inicio() {
   const escondido = (href: string) => ocultos.includes(href.split("?")[0]) || (ocultos.includes("gestao") && /^\/(gestao|metas)/.test(href)) || (ocultos.includes("clientes") && href.startsWith("/clientes"));
   const mesProx = mesesDoInicio().proximo;
   // Consultoria: sem o atalho do Plano 90 dias nem o da própria Consultoria (a gestão usa o Planner, a Lista da vez e as Reuniões).
-  const atalhos = (campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
+  // Quadro do mês (consultoria): só no mês dele; ganha também o primeiro atalho.
+  const quadro = c?.quadro_mes && c.quadro_mes.mes === hoje().slice(0, 7) ? c.quadro_mes : null;
+  const nomeQuadro = MESES[mesAtual()].toLowerCase();
+  const atalhos = (quadro ? [{ href: "/inicio#mes", rotulo: `Tudo de ${nomeQuadro}`, icone: "target", cor: "var(--red)" }] : [])
+    .concat(campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
     .concat(consultoria ? ATALHOS.filter((a) => a.href !== "/plano") : ATALHOS)
     // A análise da semana e do mês fica à mão da gestão (consultoria).
     .concat(consultoria ? [{ href: "/consultoria/reunioes", rotulo: "Reuniões de gestão", icone: "users", cor: "var(--blue)" }] : [])
@@ -184,6 +189,7 @@ export default function Inicio() {
         )}
       </div>
 
+      {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} />}
       {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
       {!equipe && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}

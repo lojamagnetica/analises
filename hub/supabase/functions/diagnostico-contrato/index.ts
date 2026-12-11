@@ -33,6 +33,7 @@ const TAREFA = [
   "resultado_n1: uma frase completa de até 175 caracteres com o resultado e o prazo de 90 dias. Ex.: \"Faturar R$ 30 mil por mês, com 100% das vendas registradas no Hub e o crediário controlado, até o fim de janeiro/2027.\"",
   "indicador: \"início · hoje · meta\" com os números da Solução. Ex.: \"R$ 16.980 (outubro) · R$ 16.980 · R$ 30 mil por mês\".",
   "fundamentos: exatamente os 4 fundamentos do método mais ligados ao foco.",
+  "Quem lê é a dona da loja: fale com ela na segunda pessoa (\"você\"), nunca pelo nome dela em terceira pessoa (ex.: \"sem tudo passar por você\", e não \"sem tudo passar pela Fulana\"). O nome da equipe pode aparecer.",
   "Não invente números: use só os que estão na Solução.",
 ].join("\n");
 

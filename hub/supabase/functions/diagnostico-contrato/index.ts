@@ -1,0 +1,70 @@
+// Contrato de Foco: a partir da Solução do Diagnóstico (resultado Nº 1, frase e escolha da Camilla), escreve o
+// foco curto, o resultado de 90 dias, o indicador e os 4 fundamentos da ficha da loja. O "Aplicar" do Diagnóstico
+// chama esta função e leva o contrato para a ficha (só nos campos vazios). Só quem monta (Camilla e CS) chama.
+import Anthropic from "npm:@anthropic-ai/sdk";
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const URL = Deno.env.get("SUPABASE_URL")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const CHAVE = Deno.env.get("ANTHROPIC_API_KEY");
+const MODELO = "claude-opus-5-5";
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+const FUNDAMENTOS = [
+  "01.1 Indicadores", "01.2 Curva ABC", "01.3 Estoque com giro", "01.4 Metas",
+  "02.1 Papéis e combinados", "02.2 Rotina diária", "02.3 Atendimento padrão", "02.4 Reunião semanal",
+  "03.1 Carteira de clientes", "03.2 Pós-venda", "03.3 Recompra", "03.4 Ações estratégicas",
+  "04.1 Perfil magnético", "04.2 Calendário estratégico", "04.3 Vitrine", "04.4 Atrair clientes novos",
+];
+const t = { type: "string" };
+const ESQUEMA = {
+  type: "object", additionalProperties: false, required: ["foco_curto", "resultado_n1", "indicador", "fundamentos"],
+  properties: { foco_curto: t, resultado_n1: t, indicador: t, fundamentos: { type: "array", items: { type: "string", enum: FUNDAMENTOS } } },
+};
+const TAREFA = [
+  "Escreva o Contrato de Foco da ficha desta loja, tirado da Solução do Diagnóstico abaixo. Português do Brasil, na linguagem da cliente, simples e direto.",
+  "foco_curto: uma linha de até 90 caracteres para o Início, logo abaixo do nome da loja. Ex.: \"Faturar R$ 30 mil por mês com as vendas registradas no Hub\".",
+  "resultado_n1: uma frase completa de até 175 caracteres com o resultado e o prazo de 90 dias. Ex.: \"Faturar R$ 30 mil por mês, com 100% das vendas registradas no Hub e o crediário controlado, até o fim de janeiro/2027.\"",
+  "indicador: \"início · hoje · meta\" com os números da Solução. Ex.: \"R$ 16.980 (outubro) · R$ 16.980 · R$ 30 mil por mês\".",
+  "fundamentos: exatamente os 4 fundamentos do método mais ligados ao foco.",
+  "Não invente números: use só os que estão na Solução.",
+].join("\n");
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ erro: "método não permitido" }, 405);
+  const usuario = createClient(URL, ANON, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data: monta } = await usuario.rpc("pode_montar");
+  if (monta !== true) return json({ erro: "Só a Camilla e a CS usam o agente do Diagnóstico." }, 403);
+  if (!CHAVE) return json({ erro: "Falta a chave do Claude no Supabase." }, 412);
+  const { portal_id } = await req.json().catch(() => ({}));
+  if (!portal_id) return json({ erro: "Informe a loja." }, 400);
+
+  const admin = createClient(URL, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data: prep } = await admin.from("diagnostico_preparo").select("solucao, escolha").eq("portal_id", portal_id).maybeSingle();
+  const s = prep?.solucao as Record<string, unknown> | null;
+  if (!s) return json({ erro: "Esta loja ainda não tem a Solução montada." }, 400);
+  const material = JSON.stringify({ escolha: prep?.escolha, frase: s.frase, resultado1: s.resultado1, solucao: s.solucao, pdf: s.pdf });
+
+  try {
+    const client = new Anthropic({ apiKey: CHAVE });
+    const msg = await client.messages.create({
+      model: MODELO, max_tokens: 2000,
+      messages: [{ role: "user", content: `${TAREFA}\n\nSolução do Diagnóstico:\n${material}` }],
+      // @ts-ignore: saída estruturada
+      output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
+    }) as Anthropic.Message;
+    const bloco = msg.content.find((b) => b.type === "text");
+    if (!bloco || bloco.type !== "text") return json({ erro: "O Claude não devolveu o contrato." }, 502);
+    const c = JSON.parse(bloco.text);
+    return json({ contrato: { ...c, foco_curto: String(c.foco_curto ?? "").slice(0, 90), fundamentos: (c.fundamentos ?? []).slice(0, 4) } });
+  } catch (e) {
+    return json({ erro: `Não deu para montar o contrato agora: ${(e as Error).message}` }, 502);
+  }
+});

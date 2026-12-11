@@ -267,7 +267,7 @@ function Preparar({ portalId }: { portalId: string }) {
               <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
                 <button type="button" className="btn p peq" onClick={async () => {
                   if (!confirm("Aplicar esta versão no Diagnóstico da loja? O rascunho que está lá hoje é trocado por esta. A loja só vê depois que você liberar.")) return;
-                  try { await aplicarHub(portalId, p.hub!); setMsg("Aplicado ✓ Abra o Diagnóstico para revisar e liberar."); } catch (x) { setMsg((x as Error).message); }
+                  try { const foi = await aplicarHub(portalId, p.hub!); setMsg(foi ? "Aplicado ✓ O Contrato de Foco foi para a ficha (só os campos vazios). Abra o Diagnóstico para revisar e liberar." : "Aplicado ✓ Abra o Diagnóstico para revisar e liberar."); } catch (x) { setMsg((x as Error).message); }
                 }}>Aplicar no Diagnóstico da loja</button>
                 <button type="button" className="btn s peq" onClick={() => abrirPortal(portalId, "/painel")}>Abrir o Diagnóstico atual</button>
               </div>

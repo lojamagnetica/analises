@@ -26,6 +26,7 @@ import { areaFechada } from "@/lib/bussola";
 import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
 import { CampanhaNoTopo, HojeNaCampanha } from "@/components/HojeNaCampanha";
 import { QuadroDoMes } from "@/components/QuadroDoMes";
+import { CicloNoInicio } from "@/components/CicloNoInicio";
 import { gamificacaoLigada } from "@/lib/vez";
 
 const ATALHOS = [
@@ -194,6 +195,7 @@ export default function Inicio() {
 
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
       {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
+      {!onboarding && <CicloNoInicio portalId={portal.id} equipe={equipe} />}
       {!equipe && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}
 

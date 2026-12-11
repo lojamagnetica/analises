@@ -26,11 +26,10 @@ import { areaFechada } from "@/lib/bussola";
 import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
 import { CampanhaNoTopo, HojeNaCampanha } from "@/components/HojeNaCampanha";
 import { QuadroDoMes } from "@/components/QuadroDoMes";
-import { CicloNoInicio } from "@/components/CicloNoInicio";
 import { gamificacaoLigada } from "@/lib/vez";
 
 const ATALHOS = [
-  { href: "/consultoria/planner", rotulo: "Planner de gestão", icone: "cal", cor: "var(--red)" },
+  // O Planner de gestão saiu dos atalhos: fica só no menu lateral (MILA, 11/12/2026).
   { href: "/leitura", rotulo: "Leitura da semana", icone: "chart", cor: "var(--purple)" },
   { href: "/gestao/vez", rotulo: "Lista da vez", icone: "users", cor: "var(--orange)" },
   { href: "/gestao/pontos", rotulo: "Gamificação", icone: "target", cor: "var(--orange)" },
@@ -195,7 +194,6 @@ export default function Inicio() {
 
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
       {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
-      {!onboarding && <CicloNoInicio portalId={portal.id} equipe={equipe} />}
       {!equipe && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}
 

@@ -7,11 +7,11 @@ import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
 import {
-  RITUAL, atrasados, buscarCiclo, feitos, marcarMarco, marcosEmTexto, missaoDaSemana, missoesEmTexto,
-  salvarCiclo, salvarRitual, segundaDoDia, semanaDoCiclo, textoEmMarcos, textoEmMissoes, type Ciclo,
+  atrasados, buscarCiclo, feitos, marcarMarco, marcosEmTexto, missaoDaSemana, missoesEmTexto,
+  salvarCiclo, semanaDoCiclo, textoEmMarcos, textoEmMissoes, type Ciclo,
 } from "@/lib/ciclo";
 
-/** Placar dos 90 dias: os marcos do ciclo, a missão da semana e o ritual de segunda. A Camilla monta e libera. */
+/** Placar dos 90 dias: os marcos do ciclo e a missão da semana (o ritual de segunda fica no Meu dia). A Camilla monta e libera. */
 export default function CicloPage() {
   const { portal, equipe } = usePortal();
   const { dados, recarregar } = useDados(() => buscarCiclo(portal.id), [portal.id]);
@@ -21,7 +21,7 @@ export default function CicloPage() {
 
   return (
     <>
-      <Titulo titulo="Placar dos 90 dias" sub="Os marcos do seu ciclo, a missão de cada semana e o ritual de segunda. Marque aqui o que já está feito." />
+      <Titulo titulo="Placar dos 90 dias" sub="Os marcos do seu ciclo e a missão de cada semana. Marque aqui o que já está feito." />
       {erro && <div className="aviso mb">{erro}</div>}
       {!c || (!c.liberado && !equipe)
         ? <div className="card">O seu placar dos 90 dias ainda está sendo montado pela Camilla. Assim que ficar pronto, ele aparece aqui e no Início.</div>
@@ -35,8 +35,6 @@ function Placar({ c, portalId, equipe, setErro, recarregar }: { c: Ciclo; portal
   const semana = semanaDoCiclo(c);
   const missao = missaoDaSemana(c, semana);
   const proximas = c.missoes.filter((m) => m.semana > semana).sort((a, b) => a.semana - b.semana).slice(0, 3);
-  const segunda = segundaDoDia();
-  const [ritual, setRitual] = useState<string[]>(c.ritual[segunda] ?? []);
   const atras = atrasados(c, semana);
   const grupos = [...new Set(c.marcos.map((m) => m.ate))].sort((a, b) => a - b);
 
@@ -45,11 +43,6 @@ function Placar({ c, portalId, equipe, setErro, recarregar }: { c: Ciclo; portal
   const marcar = async (id: string, feito: boolean) => {
     setErro(""); setMarcados((m) => ({ ...m, [id]: feito }));
     try { await marcarMarco(portalId, id, feito); recarregar(); } catch (e) { setErro((e as Error).message); setMarcados((m) => ({ ...m, [id]: !feito })); }
-  };
-  const passo = async (chave: string, feito: boolean) => {
-    const novo = feito ? [...new Set([...ritual, chave])] : ritual.filter((x) => x !== chave);
-    setRitual(novo); setErro("");
-    try { await salvarRitual(portalId, segunda, novo); } catch (e) { setErro((e as Error).message); }
   };
 
   return (
@@ -96,21 +89,7 @@ function Placar({ c, portalId, equipe, setErro, recarregar }: { c: Ciclo; portal
         ))}
       </div>
 
-      <div className="card mb">
-        <div className="linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
-          <h3 style={{ margin: 0 }}>Ritual de segunda · 30 minutos</h3>
-          <span className={`selo ${ritual.length >= RITUAL.length ? "feito" : "espera"}`}>{ritual.length} de {RITUAL.length} nesta semana</span>
-        </div>
-        <p className="ajuda">Toda segunda, antes de abrir a loja: passe por cada ponto e marque. {segunda !== hoje() ? `Semana de ${dataCurta(segunda)}.` : "Hoje é segunda."}</p>
-        {RITUAL.map((r, i) => (
-          <div key={r.chave} className="linha" style={{ gap: 10, padding: "8px 0", borderTop: "1px solid var(--line)", alignItems: "center" }}>
-            <input type="checkbox" checked={ritual.includes(r.chave)} onChange={(e) => passo(r.chave, e.target.checked)} aria-label={r.titulo} />
-            <div style={{ flex: 1 }}><b>{i + 1}. {r.titulo}</b><div className="ajuda" style={{ margin: 0 }}>{r.oque}</div></div>
-            <Link className="btn s peq" href={r.link}>Abrir</Link>
-          </div>
-        ))}
-        {equipe && <p className="ajuda">Você está vendo como equipe: marcar aqui marca para a loja.</p>}
-      </div>
+      <p className="ajuda">Toda segunda, o ritual da semana (6 passos, 30 minutos) aparece no Meu dia, no Início.</p>
     </>
   );
 }

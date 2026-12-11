@@ -35,6 +35,8 @@ export type Preparo = {
   portal_id: string; transcricoes: { comercial?: string; onboarding?: string; outras?: string };
   raiox: Raiox | null; escolha: Escolha | null; perguntas: string[]; perguntas_liberadas: boolean; respostas: string;
   solucao: Solucao | null; hub: Record<string, unknown> | null; plano: PlanoAgente | null; concorrentes: string; mercado: Mercado | null; ajustes: Partial<Record<Parada, string>>; agente: Agente; updated_at: string;
+  /** "Montar tudo": as etapas que o banco ainda vai pedir, uma depois da outra (0241). */
+  fila?: Parada[]; fila_atual?: Parada | null; fila_em?: string | null;
 };
 export type Arquivo = { nome: string; tamanho: number; em: string };
 
@@ -80,6 +82,15 @@ export async function levarMercado(portalId: string, m: Mercado) {
 }
 export async function excluirPreparo(portalId: string) {
   await ok(sb().from("diagnostico_preparo").delete().eq("portal_id", portalId));
+}
+
+/** "Montar tudo": depois da escolha do gargalo, o banco pede sozinho Solução, Diagnóstico da loja e Plano, um depois
+ *  do outro (a cada minuto confere se o anterior terminou). As perguntas ficam de fora: o agente usa o que já está no material. */
+export async function montarTudo(portalId: string) {
+  await ok(sb().from("diagnostico_preparo").update({ fila: ["solucao", "hub", "plano"], fila_atual: null, fila_em: null, updated_at: new Date().toISOString() }).eq("portal_id", portalId));
+}
+export async function pararFila(portalId: string) {
+  await ok(sb().from("diagnostico_preparo").update({ fila: [], fila_atual: null, fila_em: null }).eq("portal_id", portalId));
 }
 
 /** Pede uma parada ao agente (roda em segundo plano; a tela acompanha pelo campo agente). */

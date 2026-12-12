@@ -302,8 +302,6 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
   );
 }
 
-/** Sem campanha e sem kit: cores neutras até a loja cadastrar o Kit da marca. */
-const NEUTRO: Identidade = { cores: { fundo: "#F7F2EA", apoio: "#E8DCCB", destaque: "#A8743F", texto: "#3A2A20" } };
 
 export default function MontadorColecao() {
   const { portal, pers, equipe } = usePortal();
@@ -330,14 +328,20 @@ export default function MontadorColecao() {
       <Titulo titulo={mont && mont.colecao !== "Kit da marca" ? `Montador de carrossel · ${mont.colecao}` : "Montador de carrossel"}
         sub={mont && mont.colecao !== "Kit da marca" ? "Suba a foto que você fez com IA e baixe a imagem pronta, com as letras e as cores da sua campanha." : "Escolha um carrossel pronto, suba as suas fotos e baixe as imagens com as cores e a logo da sua loja."} />
       <ModelosDaCampanha portalId={portal.id} equipe={equipe} />
-      {ehKit ? (
+      {ehKit && !mont ? (
+        <div className="card card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
+          <b>Primeiro passo: o Kit da marca</b>
+          <p style={{ margin: "6px 0 12px" }}>O Montador abre depois que você cadastra a logo e as cores da sua loja. Assim todos os carrosséis já saem com a cara da sua marca. Leva poucos minutos.</p>
+          <Link className="btn p" href="/conteudo/kit">Cadastrar o Kit da marca</Link>
+        </div>
+      ) : ehKit ? (
         <>
           <div className={`aviso mb${mont ? " ok" : ""}`}>
             {mont ? <>Os carrosséis saem com as cores e a logo do seu Kit da marca. <Link href="/conteudo/kit">Mudar o kit</Link></>
               : <>Cadastre as cores e a logo da sua loja no <Link href="/conteudo/kit"><b>Kit da marca</b></Link> e todos os carrosséis passam a sair com a cara da sua marca.</>}
           </div>
           {escolherNicho}
-          <Montar key={segmento ?? ""} id={mont?.identidade ?? { ...NEUTRO, perfil: { nome: portal.loja } }} modelos={modelos} />
+          <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} />
         </>
       ) : (
         <>

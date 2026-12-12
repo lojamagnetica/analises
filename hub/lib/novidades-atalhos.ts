@@ -15,7 +15,7 @@ export async function buscarNovidades(portalId: string, equipe: boolean): Promis
     sb().from("loja_plano_mes").select("retorno_em").eq("portal_id", portalId).not("retorno_em", "is", null).order("retorno_em", { ascending: false }).limit(1),
     sb().from("loja_reunioes").select("updated_at").eq("portal_id", portalId).in("tipo", ["analise", "planejamento", "analise_semana", "feedback_time"]).order("updated_at", { ascending: false }).limit(1),
     // Montador de carrossel liberado e posts novos na programação da semana.
-    sb().from("loja_montadores").select("updated_at").eq("portal_id", portalId).eq("ativo", true).eq("liberado", true).order("updated_at", { ascending: false }).limit(1),
+    sb().from("loja_montadores").select("updated_at").eq("portal_id", portalId).eq("ativo", true).eq("liberado", true).neq("colecao", "Kit da marca").order("updated_at", { ascending: false }).limit(1),
     sb().from("loja_posts").select("created_at").eq("portal_id", portalId).order("created_at", { ascending: false }).limit(1),
     // Mural atualizado (missão, visão e valores, metas, escala, calendário).
     sb().from("loja_mural").select("updated_at").eq("portal_id", portalId).order("updated_at", { ascending: false }).limit(1),

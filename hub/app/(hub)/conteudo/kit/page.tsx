@@ -116,11 +116,12 @@ export default function KitDaMarca() {
       <Previa id={id} foto={foto} />
 
       <div className="linha mt" style={{ gap: 10 }}>
-        <button type="button" className="btn p" onClick={async () => {
-          try { setKitId(await salvarKit(portal.id, kitId, id)); setAviso("Kit salvo. O Montador já usa as suas cores e a sua logo."); }
+        <button type="button" className="btn p" disabled={!id.logo_img} title={id.logo_img ? undefined : "Suba a logo para salvar"} onClick={async () => {
+          try { setKitId(await salvarKit(portal.id, kitId, id)); setAviso("Kit salvo. O Montador já está liberado com as suas cores e a sua logo."); }
           catch (e) { setAviso((e as Error).message); }
         }}>Salvar o kit</button>
         <Link className="btn s" href="/conteudo/montador">Ir para o Montador</Link>
+        {!id.logo_img && <span className="mudo">Suba a logo para salvar o kit.</span>}
         {aviso && <span className="aviso ok" role="status">{aviso}</span>}
       </div>
     </>

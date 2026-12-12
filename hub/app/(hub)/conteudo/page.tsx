@@ -63,7 +63,7 @@ function Analise() {
         </div>
       )}
       {/* Análise nova: fica nos atalhos do Início até a loja marcar que viu. */}
-      {!extra && (!equipe || comoLoja) && analise?.status === "liberada" && (
+      {!extra && !equipe && analise?.status === "liberada" && (
         (vista ?? !!analise.vista_em) ? null : (
           <div className="aviso mb linha entre" style={{ gap: 10 }}>
             <span>Assistiu ao vídeo e leu a sua análise? Marque aqui e ela sai dos seus atalhos. Ela continua aqui em Conteúdo.</span>

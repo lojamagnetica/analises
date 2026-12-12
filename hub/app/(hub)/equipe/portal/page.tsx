@@ -186,6 +186,14 @@ function EditarPortal() {
           }} />
           <span>Loja na mão: Vendas do dia (cada venda pelo celular, o caixa soma sozinho), Crediário e Compras</span>
         </label>
+        <label className="marcar">
+          <input type="checkbox" checked={!!p.sem_relatorios} onChange={async (e) => {
+            const { error } = await supabaseBrowser().from("portais").update({ sem_relatorios: e.target.checked }).eq("id", p.id);
+            setAviso(error ? { erro: error.message } : { ok: e.target.checked ? "Pronto: o caixa já basta para a análise da semana desta loja." : "A loja volta a mandar o estoque e o crediário toda semana." });
+            recarregar();
+          }} />
+          <span>Loja sem relatórios do sistema: o caixa da semana basta para a análise (o Hub não cobra estoque nem crediário)</span>
+        </label>
         <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>Quem ajuda no conteúdo</b> (aparece no menu Conteúdo)
           <input key={p.apoio_conteudo ?? ""} defaultValue={p.apoio_conteudo ?? ""} placeholder="Ex.: as filhas, uma social media" style={{ display: "block", marginTop: 4, maxWidth: 360 }} onBlur={async (e) => {
             const v = e.target.value.trim() || null;

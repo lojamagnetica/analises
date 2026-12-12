@@ -35,3 +35,13 @@ export async function buscarNovidades(portalId: string, equipe: boolean): Promis
   const mu = (mural.data ?? [])[0] as { updated_at: string } | undefined; if (mu) n["/mural"] = mu.updated_at;
   return n;
 }
+
+/** Junta os atalhos que a equipe marcou à mão como novidade (portais.atalhos_novos): vale a data mais nova. */
+export function juntarMarcados(n: Record<string, string>, marcados: Record<string, string> | null | undefined) {
+  const r = { ...n };
+  for (const [href, em] of Object.entries(marcados ?? {})) {
+    const k = href.split("?")[0];
+    if (em && (!r[k] || new Date(em).getTime() > new Date(r[k]).getTime())) r[k] = em;
+  }
+  return r;
+}

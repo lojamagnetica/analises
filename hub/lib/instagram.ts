@@ -45,6 +45,8 @@ export type Analise = {
   // Lojas fora da moda: a programação própria (papel de cada dia, posts complementares e os 2 roteiros de
   // campanha das datas comerciais) no lugar da padrão do Método, que fala de look e provador.
   semana?: MetodoConteudo["semana"]; complementar?: string[]; campanha?: [string, string];
+  /** A Camilla tira o "Checklist antes de publicar" da análise desta loja. */
+  sem_checklist?: boolean;
 };
 /** O que o agente de análise está fazendo (preenchido pela função analise-perfil). */
 export type Agente = {

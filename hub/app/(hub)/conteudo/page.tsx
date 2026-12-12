@@ -212,12 +212,14 @@ function Analise() {
         <p style={{ marginBottom: 0 }}>{m.vender_sem_catalogo.texto}</p>
       </div>
 
+      {!a.sem_checklist && (<>
       <Cabecalho emoji="✅" titulo="Checklist antes de publicar" sub="Passe por cada item antes de soltar o post" />
       <div className="card">
         {m.checklist.map((c, i) => (
           <label key={c} className="marcar"><input type="checkbox" checked={checklist.includes(i)} onChange={() => setChecklist(checklist.includes(i) ? checklist.filter((x) => x !== i) : [...checklist, i])} /><span>{c}</span></label>
         ))}
       </div>
+      </>)}
 
       {a.ferramentas.length > 0 && (
         <>

@@ -36,6 +36,8 @@ export type Identidade = {
   logo_escala?: number;
   /** "citacao": a Frase da semana sai como citação (logo no alto, frase grande em serifa com o trecho entre *asteriscos* em itálico, traço e a logo grande bem clara ao fundo). */
   frase_estilo?: "citacao";
+  /** Letra dos textos de apoio, escolhida no Kit da marca (padrão: Montserrat). Os títulos seguem em Cormorant. */
+  letra_apoio?: LetraApoio;
   /** Sugestões de frase da semana para a loja ver prontas e usar no montador. */
   frases_sugeridas?: string[];
 };
@@ -92,6 +94,12 @@ export async function buscarModelos(segmento: string | null, equipe: boolean) {
   return lista.filter((m) => m.mes === mes);
 }
 
+/** Letras de apoio que a loja pode escolher no Kit da marca. */
+export const LETRAS_APOIO = { montserrat: { nome: "Montserrat", familia: "MontMS" }, prompt: { nome: "Prompt", familia: "MontPR" }, poppins: { nome: "Poppins", familia: "MontPP" } } as const;
+export type LetraApoio = keyof typeof LETRAS_APOIO;
+/** Família da letra de apoio em uso no desenho atual (troca a cada desenhar, conforme o kit da loja). */
+let FA: string = "MontMS";
+
 let fontesProntas: Promise<void> | null = null;
 /** Carrega as fontes da campanha uma vez (ficam em public/fontes). */
 export function carregarFontes() {
@@ -102,8 +110,8 @@ export function carregarFontes() {
     f("MontCG", "cormorant-300-italico.woff2", "italic", "300"),
     f("MontCG", "cormorant-500-italico.woff2", "italic", "500"),
     f("MontCGR", "cormorant-300.woff2", "normal", "300"),
-    f("MontMS", "montserrat-400.woff2", "normal", "400"),
-    f("MontMS", "montserrat-600.woff2", "normal", "600"),
+    f(`${FA}`, "montserrat-400.woff2", "normal", "400"),
+    f(`${FA}`, "montserrat-600.woff2", "normal", "600"),
   ]).then(() => undefined).catch(() => undefined);
   return fontesProntas;
 }
@@ -119,6 +127,7 @@ export function tamanho(formato: Formato) {
 
 /** Desenha um slide no canvas. Tudo em pixels de 1080 de largura. */
 export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: Identidade) {
+  FA = LETRAS_APOIO[id.letra_apoio ?? "montserrat"]?.familia ?? "MontMS";
   const { w, h } = tamanho(formato);
   cv.width = w; cv.height = h;
   const x = cv.getContext("2d");
@@ -146,7 +155,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
       x.drawImage(f.img, X + (W - iw) / 2, Y + (H - ih) * (f.altura / 100), iw, ih);
       x.globalCompositeOperation = "source-over"; x.filter = "none";
     } else {
-      x.fillStyle = "#b8a78e"; x.font = "400 26px MontMS, Arial"; x.textAlign = "center"; x.fillText("suba a foto", X + W / 2, Y + H / 2);
+      x.fillStyle = "#b8a78e"; x.font = `400 26px ${FA}, Arial`; x.textAlign = "center"; x.fillText("suba a foto", X + W / 2, Y + H / 2);
     }
     x.restore();
   };
@@ -161,7 +170,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.save(); x.translate(cx - largura / 2 - vb[0] * s, cy - (vb[3] * s) / 2 - vb[1] * s); x.scale(s, s); x.fillStyle = id.logo_cor ?? c.texto; x.fill(logoPath); x.restore();
   };
   const espacado = (t: string, px: number, cx: number, y: number, cor: string, peso = 400) => {
-    x.font = `${peso} ${px}px MontMS, Arial`; x.fillStyle = cor; x.textAlign = "left";
+    x.font = `${peso} ${px}px ${FA}, Arial`; x.fillStyle = cor; x.textAlign = "left";
     const sp = px * 0.3, ch = [...(t || "").toUpperCase()];
     const largura = ch.reduce((a, l) => a + x.measureText(l).width + sp, -sp);
     let p = cx - largura / 2;
@@ -178,7 +187,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
 
   // Texto corrido centralizado, quebrando em linhas.
   const corrido = (t: string, px: number, cx: number, y: number, max: number, cor: string, peso = 400) => {
-    x.font = `${peso} ${px}px MontMS, Arial`; x.fillStyle = cor; x.textAlign = "center";
+    x.font = `${peso} ${px}px ${FA}, Arial`; x.fillStyle = cor; x.textAlign = "center";
     const linhas: string[] = []; let l = "";
     (t || "").split(" ").forEach((p) => { const tt = l ? `${l} ${p}` : p; if (x.measureText(tt).width > max && l) { linhas.push(l); l = p; } else l = tt; });
     linhas.push(l);
@@ -251,13 +260,13 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     const g = x.createLinearGradient(0, 1050, 0, 1350); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.45)");
     x.fillStyle = g; x.fillRect(0, 1050, 1080, 300);
     x.save(); x.textAlign = "left"; x.fillStyle = "#fff";
-    x.font = "600 22px MontMS, Arial"; x.fillText((d.kic || "").toUpperCase(), 64, 1232);
-    x.font = "400 30px MontMS, Arial"; x.fillText(d.pre || "", 64, 1282); x.restore();
+    x.font = `600 22px ${FA}, Arial`; x.fillText((d.kic || "").toUpperCase(), 64, 1232);
+    x.font = `400 30px ${FA}, Arial`; x.fillText(d.pre || "", 64, 1282); x.restore();
   }
   if (formato === "cena") {
     // A peça no cenário, com o nome do encontro numa etiqueta clara no alto.
     foto(d.f1, 0, 0, 1080, 1350);
-    x.save(); x.font = "600 22px MontMS, Arial";
+    x.save(); x.font = `600 22px ${FA}, Arial`;
     const t = (d.kic || "").toUpperCase(); const sp = 22 * 0.3;
     const largura = [...t].reduce((a, l) => a + x.measureText(l).width + sp, -sp) + 64;
     x.fillStyle = c.fundo; x.beginPath(); x.roundRect(540 - largura / 2, 64, largura, 58, 29); x.fill(); x.restore();
@@ -279,13 +288,13 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.beginPath(); x.arc(-W / 2 + 40, 0, 12, 0, Math.PI * 2); x.stroke();
     x.textAlign = "center"; x.fillStyle = c.texto;
     x.font = "italic 300 40px MontCG, Georgia, serif"; x.fillText(d.tit || "", 30, -8);
-    x.font = "600 22px MontMS, Arial"; x.fillStyle = c.destaque; x.fillText((d.pre || "").toUpperCase(), 30, 40);
+    x.font = `600 22px ${FA}, Arial`; x.fillStyle = c.destaque; x.fillText((d.pre || "").toUpperCase(), 30, 40);
     x.restore();
   }
   // Itens separados por "|" (opções do quiz, manchetes, rótulos das fotos, paradas do roteiro).
   const itens = (t: string) => (t || "").split("|").map((v) => v.trim()).filter(Boolean);
   const pilula = (t: string, cx: number, cy: number, px: number, fundo: string, cor: string) => {
-    x.save(); x.font = `600 ${px}px MontMS, Arial`;
+    x.save(); x.font = `600 ${px}px ${FA}, Arial`;
     const tt = t.toUpperCase(), sp = px * 0.22;
     const larg = [...tt].reduce((a, l) => a + x.measureText(l).width + sp, -sp) + px * 2.4;
     x.fillStyle = fundo; x.beginPath(); x.roundRect(cx - larg / 2, cy - px * 1.25, larg, px * 2.5, px * 1.25); x.fill(); x.restore();
@@ -313,7 +322,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     ops.slice(0, 4).forEach((o, i) => {
       const cx = 90 + lg * i + lg / 2;
       x.save(); x.fillStyle = c.apoio; x.beginPath(); x.roundRect(cx - lg / 2 + 10, base - 120, lg - 20, 96, 48); x.fill(); x.restore();
-      x.font = "600 30px MontMS, Arial"; x.fillStyle = c.texto; x.textAlign = "center";
+      x.font = `600 30px ${FA}, Arial`; x.fillStyle = c.texto; x.textAlign = "center";
       x.fillText(`${letras[i]}  ${o}`, cx, base - 60, lg - 50);
     });
   }
@@ -326,7 +335,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.fillStyle = "#fff"; x.fillRect(64, 190, 952, 2);
     x.save(); x.textAlign = "left"; x.fillStyle = "#fff"; x.shadowColor = "rgba(0,0,0,.55)"; x.shadowBlur = 14;
     itens(d.pre).slice(0, 4).forEach((m, i) => {
-      x.font = "600 20px MontMS, Arial"; x.fillText(`0${i + 1}`, 64, 300 + i * 120);
+      x.font = `600 20px ${FA}, Arial`; x.fillText(`0${i + 1}`, 64, 300 + i * 120);
       x.font = "italic 500 40px MontCG, Georgia, serif"; x.fillText(m, 64, 350 + i * 120, 560);
     });
     x.restore();
@@ -342,10 +351,10 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     const [num, ...resto] = (d.kic || "").split("·").map((v) => v.trim());
     x.font = "italic 300 150px MontCG, Georgia, serif"; x.fillStyle = c.destaque; x.textAlign = "left";
     x.fillText(num || "", 60, 1040, 300);
-    x.save(); x.textAlign = "left"; x.font = "600 22px MontMS, Arial"; x.fillStyle = c.destaque;
+    x.save(); x.textAlign = "left"; x.font = `600 22px ${FA}, Arial`; x.fillStyle = c.destaque;
     x.fillText(resto.join(" · ").toUpperCase(), 330, 960, 690);
     x.font = "italic 300 56px MontCG, Georgia, serif"; x.fillStyle = c.texto; x.fillText(d.tit || "", 330, 1030, 690);
-    x.font = "400 28px MontMS, Arial"; x.fillText(d.pre || "", 330, 1085, 690); x.restore();
+    x.font = `400 28px ${FA}, Arial`; x.fillText(d.pre || "", 330, 1085, 690); x.restore();
     x.fillStyle = c.destaque; x.fillRect(60, 1150, 960, 1);
     logo(540, 1350 - 80, 120);
   }
@@ -363,7 +372,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     // Foto de um lado, o roteiro (paradas, fases, dias) numerado do outro.
     foto(d.f1, 0, 0, 560, 1350);
     x.save(); x.textAlign = "left";
-    x.font = "600 22px MontMS, Arial"; x.fillStyle = c.destaque; x.fillText((d.kic || "").toUpperCase(), 620, 170, 420);
+    x.font = `600 22px ${FA}, Arial`; x.fillStyle = c.destaque; x.fillText((d.kic || "").toUpperCase(), 620, 170, 420);
     x.font = "italic 300 60px MontCG, Georgia, serif"; x.fillStyle = c.texto;
     const ls: string[] = []; let l = "";
     (d.tit || "").split(" ").forEach((p) => { const tt = l ? `${l} ${p}` : p; if (x.measureText(tt).width > 410 && l) { ls.push(l); l = p; } else l = tt; });
@@ -374,8 +383,8 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     ps.forEach((p, i) => {
       const y = y0 + i * 150;
       x.fillStyle = c.fundo; x.beginPath(); x.arc(642, y, 22, 0, Math.PI * 2); x.fill(); x.stroke();
-      x.font = "600 20px MontMS, Arial"; x.fillStyle = c.destaque; x.textAlign = "center"; x.fillText(String(i + 1), 642, y + 7);
-      x.textAlign = "left"; x.font = "400 30px MontMS, Arial"; x.fillStyle = c.texto; x.fillText(p, 690, y + 10, 360);
+      x.font = `600 20px ${FA}, Arial`; x.fillStyle = c.destaque; x.textAlign = "center"; x.fillText(String(i + 1), 642, y + 7);
+      x.textAlign = "left"; x.font = `400 30px ${FA}, Arial`; x.fillStyle = c.texto; x.fillText(p, 690, y + 10, 360);
     });
     x.restore();
     logo(800, 1350 - 80, 120);
@@ -389,7 +398,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
       // pontuação logo depois do negrito fica grudada na palavra anterior
       pedaco.split(" ").forEach((w, k) => { if (!w) return; if (k === 0 && /^[.,!?;:…]/.test(w) && pal.length && !pedaco.startsWith(" ")) { pal[pal.length - 1].p += w; return; } pal.push({ p: w, f }); });
     });
-    const fonte = (b: boolean) => `${b ? 600 : 400} ${px}px MontMS, Arial`;
+    const fonte = (b: boolean) => `${b ? 600 : 400} ${px}px ${FA}, Arial`;
     const med = (w: { p: string; f: boolean }) => { x.font = fonte(w.f); return x.measureText(w.p).width; };
     x.font = fonte(false); const esp = x.measureText(" ").width;
     const linhas: { p: string; f: boolean }[][] = [[]]; let larg = 0;
@@ -427,14 +436,14 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     tag(760, 250, 420, 900, 0.03, "rgba(255,255,255,.35)");
     tag(470, 180, 700, 1080, -0.015, id.fundo_sempre ? c.apoio : c.fundo);
     x.save(); x.translate(470, 180); x.rotate(-0.015);
-    let pk = 44; x.font = `600 ${pk}px MontMS, Arial`;
-    while (x.measureText(d.kic || "").width > 560 && pk > 26) { pk -= 2; x.font = `600 ${pk}px MontMS, Arial`; }
+    let pk = 44; x.font = `600 ${pk}px ${FA}, Arial`;
+    while (x.measureText(d.kic || "").width > 560 && pk > 26) { pk -= 2; x.font = `600 ${pk}px ${FA}, Arial`; }
     const tw = x.measureText(d.kic || "").width;
     moldura(-300, 120, tw + 50, 80, c.destaque);
     x.fillStyle = c.destaque; x.textAlign = "left"; x.fillText(d.kic || "", -275, 160 + pk * 0.36);
     let y = 300;
     itens(d.pre).slice(0, 4).forEach((p) => {
-      x.fillStyle = c.destaque; x.font = "600 40px MontMS, Arial"; x.fillText("✦", -300, y + 4);
+      x.fillStyle = c.destaque; x.font = `600 40px ${FA}, Arial`; x.fillText("✦", -300, y + 4);
       const n = rico(p, 40, -240, y, 520, c.texto, c.destaque, "left", 1.3);
       y += n * 40 * 1.3 + 60;
     });
@@ -448,8 +457,8 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.fillStyle = id.logo_fundo ?? "#FFFFFF"; x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.12)"; x.stroke();
     if (logoPath) { x.save(); x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.clip(); const lw = 128 * (id.logo_escala ?? 0.78), s2 = lw / vb[2]; x.translate(190 - lw / 2 - vb[0] * s2, 320 - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); } else logoNaBolinha(190, 320, 64);
     const [nome, arroba] = (d.kic || "").split("·").map((v) => v.trim());
-    x.textAlign = "left"; x.font = "600 36px MontMS, Arial"; x.fillStyle = c.destaque; x.fillText(nome || "", 280, 312);
-    x.font = "400 26px MontMS, Arial"; x.fillStyle = c.texto; x.fillText(arroba || "", 280, 352);
+    x.textAlign = "left"; x.font = `600 36px ${FA}, Arial`; x.fillStyle = c.destaque; x.fillText(nome || "", 280, 312);
+    x.font = `400 26px ${FA}, Arial`; x.fillStyle = c.texto; x.fillText(arroba || "", 280, 352);
     const n = rico(d.tit, 38, 140, 470, 800, c.destaque, c.texto, "left", 1.32);
     const top = 470 + n * 50 + 20;
     foto(d.f1, 140, top, 800, 1150 - top);
@@ -459,7 +468,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     // Cartão com rótulo (expectativa, realidade) e a foto com legenda de filme.
     x.fillStyle = id.fundo_sempre ? c.fundo : c.apoio; x.fillRect(0, 0, 1080, 1350);
     x.fillStyle = id.fundo_sempre ? c.apoio : c.fundo; x.beginPath(); x.roundRect(90, 260, 900, 960, 36); x.fill();
-    x.textAlign = "left"; x.font = "400 40px MontMS, Arial"; x.fillStyle = c.destaque; x.fillText(d.kic || "", 150, 360);
+    x.textAlign = "left"; x.font = `400 40px ${FA}, Arial`; x.fillStyle = c.destaque; x.fillText(d.kic || "", 150, 360);
     foto(d.f1, 150, 410, 780, 740);
     if (d.pre) {
       x.font = "italic 500 40px MontCG, Georgia, serif"; x.textAlign = "center"; x.lineWidth = 6; x.strokeStyle = "rgba(0,0,0,.6)"; x.strokeText(d.pre, 540, 1110); x.fillStyle = "#F4E27A"; x.fillText(d.pre, 540, 1110);
@@ -472,7 +481,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.fillStyle = c.texto; x.fillRect(0, 0, 1080, 1350);
     foto(d.f1, 50, 120, 470, 940); foto(d.f2, 560, 60, 470, 800);
     espacado(d.kic, 20, 290, 96, c.fundo, 600);
-    x.font = "600 54px MontMS, Arial";
+    x.font = `600 54px ${FA}, Arial`;
     const ls: string[] = []; let l = "";
     (d.tit || "").split(" ").forEach((p) => { const tt = l ? `${l} ${p}` : p; if (x.measureText(tt).width > 560 && l) { ls.push(l); l = p; } else l = tt; });
     ls.push(l);
@@ -487,7 +496,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.fillStyle = "rgba(0,0,0,.3)"; x.fillRect(0, 0, 1080, 1350);
     rico(d.kic, 52, 120, 200, 840, "#fff", "#fff", "left", 1.2);
     if (d.tit) {
-      x.font = "600 92px MontMS, Arial"; const tw = x.measureText(d.tit).width;
+      x.font = `600 92px ${FA}, Arial`; const tw = x.measureText(d.tit).width;
       x.save(); x.fillStyle = "rgba(255,255,255,.92)"; x.beginPath(); x.roundRect(540 - tw / 2 - 40, 640, tw + 80, 140, 20); x.fill(); x.restore();
       x.fillStyle = c.texto; x.textAlign = "center"; x.fillText(d.tit, 540, 742);
       x.save(); x.strokeStyle = c.destaque; x.lineWidth = 7; x.beginPath(); x.ellipse(540, 712, tw / 2 + 90, 115, -0.06, 0.15, Math.PI * 2 - 0.1); x.stroke(); x.restore();
@@ -532,11 +541,11 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     // a bolinha repete a foto do perfil: a logo na cor da marca (logo_cor/logo_fundo) ou preta no branco
     x.fillStyle = id.logo_fundo ?? "#FFFFFF"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.12)"; x.stroke();
     if (logoPath) { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); const lw = 2 * r * (id.logo_escala ?? 0.775), s2 = lw / vb[2]; x.translate(cx - lw / 2 - vb[0] * s2, cy - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); } else logoNaBolinha(cx, cy, r);
-    x.textAlign = "left"; x.font = "600 38px MontMS, Arial"; x.fillStyle = c.texto; x.fillText(nome, 240, 322);
+    x.textAlign = "left"; x.font = `600 38px ${FA}, Arial`; x.fillStyle = c.texto; x.fillText(nome, 240, 322);
     const nw = x.measureText(nome).width;
     if (nome) { x.fillStyle = c.destaque; x.beginPath(); x.arc(240 + nw + 30, 309, 17, 0, Math.PI * 2); x.fill();
       x.strokeStyle = "#fff"; x.lineWidth = 4; x.beginPath(); x.moveTo(240 + nw + 22, 309); x.lineTo(240 + nw + 28, 316); x.lineTo(240 + nw + 39, 302); x.stroke(); }
-    x.font = "400 30px MontMS, Arial"; x.fillStyle = "#8a7a6a"; x.fillText(arroba, 240, 364);
+    x.font = `400 30px ${FA}, Arial`; x.fillStyle = "#8a7a6a"; x.fillText(arroba, 240, 364);
     const n = rico(d.tit, 62, 90, 0, 900, c.texto, c.texto, "left", 1.25, false);
     const y = Math.max(500, 760 - (n * 62 * 1.25) / 2);
     rico(d.tit, 62, 90, y, 900, c.texto, c.texto, "left", 1.25);
@@ -550,7 +559,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.save(); x.translate(1080 - largura * 0.22, 1350 - hh * 0.2); x.rotate(-0.14); x.drawImage(im, -largura / 2, -hh / 2, largura, hh); x.restore();
   };
   const aoVivo = (y: number) => {
-    x.font = "600 24px MontMS, Arial"; const t = (d.kic || "").toUpperCase(), sp = 24 * 0.32;
+    x.font = `600 24px ${FA}, Arial`; const t = (d.kic || "").toUpperCase(), sp = 24 * 0.32;
     const larg = [...t].reduce((a, l) => a + x.measureText(l).width + sp, -sp) + 34;
     let p = 540 - larg / 2;
     x.fillStyle = c.destaque; x.beginPath(); x.arc(p + 9, y - 8, 9, 0, Math.PI * 2); x.fill(); p += 34;
@@ -606,21 +615,21 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.restore();
     x.fillStyle = "#121212"; x.beginPath(); x.roundRect(540 - 60, PY + 30, 120, 30, 15); x.fill();
     x.fillStyle = "#E0245E"; x.beginPath(); x.roundRect(PX + 38, PY + 80, 118, 38, 7); x.fill();
-    x.fillStyle = "#fff"; x.font = "600 19px MontMS, Arial"; x.textAlign = "center"; x.fillText("AO VIVO", PX + 97, PY + 106);
+    x.fillStyle = "#fff"; x.font = `600 19px ${FA}, Arial`; x.textAlign = "center"; x.fillText("AO VIVO", PX + 97, PY + 106);
     const arroba = id.perfil?.arroba || "";
-    if (arroba) { x.font = "600 19px MontMS, Arial"; const aw = x.measureText(arroba).width + 26; x.fillStyle = "rgba(0,0,0,.45)"; x.beginPath(); x.roundRect(PX + PW - 38 - aw, PY + 80, aw, 38, 7); x.fill(); x.fillStyle = "#fff"; x.fillText(arroba, PX + PW - 38 - aw / 2, PY + 106); }
-    x.textAlign = "left"; x.font = "400 20px MontMS, Arial"; x.fillStyle = "#fff"; x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 6;
+    if (arroba) { x.font = `600 19px ${FA}, Arial`; const aw = x.measureText(arroba).width + 26; x.fillStyle = "rgba(0,0,0,.45)"; x.beginPath(); x.roundRect(PX + PW - 38 - aw, PY + 80, aw, 38, 7); x.fill(); x.fillStyle = "#fff"; x.fillText(arroba, PX + PW - 38 - aw / 2, PY + 106); }
+    x.textAlign = "left"; x.font = `400 20px ${FA}, Arial`; x.fillStyle = "#fff"; x.shadowColor = "rgba(0,0,0,.6)"; x.shadowBlur = 6;
     ["eu quero!!", "qual o tamanho?", "separa pra mim"].forEach((t, i) => x.fillText(t, PX + 40, PY + PH - 230 + i * 36));
     x.shadowBlur = 0;
     if (d.tit) {
       x.fillStyle = "rgba(255,255,255,.94)"; x.beginPath(); x.roundRect(PX + 34, PY + PH - 106, PW - 68, 70, 16); x.fill();
-      x.fillStyle = c.texto; x.font = "600 21px MontMS, Arial"; x.textAlign = "center"; x.fillText(d.tit, 540, PY + PH - 63, PW - 100);
+      x.fillStyle = c.texto; x.font = `600 21px ${FA}, Arial`; x.textAlign = "center"; x.fillText(d.tit, 540, PY + PH - 63, PW - 100);
     }
     if (d.pre) { const k = rico(d.pre, 28, 540, 0, 560, c.texto, c.destaque, "center", 1.3, false); rico(d.pre, 28, 540, 1350 - 70 - (k - 1) * 36, 560, c.texto, c.destaque, "center", 1.3); }
   }
   // Lookbook editorial (abertura, ficha do look e enquete): títulos em caixa alta, letras espaçadas e muito respiro.
   const caixaAlta = (t: string, px: number, cx: number, y: number, max: number, cor: string, peso = 600) => {
-    x.font = `${peso} ${px}px MontMS, Arial`; x.fillStyle = cor; x.textAlign = "center";
+    x.font = `${peso} ${px}px ${FA}, Arial`; x.fillStyle = cor; x.textAlign = "center";
     const ls: string[] = []; let l = "";
     (t || "").toUpperCase().split(" ").forEach((p) => { const tt = l ? `${l} ${p}` : p; if (x.measureText(tt).width > max && l) { ls.push(l); l = p; } else l = tt; });
     ls.push(l); ls.forEach((ln, k) => x.fillText(ln, cx, y + k * px * 1.05)); return ls.length;
@@ -650,7 +659,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   if (formato === "ficha") {
     // Ficha do look: número grande de fundo, 3 detalhes, o look, a peça sozinha com os nomes dos detalhes e o texto.
     const n = String(d.n ?? 1);
-    x.save(); x.font = "600 1060px MontMS, Arial"; x.fillStyle = c.apoio; x.globalAlpha = .55; x.textAlign = "left";
+    x.save(); x.font = `600 1060px ${FA}, Arial`; x.fillStyle = c.apoio; x.globalAlpha = .55; x.textAlign = "left";
     x.fillText(n, 20, 1180, 1040); x.restore();
     espacado(d.kic, 21, 540, 104, c.destaque, 400);
     [0.3, 0.52, 0.8].forEach((fy, i) => recorte(d.f1, fy, 130, 330 + i * 212, 205, 202));
@@ -658,7 +667,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     foto(d.f2, 735, 380, 285, 470, true);
     itens(d.tit).slice(0, 2).forEach((rot, i) => {
       const X = i ? 1010 : 745, al: CanvasTextAlign = i ? "right" : "left";
-      x.font = "600 20px MontMS, Arial"; x.fillStyle = c.texto; x.textAlign = al;
+      x.font = `600 20px ${FA}, Arial`; x.fillStyle = c.texto; x.textAlign = al;
       const ps = rot.toUpperCase().split(" "), meio = Math.ceil(ps.length / 2);
       const ls = ps.length > 1 ? [ps.slice(0, meio).join(" "), ps.slice(meio).join(" ")] : ps;
       ls.forEach((ln, k) => x.fillText(ln, X, 268 + k * 24));
@@ -678,7 +687,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     for (let i = 0; i < total; i++) {
       const cx = 540 + (i - (total - 1) / 2) * esp, cy = y + r;
       x.lineWidth = 6; x.strokeStyle = c.texto; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.stroke();
-      x.font = "600 64px MontMS, Arial"; x.fillStyle = c.texto; x.textAlign = "center"; x.fillText(String(i + 1), cx, cy + 23);
+      x.font = `600 64px ${FA}, Arial`; x.fillStyle = c.texto; x.textAlign = "center"; x.fillText(String(i + 1), cx, cy + 23);
     }
     const ny = rico(d.pre, 32, 540, y + 2 * r + 90, 720, "#4a4a4a", c.texto, "center", 1.35);
     const iy = y + 2 * r + 90 + ny * 43 + 60;

@@ -21,7 +21,7 @@ import { CaixaDaSemana } from "@/components/LeituraDaSemana";
 import { SeusCombinados } from "@/components/SeusCombinados";
 import { chaveDoAtalho, lerVisto, maisRecente, marcarVisto, podeMarcarVisto, temNovidade } from "@/lib/atalho-novo";
 import { buscarAtalhosVistos, gravarAtalhoVisto, subirVistosDoAparelho } from "@/lib/atalho-visto";
-import { buscarNovidades } from "@/lib/novidades-atalhos";
+import { buscarNovidades, juntarMarcados } from "@/lib/novidades-atalhos";
 import { RankingDoMes } from "@/components/RankingVendedoras";
 import { areaFechada } from "@/lib/bussola";
 import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
@@ -63,7 +63,8 @@ export default function Inicio() {
   // Atalhos que ficam laranja quando tem novidade que a LOJA ainda não abriu. Só a lojista tira o laranja:
   // a Camilla e o time (inclusive "ver como loja") veem o mesmo laranja que a loja e não marcam nada (MILA, 12/12/2026).
   const visaoEquipe = equipe && !comoLoja;
-  const { dados: novidades } = useDados(() => buscarNovidades(portal.id, visaoEquipe).catch(() => ({} as Record<string, string>)), [portal.id, visaoEquipe]);
+  // Mais os atalhos que a equipe marcou como novidade para esta loja (portais.atalhos_novos).
+  const { dados: novidades } = useDados(async () => juntarMarcados(await buscarNovidades(portal.id, visaoEquipe).catch(() => ({} as Record<string, string>)), portal.atalhos_novos), [portal.id, visaoEquipe, portal.atalhos_novos]);
   const { dados: vistosBanco } = useDados(() => buscarAtalhosVistos(portal.id).catch(() => ({} as Record<string, string>)), [portal.id]);
   const [vistos, setVistos] = useState<Record<string, string>>({});
   // O que a lojista já tinha aberto só no aparelho dela sobe para o banco (a equipe passa a ver igual).

@@ -119,6 +119,20 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
     setAtual(Math.max(0, lista.findIndex((s) => s.tipo !== "capa")));
     document.getElementById("montar")?.scrollIntoView({ behavior: "smooth" });
   };
+  // Carrossel montado pela loja: a partir de qualquer formato, "Próximo slide" acrescenta uma página
+  // (mesmo formato, textos copiados, fotos em branco). As fichas do look seguem numeradas 1, 2, 3…
+  const numerar = (l: Slide[]) => { let k = 0; return l.map((s) => ({ ...s, n: s.tipo === "ficha" ? ++k : s.n })); };
+  const proximoSlide = () => {
+    const base: Slide = slide ?? { tipo: formato, kic, tit, pre, foto: f1, foto2: f2, cores: coresLivre };
+    const novo: Slide = { ...base, foto: fotoVazia(10), foto2: fotoVazia(10) };
+    const lista = numerar(modelo ? [...slides.slice(0, atual + 1), novo, ...slides.slice(atual + 1)] : [base, novo]);
+    if (!modelo) setModelo({ id: "livre", mes: "", segmento: "", ordem: 0, nome: "Seu carrossel", descricao: null, referencia_url: null, referencia_perfil: null, referencia_data: null, curtidas: null, comentarios: null, slides: [], liberado: true });
+    setSlides(lista); setAtual(modelo ? atual + 1 : 1); setPapel(null);
+  };
+  const tirarSlide = () => {
+    if (slides.length < 2 || !confirm(`Tirar o slide ${atual + 1} do carrossel?`)) return;
+    setSlides(numerar(slides.filter((_, i) => i !== atual))); setAtual(Math.max(0, atual - 1));
+  };
   const mudarSlide = (n: Partial<Slide>) => setSlides(slides.map((s, i) => (i === atual ? { ...s, ...n } : s)));
   const escolherFormato = (f: Formato) => {
     setModelo(null); setFormato(f);
@@ -257,9 +271,11 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
                 </div>
               </div>
             ) : <small className="mudo">Toque numa área da imagem (fundo, texto ou detalhe) para trocar por outra cor da sua marca.</small>)}
-            <div className="linha" style={{ gap: 8, justifyContent: "center" }}>
+            <div className="linha" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
               <button type="button" className="btn p" onClick={() => cv.current && baixarCanvas(cv.current, nome())}>Baixar imagem</button>
               {modelo && <button type="button" className="btn s" onClick={baixarTodos}>Baixar todos os slides</button>}
+              <button type="button" className="btn s" onClick={proximoSlide}>+ Próximo slide</button>
+              {modelo && slides.length > 1 && <button type="button" className="link-loja" onClick={tirarSlide}>Tirar este slide</button>}
               <button type="button" className="btn s" onClick={() => cv.current && compartilharCanvas(cv.current, nome())}>Compartilhar</button>
             </div>
           </div>

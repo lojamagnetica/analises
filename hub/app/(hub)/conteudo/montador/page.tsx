@@ -9,7 +9,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
 import {
-  baixarCanvas, buscarModelos, buscarMontador, listarNichos, carregarFontes, compartilharCanvas, desenhar, lerImagem,
+  baixarCanvas, buscarModelos, coresDaMarca, papelNoPonto, PAPEIS, type Cores, type Papel, buscarMontador, listarNichos, carregarFontes, compartilharCanvas, desenhar, lerImagem,
   type Dados, type Formato, type Foto, type Identidade, type ModeloMes, type SlideModelo,
 } from "@/lib/montador";
 
@@ -24,7 +24,7 @@ const FORMATOS: { id: Formato; rotulo: string }[] = [
   { id: "ficha", rotulo: "Ficha do look" },
 ];
 const fotoVazia = (altura = 10): Foto => ({ img: null, zoom: 100, altura });
-type Slide = SlideModelo & { foto: Foto; foto2: Foto; n?: number };
+type Slide = SlideModelo & { foto: Foto; foto2: Foto; n?: number; cores?: Cores };
 // Formatos em que o campo de baixo guarda itens separados por "|".
 const COM_ITENS: Formato[] = ["quiz", "manchete", "comparar", "roteiro", "passos", "motivo"];
 const DUAS_FOTOS: Formato[] = ["comparar", "tendencia", "ficha"];
@@ -56,7 +56,7 @@ function Subir({ rotulo, foto, mudar }: { rotulo: string; foto: Foto; mudar: (f:
 function Miniatura({ slide, id, cta, fontes, tick }: { slide: Slide; id: Identidade; cta: string; fontes: boolean; tick: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) desenhar(ref.current, slide.tipo, { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n }, id);
+    if (ref.current) desenhar(ref.current, slide.tipo, { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores }, id);
   }, [slide, id, cta, fontes, tick]);
   return <canvas ref={ref} style={{ width: 84, height: "auto", display: "block", borderRadius: 4, boxShadow: "0 2px 6px rgba(20,18,16,.15)" }} />;
 }
@@ -85,14 +85,28 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
   const [kic, setKic] = useState(id.linha_de_cima?.dupla ?? "");
   const [pre, setPre] = useState(id.precos_exemplo ?? "");
   const [cta, setCta] = useState(id.chamada ?? "");
+  // Cor trocada pela loja numa área do slide (toque na imagem): fundo, quadros, detalhes ou texto, só com as cores da marca.
+  const [coresLivre, setCoresLivre] = useState<Cores>({});
+  const [papel, setPapel] = useState<Papel | null>(null);
+  const paleta = coresDaMarca(id);
 
   useEffect(() => { carregarFontes().then(() => setFontes(true)); }, []);
 
   const slide = modelo ? slides[atual] : null;
   const formatoAtual: Formato = slide ? slide.tipo : formato;
   const dados: Dados = slide
-    ? { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n }
-    : { kic, tit, pre, cta, f1, f2 };
+    ? { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores }
+    : { kic, tit, pre, cta, f1, f2, cores: coresLivre };
+  const tocar = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const el = e.currentTarget, b = el.getBoundingClientRect();
+    setPapel(papelNoPonto(el, ((e.clientX - b.left) * el.width) / b.width, ((e.clientY - b.top) * el.height) / b.height, id, dados.cores));
+  };
+  const mudarCor = (cor: string | null, todos = false) => {
+    if (!papel) return;
+    const troca = (c?: Cores) => { const n = { ...(c ?? {}) }; if (cor) n[papel] = cor; else delete n[papel]; return n; };
+    if (modelo) setSlides(slides.map((s, i) => (todos || i === atual ? { ...s, cores: troca(todos ? slide?.cores : s.cores) } : s)));
+    else setCoresLivre(troca(coresLivre));
+  };
 
   useEffect(() => { if (cv.current) desenhar(cv.current, formatoAtual, dados, id); });
 
@@ -120,7 +134,7 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
     if (!cv.current || !modelo) return;
     for (let i = 0; i < slides.length; i++) {
       const s = slides[i];
-      desenhar(cv.current, s.tipo, { kic: s.kic, tit: s.tit, pre: s.pre, cta, f1: s.foto, f2: s.foto2, n: s.n }, id);
+      desenhar(cv.current, s.tipo, { kic: s.kic, tit: s.tit, pre: s.pre, cta, f1: s.foto, f2: s.foto2, n: s.n, cores: s.cores }, id);
       await baixarCanvas(cv.current, `montador-slide-${i + 1}.png`);
       await new Promise((r) => setTimeout(r, 400));
     }
@@ -227,7 +241,22 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
               </div>
             )}
             {!fontes && <small className="mudo">Carregando as letras…</small>}
-            <canvas ref={cv} aria-label="Imagem montada" width={1080} height={1350} style={{ width: "100%", maxWidth: 420, height: "auto", boxShadow: "0 10px 28px rgba(20,18,16,.16)", borderRadius: 2 }} />
+            <canvas ref={cv} aria-label="Imagem montada" width={1080} height={1350} onClick={tocar} style={{ width: "100%", maxWidth: 420, height: "auto", boxShadow: "0 10px 28px rgba(20,18,16,.16)", borderRadius: 2, cursor: paleta.length ? "pointer" : undefined }} />
+            {paleta.length > 0 && (papel ? (
+              <div className="card" style={{ width: "100%", maxWidth: 420, padding: 12 }}>
+                <div className="linha entre"><b style={{ fontSize: 14 }}>Cor {PAPEIS[papel]}</b><button type="button" className="link-loja" onClick={() => setPapel(null)}>fechar</button></div>
+                <div className="linha" style={{ gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
+                  {paleta.map((cor) => (
+                    <button key={cor} type="button" aria-label={`Usar a cor ${cor}`} onClick={() => mudarCor(cor)}
+                      style={{ width: 34, height: 34, borderRadius: "50%", background: cor, cursor: "pointer", border: (dados.cores?.[papel] ?? id.cores?.[papel])?.toUpperCase() === cor ? "3px solid var(--accent)" : "1px solid #d9d2c7" }} />
+                  ))}
+                </div>
+                <div className="linha" style={{ gap: 12, flexWrap: "wrap" }}>
+                  {dados.cores?.[papel] && <button type="button" className="link-loja" onClick={() => mudarCor(null)}>Voltar à cor do kit</button>}
+                  {modelo && dados.cores?.[papel] && <button type="button" className="link-loja" onClick={() => mudarCor(dados.cores?.[papel] ?? null, true)}>Usar esta cor em todos os slides</button>}
+                </div>
+              </div>
+            ) : <small className="mudo">Toque numa área da imagem (fundo, texto ou detalhe) para trocar por outra cor da sua marca.</small>)}
             <div className="linha" style={{ gap: 8, justifyContent: "center" }}>
               <button type="button" className="btn p" onClick={() => cv.current && baixarCanvas(cv.current, nome())}>Baixar imagem</button>
               {modelo && <button type="button" className="btn s" onClick={baixarTodos}>Baixar todos os slides</button>}

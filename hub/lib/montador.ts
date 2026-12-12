@@ -117,7 +117,37 @@ export function carregarFontes() {
 }
 
 export type Foto = { img: HTMLImageElement | null; zoom: number; altura: number };
-export type Dados = { kic: string; tit: string; pre: string; cta: string; f1: Foto; f2: Foto; n?: number };
+export type Dados = { kic: string; tit: string; pre: string; cta: string; f1: Foto; f2: Foto; n?: number; cores?: Cores };
+export type Cores = { fundo?: string; apoio?: string; destaque?: string; texto?: string };
+export type Papel = keyof Required<Cores>;
+export const PAPEIS: Record<Papel, string> = { fundo: "do fundo", apoio: "dos quadros e do fundo das fotos", destaque: "dos detalhes", texto: "do texto" };
+
+/** As cores da marca (Kit da marca), sem repetir, para a loja trocar a cor de uma área do slide. */
+export function coresDaMarca(id: Identidade) {
+  const lista = [id.cores?.fundo, id.cores?.apoio, id.cores?.destaque, id.cores?.texto, id.logo_cor, id.logo_fundo]
+    .filter((c): c is string => !!c && /^#[0-9a-f]{3,8}$/i.test(c)).map((c) => c.toUpperCase());
+  return [...new Set(lista)];
+}
+
+const rgb = (h: string) => { let s = h.replace("#", ""); if (s.length === 3) s = [...s].map((l) => l + l).join(""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)); };
+/** Qual área (fundo, quadros, detalhes, texto) está no ponto tocado do slide: a cor do pixel mais perto de uma das cores em uso. */
+export function papelNoPonto(cv: HTMLCanvasElement, px: number, py: number, id: Identidade, cores?: Cores): Papel | null {
+  const x = cv.getContext("2d"); if (!x) return null;
+  const c = { ...CORES, ...(id.cores ?? {}), ...(cores ?? {}) } as Required<Cores>;
+  // Uma janela pequena ao redor do toque, para acertar o texto fino.
+  const r = 6, X = Math.max(0, Math.round(px) - r), Y = Math.max(0, Math.round(py) - r);
+  const dd = x.getImageData(X, Y, r * 2 + 1, r * 2 + 1).data;
+  // Conta, para cada área, quantos pontos da janela têm a cor dela. Texto, detalhes e quadros ganham do fundo (são finos).
+  const conta: Record<Papel, number> = { fundo: 0, apoio: 0, destaque: 0, texto: 0 };
+  const alvo = (Object.keys(PAPEIS) as Papel[]).map((p) => [p, rgb(c[p])] as const);
+  for (let i = 0; i < dd.length; i += 4) {
+    let perto: Papel | null = null, dist = 1600;
+    for (const [p, [a, b, e]] of alvo) { const d = (dd[i] - a) ** 2 + (dd[i + 1] - b) ** 2 + (dd[i + 2] - e) ** 2; if (d < dist) { dist = d; perto = p; } }
+    if (perto) conta[perto]++;
+  }
+  const finos = (["texto", "destaque", "apoio"] as Papel[]).filter((p) => conta[p] > 0).sort((p, q) => conta[q] - conta[p]);
+  return finos[0] ?? (conta.fundo > 0 ? "fundo" : null);
+}
 
 const CORES = { fundo: "#F7F2EA", apoio: "#E8DCCB", destaque: "#A8743F", texto: "#3A2A20" };
 
@@ -132,7 +162,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   cv.width = w; cv.height = h;
   const x = cv.getContext("2d");
   if (!x) return;
-  const c = { ...CORES, ...(id.cores ?? {}) };
+  const c = { ...CORES, ...(id.cores ?? {}), ...(d.cores ?? {}) };
   const logoPath = id.logo_svg_path ? new Path2D(id.logo_svg_path) : null;
   const vb = id.logo_viewbox ?? [0, 0, 1000, 600];
   const logoImg = logoPath ? null : imagemDoCanto(id.logo_img);

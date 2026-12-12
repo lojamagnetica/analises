@@ -19,7 +19,8 @@ import { MeuDia } from "@/components/MeuDia";
 import { AvisosDaLoja } from "@/components/AvisosDaLoja";
 import { CaixaDaSemana } from "@/components/LeituraDaSemana";
 import { SeusCombinados } from "@/components/SeusCombinados";
-import { chaveDoAtalho, lerVisto, marcarVisto, temNovidade } from "@/lib/atalho-novo";
+import { chaveDoAtalho, lerVisto, maisRecente, marcarVisto, podeMarcarVisto, temNovidade } from "@/lib/atalho-novo";
+import { buscarAtalhosVistos, gravarAtalhoVisto, subirVistosDoAparelho } from "@/lib/atalho-visto";
 import { buscarNovidades } from "@/lib/novidades-atalhos";
 import { RankingDoMes } from "@/components/RankingVendedoras";
 import { areaFechada } from "@/lib/bussola";
@@ -59,9 +60,17 @@ export default function Inicio() {
   const consultoria = portal.tipo === "Consultoria";
   const mes = mesAtual();
   useEffect(() => { document.title = "Início · magnética.hub"; }, []);
-  // Atalhos que ficam verdes quando tem novidade que a pessoa ainda não abriu (neste aparelho).
-  const { dados: novidades } = useDados(() => buscarNovidades(portal.id, equipe).catch(() => ({} as Record<string, string>)), [portal.id, equipe]);
+  // Atalhos que ficam laranja quando tem novidade que a LOJA ainda não abriu. Só a lojista tira o laranja:
+  // a Camilla e o time (inclusive "ver como loja") veem o mesmo laranja que a loja e não marcam nada (MILA, 12/12/2026).
+  const visaoEquipe = equipe && !comoLoja;
+  const { dados: novidades } = useDados(() => buscarNovidades(portal.id, visaoEquipe).catch(() => ({} as Record<string, string>)), [portal.id, visaoEquipe]);
+  const { dados: vistosBanco } = useDados(() => buscarAtalhosVistos(portal.id).catch(() => ({} as Record<string, string>)), [portal.id]);
   const [vistos, setVistos] = useState<Record<string, string>>({});
+  // O que a lojista já tinha aberto só no aparelho dela sobe para o banco (a equipe passa a ver igual).
+  useEffect(() => {
+    if (!podeMarcarVisto(equipe) || !vistosBanco || !novidades) return;
+    subirVistosDoAparelho(portal.id, Object.keys(novidades), vistosBanco);
+  }, [portal.id, equipe, vistosBanco, novidades]);
   // Análise do Instagram liberada e ainda não vista: entra nos atalhos até a loja marcar "Já vi" (MILA, 11/12/2026).
   const { dados: analiseNova } = useDados(() => analisePendente(portal.id).catch(() => false), [portal.id]);
   // O Kit da marca fica em "Nossa marca": com a área fechada e sem nenhum montador pronto, o Montador mostra o cadeado.
@@ -139,7 +148,9 @@ export default function Inicio() {
     .filter((a) => !escondido(a.href));
   const comNovidade = (href: string) => {
     const k = chaveDoAtalho(href);
-    return !!novidades?.[k] && !trancado(href) && temNovidade(novidades[k], vistos[k] ?? lerVisto(portal.id, href));
+    // A equipe ignora o que ficou guardado no aparelho dela: vale só quando a loja abriu.
+    const visto = maisRecente(vistos[k] ?? vistosBanco?.[k], equipe ? null : lerVisto(portal.id, href));
+    return !!novidades?.[k] && !trancado(href) && temNovidade(novidades[k], visto);
   };
   // A loja vê o cadeado nas áreas que ainda não abriram; a equipe vê tudo aberto.
   const ent = equipe ? null : entrada;
@@ -271,7 +282,12 @@ export default function Inicio() {
         {/* Atalhos com cadeado (liberados em outra etapa) ficam no fim. */}
         {[...atalhos.filter((a) => !trancado(a.href)), ...atalhos.filter((a) => trancado(a.href))].map((a) => (
           <Link key={a.href} href={a.href} className={`atalho${comNovidade(a.href) || (analiseNova && a.href === "/conteudo") ? " novo" : ""}`} style={{ ["--c" as string]: a.cor }}
-            onClick={() => { const k = chaveDoAtalho(a.href); setVistos((v) => ({ ...v, [k]: marcarVisto(portal.id, a.href) })); }}>
+            onClick={() => {
+              if (!podeMarcarVisto(equipe)) return;
+              const k = chaveDoAtalho(a.href); const em = marcarVisto(portal.id, a.href);
+              setVistos((v) => ({ ...v, [k]: em }));
+              gravarAtalhoVisto(portal.id, a.href, em).catch(() => undefined);
+            }}>
             <span className="quadrado"><Icone nome={a.icone} /></span>
             {a.rotulo}{trancado(a.href) ? " 🔒" : ""}
             {(comNovidade(a.href) || (analiseNova && a.href === "/conteudo")) && <small className="novidade">tem novidade</small>}

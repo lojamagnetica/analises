@@ -328,7 +328,12 @@ export default function MontadorColecao() {
       <Titulo titulo={mont && mont.colecao !== "Kit da marca" ? `Montador de carrossel · ${mont.colecao}` : "Montador de carrossel"}
         sub={mont && mont.colecao !== "Kit da marca" ? "Suba a foto que você fez com IA e baixe a imagem pronta, com as letras e as cores da sua campanha." : "Escolha um carrossel pronto, suba as suas fotos e baixe as imagens com as cores e a logo da sua loja."} />
       <ModelosDaCampanha portalId={portal.id} equipe={equipe} />
-      {ehKit && !mont ? (
+      {ehKit && !mont && !equipe && (portal.menu_trancado ?? []).includes("marca") ? (
+        <div className="card card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
+          <b>O Montador abre junto com a sua marca</b>
+          <p style={{ margin: "6px 0 0" }}>Os carrosséis saem com a logo e as cores do seu Kit da marca, que fica na área Nossa marca. Ela abre na próxima etapa da sua jornada.</p>
+        </div>
+      ) : ehKit && !mont ? (
         <div className="card card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
           <b>Primeiro passo: o Kit da marca</b>
           <p style={{ margin: "6px 0 12px" }}>O Montador abre depois que você cadastra a logo e as cores da sua loja. Assim todos os carrosséis já saem com a cara da sua marca. Leva poucos minutos.</p>

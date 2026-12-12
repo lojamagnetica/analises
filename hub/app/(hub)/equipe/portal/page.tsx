@@ -405,7 +405,7 @@ function EditarPortal() {
 
 const AREAS_MENU: [string, string][] = [
   ["loja", "Minha loja"], ["marca", "Nossa marca"], ["gestao", "Gestão estratégica"], ["pessoas", "Gestão de pessoas"],
-  ["vendas", "Vendas"], ["clientes", "De cliente a fã"], ["conteudo", "Conteúdo"],
+  ["vendas", "Vendas"], ["clientes", "Carteira ativa"], ["conteudo", "Conteúdo"],
   // Páginas soltas que dá para esconder sem tirar a área inteira.
 ];
 

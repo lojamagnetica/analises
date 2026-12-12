@@ -44,12 +44,11 @@ export default function MinhasClientes() {
 
   return (
     <>
-      <Titulo titulo="Minhas clientes" sub="De cliente a fã: quem compra com você, quando comprou pela última vez e quanto já gastou. O Hub separa cada cliente por tipo para você saber com quem falar." />
+      <Titulo titulo="Minhas clientes" sub="Carteira ativa: quem compra com você, quando comprou pela última vez e quanto já gastou. O Hub separa cada cliente por tipo para você saber com quem falar." />
 
       <div className="grade g3 mb" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         {([
           ["/clientes/tipos", "Ações por tipo", "O que fazer com cada grupo e a mensagem pronta"],
-          ["/clientes/resgate", "Resgate", "Quem sumiu, com a mensagem para chamar de volta"],
           ["/clientes/campanhas", "Top 10 campanhas", "Campanhas para a cliente voltar e comprar mais"],
           ["/clientes/experiencia", "Experiência do cliente", "Antes, durante e depois da compra"],
         ] as const).map(([href, t, s]) => (

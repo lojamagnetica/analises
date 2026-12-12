@@ -45,12 +45,39 @@ export function logoEmPng(arquivo: File): Promise<string> {
         const s = Math.min(1, 600 / Math.max(im.width, im.height));
         const c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
         c.getContext("2d")!.drawImage(im, 0, 0, c.width, c.height);
-        res(c.toDataURL("image/png"));
+        res(semFundo(c).toDataURL("image/png"));
       };
       im.src = String(fr.result);
     };
     fr.readAsDataURL(arquivo);
   });
+}
+
+/** Logo que veio com fundo liso (ex.: logo dourada num quadrado preto): tira o fundo e corta a sobra,
+ *  para a logo se ajustar à bolinha do perfil e ao rodapé de qualquer cor. Logo já transparente fica como está. */
+export function semFundo(c: HTMLCanvasElement): HTMLCanvasElement {
+  const x = c.getContext("2d")!, { width: w, height: h } = c;
+  const img = x.getImageData(0, 0, w, h), d = img.data;
+  const px = (i: number, j: number) => { const k = (j * w + i) * 4; return [d[k], d[k + 1], d[k + 2], d[k + 3]]; };
+  const cantos = [px(1, 1), px(w - 2, 1), px(1, h - 2), px(w - 2, h - 2)];
+  const dist = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  // Só mexe quando os quatro cantos são opacos e da mesma cor (fundo liso).
+  if (cantos.some((q) => q[3] < 200 || dist(q, cantos[0]) > 30)) return c;
+  const fundo = [0, 1, 2].map((n) => cantos.reduce((a, q) => a + q[n], 0) / 4);
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const k = (j * w + i) * 4, e = dist([d[k], d[k + 1], d[k + 2]], fundo);
+    // Perto da cor do fundo some; na borda da letra fica meio transparente (sem serrilhado).
+    const a = e < 35 ? 0 : e < 90 ? Math.round(((e - 35) / 55) * 255) : 255;
+    d[k + 3] = Math.min(d[k + 3], a);
+    if (d[k + 3] > 20) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (j < y0) y0 = j; if (j > y1) y1 = j; }
+  }
+  if (x1 < 0) return c;
+  x.putImageData(img, 0, 0);
+  const m = 6, cw = Math.min(w, x1 - x0 + 1 + m * 2), ch = Math.min(h, y1 - y0 + 1 + m * 2);
+  const out = document.createElement("canvas"); out.width = cw; out.height = ch;
+  out.getContext("2d")!.drawImage(c, Math.max(0, x0 - m), Math.max(0, y0 - m), cw, ch, 0, 0, cw, ch);
+  return out;
 }
 
 /** As cores mais fortes da logo, para sugerir a paleta a partir dela. */

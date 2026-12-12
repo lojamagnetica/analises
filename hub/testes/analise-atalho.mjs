@@ -21,6 +21,7 @@ const atalhos = await page.locator(".atalhos").innerText();
 ok(/Sua análise do Instagram/.test(atalhos), "análise nova nos atalhos");
 ok(await page.locator(".atalho.novo", { hasText: "Sua análise do Instagram" }).count() === 1, "atalho da análise em laranja (novidade)");
 ok(/Caixa/.test(atalhos) && !/Conferência do caixa/.test(atalhos) && !/Fechar o caixa/.test(atalhos), "caixa virou um atalho só");
+ok(/Montador de carrossel/.test(atalhos), "montador de carrossel nos atalhos de toda loja");
 await page.screenshot({ path: "/tmp/atalhos.png" });
 await page.goto(`${BASE}/conteudo/`);
 await page.getByRole("button", { name: "Já vi a minha análise ✓" }).click();

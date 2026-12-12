@@ -40,7 +40,7 @@ const ATALHOS = [
   { href: "/gestao/caixa", rotulo: "Caixa", icone: "calc", cor: "var(--green)" },
   // O Planeje do próximo mês: o nome do mês e o endereço são montados na tela.
   { href: "/planeje/mes", rotulo: "Planeje o próximo mês", icone: "cal", cor: "var(--green)" },
-  // Conteúdo: abre direto a programação da semana (o Montador de carrossel entra quando a loja tem um liberado).
+  // Conteúdo: abre direto a programação da semana (o Montador de carrossel vem logo depois, em todas as lojas).
   { href: "/conteudo/semana", rotulo: "Conteúdo da semana", icone: "insta", cor: "var(--blue)" },
   // O mural é atualizado toda semana (metas, dia do conhecimento, escala do mês e calendário).
   { href: "/mural", rotulo: "Mural da semana", icone: "target", cor: "var(--orange)" },
@@ -62,7 +62,6 @@ export default function Inicio() {
   const [vistos, setVistos] = useState<Record<string, string>>({});
   // Análise do Instagram liberada e ainda não vista: entra nos atalhos até a loja marcar "Já vi" (MILA, 11/12/2026).
   const { dados: analiseNova } = useDados(() => analisePendente(portal.id).catch(() => false), [portal.id]);
-  const { dados: temMontador } = useDados(async () => ((await supabaseBrowser().from("loja_montadores").select("id").eq("portal_id", portal.id).eq("ativo", true).eq("liberado", true).limit(1)).data ?? []).length > 0, [portal.id]);
   const { dados } = useDados(async () => {
     const sb = supabaseBrowser();
     const [{ data: plano }, { data: datas }, { data: passos }, consult, { count: respondidas }, contrato, planosMes] = await Promise.all([
@@ -125,7 +124,8 @@ export default function Inicio() {
     .concat(ATALHOS)
     // A análise da semana e do mês fica à mão da gestão (consultoria).
     .concat(consultoria ? [{ href: "/consultoria/reunioes", rotulo: "Reuniões de gestão", icone: "users", cor: "var(--blue)" }] : [])
-    .concat(temMontador ? [{ href: "/conteudo/montador", rotulo: "Montador de carrossel", icone: "pencil", cor: "var(--blue)" }] : [])
+    // Montador de carrossel em todas as lojas: sem campanha, ele abre pelo Kit da marca (MILA, 12/12/2026).
+    .concat([{ href: "/conteudo/montador", rotulo: "Montador de carrossel", icone: "pencil", cor: "var(--blue)" }])
     // Loja na mão: o atalho do caixa vira Registrar venda.
     .map((a) => (portal.venda_diaria && a.href === "/gestao/caixa" ? { ...a, href: "/gestao/vendas", rotulo: "Registrar venda" } : a))
     .map((a) => (a.href === "/planeje/mes" ? { ...a, href: `/planeje/mes?m=${mesProx}`, rotulo: `Planeje ${mesDoPlano(mesProx).toLowerCase()}` } : a))

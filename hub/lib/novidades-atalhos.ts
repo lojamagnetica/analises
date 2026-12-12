@@ -27,7 +27,9 @@ export async function buscarNovidades(portalId: string, equipe: boolean): Promis
   const r = (respostas.data ?? [])[0] as { updated_at: string } | undefined; if (r) n["/assistente"] = r.updated_at;
   const p = (plano.data ?? [])[0] as { retorno_em: string } | undefined; if (p) n["/planeje/mes"] = p.retorno_em;
   const u = (reunioes.data ?? [])[0] as { updated_at: string } | undefined; if (u) n["/consultoria/reunioes"] = u.updated_at;
-  const m = (montador.data ?? [])[0] as { updated_at: string } | undefined; if (m) n["/conteudo/montador"] = m.updated_at;
+  const m = (montador.data ?? [])[0] as { updated_at: string } | undefined;
+  // Sem montador de campanha, o Montador (pelo Kit da marca) é novidade desde que foi liberado para todas (12/12/2026).
+  n["/conteudo/montador"] = m?.updated_at ?? "2026-12-12T03:00:00Z";
   const dSemana = maisNova([m?.updated_at, ((posts.data ?? [])[0] as { created_at: string } | undefined)?.created_at]);
   if (dSemana) n["/conteudo/semana"] = dSemana;
   const mu = (mural.data ?? [])[0] as { updated_at: string } | undefined; if (mu) n["/mural"] = mu.updated_at;

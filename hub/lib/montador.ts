@@ -5,7 +5,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 
 export type Formato = "dupla" | "look" | "capa" | "story" | "frase" | "etiqueta" | "foto" | "cena" | "preco"
   | "numero" | "quiz" | "manchete" | "lista" | "comparar" | "roteiro"
-  | "chamada" | "passos" | "post" | "meme" | "tendencia" | "destaque" | "tweet"
+  | "chamada" | "passos" | "post" | "meme" | "tendencia" | "destaque" | "tweet" | "citacao"
   | "live" | "celular" | "motivo" | "abertura" | "ficha" | "enquete";
 
 export type Identidade = {
@@ -552,9 +552,10 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     }
     if (d.pre) rico(d.pre, 32, 540, 1350 - 110, 900, "#fff", c.apoio, "center");
   }
-  if (formato === "tweet" && id.frase_estilo === "citacao") {
+  if ((formato === "tweet" && id.frase_estilo === "citacao") || formato === "citacao") {
     // Frase como citação: a logo bem clara ao fundo, a logo no alto, a frase centralizada e um traço.
-    if (logoPath) { x.save(); x.globalAlpha = 0.05; logo(540, 800, 1040); x.restore(); }
+    // Vale para a logo desenhada e para a logo em imagem do Kit da marca.
+    x.save(); x.globalAlpha = logoPath ? 0.05 : 0.07; logo(540, 800, 1040); x.restore();
     logo(540, 180, 130);
     const px = 96, lh = 1.12, max = 860;
     // pedaços: normal ou itálico (*...*); "|" força a quebra de linha
@@ -581,7 +582,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
       let p0 = 540 - total / 2;
       ln.forEach((w) => { x.font = fonte(w.i); x.fillStyle = c.texto; x.textAlign = "left"; x.fillText(w.p, p0, y0 + k * px * lh); p0 += med(w) + esp; });
     });
-    x.fillStyle = id.logo_cor ?? c.destaque; x.fillRect(510, y0 + (linhas.length - 1) * px * lh + 80, 60, 3);
+    x.fillStyle = id.logo_cor && contraste(id.logo_cor, c.fundo) >= 2 ? id.logo_cor : c.destaque; x.fillRect(510, y0 + (linhas.length - 1) * px * lh + 80, 60, 3);
   } else if (formato === "tweet") {
     // Frase da semana no formato de post (tweet): logo, nome e @ da loja, a frase com o começo em negrito.
     const [nome0, arroba0] = (d.kic || "").split("·").map((v) => v.trim());

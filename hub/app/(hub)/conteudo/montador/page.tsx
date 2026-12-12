@@ -19,6 +19,8 @@ const FORMATOS: { id: Formato; rotulo: string }[] = [
   { id: "capa", rotulo: "Capa de carrossel" },
   { id: "story", rotulo: "Stories" },
   { id: "tweet", rotulo: "Frase da semana" },
+  // O fundo de frase da Oliva para todas: logo no alto, frase grande em serifa e a logo bem clara ao fundo.
+  { id: "citacao", rotulo: "Frase com a marca" },
   { id: "live", rotulo: "Live · convite" },
   { id: "celular", rotulo: "Moldura de celular" },
   { id: "ficha", rotulo: "Ficha do look" },
@@ -137,6 +139,7 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
   const escolherFormato = (f: Formato) => {
     setModelo(null); setFormato(f);
     setKic(f === "dupla" ? id.linha_de_cima?.dupla ?? "" : f === "capa" ? id.linha_de_cima?.capa ?? id.linha_de_cima?.outros ?? "" : id.linha_de_cima?.outros ?? "");
+    if (f === "citacao") { setKic(""); setTit(id.frases_sugeridas?.[0] ?? "Que a fé seja | *sempre maior* | que o medo."); setPre(""); return; }
     if (f === "tweet") { setKic(""); setTit(id.frase_estilo === "citacao" ? "Que a fé seja | *sempre maior* | que o medo." : "*Comece com a parte forte.* E termine a frase aqui."); setPre(id.perfil?.assinatura ?? ""); return; }
     if (f === "live") { setKic("Live · quarta · à noite"); setTit("O tema da live de hoje"); setPre("O que você vai mostrar, ao vivo."); return; }
     if (f === "ficha") { setKic("Nome da loja · marca da peça"); setTit("Detalhe 1 | Detalhe 2"); setPre("Conte o que a peça tem de especial. | Diga como ela valoriza quem veste."); return; }
@@ -232,7 +235,7 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
                 {id.frase && <option value={id.frase}>Frase da campanha</option>}
               </select>
             )}
-            <label className="rotulo">{formatoAtual === "ficha" ? "Nomes dos detalhes (até 2, separe com | )" : formatoAtual === "enquete" ? "Pergunta grande" : formatoAtual === "tweet" ? (id.frase_estilo === "citacao" ? "Frase (o que estiver entre *asteriscos* sai em itálico; | quebra a linha)" : "Frase (o que estiver entre *asteriscos* sai em negrito)") : formatoAtual === "celular" ? "Etiqueta na tela do celular" : "Título"}</label><input type="text" value={slide ? slide.tit : tit} onChange={(e) => (slide ? mudarSlide({ tit: e.target.value }) : setTit(e.target.value))} />
+            <label className="rotulo">{formatoAtual === "ficha" ? "Nomes dos detalhes (até 2, separe com | )" : formatoAtual === "enquete" ? "Pergunta grande" : formatoAtual === "tweet" || formatoAtual === "citacao" ? (id.frase_estilo === "citacao" || formatoAtual === "citacao" ? "Frase (o que estiver entre *asteriscos* sai em itálico; | quebra a linha)" : "Frase (o que estiver entre *asteriscos* sai em negrito)") : formatoAtual === "celular" ? "Etiqueta na tela do celular" : "Título"}</label><input type="text" value={slide ? slide.tit : tit} onChange={(e) => (slide ? mudarSlide({ tit: e.target.value }) : setTit(e.target.value))} />
             <label className="rotulo">{formatoAtual === "tweet" ? "Nome · @perfil (em branco usa o da loja)" : formatoAtual === "celular" ? "Frase em cima do celular" : formatoAtual === "live" || formatoAtual === "motivo" ? "Linha ao vivo (dia e horário)" : "Linha de cima"}</label><input type="text" value={slide ? slide.kic : kic} onChange={(e) => (slide ? mudarSlide({ kic: e.target.value }) : setKic(e.target.value))} />
             <label className="rotulo">{formatoAtual === "ficha" ? "Texto da peça (2 parágrafos, separe com | )" : formatoAtual === "abertura" ? "Frase embaixo" : formatoAtual === "enquete" ? "Pergunta de apoio (o que estiver entre *asteriscos* sai em negrito)" : formatoAtual === "capa" ? "Rodapé" : formatoAtual === "motivo" ? "Itens (separe com | ; a chamada final começa com →)" : COM_ITENS.includes(formatoAtual) ? "Itens (separe com | )" : formatoAtual === "celular" ? "Recado embaixo do celular" : formatoAtual === "live" ? "Texto de apoio" : "Peças e preços"}</label><input type="text" value={slide ? slide.pre : pre} onChange={(e) => (slide ? mudarSlide({ pre: e.target.value }) : setPre(e.target.value))} />
             {formatoAtual === "story" && <><label className="rotulo">Chamada</label><input type="text" value={cta} onChange={(e) => setCta(e.target.value)} /></>}

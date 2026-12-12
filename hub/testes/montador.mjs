@@ -79,6 +79,8 @@ ok(await cvs.evaluate((c) => { const d = c.getContext("2d").getImageData(90, 120
 await page.getByRole("button", { name: "Voltar à cor do kit" }).click();
 await page.waitForTimeout(200);
 ok(await imagem() === antesCor, "voltar à cor do kit desfaz a troca");
+await page.getByRole("button", { name: "Frase com a marca" }).click(); await page.waitForTimeout(200);
+ok(!dosSlides.has(await imagem()), "frase com a marca desenha");
 // Carrossel livre: a partir de um formato, "+ Próximo slide" acrescenta páginas; dá para tirar uma.
 await page.getByRole("button", { name: "Ficha do look", exact: true }).click();
 await page.waitForTimeout(200);

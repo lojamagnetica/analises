@@ -35,6 +35,8 @@ const ATALHOS = [
   { href: "/gestao/vez", rotulo: "Lista da vez", icone: "users", cor: "var(--orange)" },
   { href: "/gestao/pontos", rotulo: "Gamificação", icone: "target", cor: "var(--orange)" },
   { href: "/plano", rotulo: "Plano 90 dias", icone: "target", cor: "var(--purple)" },
+  // O Placar dos 90 dias volta aos atalhos de todas as lojas (MILA, 12/12/2026).
+  { href: "/ciclo", rotulo: "Placar dos 90 dias", icone: "target", cor: "var(--purple)" },
   // Caixa é um atalho só: fechar e conferir ficam em abas dentro dele (MILA, 11/12/2026).
   { href: "/gestao/caixa", rotulo: "Caixa", icone: "calc", cor: "var(--green)" },
   // O Planeje do próximo mês: o nome do mês e o endereço são montados na tela.

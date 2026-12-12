@@ -65,6 +65,8 @@ export const GUIA: Record<string, TextoGuia> = {
   "/pessoas/gincanas": { oque: "Gincanas prontas para animar o time e vender mais.", passos: ["Escolha uma gincana.", "Combine as regras com o time e acompanhe o placar."] },
   // Vendas
   "/acoes": { oque: "Ações de venda prontas para a sua loja, com cronograma, mensagens, conteúdo e placar.", passos: ["Escolha a ação do mês.", "Siga o cronograma dia a dia.", "Lance os resultados no placar."] },
+  "/campanha/calendario": { oque: "O ano de campanhas da loja: um tipo de campanha por mês, com a data, a ideia e o filtro da marca.", passos: ["Escolha o tipo de campanha de cada mês.", "Escreva a ideia e passe pelas 4 perguntas do filtro.", "Confira o resumo do ano e clique em Planejar esta campanha."] },
+  "/campanha/planejar": { oque: "Monta a campanha a partir do Dia D: a régua de datas e o conteúdo de cada dia da antecipação.", passos: ["Escolha o Dia D, a antecipação e quanto tempo a oferta fica aberta.", "Escreva a ideia de cada dia no quadro.", "Salve: a Camilla revisa e libera, e ela aparece em Sua campanha."] },
   "/planeje": { oque: "O plano de ação de cada mês, no jeito da Camilla planejar: meta, meta de cada vendedor, premiação, ações, datas especiais, produtos em destaque e as 4 semanas.", passos: ["Abra o próximo mês até o dia 20.", "Responda os 5 passos: a meta (com a meta de cada vendedor e a premiação), o que fez no ano passado, as datas, os produtos e as semanas.", "Clique em Enviar para a Camilla e espere o retorno dela."] },
   // Carteira ativa
   "/clientes": { oque: "As suas clientes: quando compraram e quanto gastaram, separadas por tipo.", passos: ["Cadastre ou importe as clientes.", "Edite ou exclua quando precisar.", "Veja com quem falar hoje."] },

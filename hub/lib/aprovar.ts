@@ -23,7 +23,7 @@ export type ItemAprovar = {
 
 export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativos: Map<string, string> }> {
   const sb = supabaseBrowser();
-  const [portais, diag, gestao, analise, extra, planos, acoes, pautas, historias, leituras, preparo, diagTodos] = await Promise.all([
+  const [portais, diag, gestao, analise, extra, planos, acoes, pautas, historias, leituras, preparo, diagTodos, camp] = await Promise.all([
     sb.from("portais").select("id, loja").eq("ativo", true),
     sb.from("loja_diagnostico").select("portal_id, loja, updated_at").eq("status", "rascunho"),
     sb.from("loja_gestao").select("portal_id, area, loja, updated_at").eq("status", "rascunho"),
@@ -36,6 +36,7 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
     sb.from("loja_leituras").select("portal_id, semana, updated_at").eq("pronta", true).eq("publicada", false).eq("semana", semanaDe()),
     sb.from("diagnostico_preparo").select("portal_id, agente, escolha, updated_at"),
     sb.from("loja_diagnostico").select("portal_id, status, updated_at").eq("loja", ""),
+    sb.from("loja_campanhas").select("id, portal_id, nome, inicio, updated_at").eq("planejada", true).eq("status", "rascunho"),
   ]);
   // O que o agente do Diagnóstico deixou pronto e espera a decisão da Camilla (antes de virar Diagnóstico da loja).
   const diagDe = new Map((diagTodos.data ?? []).map((d) => [d.portal_id as string, d as { status: string; updated_at: string }]));
@@ -56,6 +57,12 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
       chave: `ag${x.portal_id}`, portal: x.portal_id, tipo: "Preparação do Diagnóstico",
       titulo: ETAPA[x.parada] + (x.parada === "hub" && x.liberado ? " (o Diagnóstico atual está liberado: volte para rascunho antes de aplicar)" : ""),
       quando: x.quando, href: `/empresa/minha-central/diagnostico?p=${x.portal_id}`,
+    })),
+    // Campanha que a loja montou no Planejador: a Camilla revisa e libera (vira a Sua campanha).
+    ...((camp.data ?? []) as { id: string; portal_id: string; nome: string; inicio: string; updated_at: string }[]).filter((x) => daLoja(x.portal_id)).map((x) => ({
+      chave: `cp${x.id}`, portal: x.portal_id, tipo: "Campanha planejada pela loja", titulo: `${x.nome} (Dia D ${dataCurta(x.inicio)})`,
+      quando: x.updated_at, destino: `/campanha/planejar?id=${x.id}`,
+      liberar: async () => { const { error } = await sb.from("loja_campanhas").update({ status: "liberada", aprovada_em: new Date().toISOString().slice(0, 10) }).eq("id", x.id); if (error) throw new Error(error.message); },
     })),
     ...(diag.data ?? []).filter((d) => daLoja(d.portal_id)).map((d) => ({
       chave: `d${d.portal_id}${d.loja}`, portal: d.portal_id, tipo: "Diagnóstico", titulo: d.loja ? `Diagnóstico · ${d.loja}` : "Diagnóstico",

@@ -27,11 +27,10 @@ export const GUIA: Record<string, TextoGuia> = {
   "/gestao/vez": { oque: "A fila de atendimento da loja: quem atende, se vendeu ou não e o motivo. Mostra a conversão e o fluxo por horário.", passos: ["Mande o link pessoal para cada vendedora.", "Coloque a missão do dia de cada uma.", "No fim do dia, veja o resumo e copie para o WhatsApp."] },
   "/gestao/resultado": { oque: "PA, ticket médio e preço médio do mês, calculados do fechamento de caixa.", passos: ["Veja como o mês está indo.", "Compare com o mês anterior."] },
   "/gestao/canais": { oque: "Quanto cada canal (loja, stories, grupo, live, evento) vende e quanto tempo ele toma, durante a medição em andamento.", passos: ["Mande o link para a equipe lançar pelo celular, na hora ou no fim do dia.", "No fim, veja quanto cada canal vende por hora de trabalho."] },
-  "/metas": { oque: "Da meta do mês para o que precisa acontecer todo dia.", passos: ["Coloque a meta do mês.", "Veja quantas vendas e peças por dia ela pede."] },
   // Varejo, atacado e site (só nas lojas que têm esses canais)
   "/varejo/rotina": { novo: true, oque: "O checklist do time na loja: abertura, durante o dia, fechamento, a semana e o mês, com quem faz cada item.", passos: ["Comece pela rotina sugerida.", "Ajuste os itens e quem faz.", "Marque cada item quando fizer."] },
   "/varejo/treinamentos": { novo: true, oque: "O cronograma de treinamentos do time, alternando produto e vendas, com quem conduz e o material.", passos: ["Use a sugestão das próximas 4 semanas ou cadastre o seu.", "Coloque quem conduz e o link do material.", "Marque Feito e anote os combinados."] },
-  "/varejo/fidelizacao": { novo: true, oque: "As regras do programa de fidelização: como entra, os níveis, os benefícios, o aniversário e como acompanhar.", passos: ["Ajuste o modelo para a loja.", "Explique para o time do mesmo jeito.", "Acompanhe as clientes em De cliente a fã."] },
+  "/varejo/fidelizacao": { novo: true, oque: "As regras do programa de fidelização: como entra, os níveis, os benefícios, o aniversário e como acompanhar.", passos: ["Ajuste o modelo para a loja.", "Explique para o time do mesmo jeito.", "Acompanhe as clientes em Carteira ativa."] },
   "/varejo/contatos": { novo: true, oque: "As mensagens padrão de cada momento com a cliente, prontas para copiar.", passos: ["Ajuste as mensagens para o jeito da loja.", "Toque em Copiar, troque o que está entre [ ] e mande.", "Todo vendedor usa o mesmo texto."] },
   "/atacado": { novo: true, oque: "O atacado num painel só: quantos lojistas estão ativos, em risco e parados, por canal e por vendedora, e quanto os parados já compraram.", passos: ["Importe a carteira na Carteira de lojistas.", "Veja quantos estão parados e quanto isso vale.", "Vá para a Reativação e comece pelos maiores."] },
   "/atacado/carteira": { novo: true, oque: "Todos os lojistas, com a situação pelo último pedido e a curva ABC.", passos: ["Importe a planilha do sistema (CSV) ou cadastre à mão.", "Filtre por situação, vendedora ou estado.", "Toque no lojista para registrar contato, editar ou excluir."] },
@@ -68,10 +67,9 @@ export const GUIA: Record<string, TextoGuia> = {
   // Vendas
   "/acoes": { oque: "Ações de venda prontas para a sua loja, com cronograma, mensagens, conteúdo e placar.", passos: ["Escolha a ação do mês.", "Siga o cronograma dia a dia.", "Lance os resultados no placar."] },
   "/planeje": { oque: "O plano de ação de cada mês, no jeito da Camilla planejar: meta, meta de cada vendedor, premiação, ações, datas especiais, produtos em destaque e as 4 semanas.", passos: ["Abra o próximo mês até o dia 20.", "Responda os 5 passos: a meta (com a meta de cada vendedor e a premiação), o que fez no ano passado, as datas, os produtos e as semanas.", "Clique em Enviar para a Camilla e espere o retorno dela."] },
-  // De cliente a fã
+  // Carteira ativa
   "/clientes": { oque: "As suas clientes: quando compraram e quanto gastaram, separadas por tipo.", passos: ["Cadastre ou importe as clientes.", "Edite ou exclua quando precisar.", "Veja com quem falar hoje."] },
   "/clientes/tipos": { oque: "O que fazer com cada tipo de cliente (nova, fiel, sumida…).", passos: ["Escolha o tipo.", "Siga a ação indicada."] },
-  "/clientes/resgate": { oque: "Mensagens para trazer de volta quem sumiu.", passos: ["Veja quem está sem comprar.", "Mande a mensagem pronta pelo WhatsApp."] },
   "/clientes/campanhas": { oque: "As 10 campanhas que mais funcionam com a carteira de clientes.", passos: ["Escolha uma campanha.", "Adapte e dispare."] },
   "/clientes/experiencia": { oque: "Ideias para a cliente sair encantada da loja.", passos: ["Escolha uma ideia.", "Combine com o time."] },
   // Conteúdo

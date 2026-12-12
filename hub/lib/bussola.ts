@@ -13,7 +13,8 @@ export const BUSSOLA_FECHADA = true;
 export const bussolaFechada = (href: string) => BUSSOLA_FECHADA && href.startsWith("/bussola");
 /** Outras áreas com cadeado para todas as lojas (a equipe continua vendo). */
 // O Guia das marcas saiu daqui: agora segue o cadeado da área "Nossa marca", liberada loja por loja.
-const FECHADAS: { href: string; rotulo: string }[] = [];
+// Gamificação do time: cadeado em todas as lojas até começar (pedido da Camilla, 12/12/2026).
+const FECHADAS: { href: string; rotulo: string }[] = [{ href: "/gestao/pontos", rotulo: "A Gamificação do time" }];
 export const areaFechada = (href: string) => (bussolaFechada(href) ? "A Bússola do gestor" : FECHADAS.find((f) => href.startsWith(f.href))?.rotulo ?? null);
 
 // ───── Regras (para revisar) ─────

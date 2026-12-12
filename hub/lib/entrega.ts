@@ -62,7 +62,7 @@ export function roteiroEntrega(d: DadosEntrega): Bloco[] {
   const mes1 = d.p.plano_titulos?.["1"];
   const meses = new Set(d.itens.map((i) => i.mes)).size;
   const NOMES: Record<string, string> = {
-    marca: "Nossa marca (a história e o guia das marcas)", conteudo: "Conteúdo (a análise do Instagram e as ferramentas)", clientes: "De cliente a fã",
+    marca: "Nossa marca (a história e o guia das marcas)", conteudo: "Conteúdo (a análise do Instagram e as ferramentas)", clientes: "Carteira ativa",
     loja: "Minha loja", diagnostico: "Diagnóstico", gestao: "Gestão estratégica", pessoas: "Gestão de pessoas", vendas: "Vendas",
   };
   // Na ordem em que abrem: Nossa marca na semana depois do Diagnóstico, depois Conteúdo, depois o resto.

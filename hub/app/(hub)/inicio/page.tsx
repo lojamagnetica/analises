@@ -62,6 +62,8 @@ export default function Inicio() {
   const [vistos, setVistos] = useState<Record<string, string>>({});
   // Análise do Instagram liberada e ainda não vista: entra nos atalhos até a loja marcar "Já vi" (MILA, 11/12/2026).
   const { dados: analiseNova } = useDados(() => analisePendente(portal.id).catch(() => false), [portal.id]);
+  // O Kit da marca fica em "Nossa marca": com a área fechada e sem nenhum montador pronto, o Montador mostra o cadeado.
+  const { dados: temMontador } = useDados(async () => ((await supabaseBrowser().from("loja_montadores").select("id", { count: "exact", head: true }).eq("portal_id", portal.id).eq("ativo", true).eq("liberado", true)).count ?? 0) > 0, [portal.id]);
   const { dados } = useDados(async () => {
     const sb = supabaseBrowser();
     const [{ data: plano }, { data: datas }, { data: passos }, consult, { count: respondidas }, contrato, planosMes] = await Promise.all([
@@ -142,7 +144,8 @@ export default function Inicio() {
   const ent = equipe ? null : entrada;
   const trancado = (href: string) => { if (!equipe && areaFechada(href)) return true;
     // Área Conteúdo com cadeado nesta loja (Equipe › portal): o atalho da Análise do Instagram mostra o cadeado.
-    if (!equipe && href.startsWith("/conteudo") && (portal.menu_trancado ?? []).includes("conteudo")) return true; const r = requisito(href.split("?")[0]); return !!ent && !!r && !liberado(r, ent); };
+    if (!equipe && href.startsWith("/conteudo") && (portal.menu_trancado ?? []).includes("conteudo")) return true;
+    if (!equipe && href === "/conteudo/montador" && temMontador === false && (portal.menu_trancado ?? []).includes("marca")) return true; const r = requisito(href.split("?")[0]); return !!ent && !!r && !liberado(r, ent); };
   const entradaAberta = !!ent && !ent.livre && !dadosCompletos(ent);
   // Onboarding: o Início mostra só a boas-vindas e o passo a passo de envio.
   const onboarding = emOnboarding(ent);

@@ -183,6 +183,8 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       itens: [
         { href: "/acoes", rotulo: "Ações do Mês", icone: "bolt" },
         { href: "/planeje", rotulo: "PLANEJE AQUI", icone: "kanban" },
+        { href: "/campanha/calendario", rotulo: "Calendário magnético", icone: "cal" },
+        { href: "/campanha/planejar", rotulo: "Planejador de campanha", icone: "bolt" },
       ],
     },
     {

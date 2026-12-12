@@ -40,6 +40,8 @@ const ATALHOS = [
   { href: "/gestao/caixa", rotulo: "Caixa", icone: "calc", cor: "var(--green)" },
   // O Planeje do próximo mês: o nome do mês e o endereço são montados na tela.
   { href: "/planeje/mes", rotulo: "Planeje o próximo mês", icone: "cal", cor: "var(--green)" },
+  // O ano de campanhas da loja, um tipo por mês (MILA, 12/12/2026).
+  { href: "/campanha/calendario", rotulo: "Calendário magnético", icone: "cal", cor: "var(--orange)" },
   // Conteúdo: abre direto a programação da semana (o Montador de carrossel vem logo depois, em todas as lojas).
   { href: "/conteudo/semana", rotulo: "Conteúdo da semana", icone: "insta", cor: "var(--blue)" },
   // O mural é atualizado toda semana (metas, dia do conhecimento, escala do mês e calendário).

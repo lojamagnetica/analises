@@ -51,7 +51,7 @@ export type Agente = {
   estado?: "coletando" | "analisando" | "pronta" | "erro"; instagram?: string; inicio?: string; fim?: string;
   fonte?: string; msg?: string; pendencias?: string[]; roteiro_video?: string;
 };
-export type AnaliseLinha = { portal_id: string; status: "rascunho" | "liberada"; dados: Partial<Analise>; agente?: Agente; liberada_em: string | null; updated_at: string };
+export type AnaliseLinha = { portal_id: string; status: "rascunho" | "liberada"; dados: Partial<Analise>; agente?: Agente; liberada_em: string | null; updated_at: string; vista_em?: string | null };
 export type Ajustes = { dias?: number[]; hora?: string; serie?: string; por_dia?: 1 | 2 };
 export type LojaConteudo = { portal_id: string; feitas: string[]; ajustes: Ajustes; desafio: { inicio?: string; feitas?: string[] } };
 export type Post = {
@@ -126,7 +126,18 @@ export async function buscarConteudo(portalId: string, loja = "") {
 export const analiseSalvar = (portalId: string, dados: Analise) =>
   ok(sb().from("loja_analise_perfil").upsert({ portal_id: portalId, dados, updated_at: new Date().toISOString() }, { onConflict: "portal_id" }));
 export const analiseLiberar = (portalId: string, liberar: boolean) =>
-  ok(sb().from("loja_analise_perfil").update({ status: liberar ? "liberada" : "rascunho", liberada_em: liberar ? new Date().toISOString() : null }).eq("portal_id", portalId));
+  // Liberar de novo zera o "vista": a análise volta para os atalhos do Início da loja até ela marcar que viu.
+  ok(sb().from("loja_analise_perfil").update({ status: liberar ? "liberada" : "rascunho", liberada_em: liberar ? new Date().toISOString() : null, vista_em: null }).eq("portal_id", portalId));
+/** A loja marca que viu a análise: ela sai dos atalhos do Início (continua no menu Conteúdo). */
+export async function analiseMarcarVista(portalId: string, vista = true) {
+  const { error } = await sb().rpc("analise_vista", { p: portalId, vista });
+  if (error) throw new Error(error.message);
+}
+/** A análise está liberada e a loja ainda não marcou que viu? */
+export async function analisePendente(portalId: string) {
+  const { data } = await sb().from("loja_analise_perfil").select("status, vista_em").eq("portal_id", portalId).maybeSingle();
+  return !!data && data.status === "liberada" && !data.vista_em;
+}
 // ───── Análises extras (portal com mais de um Instagram) ─────
 
 export type AnaliseExtra = { id: string; portal_id: string; instagram: string; status: string; dados: Partial<Analise>; liberada_em: string | null };

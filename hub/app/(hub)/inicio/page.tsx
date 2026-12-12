@@ -27,6 +27,7 @@ import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
 import { CampanhaNoTopo, HojeNaCampanha } from "@/components/HojeNaCampanha";
 import { QuadroDoMes } from "@/components/QuadroDoMes";
 import { gamificacaoLigada } from "@/lib/vez";
+import { analisePendente } from "@/lib/instagram";
 
 const ATALHOS = [
   // O Planner de gestão saiu dos atalhos: fica só no menu lateral (MILA, 11/12/2026).
@@ -34,9 +35,8 @@ const ATALHOS = [
   { href: "/gestao/vez", rotulo: "Lista da vez", icone: "users", cor: "var(--orange)" },
   { href: "/gestao/pontos", rotulo: "Gamificação", icone: "target", cor: "var(--orange)" },
   { href: "/plano", rotulo: "Plano 90 dias", icone: "target", cor: "var(--purple)" },
-  { href: "/gestao/caixa", rotulo: "Fechar o caixa", icone: "calc", cor: "var(--green)" },
-  // A dona confere o que o time lançou no caixa, dia a dia, e quem lançou.
-  { href: "/gestao/conferencia", rotulo: "Conferência do caixa", icone: "check", cor: "var(--green)" },
+  // Caixa é um atalho só: fechar e conferir ficam em abas dentro dele (MILA, 11/12/2026).
+  { href: "/gestao/caixa", rotulo: "Caixa", icone: "calc", cor: "var(--green)" },
   // O Planeje do próximo mês: o nome do mês e o endereço são montados na tela.
   { href: "/planeje/mes", rotulo: "Planeje o próximo mês", icone: "cal", cor: "var(--green)" },
   // Conteúdo: abre direto a programação da semana (o Montador de carrossel entra quando a loja tem um liberado).
@@ -59,6 +59,8 @@ export default function Inicio() {
   // Atalhos que ficam verdes quando tem novidade que a pessoa ainda não abriu (neste aparelho).
   const { dados: novidades } = useDados(() => buscarNovidades(portal.id, equipe).catch(() => ({} as Record<string, string>)), [portal.id, equipe]);
   const [vistos, setVistos] = useState<Record<string, string>>({});
+  // Análise do Instagram liberada e ainda não vista: entra nos atalhos até a loja marcar "Já vi" (MILA, 11/12/2026).
+  const { dados: analiseNova } = useDados(() => analisePendente(portal.id).catch(() => false), [portal.id]);
   const { dados: temMontador } = useDados(async () => ((await supabaseBrowser().from("loja_montadores").select("id").eq("portal_id", portal.id).eq("ativo", true).eq("liberado", true).limit(1)).data ?? []).length > 0, [portal.id]);
   const { dados } = useDados(async () => {
     const sb = supabaseBrowser();
@@ -117,6 +119,7 @@ export default function Inicio() {
   const quadro = c?.quadro_mes && c.quadro_mes.mes === hoje().slice(0, 7) ? c.quadro_mes : null;
   const nomeQuadro = MESES[mesAtual()].toLowerCase();
   const atalhos = (quadro ? [{ href: "/inicio#mes", rotulo: `Tudo de ${nomeQuadro}`, icone: "target", cor: "var(--red)" }] : [])
+    .concat(analiseNova ? [{ href: "/conteudo", rotulo: "Sua análise do Instagram", icone: "insta", cor: "var(--red)" }] : [])
     .concat(campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
     .concat(consultoria ? ATALHOS.filter((a) => a.href !== "/plano") : ATALHOS)
     // A análise da semana e do mês fica à mão da gestão (consultoria).

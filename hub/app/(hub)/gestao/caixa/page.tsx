@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Titulo } from "@/components/Titulo";
+import { CaixaAbas } from "@/components/CaixaAbas";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
 import {
@@ -318,6 +319,7 @@ function FechamentoCaixa() {
   return (
     <>
       <Titulo titulo="Fechamento de caixa" sub="Todo dia, ao fechar a loja: o que cada vendedora vendeu e as formas de pagamento. Depois é só mandar no WhatsApp. É daqui que saem o Resultado do mês e a performance do Diagnóstico." />
+      <CaixaAbas atual="fechar" />
       <AulaDoCaixa />
       {comErro.length > 0 && (
         <div className="aviso mb" role="alert">

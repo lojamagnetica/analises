@@ -110,8 +110,13 @@ export function carregarFontes() {
     f("MontCG", "cormorant-300-italico.woff2", "italic", "300"),
     f("MontCG", "cormorant-500-italico.woff2", "italic", "500"),
     f("MontCGR", "cormorant-300.woff2", "normal", "300"),
-    f(`${FA}`, "montserrat-400.woff2", "normal", "400"),
-    f(`${FA}`, "montserrat-600.woff2", "normal", "600"),
+    // As três letras de apoio do Kit da marca (Montserrat, Prompt, Poppins), cada uma com o seu nome.
+    f("MontMS", "montserrat-400.woff2", "normal", "400"),
+    f("MontMS", "montserrat-600.woff2", "normal", "600"),
+    f("MontPR", "prompt-400.woff2", "normal", "400"),
+    f("MontPR", "prompt-600.woff2", "normal", "600"),
+    f("MontPP", "poppins-400.woff2", "normal", "400"),
+    f("MontPP", "poppins-600.woff2", "normal", "600"),
   ]).then(() => undefined).catch(() => undefined);
   return fontesProntas;
 }

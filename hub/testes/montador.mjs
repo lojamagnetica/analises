@@ -61,6 +61,7 @@ ok(dosSlides.size === 6, "cada slide do modelo desenha uma imagem diferente");
 await page.getByRole("button", { name: "Look do encontro", exact: true }).click();
 await page.waitForTimeout(250);
 ok(!dosSlides.has(await imagem()), "sair do modelo para um formato muda a imagem");
+ok(await page.evaluate(() => document.fonts.check("400 20px MontPR") && document.fonts.check("400 20px MontPP") && document.fonts.check("400 20px MontMS")), "carrega as três letras do Kit da marca");
 // Tocar numa área da imagem abre as cores da marca; trocar a cor muda a imagem.
 const antesCor = await imagem();
 const cvs = page.locator('canvas[aria-label="Imagem montada"]');

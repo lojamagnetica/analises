@@ -55,7 +55,7 @@ export default function KitDaMarca() {
 
       <div className="card mb">
         <h3 style={{ marginTop: 0 }}>1. A sua logo</h3>
-        <p className="mudo" style={{ marginTop: 0 }}>De preferência em PNG com fundo transparente.</p>
+        <p className="mudo" style={{ marginTop: 0 }}>De preferência em PNG com fundo transparente. Se a logo vier num fundo liso (ex.: um quadrado preto), o Hub tira o fundo sozinho.</p>
         <div className="linha" style={{ gap: 14 }}>
           {id.logo_img && <img src={id.logo_img} alt="Logo da loja" style={{ height: 70, background: cores.fundo, padding: 8, borderRadius: 10 }} />}
           <label className="btn s peq" style={{ cursor: "pointer" }}>

@@ -11,6 +11,8 @@ export type Formato = "dupla" | "look" | "capa" | "story" | "frase" | "etiqueta"
 export type Identidade = {
   cores?: { fundo?: string; apoio?: string; destaque?: string; texto?: string };
   logo_svg_path?: string;
+  /** Logo em imagem (PNG, de preferência com fundo transparente): a que a loja sobe no Kit da marca. Vale quando não há logo_svg_path. */
+  logo_img?: string;
   logo_viewbox?: [number, number, number, number];
   linha_de_cima?: { dupla?: string; outros?: string; capa?: string };
   frase?: string;
@@ -59,10 +61,20 @@ export type ModeloMes = {
 
 export async function buscarMontador(portalId: string, equipe: boolean) {
   const sb = supabaseBrowser();
-  let q = sb.from("loja_montadores").select("id, portal_id, colecao, liberado, identidade").eq("portal_id", portalId).eq("ativo", true).order("created_at", { ascending: false }).limit(1);
+  let q = sb.from("loja_montadores").select("id, portal_id, colecao, liberado, identidade").eq("portal_id", portalId).eq("ativo", true).order("created_at", { ascending: false }).limit(10);
   if (!equipe) q = q.eq("liberado", true);
   const { data } = await q;
-  return (data?.[0] as Montador | undefined) ?? null;
+  // A montagem de campanha vem antes do Kit da marca que a própria loja cadastrou.
+  const lista = (data ?? []) as Montador[];
+  return lista.find((m) => m.colecao !== "Kit da marca") ?? lista[0] ?? null;
+}
+
+/** Os nichos que têm modelos (para a loja escolher qual quer aplicar). */
+export async function listarNichos(equipe: boolean) {
+  let q = supabaseBrowser().from("modelos_mes").select("segmento");
+  if (!equipe) q = q.eq("liberado", true);
+  const { data } = await q;
+  return [...new Set(((data ?? []) as { segmento: string }[]).map((m) => m.segmento))].sort();
 }
 
 /** Os modelos do mês do segmento da loja (o mês atual e, se não houver, o mais recente). */
@@ -114,6 +126,14 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   const c = { ...CORES, ...(id.cores ?? {}) };
   const logoPath = id.logo_svg_path ? new Path2D(id.logo_svg_path) : null;
   const vb = id.logo_viewbox ?? [0, 0, 1000, 600];
+  const logoImg = logoPath ? null : imagemDoCanto(id.logo_img);
+  // Logo em imagem dentro da bolinha do perfil.
+  const logoNaBolinha = (cx: number, cy: number, r: number) => {
+    if (!logoImg) return;
+    const lw = 2 * r * (id.logo_escala ?? 0.78), s2 = Math.min(lw / logoImg.width, lw / logoImg.height);
+    x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip();
+    x.drawImage(logoImg, cx - (logoImg.width * s2) / 2, cy - (logoImg.height * s2) / 2, logoImg.width * s2, logoImg.height * s2); x.restore();
+  };
 
   const foto = (f: Foto, X: number, Y: number, W: number, H: number, multiplicar = false, pb = false) => {
     x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip();
@@ -131,7 +151,12 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.restore();
   };
   const logo = (cx: number, cy: number, largura: number) => {
-    if (!logoPath) return;
+    if (!logoPath) {
+      if (!logoImg) return;
+      const s3 = Math.min(largura / logoImg.width, (largura * 0.6) / logoImg.height);
+      x.drawImage(logoImg, cx - (logoImg.width * s3) / 2, cy - (logoImg.height * s3) / 2, logoImg.width * s3, logoImg.height * s3);
+      return;
+    }
     const s = largura / vb[2];
     x.save(); x.translate(cx - largura / 2 - vb[0] * s, cy - (vb[3] * s) / 2 - vb[1] * s); x.scale(s, s); x.fillStyle = id.logo_cor ?? c.texto; x.fill(logoPath); x.restore();
   };
@@ -421,7 +446,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.fillStyle = id.fundo_sempre ? c.fundo : c.apoio; x.fillRect(0, 0, 1080, 1350);
     x.fillStyle = id.fundo_sempre ? c.apoio : c.fundo; x.beginPath(); x.roundRect(80, 200, 920, 1010, 36); x.fill();
     x.fillStyle = id.logo_fundo ?? "#FFFFFF"; x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.12)"; x.stroke();
-    if (logoPath) { x.save(); x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.clip(); const lw = 128 * (id.logo_escala ?? 0.78), s2 = lw / vb[2]; x.translate(190 - lw / 2 - vb[0] * s2, 320 - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); }
+    if (logoPath) { x.save(); x.beginPath(); x.arc(190, 320, 64, 0, Math.PI * 2); x.clip(); const lw = 128 * (id.logo_escala ?? 0.78), s2 = lw / vb[2]; x.translate(190 - lw / 2 - vb[0] * s2, 320 - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); } else logoNaBolinha(190, 320, 64);
     const [nome, arroba] = (d.kic || "").split("·").map((v) => v.trim());
     x.textAlign = "left"; x.font = "600 36px MontMS, Arial"; x.fillStyle = c.destaque; x.fillText(nome || "", 280, 312);
     x.font = "400 26px MontMS, Arial"; x.fillStyle = c.texto; x.fillText(arroba || "", 280, 352);
@@ -506,7 +531,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     const cx = 150, cy = 330, r = 62;
     // a bolinha repete a foto do perfil: a logo na cor da marca (logo_cor/logo_fundo) ou preta no branco
     x.fillStyle = id.logo_fundo ?? "#FFFFFF"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); x.lineWidth = 2; x.strokeStyle = "rgba(0,0,0,.12)"; x.stroke();
-    if (logoPath) { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); const lw = 2 * r * (id.logo_escala ?? 0.775), s2 = lw / vb[2]; x.translate(cx - lw / 2 - vb[0] * s2, cy - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); }
+    if (logoPath) { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); const lw = 2 * r * (id.logo_escala ?? 0.775), s2 = lw / vb[2]; x.translate(cx - lw / 2 - vb[0] * s2, cy - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); } else logoNaBolinha(cx, cy, r);
     x.textAlign = "left"; x.font = "600 38px MontMS, Arial"; x.fillStyle = c.texto; x.fillText(nome, 240, 322);
     const nw = x.measureText(nome).width;
     if (nome) { x.fillStyle = c.destaque; x.beginPath(); x.arc(240 + nw + 30, 309, 17, 0, Math.PI * 2); x.fill();

@@ -62,6 +62,7 @@ export const GUIA: Record<string, TextoGuia> = {
   "/pessoas/reuniao-semanal": { oque: "A pauta pronta da reunião rápida da semana.", passos: ["Abra no dia da reunião.", "Siga os pontos e anote o combinado."] },
   "/pessoas/reuniao-mensal": { oque: "A reunião do mês com os números do time.", passos: ["Mostre o resultado de cada pessoa.", "Reconheça quem se destacou."] },
   "/pessoas/desenvolvimento": { oque: "O que cada pessoa do time precisa desenvolver.", passos: ["Escolha um ponto por pessoa.", "Acompanhe a evolução."] },
+  "/estoque-compras": { oque: "A área de estoque e compras da loja. Abre em breve, quando a Camilla liberar.", passos: ["Enquanto isso, o seu diagnóstico de estoque fica em Minha loja."] },
   "/pessoas/gincanas": { oque: "Gincanas prontas para animar o time e vender mais.", passos: ["Escolha uma gincana.", "Combine as regras com o time e acompanhe o placar."] },
   // Vendas
   "/acoes": { oque: "Ações de venda prontas para a sua loja, com cronograma, mensagens, conteúdo e placar.", passos: ["Escolha a ação do mês.", "Siga o cronograma dia a dia.", "Lance os resultados no placar."] },

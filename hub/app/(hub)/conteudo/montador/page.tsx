@@ -9,7 +9,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
 import {
-  baixarCanvas, buscarModelos, buscarMontador, carregarFontes, compartilharCanvas, desenhar, lerImagem,
+  baixarCanvas, buscarModelos, buscarMontador, listarNichos, carregarFontes, compartilharCanvas, desenhar, lerImagem,
   type Dados, type Formato, type Foto, type Identidade, type ModeloMes, type SlideModelo,
 } from "@/lib/montador";
 
@@ -302,25 +302,47 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
   );
 }
 
+
 export default function MontadorColecao() {
   const { portal, pers, equipe } = usePortal();
-  const segmento = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
+  const doCadastro = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
+  const [nicho, setNicho] = useState<string | null>(null);
+  const segmento = nicho ?? doCadastro;
   const { dados } = useDados(async () => {
-    const [mont, modelos] = await Promise.all([buscarMontador(portal.id, equipe), buscarModelos(segmento, equipe)]);
-    return { mont, modelos };
+    const [mont, modelos, nichos] = await Promise.all([buscarMontador(portal.id, equipe), buscarModelos(segmento, equipe), listarNichos(equipe)]);
+    return { mont, modelos, nichos };
   }, [portal.id, equipe, segmento]);
   if (!dados) return <Carregando />;
-  const { mont, modelos } = dados;
+  const { mont, modelos, nichos } = dados;
+  const ehKit = !mont || mont.colecao === "Kit da marca";
+  const escolherNicho = ehKit && nichos.length > 1 && (
+    <div className="card mb">
+      <b>Escolha o seu nicho</b>
+      <p className="mudo" style={{ margin: "4px 0 10px" }}>Os carrosséis prontos mudam conforme o nicho. Escolha o que tem mais a ver com a sua loja.</p>
+      <div className="chips">{nichos.map((n) => <button key={n} type="button" className={`chip${(modelos[0]?.segmento ?? "") === n ? " escolhido" : ""}`} onClick={() => setNicho(n)}>{n}</button>)}</div>
+    </div>
+  );
 
   return (
     <>
-      <Titulo titulo={mont ? `Montador de carrossel · ${mont.colecao}` : "Montador de carrossel"} sub="Suba a foto que você fez com IA e baixe a imagem pronta, com as letras e as cores da sua campanha." />
+      <Titulo titulo={mont && mont.colecao !== "Kit da marca" ? `Montador de carrossel · ${mont.colecao}` : "Montador de carrossel"}
+        sub={mont && mont.colecao !== "Kit da marca" ? "Suba a foto que você fez com IA e baixe a imagem pronta, com as letras e as cores da sua campanha." : "Escolha um carrossel pronto, suba as suas fotos e baixe as imagens com as cores e a logo da sua loja."} />
       <ModelosDaCampanha portalId={portal.id} equipe={equipe} />
-      {!mont ? (
-        <div className="card">
-          <p style={{ margin: 0 }}>Quando a próxima campanha estiver pronta, o montador da sua coleção aparece aqui.</p>
-          <p className="mudo" style={{ margin: "6px 0 0" }}>Enquanto isso, a <Link href="/conteudo/semana">programação da semana</Link> continua com os seus posts.</p>
+      {ehKit && !mont ? (
+        <div className="card card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
+          <b>Primeiro passo: o Kit da marca</b>
+          <p style={{ margin: "6px 0 12px" }}>O Montador abre depois que você cadastra a logo e as cores da sua loja. Assim todos os carrosséis já saem com a cara da sua marca. Leva poucos minutos.</p>
+          <Link className="btn p" href="/conteudo/kit">Cadastrar o Kit da marca</Link>
         </div>
+      ) : ehKit ? (
+        <>
+          <div className={`aviso mb${mont ? " ok" : ""}`}>
+            {mont ? <>Os carrosséis saem com as cores e a logo do seu Kit da marca. <Link href="/conteudo/kit">Mudar o kit</Link></>
+              : <>Cadastre as cores e a logo da sua loja no <Link href="/conteudo/kit"><b>Kit da marca</b></Link> e todos os carrosséis passam a sair com a cara da sua marca.</>}
+          </div>
+          {escolherNicho}
+          <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} />
+        </>
       ) : (
         <>
           {equipe && !mont.liberado && <div className="aviso mb">Rascunho: a loja ainda não vê o montador. Libere quando revisar.</div>}

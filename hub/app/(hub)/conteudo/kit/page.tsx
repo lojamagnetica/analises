@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { buscarKit, coresDaLogo, logoEmPng, PALETAS, salvarKit } from "@/lib/kit";
-import { carregarFontes, desenhar, lerImagem, type Dados, type Formato, type Identidade } from "@/lib/montador";
+import { carregarFontes, desenhar, lerImagem, LETRAS_APOIO, type Dados, type Formato, type Identidade, type LetraApoio } from "@/lib/montador";
 
 type Cores = Required<NonNullable<Identidade["cores"]>>;
 const ROTULOS: [keyof Cores, string][] = [["fundo", "Fundo"], ["apoio", "Apoio"], ["destaque", "Destaque"], ["texto", "Texto"]];
@@ -96,10 +96,16 @@ export default function KitDaMarca() {
       </div>
 
       <div className="card mb">
-        <h3 style={{ marginTop: 0 }}>3. Nome e @ do Instagram</h3>
+        <h3 style={{ marginTop: 0 }}>3. Nome, @ do Instagram e a letra</h3>
         <div className="grade g3" style={{ gap: 10 }}>
           <div><label className="rotulo">Nome da loja</label><input type="text" value={id.perfil?.nome ?? ""} onChange={(e) => mudar({ perfil: { ...id.perfil, nome: e.target.value } })} /></div>
           <div><label className="rotulo">@ do Instagram</label><input type="text" value={id.perfil?.arroba ?? ""} placeholder="@sualoja" onChange={(e) => mudar({ perfil: { ...id.perfil, arroba: e.target.value } })} /></div>
+          {/* Letra dos textos de apoio (os títulos seguem em Cormorant). */}
+          <div><label className="rotulo">Letra dos textos</label>
+            <select value={id.letra_apoio ?? "montserrat"} onChange={(e) => mudar({ letra_apoio: e.target.value as LetraApoio })}>
+              {(Object.keys(LETRAS_APOIO) as LetraApoio[]).map((k) => <option key={k} value={k} style={{ fontFamily: LETRAS_APOIO[k].familia }}>{LETRAS_APOIO[k].nome}</option>)}
+            </select>
+          </div>
         </div>
       </div>
 

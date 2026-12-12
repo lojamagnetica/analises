@@ -36,7 +36,7 @@ export default function Plano() {
 
   return (
     <>
-      <Titulo titulo="Plano de Ação · 90 dias" aba="Plano de Ação" sub="O seu PLANO DE AÇÃO é 100% personalizado. Marque o que for concluindo: a Camilla acompanha daqui." />
+      <Titulo titulo="Plano de ação" aba="Plano de ação" sub="O seu PLANO DE AÇÃO é 100% personalizado. Marque o que for concluindo: a Camilla acompanha daqui." />
       {itens.length === 0 && !equipe ? (
         <div className="card">Seu Plano de Ação está sendo montado. Ele é entregue em até 7 dias após o envio da documentação.</div>
       ) : (

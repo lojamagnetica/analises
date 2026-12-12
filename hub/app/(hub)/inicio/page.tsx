@@ -34,7 +34,6 @@ const ATALHOS = [
   { href: "/leitura", rotulo: "Leitura da semana", icone: "chart", cor: "var(--purple)" },
   { href: "/gestao/vez", rotulo: "Lista da vez", icone: "users", cor: "var(--orange)" },
   { href: "/gestao/pontos", rotulo: "Gamificação", icone: "target", cor: "var(--orange)" },
-  { href: "/plano", rotulo: "Plano 90 dias", icone: "target", cor: "var(--purple)" },
   // O Placar dos 90 dias volta aos atalhos de todas as lojas (MILA, 12/12/2026).
   { href: "/ciclo", rotulo: "Placar dos 90 dias", icone: "target", cor: "var(--purple)" },
   // Caixa é um atalho só: fechar e conferir ficam em abas dentro dele (MILA, 11/12/2026).
@@ -116,14 +115,14 @@ export default function Inicio() {
   const ocultos = portal.menu_oculto ?? [];
   const escondido = (href: string) => ocultos.includes(href.split("?")[0]) || (ocultos.includes("gestao") && /^\/(gestao|metas)/.test(href)) || (ocultos.includes("clientes") && href.startsWith("/clientes"));
   const mesProx = mesesDoInicio().proximo;
-  // Consultoria: sem o atalho do Plano 90 dias nem o da própria Consultoria (a gestão usa o Planner, a Lista da vez e as Reuniões).
+  // Consultoria: sem o atalho da própria Consultoria (a gestão usa o Planner, a Lista da vez e as Reuniões).
   // Quadro do mês (consultoria): só no mês dele; ganha também o primeiro atalho.
   const quadro = c?.quadro_mes && c.quadro_mes.mes === hoje().slice(0, 7) ? c.quadro_mes : null;
   const nomeQuadro = MESES[mesAtual()].toLowerCase();
   const atalhos = (quadro ? [{ href: "/inicio#mes", rotulo: `Tudo de ${nomeQuadro}`, icone: "target", cor: "var(--red)" }] : [])
     .concat(analiseNova ? [{ href: "/conteudo", rotulo: "Sua análise do Instagram", icone: "insta", cor: "var(--orange)" }] : [])
     .concat(campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
-    .concat(consultoria ? ATALHOS.filter((a) => a.href !== "/plano") : ATALHOS)
+    .concat(ATALHOS)
     // A análise da semana e do mês fica à mão da gestão (consultoria).
     .concat(consultoria ? [{ href: "/consultoria/reunioes", rotulo: "Reuniões de gestão", icone: "users", cor: "var(--blue)" }] : [])
     .concat(temMontador ? [{ href: "/conteudo/montador", rotulo: "Montador de carrossel", icone: "pencil", cor: "var(--blue)" }] : [])
@@ -330,7 +329,7 @@ export default function Inicio() {
               <Link className="btn s peq mt" href="/jornada">Ver os 7 passos</Link>
             </div>}
             <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}>
-              <h3>Plano de Ação 90 dias{trancado("/plano") ? " 🔒" : ""}</h3>
+              <h3>Plano de ação{trancado("/plano") ? " 🔒" : ""}</h3>
               {trancado("/plano") ? (
                 <p className="mudo">Seu plano é montado a partir do seu Diagnóstico. Ele abre quando o Diagnóstico ficar pronto.</p>
               ) : (

@@ -167,6 +167,11 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       ],
     },
     {
+      // Área nova: nasce com cadeado em todas as lojas e abre quando estiver pronta.
+      id: "estoque", rotulo: "Estoque e compras", icone: "box",
+      itens: [{ href: "/estoque-compras", rotulo: "Estoque e compras", icone: "box" }],
+    },
+    {
       id: "pessoas", rotulo: "Gestão de pessoas", icone: "team",
       itens: [
         { href: "/pessoas/contratacao", rotulo: "Contratação", icone: "plus" },

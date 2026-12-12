@@ -135,10 +135,24 @@ export function coresDaMarca(id: Identidade) {
 }
 
 const rgb = (h: string) => { let s = h.replace("#", ""); if (s.length === 3) s = [...s].map((l) => l + l).join(""); return [0, 2, 4].map((i) => parseInt(s.slice(i, i + 2), 16)); };
+const luz = (h: string) => rgb(h).map((v) => { const x = v / 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0);
+/** Contraste entre duas cores (1 a 21, regra de leitura da web). */
+export const contraste = (a: string, b: string) => { const [p, q] = [luz(a), luz(b)].sort((m, n) => n - m); return (p + 0.05) / (q + 0.05); };
+const melhorSobre = (fundo: string, opcoes: string[], atual: string) => opcoes.reduce((m, k) => (contraste(k, fundo) > contraste(m, fundo) ? k : m), atual);
+/** As cores do slide: as do kit, as trocadas pela loja e, se o fundo trocado apagar o texto (ex.: fundo claro com
+ *  letra clara), o texto passa para a cor da marca que mais aparece sobre esse fundo. Cor escolhida pela loja vale. */
+export function coresEmUso(id: Identidade, cores?: Cores) {
+  const c = { ...CORES, ...(id.cores ?? {}), ...(cores ?? {}) };
+  const marca = coresDaMarca(id);
+  if (!cores?.texto && contraste(c.texto, c.fundo) < 3) c.texto = melhorSobre(c.fundo, marca, c.texto);
+  if (!cores?.destaque && contraste(c.destaque, c.fundo) < 1.4) c.destaque = melhorSobre(c.fundo, marca.filter((k) => k !== c.texto.toUpperCase()), c.destaque);
+  return c;
+}
+
 /** Qual área (fundo, quadros, detalhes, texto) está no ponto tocado do slide: a cor do pixel mais perto de uma das cores em uso. */
 export function papelNoPonto(cv: HTMLCanvasElement, px: number, py: number, id: Identidade, cores?: Cores): Papel | null {
   const x = cv.getContext("2d"); if (!x) return null;
-  const c = { ...CORES, ...(id.cores ?? {}), ...(cores ?? {}) } as Required<Cores>;
+  const c = coresEmUso(id, cores) as Required<Cores>;
   // Uma janela pequena ao redor do toque, para acertar o texto fino.
   const r = 6, X = Math.max(0, Math.round(px) - r), Y = Math.max(0, Math.round(py) - r);
   const dd = x.getImageData(X, Y, r * 2 + 1, r * 2 + 1).data;
@@ -167,7 +181,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   cv.width = w; cv.height = h;
   const x = cv.getContext("2d");
   if (!x) return;
-  const c = { ...CORES, ...(id.cores ?? {}), ...(d.cores ?? {}) };
+  const c = coresEmUso(id, d.cores);
   const logoPath = id.logo_svg_path ? new Path2D(id.logo_svg_path) : null;
   const vb = id.logo_viewbox ?? [0, 0, 1000, 600];
   const logoImg = logoPath ? null : imagemDoCanto(id.logo_img);

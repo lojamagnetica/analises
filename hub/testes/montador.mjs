@@ -72,6 +72,10 @@ ok(await page.getByText("Cor do fundo").count() === 1, "tocar no fundo abre as c
 await page.getByRole("button", { name: "Usar a cor #A8743F" }).click();
 await page.waitForTimeout(200);
 ok(await imagem() !== antesCor, "trocar a cor do fundo muda a imagem");
+// Fundo na cor do texto: o texto passa sozinho para uma cor da marca que aparece (não some).
+await page.getByRole("button", { name: "Usar a cor #3A2A20" }).click();
+await page.waitForTimeout(200);
+ok(await cvs.evaluate((c) => { const d = c.getContext("2d").getImageData(90, 120, 900, 120).data; for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 200) return true; return false; }), "com o fundo escuro, o texto fica claro");
 await page.getByRole("button", { name: "Voltar à cor do kit" }).click();
 await page.waitForTimeout(200);
 ok(await imagem() === antesCor, "voltar à cor do kit desfaz a troca");

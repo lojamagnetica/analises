@@ -192,7 +192,7 @@ function Ficha({ id }: { id: string }) {
             <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/consultoria/reunioes")}>Reuniões de gestão</button>
             <button type="button" className="btn s peq" onClick={() => abrirPortal(id, `/planeje/mes?m=${hoje().slice(0, 7)}`)}>Planeje do mês</button>
             <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/gestao/caixa")}>Caixa</button>
-            <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/plano")}>Plano 90 dias</button>
+            <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/plano")}>Plano de ação</button>
           </div>
         </div>
       )}

@@ -4,7 +4,6 @@ export type TextoGuia = { oque: string; passos: string[]; novo?: boolean };
 
 export const GUIA: Record<string, TextoGuia> = {
   // Minha mentoria / Minha consultoria
-  "/jornada": { oque: "Os 7 passos da mentoria e em qual deles você está agora.", passos: ["Veja o passo destacado: é o foco do momento.", "Abra o passo para ler o que fazer nele."] },
   "/plano": { oque: "O seu Plano de ação, montado para a sua loja a partir do Diagnóstico.", passos: ["Leia as tarefas do mês.", "Marque cada uma quando terminar: a Camilla acompanha daqui."] },
   "/reunioes": { oque: "Os seus encontros com a Camilla: data, link da sala e a gravação depois.", passos: ["Veja a próxima reunião e entre pelo link na hora.", "Depois do encontro, assista à gravação quando quiser."] },
   "/notas": { oque: "O seu caderno dentro do Hub, para anotar o que quiser.", passos: ["Crie uma nota nova.", "Edite ou exclua quando precisar."] },

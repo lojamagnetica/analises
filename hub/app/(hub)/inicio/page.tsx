@@ -10,7 +10,7 @@ import { dataCurta, dataHora, dia, hoje, mesAtual, MESES_ABREV } from "@/lib/for
 import { buscarPlanos, mesDoPlano, mesesDoInicio, semanaDoDia } from "@/lib/plano-mes";
 import { MESES } from "@/lib/conteudo";
 import { buscarConsultoria, mesDaConsultoria } from "@/lib/consultoria";
-import { SetePassos, type Passo } from "@/components/SetePassos";
+import type { Passo } from "@/components/SetePassos";
 import { SempreComVoce } from "@/components/SempreComVoce";
 import { dadosCompletos, liberado, prazoDiagnostico, requisito, emOnboarding } from "@/lib/entrada";
 import { buscarMeuContrato, pertoDoFim, tempoDoContrato } from "@/lib/contrato";
@@ -95,10 +95,9 @@ export default function Inicio() {
   const campanha = camp?.c ?? null;
   const donoDaLoja = lojaFoco ? donos?.find((x) => x.loja === lojaFoco)?.nome : undefined;
   if (!dados) return <Carregando />;
-  const { plano, datas, passos, consult, respondidas, contrato, planosMes } = dados;
+  const { plano, datas, consult, respondidas, contrato, planosMes } = dados;
   // 45 dias antes do fim do contrato: aviso de renovação.
   const fimContrato = contrato?.atual && pertoDoFim(contrato.atual) ? tempoDoContrato(contrato.atual) : null;
-  const passo = passos.find((p) => p.numero === portal.passo_atual);
 
   const total = plano?.length ?? 0;
   const feitos = plano?.filter((p) => p.feito).length ?? 0;
@@ -287,16 +286,10 @@ export default function Inicio() {
         ))}
       </div>
 
-      {/* Sua rotina de hoje logo abaixo dos atalhos; antes do Diagnóstico (caixa trancado), a loja ainda vê os 7 passos. */}
+      {/* Sua rotina de hoje logo abaixo dos atalhos. Os 7 passos saíram do Hub (MILA, 12/12/2026): o caminho da loja é o Placar dos 90 dias. */}
       {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
         <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} /></div>
-      ) : !consultoria && passos.length > 0 && !escondido("/jornada") && (
-        <>
-          <div className="secao">Os 7 passos da sua mentoria</div>
-          <SetePassos passos={passos} atual={portal.passo_atual} />
-          <SempreComVoce />
-        </>
-      )}
+      ) : !consultoria && <SempreComVoce />}
       </>}
       {ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
         <p className="ajuda"><Link className="link-loja" href="/comece">▶ Rever o vídeo de boas-vindas e o passo a passo</Link></p>
@@ -325,12 +318,6 @@ export default function Inicio() {
           </>
         ) : (
           <>
-            {!escondido("/jornada") && <div className="card card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
-              <h3>Sua jornada</h3>
-              <p className="mudo">Passo {portal.passo_atual} de 7 · {passo?.titulo}</p>
-              <div className="barra"><i style={{ width: `${(portal.passo_atual / 7) * 100}%` }} /></div>
-              <Link className="btn s peq mt" href="/jornada">Ver os 7 passos</Link>
-            </div>}
             <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}>
               <h3>Plano de ação{trancado("/plano") ? " 🔒" : ""}</h3>
               {trancado("/plano") ? (

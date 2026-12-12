@@ -124,7 +124,6 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
     : {
         id: "jornada", rotulo: "Minha mentoria", icone: "map",
         itens: [
-          { href: "/jornada", rotulo: "Os 7 passos", icone: "map" },
           { href: "/plano", rotulo: "Plano de ação", icone: "target" },
           { href: "/ciclo", rotulo: "Placar dos 90 dias", icone: "target" },
           { href: "/reunioes", rotulo: "Reuniões", icone: "video" },

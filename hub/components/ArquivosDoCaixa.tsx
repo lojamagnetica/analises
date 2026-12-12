@@ -13,7 +13,8 @@ const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`
 const SLOTS = [{ chave: "caixa_1", titulo: "Arquivo 1" }, { chave: "caixa_2", titulo: "Arquivo 2" }, { chave: "caixa_3", titulo: "Arquivo 3" }];
 
 /** Quem tem sistema sobe os arquivos do caixa do dia (até 2). Quem não tem digita os números no formulário acima. */
-export function ArquivosDoCaixa({ portalId, dia, loja }: { portalId: string; dia: string; loja: string }) {
+/** soEnviar: login de vendedora, só sobe o que falta (sem trocar nem excluir). */
+export function ArquivosDoCaixa({ portalId, dia, loja, soEnviar = false }: { portalId: string; dia: string; loja: string; soEnviar?: boolean }) {
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState("");
   const { dados, recarregar } = useDados(() => listarEnvios(portalId, loja, dia), [portalId, loja, dia]);
@@ -45,12 +46,12 @@ export function ArquivosDoCaixa({ portalId, dia, loja }: { portalId: string; dia
             </div>
             <div className="linha" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
               {e && <button type="button" className="btn s peq" onClick={() => abrirEnvio(e.caminho)}>Abrir</button>}
-              <label className="btn s peq" style={{ cursor: ocupado ? "wait" : "pointer", margin: 0 }}>
+              {!(soEnviar && e) && <label className="btn s peq" style={{ cursor: ocupado ? "wait" : "pointer", margin: 0 }}>
                 {ocupado === s.chave ? "Enviando…" : e ? "Trocar" : "Subir arquivo"}
                 <input type="file" hidden disabled={!!ocupado} accept=".pdf,.xlsx,.xls,.csv,application/pdf,image/*"
                   onChange={(ev) => { const f = ev.target.files?.[0]; ev.target.value = ""; if (f) enviar(s.chave, f, e); }} />
-              </label>
-              {e && <Excluir pergunta={`Excluir o arquivo "${e.nome}"?`} fazer={() => excluirEnvio(e.caminho)} aoFim={recarregar} />}
+              </label>}
+              {e && !soEnviar && <Excluir pergunta={`Excluir o arquivo "${e.nome}"?`} fazer={() => excluirEnvio(e.caminho)} aoFim={recarregar} />}
             </div>
           </div>
         );

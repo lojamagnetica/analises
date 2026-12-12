@@ -52,7 +52,11 @@ export type PontosDaPessoa = {
 };
 /** tipo: pos_venda = comprou ontem (carimbo de conexão, sem oferecer); resgate = cliente inativa da estratégia da semana. */
 export type ClienteChamar = { id: string; nome: string; whatsapp: string; resumo: string; comprou: string; mensagem: string; feito: boolean; tipo?: "pos_venda" | "resgate"; dia?: string | null };
-export type Extras = { pontos: PontosDaPessoa; chamar: ClienteChamar[]; colegas: { id: string; nome: string }[] };
+/** Clientes para chamar com prazo: o que falta e quantas chamar hoje para chegar lá. */
+export type CotaChamar = { ate: string; faltam: number; feitas_hoje: number; hoje: number };
+/** Mensagem da lista de transmissão do post de hoje, já com o nome dela. */
+export type MensagemDoDia = { tema: string | null; hora: string | null; mensagem: string };
+export type Extras = { pontos: PontosDaPessoa; chamar: ClienteChamar[]; colegas: { id: string; nome: string }[]; cota?: CotaChamar | null; transmissao?: MensagemDoDia[] };
 export const vezExtras = async (token: string) => ((await sb().rpc("vez_extras", { p_token: token })).data as Extras | null) ?? null;
 /** Os outros links da vendedora (missão da semana e Vendas por canal), para o /vez ser o início dela. */
 export type Atalhos = { missao: string | null; canais: string | null };
@@ -208,3 +212,8 @@ export async function buscarDestaqueBrasil(mesISO: string) {
   };
 }
 export const destaqueBrasilPago = (mes: string, pessoaId: string, pago: boolean) => sb().from("destaque_brasil").update({ pago }).eq("mes", mes).eq("pessoa_id", pessoaId);
+
+/** Gamificação (pontos, estrelas, ranking das lojas, lojinha, desafio do dia): fica oculta no link da vendedora
+ *  e no Início até esta data. Para religar antes, é só mudar a data. Pedido da Camilla: não entra em dezembro/2026. */
+export const GAMIFICACAO_DESDE = "2027-01-01";
+export const gamificacaoLigada = (dia: string) => dia >= GAMIFICACAO_DESDE;

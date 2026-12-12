@@ -67,8 +67,11 @@ async function anexarRespostas(lista: Omit<Solicitacao, "respostas">[]): Promise
 }
 
 /** As mensagens de uma loja (o que ela vê na Assistente). */
-export async function buscarDoPortal(portalId: string) {
-  const { data } = await sb().from("solicitacoes").select("*").eq("portal_id", portalId).order("created_at", { ascending: false });
+/** autor: só os assuntos que essa pessoa abriu (login de vendedora não vê a conversa da dona). */
+export async function buscarDoPortal(portalId: string, autor?: string) {
+  let q = sb().from("solicitacoes").select("*").eq("portal_id", portalId);
+  if (autor) q = q.eq("autor", autor);
+  const { data } = await q.order("created_at", { ascending: false });
   return anexarRespostas((data ?? []) as Omit<Solicitacao, "respostas">[]);
 }
 

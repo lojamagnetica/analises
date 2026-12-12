@@ -18,7 +18,13 @@ export type DadosConsultoria = {
   evolucao?: Evolucao;
   visita_periodo?: string;
   visita_dias?: DiaVisita[];
+  quadro_mes?: QuadroDoMes;
 };
+
+/** Quadro do mês no Início ("Tudo de dezembro está aqui"): o que já foi feito, o que acelerar e o plano.
+ *  Só aparece no mês dele (mes = "AAAA-MM"). Cada item pode levar o caminho de onde se faz. */
+export type ItemDoQuadro = { texto: string; link?: string };
+export type QuadroDoMes = { mes: string; titulo?: string; feito: string[]; acelerar: ItemDoQuadro[]; plano: ItemDoQuadro[] };
 
 export type ItemVisita = { id: string; texto: string; feito?: boolean };
 /** Um dia da visita presencial: a equipe monta e libera; a loja só vê depois de liberado.

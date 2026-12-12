@@ -1,5 +1,6 @@
 "use client";
 
+import { CicloNoMeuDia } from "@/components/CicloNoMeuDia";
 import Link from "next/link";
 import { useState } from "react";
 import { Carregando, useDados, useHub, useLojaFoco } from "@/lib/hub";
@@ -129,6 +130,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
         </div>
       )}
 
+      <CicloNoMeuDia portalId={portalId} />
       <div className="mb" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
       <div className="card card-borda" style={{ ["--c" as string]: "var(--green)", flex: "1 1 260px", maxWidth: 440, minWidth: 0, padding: 10, fontSize: 12.5 }}>
         <h3 style={{ marginTop: 0, marginBottom: 2, fontSize: 14 }}>✅ Sua rotina de hoje</h3>
@@ -240,12 +242,8 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
       </div>
       </>)}
 
-      {planner ? (
-        <Link href="/consultoria/planner" className="card mb linha entre" style={{ textDecoration: "none", color: "inherit" }}>
-          <span><b>Minha rotina de gestão</b> <span className="mudo">· os dias fixos ficam no Planner de gestão</span></span>
-          <span className="btn s peq">Abrir o planner</span>
-        </Link>
-      ) : (
+      {/* Com o planner liberado, ele fica só no menu lateral (MILA, 11/12/2026): o Início mostra só as demandas de hoje. */}
+      {planner ? null : (
       <details className="card mb">
         <summary style={{ cursor: "pointer" }}><b>Minha rotina</b> <span className="mudo">· os dias fixos da sua gestão: o Hub te lembra e acompanha</span></summary>
         <div className="grade g3 mt" style={{ gap: 12 }}>

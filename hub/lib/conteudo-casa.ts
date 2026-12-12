@@ -1,8 +1,8 @@
-// Conteúdo da casa: planejamento do @magnetica.hub, do perfil da Camilla e o calendário da Claudia.
-// A Camilla vê todos; a Claudia vê só o dela (perfis.perfil_conteudo, guardado no banco).
+// Conteúdo da casa: planejamento do @magnetica.hub, do perfil da Camilla, o calendário da Claudia e o perfil @aclaudiamergulhao.
+// A Camilla vê todos; quem tem perfil próprio vê só os dele (perfis.perfil_conteudo, um ou mais separados por vírgula).
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-export type Perfil = "magnetica" | "camilla" | "claudia";
+export type Perfil = "magnetica" | "camilla" | "claudia" | "claudiamergulhao";
 export type StatusCasa = "Ideia" | "Planejado" | "Roteiro pronto" | "Gravado ou arte pronta" | "Postado";
 
 export type PostCasa = {
@@ -26,6 +26,18 @@ export type PostCasa = {
   notion_url: string | null;
   /** URLs públicas dos PNGs prontos para postar, na ordem dos slides. */
   midias?: string[] | null;
+  /** Montador de carrossel: slides editáveis (texto e foto) que viram PNG no navegador. */
+  montagem?: Montagem | null;
+};
+
+export type SlideMontagem = { bg: string; html: string };
+export type Montagem = {
+  /** CSS dos slides (classes com prefixo mc-), medidas de 1080x1350. */
+  css: string;
+  /** Galeria: ids "foto:<uuid>" de conteudo_fotos (ensaio + fotos que a pessoa sobe). */
+  fotos: string[];
+  slides: SlideMontagem[];
+  aprovado?: { por: string; em: string } | null;
 };
 
 export const PERFIS: Record<Perfil, { nome: string; arroba: string; titulo: string; avatar: string; editorias: string[] }> = {
@@ -50,14 +62,21 @@ export const PERFIS: Record<Perfil, { nome: string; arroba: string; titulo: stri
     avatar: "/conteudo/avatar-magnetica.jpg",
     editorias: ["Método", "Bastidores da casa", "Prova e transformação", "Dúvidas das lojas", "Turmas e eventos"],
   },
+  claudiamergulhao: {
+    nome: "Cláudia Mergulhão",
+    arroba: "@aclaudiamergulhao",
+    titulo: "Cláudia Mergulhão · @aclaudiamergulhao",
+    avatar: "/conteudo/avatar-magnetica.jpg",
+    editorias: ["Meus acertos de lojista", "Frase da segunda", "Dicas que vendem", "Datas e calendário", "Respiro"],
+  },
 };
 
 /** Os perfis que a pessoa vê: a Camilla, todos; quem tem um perfil próprio (a Claudia), só o dele. */
 export const perfisVisiveis = (aprova: boolean, meu: string | null): Perfil[] =>
-  aprova ? (Object.keys(PERFIS) as Perfil[]) : meu && meu in PERFIS ? [meu as Perfil] : [];
+  aprova ? (Object.keys(PERFIS) as Perfil[]) : (meu ?? "").split(",").map((x) => x.trim()).filter((x): x is Perfil => x in PERFIS);
 
 export const STATUS_CASA: StatusCasa[] = ["Ideia", "Planejado", "Roteiro pronto", "Gravado ou arte pronta", "Postado"];
-export const FORMATOS_CASA = ["Carrossel tweet", "Split-screen", "Reel no carro", "Reel 35s", "Post de frase", "Stories"];
+export const FORMATOS_CASA = ["Carrossel tweet", "Carrossel", "Split-screen", "Reel no carro", "Reel 35s", "Post de frase", "Post de foto", "Stories"];
 export const FUNCOES = ["Atrair", "Educar mentalidade", "Gerar desejo", "Gerar lead", "Conectar", "Reativar"];
 export const HORARIOS = ["06h", "08h", "12h", "18h", "19h"];
 
@@ -91,6 +110,48 @@ export async function salvarPost(id: string, p: Partial<PostCasa>) {
 export async function apagarPost(id: string) {
   const { error } = await sb().from("conteudo_casa").delete().eq("id", id);
   if (error) throw new Error(error.message);
+}
+
+// ───── Fotos do montador (conteudo_fotos: só quem aprova e a dona do perfil veem) ─────
+
+export type FotoMini = { id: string; nome: string | null; mini: string | null };
+
+export async function listarFotos(perfil: Perfil) {
+  const { data, error } = await sb().from("conteudo_fotos").select("id, nome, mini").eq("perfil", perfil).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as FotoMini[];
+}
+
+export async function lerFotos(ids: string[]) {
+  if (!ids.length) return {} as Record<string, string>;
+  const { data, error } = await sb().from("conteudo_fotos").select("id, dados").in("id", ids);
+  if (error) throw new Error(error.message);
+  return Object.fromEntries(((data ?? []) as { id: string; dados: string }[]).map((f) => [f.id, f.dados]));
+}
+
+/** Guarda uma foto do montador. Com `id`, grava naquele id (importação das fotos do ensaio). */
+export async function guardarFoto(perfil: Perfil, nome: string, dados: string, mini: string, id?: string) {
+  const q = id
+    ? sb().from("conteudo_fotos").upsert({ id, perfil, nome, dados, mini })
+    : sb().from("conteudo_fotos").insert({ perfil, nome, dados, mini });
+  const { data, error } = await q.select("id").single();
+  if (error) throw new Error(error.message);
+  return data.id as string;
+}
+
+/** Sobe o vídeo ou as imagens prontas do post (pasta do post no bucket "conteudo") e soma em `midias`. */
+export async function subirMidias(post: Pick<PostCasa, "id" | "midias">, arquivos: File[]) {
+  const urls: string[] = [];
+  for (const f of arquivos) {
+    const nome = f.name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9.]+/g, "-");
+    const caminho = `${post.id}/${Date.now()}-${nome}`;
+    const { error } = await sb().storage.from("conteudo").upload(caminho, f, { contentType: f.type || undefined, upsert: false });
+    if (error) throw new Error(error.message);
+    urls.push(sb().storage.from("conteudo").getPublicUrl(caminho).data.publicUrl);
+  }
+  const midias = [...(post.midias ?? []), ...urls];
+  await salvarPost(post.id, { midias });
+  return midias;
 }
 
 /** Métrica-norte: envios por alcance, em %. */

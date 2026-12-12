@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { CarrosselTweet } from "@/components/CarrosselTweet";
+import { MontadorCarrossel } from "@/components/MontadorCarrossel";
 import { Copiar } from "@/components/Copiar";
 import { Texto } from "@/components/Texto";
 import { Titulo } from "@/components/Titulo";
@@ -11,7 +12,7 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dia } from "@/lib/formato";
 import { DIAS_SEMANA, diaDaSemana } from "@/lib/instagram";
 import {
-  FORMATOS_CASA, FUNCOES, HORARIOS, PERFIS, STATUS_CASA, apagarPost, ehCarrossel, lerPost, lerSlides, salvarPost, taxaEnvio,
+  FORMATOS_CASA, FUNCOES, HORARIOS, PERFIS, STATUS_CASA, apagarPost, ehCarrossel, lerPost, lerSlides, salvarPost, subirMidias, taxaEnvio,
   type PostCasa, type StatusCasa,
 } from "@/lib/conteudo-casa";
 
@@ -19,6 +20,34 @@ import {
 function secao(md: string, nome: string) {
   const m = md.replace(/\r/g, "").match(new RegExp(`(^|\\n)## ${nome}[^\\n]*\\n([\\s\\S]*?)(?=\\n## |$)`, "i"));
   return m ? m[2].trim() : "";
+}
+
+/** Subir o vídeo ou as imagens prontas do post, direto do celular ou do computador. */
+function SubirPronto({ p, aoFim }: { p: PostCasa; aoFim: () => void }) {
+  const [msg, setMsg] = useState("");
+  const tem = (p.midias?.length ?? 0) > 0;
+  const subir = async (lista: FileList | null) => {
+    const fs = [...(lista ?? [])]; if (!fs.length) return;
+    setMsg(fs.length === 1 ? "Subindo o arquivo… (vídeo pode levar uns minutos)" : `Subindo ${fs.length} arquivos…`);
+    try { await subirMidias(p, fs); setMsg("Pronto ✓"); aoFim(); }
+    catch (e) { setMsg(`Não consegui subir: ${(e as Error).message}`); }
+  };
+  const tirar = async () => {
+    if (!confirm("Tirar o vídeo e as imagens prontas deste post?")) return;
+    try { await salvarPost(p.id, { midias: [] }); aoFim(); } catch (e) { setMsg((e as Error).message); }
+  };
+  return (
+    <div className="card mb linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
+      <span><b>{tem ? "Trocar ou somar arquivos prontos" : "Subir o vídeo ou as imagens prontas"}</b>{msg && <span className="mudo" style={{ fontSize: 13.5 }}> · {msg}</span>}</span>
+      <span className="linha" style={{ gap: 8 }}>
+        <label className="btn p peq" style={{ cursor: "pointer" }}>
+          {tem ? "Subir mais" : "Escolher arquivo"}
+          <input type="file" accept="video/*,image/*" multiple style={{ display: "none" }} onChange={(e) => subir(e.target.files)} />
+        </label>
+        {tem && <button type="button" className="btn s peq" onClick={tirar}>Tirar os arquivos</button>}
+      </span>
+    </div>
+  );
 }
 
 function Editar({ p, aoSalvar }: { p: PostCasa; aoSalvar: () => void }) {
@@ -51,7 +80,8 @@ function Editar({ p, aoSalvar }: { p: PostCasa; aoSalvar: () => void }) {
         <button type="button" className="btn p" onClick={async () => {
           setAviso("");
           try {
-            const { id: _id, ...resto } = f;
+            // A montagem é salva só pelo montador (senão uma versão antiga apagaria os ajustes).
+            const { id: _id, montagem: _m, ...resto } = f;
             await salvarPost(p.id, resto); aoSalvar();
           } catch (e) { setAviso((e as Error).message); }
         }}>Salvar</button>
@@ -64,46 +94,96 @@ function Editar({ p, aoSalvar }: { p: PostCasa; aoSalvar: () => void }) {
   );
 }
 
-/** Imagens prontas (PNGs gravados pelo Claude no card). No celular, "Salvar no celular" abre o compartilhar com todas de uma vez. */
+const ehVideo = (u: string) => /\.(mp4|mov|m4v|webm)($|\?)/i.test(u);
+
+/** Vídeo pronto no card, tocado a partir do arquivo já baixado (tipo video/mp4, que o Safari do iPhone aceita). */
+function VideoPronto({ arquivo, url }: { arquivo: File | null | "erro"; url: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    if (!arquivo || arquivo === "erro") return;
+    const obj = URL.createObjectURL(arquivo); setSrc(obj);
+    return () => URL.revokeObjectURL(obj);
+  }, [arquivo]);
+  const estilo = { width: "100%", aspectRatio: "9 / 16", objectFit: "cover" as const, borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", background: "#000" };
+  if (arquivo === "erro") return <a href={url} target="_blank" rel="noreferrer" style={{ ...estilo, display: "grid", placeItems: "center", color: "#fff", fontSize: 13 }}>Abrir o vídeo</a>;
+  if (!src) return <div style={{ ...estilo, display: "grid", placeItems: "center", color: "#fff", fontSize: 13 }}>Carregando o vídeo…</div>;
+  return <video src={src} controls playsInline preload="metadata" style={estilo} />;
+}
+
+type Nav = Navigator & { canShare?: (d: { files: File[] }) => boolean };
+
+/** Imagens e vídeos prontos (gravados pelo Claude no card). Os arquivos são baixados assim que o card abre:
+ *  o iPhone só abre o compartilhar logo depois do toque, então no toque eles já precisam estar prontos. */
 function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }) {
   const [msg, setMsg] = useState("");
-  const nomeDe = (i: number, u: string) => `${nomeBase}-${String(i + 1).padStart(2, "0")}.${/\.jpe?g($|\?)/i.test(u) ? "jpg" : "png"}`;
-  const arquivos = async () => Promise.all(urls.map(async (u, i) => {
-    const b = await (await fetch(u)).blob();
-    return new File([b], nomeDe(i, u), { type: b.type || "image/png" });
-  }));
+  const [arqs, setArqs] = useState<(File | null | "erro")[]>(() => urls.map(() => null));
+  const temVideo = urls.some(ehVideo);
+  const nomeDe = (i: number, u: string) => `${nomeBase}-${String(i + 1).padStart(2, "0")}.${ehVideo(u) ? "mp4" : /\.jpe?g($|\?)/i.test(u) ? "jpg" : "png"}`;
+  // O GitHub entrega tudo como "application/octet-stream": o tipo certo vem da extensão, senão o vídeo vira .png e não abre.
+  const tipoDe = (u: string, b: Blob) => (ehVideo(u) ? "video/mp4" : /\.jpe?g($|\?)/i.test(u) ? "image/jpeg" : b.type.startsWith("image/") ? b.type : "image/png");
+  const chave = urls.join("|");
+  useEffect(() => {
+    let vivo = true;
+    setArqs(urls.map(() => null));
+    urls.forEach((u, i) => {
+      fetch(u).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+        .then((b) => vivo && setArqs((v) => v.map((x, j) => (j === i ? new File([b], nomeDe(i, u), { type: tipoDe(u, b) }) : x))))
+        .catch(() => vivo && setArqs((v) => v.map((x, j) => (j === i ? "erro" : x))));
+    });
+    return () => { vivo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chave]);
+  const prontos = arqs.filter((f): f is File => f instanceof File);
+  const carregando = arqs.some((f) => f === null);
   const baixar = (f: File) => {
     const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   };
-  const salvarTodas = async () => {
-    setMsg("Preparando as imagens…");
-    try {
-      const fs = await arquivos();
-      const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
-      if (nav.canShare?.({ files: fs })) { await nav.share({ files: fs }); setMsg(""); return; }
-      for (const f of fs) { baixar(f); await new Promise((r) => setTimeout(r, 350)); }
-      setMsg("");
-    } catch (e) { if ((e as Error).name !== "AbortError") setMsg("Não consegui baixar agora. Toque e segure em cada imagem para salvar."); else setMsg(""); }
+  // Sem nenhum await antes do share: o toque ainda vale e o iPhone abre o compartilhar.
+  const compartilhar = (fs: File[], plano: () => void) => {
+    const nav = navigator as Nav;
+    if (fs.length && nav.canShare?.({ files: fs })) {
+      nav.share({ files: fs }).then(() => setMsg("")).catch((e: Error) => { if (e.name !== "AbortError") plano(); });
+      return;
+    }
+    plano();
   };
-  const salvarUma = async (i: number) => {
-    try { const b = await (await fetch(urls[i])).blob(); baixar(new File([b], nomeDe(i, urls[i]), { type: b.type || "image/png" })); }
-    catch { window.open(urls[i], "_blank"); }
+  const salvarTodas = () => {
+    if (carregando) { setMsg(temVideo ? "O vídeo ainda está carregando. Toque de novo em alguns segundos." : "As imagens ainda estão carregando. Toque de novo em alguns segundos."); return; }
+    setMsg("");
+    compartilhar(prontos, () => {
+      prontos.forEach((f, k) => setTimeout(() => baixar(f), k * 350));
+      arqs.forEach((f, i) => { if (f === "erro") window.open(urls[i], "_blank"); });
+    });
+  };
+  const salvarUma = (i: number) => {
+    const f = arqs[i];
+    if (f === null) { setMsg("Ainda carregando. Toque de novo em alguns segundos."); return; }
+    if (f === "erro") { window.open(urls[i], "_blank"); return; }
+    setMsg("");
+    // Vídeo: abre o compartilhar com "Salvar vídeo"; se o celular não deixar, baixa ou abre o link.
+    compartilhar([f], () => { try { baixar(f); } catch { window.open(urls[i], "_blank"); } });
   };
   return (
     <div className="card mb">
       <div className="linha entre">
-        <h2 style={{ margin: 0 }}>Imagens prontas para postar</h2>
-        <button type="button" className="btn p peq" onClick={salvarTodas}>Salvar no celular ({urls.length})</button>
+        <h2 style={{ margin: 0 }}>{temVideo ? "Pronto para postar" : "Imagens prontas para postar"}</h2>
+        <button type="button" className="btn p peq" onClick={salvarTodas} disabled={carregando} aria-busy={carregando}>
+          {carregando ? "Carregando…" : `Salvar no celular (${urls.length})`}
+        </button>
       </div>
-      <p className="mudo" style={{ fontSize: 14 }}>Na ordem de postagem. No celular, o botão abre o compartilhar: escolha “Salvar imagens”. Também dá para tocar e segurar em cada uma.</p>
+      <p className="mudo" style={{ fontSize: 14 }}>{temVideo
+        ? "No celular, o botão abre o compartilhar: escolha “Salvar vídeo” e “Salvar imagem”. Se não abrir, use “Baixar o vídeo” logo abaixo."
+        : "Na ordem de postagem. No celular, o botão abre o compartilhar: escolha “Salvar imagens”. Também dá para tocar e segurar em cada uma."}</p>
       {msg && <div className="aviso">{msg}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))", gap: 10, marginTop: 10 }}>
         {urls.map((u, i) => (
           <div key={u} style={{ display: "grid", gap: 4 }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={u} alt={`Slide ${i + 1}`} loading="lazy" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)" }} />
-            <button type="button" className="btn s peq" onClick={() => salvarUma(i)}>Baixar {i + 1}</button>
+            {ehVideo(u) ? <VideoPronto arquivo={arqs[i]} url={u} /> : (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={u} alt={`Slide ${i + 1}`} loading="lazy" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)" }} />
+            )}
+            <button type="button" className="btn s peq" onClick={() => salvarUma(i)}>{ehVideo(u) ? "Baixar o vídeo" : `Baixar ${i + 1}`}</button>
           </div>
         ))}
       </div>
@@ -111,8 +191,10 @@ function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }
   );
 }
 
+const nomeArquivo = (t: string) => (t || "post").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+
 function Post() {
-  useEquipe();
+  const hub = useEquipe();
   const params = useSearchParams();
   const id = params.get("id") ?? "";
   const { dados, recarregar } = useDados(async () => ({ post: id ? await lerPost(id) : null }), [id]);
@@ -139,6 +221,15 @@ function Post() {
               {STATUS_CASA.map((s) => <option key={s}>{s}</option>)}
             </select>
             {proximo && <button type="button" className="btn p peq" onClick={async () => { await salvarPost(p.id, { status: proximo }); recarregar(); }}>Marcar: {proximo}</button>}
+            {/* Dia e horário salvam na hora: o post vai para a semana escolhida no calendário. */}
+            <label className="linha" style={{ gap: 6 }}><span className="mudo" style={{ fontSize: 13.5 }}>Dia</span>
+              <input type="date" style={{ width: "auto" }} defaultValue={p.data ?? ""} key={`d${p.data}`}
+                onChange={async (e) => { try { await salvarPost(p.id, { data: e.target.value || null }); recarregar(); } catch (x) { alert((x as Error).message); } }} /></label>
+            <label className="linha" style={{ gap: 6 }}><span className="mudo" style={{ fontSize: 13.5 }}>Horário</span>
+              <select style={{ width: "auto" }} value={p.horario ?? ""}
+                onChange={async (e) => { try { await salvarPost(p.id, { horario: e.target.value || null }); recarregar(); } catch (x) { alert((x as Error).message); } }}>
+                <option value="">—</option>{[...new Set([...HORARIOS, p.horario ?? ""])].filter(Boolean).map((h) => <option key={h}>{h}</option>)}
+              </select></label>
           </div>
           <div className="linha" style={{ gap: 8 }}>
             {p.palavra_chave && <span className="chip">Palavra-chave: <b>{p.palavra_chave}</b></span>}
@@ -149,11 +240,25 @@ function Post() {
         {p.angulo && <p className="mudo" style={{ margin: 0 }}>{p.angulo}</p>}
       </div>
 
-      {(p.midias?.length ?? 0) > 0 && (
+      {p.montagem?.slides?.length ? (
+        <MontadorCarrossel
+          key={p.id}
+          perfil={p.perfil}
+          montagem={p.montagem}
+          quem={hub.nome}
+          arquivo={nomeArquivo(p.titulo)}
+          aoSalvar={async (m) => { await salvarPost(p.id, { montagem: m }); }}
+          aoAprovar={async (m) => { await salvarPost(p.id, { montagem: m, status: "Gravado ou arte pronta" }); recarregar(); }}
+        />
+      ) : null}
+
+      {!p.montagem && <SubirPronto p={p} aoFim={recarregar} />}
+
+      {(p.midias?.length ?? 0) > 0 && !p.montagem && (
         <ImagensProntas urls={p.midias!} nomeBase={(p.titulo || "post").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)} />
       )}
 
-      {slides.length > 0 && !(p.midias?.length) && (
+      {slides.length > 0 && !(p.midias?.length) && !p.montagem && (
         <div className="card mb">
           <h2>Carrossel pronto</h2>
           <p className="mudo" style={{ fontSize: 14 }}>No modelo tweet validado do perfil, com o cabeçalho de {cfg.nome}. Baixe os PNGs e poste na ordem.</p>

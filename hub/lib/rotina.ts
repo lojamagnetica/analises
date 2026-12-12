@@ -23,7 +23,11 @@ export const RELATORIOS_MES: SlotRelatorio[] = [
   { chave: "contas_receber", titulo: "Contas a receber (promissória)", oque: "O que está em aberto e o que está em atraso." },
 ];
 
-export type Envio = { slot: string; nome: string; caminho: string; tamanho: number; em: string };
+export type Envio = { slot: string; nome: string; caminho: string; tamanho: number; em: string; resposta?: "mao" | "nao_tenho" };
+
+/** Sem arquivo, a loja responde à mão (pode ser estimativa) ou marca "Ainda não tenho": fica um .txt no lugar do arquivo. */
+const ARQ_MAO = "resposta-a-mao.txt";
+const ARQ_NAO_TENHO = "ainda-nao-tenho.txt";
 
 const BALDE = "relatorios";
 const LIMITE = 25 * 1024 * 1024;
@@ -43,8 +47,23 @@ export async function listarEnvios(portalId: string, loja: string, periodo: stri
     return {
       slot, caminho: `${base}/${f.name}`, tamanho: Number(f.metadata?.size ?? 0), em: f.created_at ?? "",
       nome: resto.join("__").replace(/^\d{13}-/, "") || f.name,
-    };
-  });
+    } as Envio;
+  }).map((e) => e.nome === ARQ_MAO ? { ...e, resposta: "mao" as const, nome: "Resposta escrita" }
+    : e.nome === ARQ_NAO_TENHO ? { ...e, resposta: "nao_tenho" as const, nome: "Ainda não tenho" } : e);
+}
+
+/** Grava a resposta à mão (ou "Ainda não tenho") no lugar do arquivo daquele relatório. */
+export async function responderEnvio(portalId: string, loja: string, periodo: string, slot: string, texto: string | null) {
+  const nome = texto == null ? ARQ_NAO_TENHO : ARQ_MAO;
+  const corpo = new Blob([texto ?? "Ainda não tenho este relatório."], { type: "text/plain;charset=utf-8" });
+  const { error } = await sb().storage.from(BALDE).upload(`${pasta(portalId, loja, periodo)}/${slot}__${Date.now()}-${nome}`, corpo, { upsert: false, contentType: "text/plain;charset=utf-8" });
+  if (error) throw new Error("Não deu para salvar a resposta. Confira a internet e tente de novo.");
+}
+
+/** O texto da resposta à mão. */
+export async function lerResposta(caminho: string) {
+  const { data } = await sb().storage.from(BALDE).download(caminho);
+  return data ? await data.text() : "";
 }
 
 export async function subirEnvio(portalId: string, loja: string, periodo: string, slot: string, arquivo: File) {

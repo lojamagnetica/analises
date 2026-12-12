@@ -113,7 +113,7 @@ function EditarPortal() {
     const sb = supabaseBrowser();
     const [{ data: portal }, { data: pessoas }, { data: plano }, { data: reunioes }, { data: pers }, { data: entrada }, { count: equipeLoja }, { data: passos }] = await Promise.all([
       sb.from("portais").select("*").eq("id", id).maybeSingle(),
-      sb.from("perfis").select("id, nome, email, ultimo_acesso, so_caixa, ve_conteudo, loja_acesso").eq("portal_id", id),
+      sb.from("perfis").select("id, nome, email, ultimo_acesso, so_caixa, ve_conteudo, loja_acesso, vendedora").eq("portal_id", id),
       sb.from("plano_itens").select("id, mes, texto, feito").eq("portal_id", id).order("mes").order("ordem"),
       sb.from("reunioes").select("*").eq("portal_id", id).order("data", { ascending: false }),
       sb.from("personalizacao").select("etapa, respostas, concluida").eq("portal_id", id),
@@ -185,6 +185,14 @@ function EditarPortal() {
             recarregar();
           }} />
           <span>Loja na mão: Vendas do dia (cada venda pelo celular, o caixa soma sozinho), Crediário e Compras</span>
+        </label>
+        <label className="marcar">
+          <input type="checkbox" checked={!!p.sem_relatorios} onChange={async (e) => {
+            const { error } = await supabaseBrowser().from("portais").update({ sem_relatorios: e.target.checked }).eq("id", p.id);
+            setAviso(error ? { erro: error.message } : { ok: e.target.checked ? "Pronto: o caixa já basta para a análise da semana desta loja." : "A loja volta a mandar o estoque e o crediário toda semana." });
+            recarregar();
+          }} />
+          <span>Loja sem relatórios do sistema: o caixa da semana basta para a análise (o Hub não cobra estoque nem crediário)</span>
         </label>
         <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>Quem ajuda no conteúdo</b> (aparece no menu Conteúdo)
           <input key={p.apoio_conteudo ?? ""} defaultValue={p.apoio_conteudo ?? ""} placeholder="Ex.: as filhas, uma social media" style={{ display: "block", marginTop: 4, maxWidth: 360 }} onBlur={async (e) => {
@@ -261,7 +269,7 @@ function EditarPortal() {
           {dados.pessoas.map((u) => (
             <div key={u.id} className="linha entre marcar" style={{ cursor: "default" }}>
               <div>
-                <b>{u.nome}</b>{u.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>só envios e caixa</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
+                <b>{u.nome}</b>{u.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>{u.vendedora ? "vendedora" : "só envios e caixa"}</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
                 <div className="mudo" style={{ fontSize: 13 }}>{u.email} · último acesso {haQuanto(u.ultimo_acesso)}</div>
                 <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                   <input type="checkbox" checked={!!u.so_caixa} onChange={async (e) => {
@@ -282,6 +290,16 @@ function EditarPortal() {
                       <option value="">Todas as lojas</option>
                       {(p.lojas ?? []).map((l: string) => <option key={l} value={l}>{l}</option>)}
                     </select>
+                  </label>
+                )}
+                {u.so_caixa && (
+                  <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+                    <input type="checkbox" checked={!!u.vendedora} onChange={async (e) => {
+                      const { error } = await supabaseBrowser().from("perfis").update({ vendedora: e.target.checked }).eq("id", u.id);
+                      setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra como vendedora: sem boletos, sem corrigir ou excluir e sem editar o Mural.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
+                      recarregar();
+                    }} />
+                    É vendedora (sem boletos, sem corrigir ou excluir caixa e relatórios, sem editar o Mural; no Fale com a Camilla vê só as conversas dela)
                   </label>
                 )}
                 {u.so_caixa && (
@@ -394,8 +412,8 @@ function EditarPortal() {
 }
 
 const AREAS_MENU: [string, string][] = [
-  ["loja", "Minha loja"], ["marca", "Nossa marca"], ["gestao", "Gestão estratégica"], ["pessoas", "Gestão de pessoas"],
-  ["vendas", "Vendas"], ["clientes", "De cliente a fã"], ["conteudo", "Conteúdo"],
+  ["loja", "Minha loja"], ["marca", "Nossa marca"], ["gestao", "Gestão estratégica"], ["estoque", "Estoque e compras"], ["pessoas", "Gestão de pessoas"],
+  ["vendas", "Vendas"], ["clientes", "Carteira ativa"], ["conteudo", "Conteúdo"],
   // Páginas soltas que dá para esconder sem tirar a área inteira.
 ];
 

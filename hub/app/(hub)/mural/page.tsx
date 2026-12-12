@@ -37,7 +37,7 @@ function imprimir(id: string, retrato: boolean) {
 }
 
 export default function Mural() {
-  const { portal } = usePortal();
+  const { portal, vendedora } = usePortal();
   const lojas = portal.lojas?.length ? portal.lojas : [""];
   const [loja, setLoja] = useLojaFoco(true);
   // Portal com mais de uma loja: um mural só para todas (folhas, metas e calendário iguais para o time inteiro).
@@ -53,6 +53,8 @@ export default function Mural() {
   const gravado = useRef<DadosMural | null>(null);
   useEffect(() => { if (base) gravado.current = base; }, [base]);
   async function guardar(novo: DadosMural) {
+    // Login de vendedora: o mural é só para ver e imprimir.
+    if (vendedora) return;
     setD(novo);
     try { await salvarMural(portal.id, chave, novo, gravado.current ?? undefined); gravado.current = novo; setMsg("Salvo ✓"); } catch (e) { setMsg(`Não salvou: ${(e as Error).message}`); }
     setTimeout(() => setMsg(""), 2000);
@@ -64,9 +66,10 @@ export default function Mural() {
   return (
     <>
       <style>{CSS}</style>
-      <Titulo titulo="Mural" sub="As folhas para imprimir e colocar na parede. Edite o texto, copie ou imprima cada folha." />
+      <Titulo titulo="Mural" sub={vendedora ? "As folhas da parede da loja: metas da semana, escala e calendário." : "As folhas para imprimir e colocar na parede. Edite o texto, copie ou imprima cada folha."} />
       {unico && <p className="mudo mb" style={{ marginTop: 0 }}>Um mural só para as {lojas.length} lojas: as metas trazem as vendedoras de todas.</p>}
-      <div className="linha entre mb">
+      <div className={vendedora ? "mu-so-ler" : ""}>
+      <div className="linha entre mb mu-edita">
         <span className="mudo">{msg}</span>
         <button type="button" className="btn s peq" onClick={() => setEditando(!editando)}>{editando ? "Fechar edição" : "Editar textos"}</button>
       </div>
@@ -137,6 +140,7 @@ export default function Mural() {
       <Calendario portalId={portal.id} d={d} guardar={guardar} />
       <DiaDoConhecimento portalId={portal.id} loja={loja} varias={false} d={d} guardar={guardar} />
       {!!recarregar && null}
+      </div>
     </>
   );
 }
@@ -160,7 +164,7 @@ function MensagemSemana({ d, guardar }: { d: DadosMural; guardar: (n: DadosMural
           {d.simbolo && <img className="mu-simb" src={d.simbolo} alt="" />}
         </div>
       </Folha>
-      <div className="linha mb" style={{ gap: 6, flexWrap: "wrap" }}>
+      <div className="linha mb mu-edita" style={{ gap: 6, flexWrap: "wrap" }}>
         {!salva && !editando && <span className="ajuda" style={{ margin: 0 }}>Sugestão pronta ({sug.tema.toLowerCase()}). Troque se quiser.</span>}
         {!editando && <button type="button" className="btn s peq" onClick={() => { const n = sugerirMensagem(semana, desloc + 1); setDesloc(desloc + 1); guardar({ ...d, mensagens: { ...(d.mensagens ?? {}), [semana]: { texto: n.texto, ref: n.ref } } }); }}>Outra sugestão</button>}
         {!editando && <button type="button" className="btn s peq" onClick={() => { setRascunho(atual); setEditando(true); }}>Escrever a minha</button>}
@@ -302,12 +306,12 @@ function Metas({ portalId, loja, varias, d, guardar }: { portalId: string; loja:
           <button type="button" className="btn p peq" onClick={() => imprimir("metas", false)}>Imprimir esta folha</button>
         </span>
       </div>
-      <div className="linha mb" style={{ gap: 14, flexWrap: "wrap" }}>
+      <div className="linha mb mu-edita" style={{ gap: 14, flexWrap: "wrap" }}>
         <label>P.A. meta <input type="number" step="0.1" value={d.pa} onChange={(e) => guardar({ ...d, pa: Number(e.target.value) })} style={{ width: 70 }} /></label>
         <label>TKM meta (R$) <input type="number" step="10" value={d.tkm} onChange={(e) => guardar({ ...d, tkm: Number(e.target.value) })} style={{ width: 90 }} /></label>
       </div>
       {linhas.length > 0 && (
-        <div className="card mb">
+        <div className="card mb mu-edita">
           <b style={{ fontSize: 14 }}>Meta desta semana (semana {nSemana}), por vendedora</b>
           <p className="ajuda" style={{ margin: "4px 0 8px" }}>O Hub já calcula a meta de cada semana: o que falta da meta do mês dividido pelas semanas que restam, olhando o que a loja já vendeu. Se quiser outro valor, escreva aqui e imprima: o que você escrever vale mais.</p>
           <div className="linha" style={{ gap: 12, flexWrap: "wrap" }}>
@@ -378,7 +382,7 @@ function DiaDoConhecimento({ portalId, loja, varias, d, guardar }: { portalId: s
         <span className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
           <button type="button" className="btn s peq" onClick={() => setMes(somarMes(mes, -1))}>‹</button><span>{nomeMes(mes)}</span>
           <button type="button" className="btn s peq" onClick={() => setMes(somarMes(mes, 1))}>›</button>
-          <button type="button" className="btn s peq" onClick={() => setEditar(!editar)}>{editar ? "Fechar" : "Temas e sorteio"}</button>
+          <button type="button" className="btn s peq mu-edita" onClick={() => setEditar(!editar)}>{editar ? "Fechar" : "Temas e sorteio"}</button>
           <button type="button" className="btn p peq" onClick={() => imprimir("conhec", false)}>Imprimir esta folha</button>
         </span>
       </div>
@@ -480,7 +484,7 @@ function EscalaDoMes({ portalId, varias, d, guardar }: { portalId: string; loja:
         <span className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
           <button type="button" className="btn s peq" onClick={() => setMes(somarMes(mes, -1))}>‹</button><span>{nomeMes(mes)}</span>
           <button type="button" className="btn s peq" onClick={() => setMes(somarMes(mes, 1))}>›</button>
-          <button type="button" className="btn s peq" onClick={() => setEditar(!editar)}>{editar ? "Fechar" : "Time e horários"}</button>
+          <button type="button" className="btn s peq mu-edita" onClick={() => setEditar(!editar)}>{editar ? "Fechar" : "Time e horários"}</button>
           <button type="button" className="btn p peq" onClick={() => imprimir("escala", false)}>Imprimir esta folha</button>
         </span>
       </div>
@@ -567,12 +571,12 @@ function EscalaDoMes({ portalId, varias, d, guardar }: { portalId: string; loja:
       </EscalaA4></div>
       {!nomes.length && <p className="aviso mt">Cadastre o time em Minha equipe para montar a escala.</p>}
       {nomes.length > 0 && (
-        <div className="mt">
+        <div className="mt mu-edita">
           <b>{alertas.length ? `Conferência das regras · ${erros ? `${erros} para corrigir` : "só avisos"}` : "✓ A escala segue todas as regras"}</b>
           {alertas.map((x, i) => <p key={i} style={{ margin: "4px 0", color: x.erro ? "var(--red)" : undefined }}>{x.erro ? "⚠️" : "ℹ️"} <b>{x.regra}:</b> {x.texto}</p>)}
         </div>
       )}
-      <p className="ajuda" style={{ marginBottom: 0 }}>Toque no dia para trocar: T (trabalha), F (folga), FE (feriado) e FS (férias). Loja fechada já sai como folga e feriado nacional como FE. Salva sozinho. A conferência segue a transição do fim da escala 6x1 (PEC 221/2019); a convenção coletiva da sua categoria pode ter regras próprias para domingo, feriado e banco de horas: confirme com o seu contador.</p>
+      <p className="ajuda mu-edita" style={{ marginBottom: 0 }}>Toque no dia para trocar: T (trabalha), F (folga), FE (feriado) e FS (férias). Loja fechada já sai como folga e feriado nacional como FE. Salva sozinho. A conferência segue a transição do fim da escala 6x1 (PEC 221/2019); a convenção coletiva da sua categoria pode ter regras próprias para domingo, feriado e banco de horas: confirme com o seu contador.</p>
     </div>
   );
 }
@@ -650,7 +654,7 @@ function Calendario({ portalId, d, guardar }: { portalId: string; d: DadosMural;
           {d.simbolo && <img className="mu-simb" src={d.simbolo} alt="" />}
         </div>
       </div>
-      <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
+      <div className="linha mt mu-edita" style={{ gap: 8, flexWrap: "wrap" }}>
         <span className="mudo">{dia ? `Dia ${dia.slice(8)}:` : "Clique em um dia para marcar um evento."}</span>
         {dia && <>
           <input placeholder="O que acontece" value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1, minWidth: 160 }} />
@@ -659,12 +663,14 @@ function Calendario({ portalId, d, guardar }: { portalId: string; d: DadosMural;
         </>}
       </div>
       <MesDaCliente mes={mes} />
-      <p className="ajuda">As ações e as datas do Planeje do mês, as datas comemorativas e os feriados nacionais entram sozinhos no calendário (para mudar as ações, mude no Planeje). Os eventos que você marcar aqui você tira clicando neles. O nome de cada cor da legenda você pode trocar.</p>
+      <p className="ajuda mu-edita">As ações e as datas do Planeje do mês, as datas comemorativas e os feriados nacionais entram sozinhos no calendário (para mudar as ações, mude no Planeje). Os eventos que você marcar aqui você tira clicando neles. O nome de cada cor da legenda você pode trocar.</p>
     </div>
   );
 }
 
 const CSS = `
+.mu-so-ler .mu-edita{display:none!important}
+.mu-so-ler input,.mu-so-ler textarea,.mu-so-ler td,.mu-so-ler .mu-dia,.mu-so-ler .mu-dia em{pointer-events:none}
 @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap');
 .mu-moldura{overflow-x:auto}
 .mu-pag{position:relative;width:100%;min-width:640px;aspect-ratio:1.414/1;overflow:hidden;background:#fff}

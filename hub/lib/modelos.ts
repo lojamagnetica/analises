@@ -207,6 +207,39 @@ export async function montarNoFrame(frame: HTMLIFrameElement, html: string, m: M
   return doc;
 }
 
+// As letras do modelo moram dentro do iframe, mas o html2canvas desenha num canvas da página.
+// Sem elas na página, o canvas usa a letra padrão (Times) com as posições medidas na letra do modelo:
+// as palavras se sobrepõem. Por isso cada @font-face do modelo é registrada também na página.
+const fontesNaPagina = new Map<string, FontFace>();
+async function levarFontesParaPagina(doc: Document) {
+  const novas: Promise<unknown>[] = [];
+  for (const folha of Array.from(doc.styleSheets)) {
+    let regras: CSSRuleList;
+    try { regras = folha.cssRules; } catch { continue; }
+    for (const r of Array.from(regras)) {
+      if (r.type !== 5) continue; // CSSRule.FONT_FACE_RULE
+      const st = (r as CSSFontFaceRule).style;
+      const familia = st.getPropertyValue("font-family").replace(/["']/g, "").trim();
+      const src = st.getPropertyValue("src");
+      if (!familia || !src) continue;
+      const peso = st.getPropertyValue("font-weight") || "normal";
+      const estilo = st.getPropertyValue("font-style") || "normal";
+      const chave = `${familia}|${peso}|${estilo}`;
+      const assinatura = `${src.length}:${src.slice(0, 80)}:${src.slice(-80)}`;
+      const antiga = fontesNaPagina.get(chave);
+      if (antiga && (antiga as FontFace & { _ass?: string })._ass === assinatura) continue;
+      if (antiga) document.fonts.delete(antiga); // outro modelo com o mesmo nome de letra
+      const f = new FontFace(familia, src, { weight: peso, style: estilo }) as FontFace & { _ass?: string };
+      f._ass = assinatura;
+      fontesNaPagina.set(chave, f);
+      document.fonts.add(f);
+      novas.push(f.load().catch(() => undefined));
+    }
+  }
+  await Promise.all(novas);
+  await document.fonts.ready;
+}
+
 /** Gera o PNG do card com os valores. */
 export async function gerarImagem(m: Modelo, v: Valores): Promise<Blob> {
   const html = await htmlDoModelo(m);
@@ -216,6 +249,7 @@ export async function gerarImagem(m: Modelo, v: Valores): Promise<Blob> {
   try {
     const doc = await montarNoFrame(frame, html, m, v);
     const alvo = (doc.body.firstElementChild as HTMLElement) ?? doc.body;
+    await levarFontesParaPagina(doc);
     const { default: html2canvas } = await import("html2canvas");
     const canvas = await html2canvas(alvo, { width: m.largura, height: m.altura, windowWidth: m.largura, windowHeight: m.altura, scale: 1, backgroundColor: null, useCORS: true, logging: false });
     return await new Promise<Blob>((ok, falha) => canvas.toBlob((b) => (b ? ok(b) : falha(new Error("Não consegui gerar a imagem."))), "image/png"));

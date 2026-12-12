@@ -90,9 +90,11 @@ function Quadro({ titulo, lista }: { titulo: string; lista: Awaited<ReturnType<t
 /** O que a loja manda e confere: o caixa do dia, os números e os relatórios da semana, e os do mês que fechou.
  *  É a página de quem recebeu o acesso só caixa (em geral o ADM) e também serve à dona e à equipe. */
 export default function Envios() {
-  const { portal, lojaTravada } = usePortal();
+  const { portal, lojaTravada, vendedora } = usePortal();
   const lojas = lojaTravada ? [lojaTravada] : portal.lojas ?? [];
-  const [loja, setLoja] = useState(lojaTravada);
+  const [lojaSel, setLoja] = useState(lojaTravada);
+  // Acesso travado numa loja (vendedora): sempre a loja dela, mesmo se a trava chegou depois de a página abrir.
+  const loja = lojaTravada || lojaSel;
   const { de, ate } = semanaDoDia(hoje());
   const mesFechado = somarMes(mesDeHoje(), -1);
   const { dados } = useDados(async () => ({
@@ -146,7 +148,8 @@ export default function Envios() {
         ) : <p className="ajuda" style={{ margin: "4px 0 0" }}>Ainda sem produtos. No Fechamento de caixa, suba o relatório &quot;Lista de Vendas&quot; do sistema: o Hub lança o caixa e monta os mais vendidos da semana sozinho.</p>}
       </div>
 
-      <div className="mt"><RelatoriosGestao portalId={portal.id} lojas={lojas} /></div>
+      {portal.sem_relatorios && <p className="aviso ok mt">A sua loja não tem relatórios do sistema: o caixa da semana já basta para a sua análise. Se tiver algum relatório, pode subir abaixo.</p>}
+      <div className="mt"><RelatoriosGestao portalId={portal.id} lojas={lojas} soEnviar={vendedora} /></div>
 
       <div className="card mb">
         <h3 style={{ margin: 0 }}>O mês que fechou · {nomeMes(mesFechado)}</h3>

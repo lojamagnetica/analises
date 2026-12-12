@@ -19,7 +19,19 @@ export type Forma = (typeof FORMAS)[number]["chave"];
 export type Pagamentos = Partial<Record<Forma, number>>;
 
 /** Um dia de uma vendedora (pessoa_id null = outras vendas: a dona, o online). */
-export type LinhaVendedora = { pessoa_id: string | null; nome: string; faturamento: number; vendas: number; pecas: number };
+/** Cliente que comprou com a vendedora no dia: vira o pós-venda dela no dia seguinte (no link pessoal). */
+export type Compradora = { nome: string; whatsapp: string };
+export type LinhaVendedora = { pessoa_id: string | null; nome: string; faturamento: number; vendas: number; pecas: number; clientes?: Compradora[] };
+
+/** "Quem comprou hoje": uma cliente por linha, com o WhatsApp se tiver (ex.: "Ana Souza 73 99999-1234"). */
+export function lerCompradoras(texto: string): Compradora[] {
+  return texto.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => {
+    const zap = (l.match(/\+?\d[\d\s().-]{7,}\d/) ?? [""])[0];
+    const nome = l.replace(zap, "").replace(/[-–·,;:|]+\s*$/, "").replace(/^\s*[-–·,;:|]+/, "").trim();
+    return { nome: nome.slice(0, 80), whatsapp: zap.replace(/\D/g, "") };
+  }).filter((c) => c.nome.length > 1).slice(0, 60);
+}
+export const textoCompradoras = (l?: Compradora[]) => (l ?? []).map((c) => `${c.nome}${c.whatsapp ? ` ${c.whatsapp}` : ""}`).join("\n");
 
 /** A parte do dia vendida por malinha (a cliente leva as peças para provar em casa, enviadas ou retiradas na loja). O resto é loja física. */
 export type Malinha = { faturamento: number; vendas: number; pecas: number; /** Malinhas que saíram da loja no dia (vem do sistema), vendidas ou não. */ saidas?: number };

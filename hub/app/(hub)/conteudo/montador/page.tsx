@@ -53,9 +53,10 @@ function Ajuste({ foto, mudar }: { foto: Foto; mudar: (f: Foto) => void }) {
   );
 }
 
-function Subir({ rotulo, foto, mudar, exemplo }: { rotulo: string; foto: Foto; mudar: (f: Foto) => void; exemplo?: boolean }) {
+function Subir({ rotulo, foto, mudar, exemplo, dica }: { rotulo: string; foto: Foto; mudar: (f: Foto) => void; exemplo?: boolean; dica?: string }) {
   return (
     <>
+      {dica && <p style={{ margin: "0 0 6px", fontSize: 13.5 }}><b>Foto que combina:</b> {dica}</p>}
       <label className="card" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 12, borderStyle: foto.img ? "solid" : "dashed", background: foto.img ? "var(--accent-soft)" : "var(--soft)" }}>
         <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const f = e.target.files?.[0]; if (f) mudar({ ...foto, img: await lerImagem(f) }); e.target.value = ""; }} />
         {foto.img && exemplo ? `${rotulo} · está com a foto de exemplo, toque para subir a sua` : foto.img ? `✓ ${rotulo} · trocar` : `${rotulo} · toque para subir`}
@@ -292,7 +293,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
                 </>
               ) : slide ? (
                 <>
-                  <Subir rotulo={slide.tipo === "ficha" ? `Foto do look no corpo · slide ${atual + 1} (os 3 detalhes saem dela)` : DUAS_FOTOS.includes(slide.tipo) ? "Foto da esquerda" : slide.tipo === "celular" ? `Foto da peça · slide ${atual + 1} (vai na tela do celular)` : slide.tipo === "live" || slide.tipo === "motivo" ? `Slide ${atual + 1} não usa foto` : `Foto do slide ${atual + 1}`} foto={slide.foto} exemplo={slide.ex} mudar={(f) => mudarSlide({ foto: f, ex: f.img === slide.foto.img ? slide.ex : false })} />
+                  <Subir rotulo={slide.tipo === "ficha" ? `Foto do look no corpo · slide ${atual + 1} (os 3 detalhes saem dela)` : DUAS_FOTOS.includes(slide.tipo) ? "Foto da esquerda" : slide.tipo === "celular" ? `Foto da peça · slide ${atual + 1} (vai na tela do celular)` : slide.tipo === "live" || slide.tipo === "motivo" ? `Slide ${atual + 1} não usa foto` : `Foto do slide ${atual + 1}`} dica={slide.dica} foto={slide.foto} exemplo={slide.ex} mudar={(f) => mudarSlide({ foto: f, ex: f.img === slide.foto.img ? slide.ex : false })} />
                   {DUAS_FOTOS.includes(slide.tipo) && <div style={{ marginTop: 8 }}><Subir rotulo={slide.tipo === "ficha" ? "Foto da peça sozinha (de preferência em fundo branco)" : "Foto da direita"} foto={slide.foto2} exemplo={slide.ex2} mudar={(f) => mudarSlide({ foto2: f, ex2: f.img === slide.foto2.img ? slide.ex2 : false })} /></div>}
                 </>
               ) : (

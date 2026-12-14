@@ -376,6 +376,7 @@ input[type=checkbox] { accent-color: var(--feito); }
 /* Indicadores */
 .kpi b { font-size: 30px; font-weight: 800; color: var(--ink); display: block; line-height: 1.1; }
 .kpi small { color: var(--muted); }
+.oculto { cursor: pointer; letter-spacing: 2px; color: var(--muted); user-select: none; }
 
 /* Conteúdo em texto (Onboarding etc.) */
 .texto h2 { margin-top: 1.2em; font-size: 1.15em; letter-spacing: .03em; }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { AtividadeRecente } from "@/components/AtividadeRecente";
 import { Carregando, primeiroNome, useDados, useEquipe } from "@/lib/hub";
@@ -37,7 +38,13 @@ export default function PainelEmpresa() {
     ]);
     return { ...carteira, mes, duvidas: duvidas ?? [], acessos: acessos ?? [], aniversarios: aniversarios ?? [], fin, passado, comercial, leads: leads?.leads ?? [] };
   }, []);
+  // Faturamento, clientes e financeiro chegam escondidos: só aparecem com um clique (pedido da Camilla, 14/12).
+  const [ver, setVer] = useState(false);
   if (!dados) return <Carregando />;
+  const o = (v: React.ReactNode) => ver ? v : (
+    <span className="oculto" title="Clique para ver os números" role="button"
+      onClick={(e) => { e.preventDefault(); e.stopPropagation(); setVer(true); }}>•••••</span>
+  );
 
   const ativas = dados.lojas
     .filter((l) => l.ativo && (l.fichas?.situacao ?? "Em andamento") !== "Finalizada")
@@ -80,28 +87,31 @@ export default function PainelEmpresa() {
   return (
     <>
       <Titulo titulo={`Olá, ${primeiroNome(hub.nome)}`} sub="Os números da empresa: quanto entrou, quanto sobrou, as vendas do mês, o funil e as renovações." />
+      <div className="linha mb" style={{ justifyContent: "flex-end" }}>
+        <button className="btn s peq" onClick={() => setVer(!ver)}>{ver ? "Ocultar os números" : "Mostrar os números"}</button>
+      </div>
       <div className="grade g4 mb">
         <Link href="/empresa/financeiro" className="card card-borda kpi" style={{ ["--c" as string]: "var(--orange)", textDecoration: "none" }}>
-          <small>Vendas de {nomeMes(dados.mes)}</small><b>{r ? moeda(r.vendas) : "—"}</b>
-          {variacao !== null && <small style={{ color: variacao >= 0 ? "var(--green)" : "var(--red)" }}>{variacao >= 0 ? "▲" : "▼"} {Math.abs(variacao)}% sobre {nomeMes(somaMes(dados.mes, -1))}</small>}
+          <small>Vendas de {nomeMes(dados.mes)}</small><b>{o(r ? moeda(r.vendas) : "—")}</b>
+          {ver && variacao !== null && <small style={{ color: variacao >= 0 ? "var(--green)" : "var(--red)" }}>{variacao >= 0 ? "▲" : "▼"} {Math.abs(variacao)}% sobre {nomeMes(somaMes(dados.mes, -1))}</small>}
         </Link>
         <Link href="/empresa/financeiro" className="card card-borda kpi" style={{ ["--c" as string]: "var(--green)", textDecoration: "none" }}>
-          <small>Lucro de {nomeMes(dados.mes)}</small><b style={{ color: r && r.lucro < 0 ? "var(--red)" : undefined }}>{r ? moeda(r.lucro) : "—"}</b>
-          {r && r.aPagar > 0 && <small className="mudo">falta pagar {moeda(r.aPagar)}</small>}
+          <small>Lucro de {nomeMes(dados.mes)}</small><b style={{ color: r && r.lucro < 0 ? "var(--red)" : undefined }}>{o(r ? moeda(r.lucro) : "—")}</b>
+          {ver && r && r.aPagar > 0 && <small className="mudo">falta pagar {moeda(r.aPagar)}</small>}
         </Link>
         <Link href="/empresa/carteira" className="card card-borda kpi" style={{ ["--c" as string]: "var(--purple)", textDecoration: "none" }}>
-          <small>Clientes ativas</small><b>{ativas.length}</b>
+          <small>Clientes ativas</small><b>{o(ativas.length)}</b>
         </Link>
         <Link href="#vencendo" className="card card-borda kpi" style={{ ["--c" as string]: "var(--blue)", textDecoration: "none" }}>
-          <small>Renovações em 60 dias</small><b>{vencendo.length}</b>{emRenovacao > 0 && <small className="mudo">{moeda(emRenovacao)} em jogo</small>}
+          <small>Renovações em 60 dias</small><b>{o(vencendo.length)}</b>{ver && emRenovacao > 0 && <small className="mudo">{moeda(emRenovacao)} em jogo</small>}
         </Link>
       </div>
 
       <div className="grade g2">
         <div className="card">
           <h2>Faturamento de {ano}</h2>
-          <p className="mudo" style={{ marginTop: 0 }}>Vendido no ano: <b>{moeda(vendasAno)}</b> · sobrou: <b>{moeda(lucroAno)}</b></p>
-          {barras.map((x) => (
+          <p className="mudo" style={{ marginTop: 0 }}>Vendido no ano: <b>{o(moeda(vendasAno))}</b> · sobrou: <b>{o(moeda(lucroAno))}</b></p>
+          {ver && barras.map((x) => (
             <div key={x.m} className="mb">
               <div className="linha entre"><small><b>{nomeMes(x.m)}</b></small><small className="mudo">{moeda(x.ent)} · saiu {moeda(x.sai)}</small></div>
               <div className="barra"><i style={{ width: `${(x.ent / maxBarra) * 100}%` }} /></div>
@@ -114,20 +124,21 @@ export default function PainelEmpresa() {
         <div className="card">
           <h2>Comercial de {nomeMes(dados.mes)}</h2>
           <div className="grade g3" style={{ gap: 8 }}>
-            <div className="kpi"><small>Vendas registradas</small><b>{vendasMes.length}</b><small className="mudo">{moeda(vendasMes.reduce((s, v) => s + Number(v.valor ?? 0), 0))}</small></div>
-            <div className="kpi"><small>Leads novos</small><b>{leadsMes.length}</b></div>
-            <div className="kpi"><small>Fecharam</small><b>{fecharam}</b><small className="mudo">{leadsMes.length ? `${Math.round((fecharam / leadsMes.length) * 100)}% dos novos` : ""}</small></div>
+            <div className="kpi"><small>Vendas registradas</small><b>{o(vendasMes.length)}</b><small className="mudo">{o(moeda(vendasMes.reduce((s, v) => s + Number(v.valor ?? 0), 0)))}</small></div>
+            <div className="kpi"><small>Leads novos</small><b>{o(leadsMes.length)}</b></div>
+            <div className="kpi"><small>Fecharam</small><b>{o(fecharam)}</b><small className="mudo">{ver && leadsMes.length ? `${Math.round((fecharam / leadsMes.length) * 100)}% dos novos` : ""}</small></div>
           </div>
           <p style={{ margin: "12px 0 4px" }}><b>Funil em aberto</b></p>
-          {abertos.map((x) => <div key={x.e} className="linha entre"><span>{x.e}</span><b>{x.n}</b></div>)}
+          {abertos.map((x) => <div key={x.e} className="linha entre"><span>{x.e}</span><b>{o(x.n)}</b></div>)}
           <p style={{ marginBottom: 0 }}><Link href="/equipe/comercial/leads">Abrir leads e funil →</Link></p>
         </div>
 
         <div className="card" id="vencendo">
           <h2>Renovações</h2>
           <p className="mudo" style={{ marginTop: 0 }}>Contratos que vencem em até 60 dias. É a hora de falar de renovação ou do próximo plano.</p>
-          {vencendo.length === 0 && <p className="mudo">Nenhum contrato vence nos próximos 60 dias.</p>}
-          {vencendo.map((l) => {
+          {ver && vencendo.length === 0 && <p className="mudo">Nenhum contrato vence nos próximos 60 dias.</p>}
+          {!ver && <p>{o(null)} <small className="mudo">Clique para ver quem renova.</small></p>}
+          {ver && vencendo.map((l) => {
             const d = diasAte(l.c?.fim);
             return (
               <div key={l.id} className="linha entre marcar" style={{ cursor: "default" }}>
@@ -140,11 +151,11 @@ export default function PainelEmpresa() {
 
         <div className="card">
           <h2>Ativas por plano</h2>
-          {porPlano.length === 0 && <p className="mudo">Nenhuma cliente ativa ainda.</p>}
+          {ver && porPlano.length === 0 && <p className="mudo">Nenhuma cliente ativa ainda.</p>}
           {porPlano.map((x) => (
             <div key={x.nome} className="mb">
-              <div className="linha entre"><span>{x.nome}</span><b>{x.n}</b></div>
-              <div className="barra"><i style={{ width: `${(x.n / maxPlano) * 100}%` }} /></div>
+              <div className="linha entre"><span>{x.nome}</span><b>{o(x.n)}</b></div>
+              {ver && <div className="barra"><i style={{ width: `${(x.n / maxPlano) * 100}%` }} /></div>}
             </div>
           ))}
         </div>

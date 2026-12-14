@@ -1,6 +1,6 @@
 // Abre o link fixo da vendedora (acesso_link): confere o link e devolve um código de entrada de uso único,
 // que a página /entrar troca pela sessão. O link pessoal não vence; o código, sim (é gerado na hora do toque).
-// Só vale para conta marcada como vendedora e ainda ligada ao mesmo portal. Não manda e-mail.
+// Só vale para conta marcada como vendedora (ou gerente, o link gerencial) e ainda ligada ao mesmo portal. Não manda e-mail.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
@@ -24,8 +24,8 @@ Deno.serve(async (req) => {
   const admin = createClient(URL, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: link } = await admin.from("acesso_link").select("user_id, portal_id").eq("token", token).maybeSingle();
   if (!link) return json({ erro: NAO_VALE }, 404);
-  const { data: perfil } = await admin.from("perfis").select("portal_id, vendedora, papel").eq("id", link.user_id).maybeSingle();
-  if (!perfil || perfil.papel === "equipe" || !perfil.vendedora || perfil.portal_id !== link.portal_id) return json({ erro: NAO_VALE }, 403);
+  const { data: perfil } = await admin.from("perfis").select("portal_id, vendedora, gerente, papel").eq("id", link.user_id).maybeSingle();
+  if (!perfil || perfil.papel === "equipe" || !(perfil.vendedora || perfil.gerente) || perfil.portal_id !== link.portal_id) return json({ erro: NAO_VALE }, 403);
 
   const { data: u } = await admin.auth.admin.getUserById(link.user_id);
   const email = u?.user?.email;

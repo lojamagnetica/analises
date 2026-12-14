@@ -114,7 +114,7 @@ function EditarPortal() {
     const sb = supabaseBrowser();
     const [{ data: portal }, { data: pessoas }, { data: plano }, { data: reunioes }, { data: pers }, { data: entrada }, { count: equipeLoja }, { data: passos }] = await Promise.all([
       sb.from("portais").select("*").eq("id", id).maybeSingle(),
-      sb.from("perfis").select("id, nome, email, ultimo_acesso, so_caixa, ve_conteudo, loja_acesso, vendedora").eq("portal_id", id),
+      sb.from("perfis").select("id, nome, email, ultimo_acesso, so_caixa, ve_conteudo, loja_acesso, vendedora, gerente").eq("portal_id", id),
       sb.from("plano_itens").select("id, mes, texto, feito").eq("portal_id", id).order("mes").order("ordem"),
       sb.from("reunioes").select("*").eq("portal_id", id).order("data", { ascending: false }),
       sb.from("personalizacao").select("etapa, respostas, concluida").eq("portal_id", id),
@@ -147,7 +147,7 @@ function EditarPortal() {
       {aviso.fixo && (
         <div className="card card-borda mb" style={{ ["--c" as string]: "var(--green)" }}>
           <h3>Link fixo de {aviso.fixo.nome}</h3>
-          <p className="mudo" style={{ fontSize: 14 }}>É só dela e não vence: ela toca, toca em Entrar e já está no app, sem e-mail nem senha. Se o link for parar com outra pessoa, toque em &quot;Trocar link&quot; e o antigo deixa de valer.</p>
+          <p className="mudo" style={{ fontSize: 14 }}>É só desta pessoa e não vence: ela toca, toca em Entrar e já está no app, sem e-mail nem senha. Se o link for parar com outra pessoa, toque em &quot;Trocar link&quot; e o antigo deixa de valer.</p>
           <input type="text" readOnly value={aviso.fixo.link} />
           <div className="linha mt"><Copiar texto={aviso.fixo.link} rotulo="Copiar o link" /></div>
         </div>
@@ -278,7 +278,7 @@ function EditarPortal() {
           {dados.pessoas.map((u) => (
             <div key={u.id} className="linha entre marcar" style={{ cursor: "default" }}>
               <div>
-                <b>{u.nome}</b>{u.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>{u.vendedora ? "vendedora" : "só envios e caixa"}</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
+                <b>{u.nome}</b>{u.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>{u.gerente ? "link gerencial" : u.vendedora ? "vendedora" : "só envios e caixa"}</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
                 <div className="mudo" style={{ fontSize: 13 }}>{u.email} · último acesso {haQuanto(u.ultimo_acesso)}</div>
                 <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                   <input type="checkbox" checked={!!u.so_caixa} onChange={async (e) => {
@@ -304,7 +304,7 @@ function EditarPortal() {
                 {u.so_caixa && (
                   <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                     <input type="checkbox" checked={!!u.vendedora} onChange={async (e) => {
-                      const { error } = await supabaseBrowser().from("perfis").update({ vendedora: e.target.checked }).eq("id", u.id);
+                      const { error } = await supabaseBrowser().from("perfis").update(e.target.checked ? { vendedora: true, gerente: false } : { vendedora: false }).eq("id", u.id);
                       setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra como vendedora: sem boletos, sem corrigir ou excluir e sem editar o Mural.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
                       recarregar();
                     }} />
@@ -312,6 +312,16 @@ function EditarPortal() {
                   </label>
                 )}
                 {u.so_caixa && (
+                  <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+                    <input type="checkbox" checked={!!u.gerente} onChange={async (e) => {
+                      const { error } = await supabaseBrowser().from("perfis").update(e.target.checked ? { gerente: true, vendedora: false } : { gerente: false }).eq("id", u.id);
+                      setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra pelo link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
+                      recarregar();
+                    }} />
+                    É gerente: link gerencial (Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador de carrossel e Fale com a Camilla)
+                  </label>
+                )}
+                {u.so_caixa && !u.gerente && (
                   <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                     <input type="checkbox" checked={!!u.ve_conteudo} onChange={async (e) => {
                       const { error } = await supabaseBrowser().from("perfis").update({ ve_conteudo: e.target.checked }).eq("id", u.id);
@@ -326,7 +336,7 @@ function EditarPortal() {
                 <button className="btn s peq" type="button" onClick={() => acesso(async () => {
                   try { return { acesso: await gerarLink(u.email ?? "", u.nome ?? "") }; } catch (e) { return { aviso: (e as Error).message }; }
                 })}>Nova senha</button>
-                {u.vendedora && <>
+                {(u.vendedora || u.gerente) && <>
                   <button className="btn s peq" type="button" onClick={async () => {
                     try { setAviso({ fixo: { nome: u.nome ?? "a vendedora", link: await linkFixoVendedora(u.id) } }); } catch (e) { setAviso({ erro: (e as Error).message }); }
                     window.scrollTo({ top: 0, behavior: "smooth" });

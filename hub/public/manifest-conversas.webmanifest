@@ -4,8 +4,8 @@
   "start_url": "/analises/portal/conversas/",
   "scope": "/analises/portal/conversas/",
   "display": "standalone",
-  "background_color": "#B7400E",
-  "theme_color": "#141210",
+  "background_color": "#1A1A18",
+  "theme_color": "#1A1A18",
   "icons": [
     { "src": "/analises/portal/icon-conversas-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/analises/portal/icon-conversas-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }

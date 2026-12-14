@@ -1,4 +1,4 @@
-// Conteúdo da casa: planejamento do @magnetica.hub, do perfil da Camilla, o calendário da Claudia e o perfil @aclaudiamergulhao.
+// Conteúdo da casa: planejamento do perfil da empresa (@lojasmagneticas, antes @magnetica.hub), do perfil da Camilla, o calendário da Claudia e o perfil @aclaudiamergulhao.
 // A Camilla vê todos; quem tem perfil próprio vê só os dele (perfis.perfil_conteudo, um ou mais separados por vírgula).
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -42,11 +42,11 @@ export type Montagem = {
 
 export const PERFIS: Record<Perfil, { nome: string; arroba: string; titulo: string; avatar: string; editorias: string[] }> = {
   magnetica: {
-    nome: "magnética",
-    arroba: "@magnetica.hub",
-    titulo: "Empresa · @magnetica.hub",
-    avatar: "/conteudo/avatar-magnetica.jpg",
-    editorias: ["Método", "Bastidores da casa", "Quem ensina", "Prova e transformação", "Turmas e eventos"],
+    nome: "Lojas Magnéticas",
+    arroba: "@lojasmagneticas",
+    titulo: "Empresa · @lojasmagneticas",
+    avatar: "/conteudo/avatar-lojas-magneticas.jpg",
+    editorias: ["O que postar esta semana", "Dado do varejo", "Na prática", "Estratégia de loja", "Caso de loja", "Calendário do mês", "Fundadoras", "Convite"],
   },
   camilla: {
     nome: "Camilla Ribeiro",

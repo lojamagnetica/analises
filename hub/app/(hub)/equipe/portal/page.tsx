@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnotacoesDaCliente } from "@/components/Anotacoes";
 import { CamposPortal } from "@/components/CamposPortal";
+import { Copiar } from "@/components/Copiar";
 import { FichaLoja } from "@/components/FichaLoja";
 import { FocoPorLoja } from "@/components/FocoPorLoja";
 import { LinkAcesso } from "@/components/LinkAcesso";
@@ -22,7 +23,7 @@ import { TituloMesPlano } from "@/components/TituloMesPlano";
 import { dataHora, haQuanto, isoParaLocal } from "@/lib/formato";
 import { liberarTudo } from "@/lib/entrada";
 import {
-  atualizarPortal, convidarPessoa, desligarPessoa, gerarLink, planoApagar, reuniaoApagar, reuniaoSalvar,
+  atualizarPortal, convidarPessoa, desligarPessoa, gerarLink, linkFixoVendedora, planoApagar, reuniaoApagar, reuniaoSalvar,
   type Acesso,
 } from "@/lib/acoes";
 
@@ -96,7 +97,7 @@ function CamposReuniao({ r }: { r?: Reuniao }) {
 function EditarPortal() {
   const id = useSearchParams().get("id") ?? "";
   const hub = useEquipe();
-  const [aviso, setAviso] = useState<{ ok?: string; erro?: string; acesso?: Acesso; pessoa?: boolean }>({});
+  const [aviso, setAviso] = useState<{ ok?: string; erro?: string; acesso?: Acesso; pessoa?: boolean; fixo?: { nome: string; link: string } }>({});
   const [salvo, setSalvo] = useState(false);
 
   useEffect(() => {
@@ -113,7 +114,7 @@ function EditarPortal() {
     const sb = supabaseBrowser();
     const [{ data: portal }, { data: pessoas }, { data: plano }, { data: reunioes }, { data: pers }, { data: entrada }, { count: equipeLoja }, { data: passos }] = await Promise.all([
       sb.from("portais").select("*").eq("id", id).maybeSingle(),
-      sb.from("perfis").select("id, nome, email, ultimo_acesso, so_caixa, ve_conteudo, loja_acesso, vendedora").eq("portal_id", id),
+      sb.from("perfis").select("id, nome, email, ultimo_acesso, so_caixa, ve_conteudo, loja_acesso, vendedora, gerente").eq("portal_id", id),
       sb.from("plano_itens").select("id, mes, texto, feito").eq("portal_id", id).order("mes").order("ordem"),
       sb.from("reunioes").select("*").eq("portal_id", id).order("data", { ascending: false }),
       sb.from("personalizacao").select("etapa, respostas, concluida").eq("portal_id", id),
@@ -143,6 +144,14 @@ function EditarPortal() {
       <Titulo voltar={{ href: "/empresa/carteira", rotulo: "Gestão de Clientes" }} titulo={p.loja} sub={`${p.tipo} · passo ${p.passo_atual} de 7`} />
       {aviso.ok && <div className="aviso ok mb">{aviso.ok}</div>}
       {aviso.acesso && <LinkAcesso acesso={aviso.acesso} nome={aviso.pessoa ? "" : p.responsavel ?? ""} whatsapp={aviso.pessoa ? null : p.whatsapp} pessoaDoTime={!!aviso.pessoa} />}
+      {aviso.fixo && (
+        <div className="card card-borda mb" style={{ ["--c" as string]: "var(--green)" }}>
+          <h3>Link fixo de {aviso.fixo.nome}</h3>
+          <p className="mudo" style={{ fontSize: 14 }}>É só desta pessoa e não vence: ela toca, toca em Entrar e já está no app, sem e-mail nem senha. Se o link for parar com outra pessoa, toque em &quot;Trocar link&quot; e o antigo deixa de valer.</p>
+          <input type="text" readOnly value={aviso.fixo.link} />
+          <div className="linha mt"><Copiar texto={aviso.fixo.link} rotulo="Copiar o link" /></div>
+        </div>
+      )}
       {aviso.erro && <div className="aviso mb">{aviso.erro}</div>}
       <div className="mb"><button className="btn p" type="button" onClick={() => hub.abrirPortal(p.id)}>Abrir o portal da loja</button></div>
 
@@ -185,6 +194,14 @@ function EditarPortal() {
             recarregar();
           }} />
           <span>Loja na mão: Vendas do dia (cada venda pelo celular, o caixa soma sozinho), Crediário e Compras</span>
+        </label>
+        <label className="marcar">
+          <input type="checkbox" checked={!!p.sem_relatorios} onChange={async (e) => {
+            const { error } = await supabaseBrowser().from("portais").update({ sem_relatorios: e.target.checked }).eq("id", p.id);
+            setAviso(error ? { erro: error.message } : { ok: e.target.checked ? "Pronto: o caixa já basta para a análise da semana desta loja." : "A loja volta a mandar o estoque e o crediário toda semana." });
+            recarregar();
+          }} />
+          <span>Loja sem relatórios do sistema: o caixa da semana basta para a análise (o Hub não cobra estoque nem crediário)</span>
         </label>
         <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>Quem ajuda no conteúdo</b> (aparece no menu Conteúdo)
           <input key={p.apoio_conteudo ?? ""} defaultValue={p.apoio_conteudo ?? ""} placeholder="Ex.: as filhas, uma social media" style={{ display: "block", marginTop: 4, maxWidth: 360 }} onBlur={async (e) => {
@@ -261,7 +278,7 @@ function EditarPortal() {
           {dados.pessoas.map((u) => (
             <div key={u.id} className="linha entre marcar" style={{ cursor: "default" }}>
               <div>
-                <b>{u.nome}</b>{u.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>{u.vendedora ? "vendedora" : "só envios e caixa"}</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
+                <b>{u.nome}</b>{u.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>{u.gerente ? "link gerencial" : u.vendedora ? "vendedora" : "só envios e caixa"}</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
                 <div className="mudo" style={{ fontSize: 13 }}>{u.email} · último acesso {haQuanto(u.ultimo_acesso)}</div>
                 <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                   <input type="checkbox" checked={!!u.so_caixa} onChange={async (e) => {
@@ -287,7 +304,7 @@ function EditarPortal() {
                 {u.so_caixa && (
                   <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                     <input type="checkbox" checked={!!u.vendedora} onChange={async (e) => {
-                      const { error } = await supabaseBrowser().from("perfis").update({ vendedora: e.target.checked }).eq("id", u.id);
+                      const { error } = await supabaseBrowser().from("perfis").update(e.target.checked ? { vendedora: true, gerente: false } : { vendedora: false }).eq("id", u.id);
                       setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra como vendedora: sem boletos, sem corrigir ou excluir e sem editar o Mural.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
                       recarregar();
                     }} />
@@ -295,6 +312,16 @@ function EditarPortal() {
                   </label>
                 )}
                 {u.so_caixa && (
+                  <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+                    <input type="checkbox" checked={!!u.gerente} onChange={async (e) => {
+                      const { error } = await supabaseBrowser().from("perfis").update(e.target.checked ? { gerente: true, vendedora: false } : { gerente: false }).eq("id", u.id);
+                      setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra pelo link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
+                      recarregar();
+                    }} />
+                    É gerente: link gerencial (Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador de carrossel e Fale com a Camilla)
+                  </label>
+                )}
+                {u.so_caixa && !u.gerente && (
                   <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                     <input type="checkbox" checked={!!u.ve_conteudo} onChange={async (e) => {
                       const { error } = await supabaseBrowser().from("perfis").update({ ve_conteudo: e.target.checked }).eq("id", u.id);
@@ -309,6 +336,17 @@ function EditarPortal() {
                 <button className="btn s peq" type="button" onClick={() => acesso(async () => {
                   try { return { acesso: await gerarLink(u.email ?? "", u.nome ?? "") }; } catch (e) { return { aviso: (e as Error).message }; }
                 })}>Nova senha</button>
+                {(u.vendedora || u.gerente) && <>
+                  <button className="btn s peq" type="button" onClick={async () => {
+                    try { setAviso({ fixo: { nome: u.nome ?? "a vendedora", link: await linkFixoVendedora(u.id) } }); } catch (e) { setAviso({ erro: (e as Error).message }); }
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}>Link fixo</button>
+                  <button className="btn s peq" type="button" onClick={async () => {
+                    if (!confirm(`Trocar o link fixo de ${u.nome ?? "a vendedora"}? O link antigo deixa de valer.`)) return;
+                    try { setAviso({ fixo: { nome: u.nome ?? "a vendedora", link: await linkFixoVendedora(u.id, true) } }); } catch (e) { setAviso({ erro: (e as Error).message }); }
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}>Trocar link</button>
+                </>}
                 <button className="btn s peq" type="button" onClick={async () => { await desligarPessoa(p.id, u.id); recarregar(); }}>Remover</button>
               </div>
             </div>
@@ -404,8 +442,8 @@ function EditarPortal() {
 }
 
 const AREAS_MENU: [string, string][] = [
-  ["loja", "Minha loja"], ["marca", "Nossa marca"], ["gestao", "Gestão estratégica"], ["pessoas", "Gestão de pessoas"],
-  ["vendas", "Vendas"], ["clientes", "De cliente a fã"], ["conteudo", "Conteúdo"],
+  ["loja", "Minha loja"], ["marca", "Nossa marca"], ["gestao", "Gestão estratégica"], ["estoque", "Estoque e compras"], ["pessoas", "Gestão de pessoas"],
+  ["vendas", "Vendas"], ["clientes", "Carteira ativa"], ["conteudo", "Conteúdo"],
   // Páginas soltas que dá para esconder sem tirar a área inteira.
 ];
 

@@ -113,10 +113,22 @@ function FormFixa({ f, aoSalvar, aoCancelar }: { f: Partial<Fixa>; aoSalvar: () 
 function Socios({ config, recarregar }: { config: Config; recarregar: () => void }) {
   const [r, setR] = useState<Config>(config);
   const [msg, setMsg] = useState("");
+  // Mudou quem é sócio ou a %: a divisão antiga fica guardada para os meses de antes.
+  const [desde, setDesde] = useState(hoje().slice(0, 7));
   const total = r.socios.reduce((s, x) => s + Number(x.pct || 0), 0);
+  const mudou = JSON.stringify(r.socios) !== JSON.stringify(config.socios);
+  const linha = (ss: { nome: string; pct: number }[]) => ss.map((s) => `${s.nome} ${s.pct}%`).join(", ");
+  const antigas = [...(config.historico ?? [])].sort((a, b) => a.ate.localeCompare(b.ate));
+  const salvar = async () => {
+    const historico = mudou && config.socios.length
+      ? [...antigas.filter((h) => h.ate < somaMes(desde, -1)), { ate: somaMes(desde, -1), socios: config.socios }]
+      : antigas;
+    await salvarConfig({ ...r, historico });
+  };
   return (
     <div className="card">
       <p className="ajuda" style={{ marginTop: 0 }}>Como o lucro do mês é dividido. A soma precisa dar 100%.</p>
+      {antigas.length > 0 && <p className="ajuda">Divisões anteriores: {antigas.map((h) => `até ${nomeMes(h.ate)}: ${linha(h.socios)}`).join(" · ")}.</p>}
       {r.socios.map((s, i) => (
         <div key={i} className="linha mb" style={{ gap: 8, alignItems: "flex-end" }}>
           <label className="ajuda" style={{ flex: 2, margin: 0 }}>Nome<input type="text" value={s.nome} onChange={(e) => setR({ ...r, socios: r.socios.map((x, j) => (j === i ? { ...x, nome: e.target.value } : x)) })} /></label>
@@ -127,8 +139,9 @@ function Socios({ config, recarregar }: { config: Config; recarregar: () => void
       <button type="button" className="btn s peq mb" onClick={() => setR({ ...r, socios: [...r.socios, { nome: "", pct: 0 }] })}>+ Sócio</button>
       <label className="ajuda" style={{ display: "block", maxWidth: 220 }}>Imposto sobre as vendas (%)<input type="number" step="0.1" min={0} value={r.imposto} onChange={(e) => setR({ ...r, imposto: Number(e.target.value) })} /></label>
       <p style={{ color: total === 100 ? undefined : "var(--red)" }}>Soma: {total}%</p>
+      {mudou && <label className="ajuda" style={{ display: "block", maxWidth: 220 }}>A nova divisão vale a partir de<input type="month" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>}
       <div className="linha" style={{ gap: 8, alignItems: "center" }}>
-        <button type="button" className="btn p peq" disabled={total !== 100} onClick={async () => { setMsg(""); try { await salvarConfig(r); setMsg("Salvo ✓"); recarregar(); } catch (x) { setMsg((x as Error).message); } }}>Salvar</button>
+        <button type="button" className="btn p peq" disabled={total !== 100} onClick={async () => { setMsg(""); try { await salvar(); setMsg("Salvo ✓"); recarregar(); } catch (x) { setMsg((x as Error).message); } }}>Salvar</button>
         {msg && <small className="mudo">{msg}</small>}
       </div>
     </div>
@@ -144,7 +157,7 @@ export default function Financeiro() {
   const [formFixa, setFormFixa] = useState<Partial<Fixa> | null>(null);
   const [msg, setMsg] = useState("");
   if (!dados) return <Carregando />;
-  const r = resumo(dados.lancs, dados.config);
+  const r = resumo(dados.lancs, dados.config, mes);
   const entradas = dados.lancs.filter((l) => l.tipo === "entrada");
   const fixas = dados.lancs.filter((l) => l.tipo === "saida" && l.natureza === "fixa");
   const variaveis = dados.lancs.filter((l) => l.tipo === "saida" && l.natureza === "variavel");
@@ -155,7 +168,7 @@ export default function Financeiro() {
 
   return (
     <>
-      <Titulo titulo="Financeiro" sub="O que entrou, as despesas fixas e variáveis, o lucro do mês e a parte de cada sócio." />
+      <Titulo titulo="Financeiro" sub="O que entrou, as despesas fixas e variáveis, o lucro do mês e a parte de cada sócia." />
       <div className="chips mb">{ABAS.map((a) => <button key={a.id} type="button" className={`chip${aba === a.id ? " escolhido" : ""}`} onClick={() => setAba(a.id)}>{a.rotulo}</button>)}</div>
 
       {aba === "mes" && <>

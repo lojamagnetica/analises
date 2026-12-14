@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Titulo } from "@/components/Titulo";
+import { CaixaAbas } from "@/components/CaixaAbas";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
 import {
@@ -63,7 +64,7 @@ function Indicadores({ faturamento, vendas, pecas }: { faturamento: number; vend
 
 function FechamentoCaixa() {
   const params = useSearchParams();
-  const { portal, soCaixa, lojaTravada, nome, vendedora } = usePortal();
+  const { portal, soCaixa, lojaTravada, nome, vendedora, gerente } = usePortal();
   const lojas = lojaTravada ? [lojaTravada] : portal.lojas ?? [];
   const varias = (portal.lojas ?? []).length > 1;
   const [mes, setMes] = useState(() => { const m = params.get("mes"); return mesValido(m) ? m : mesDeHoje(); });
@@ -322,6 +323,7 @@ function FechamentoCaixa() {
   return (
     <>
       <Titulo titulo="Fechamento de caixa" sub="Todo dia, ao fechar a loja: o que cada vendedora vendeu e as formas de pagamento. Depois é só mandar no WhatsApp. É daqui que saem o Resultado do mês e a performance do Diagnóstico." />
+      <CaixaAbas atual="fechar" />
       <AulaDoCaixa />
       {comErro.length > 0 && (
         <div className="aviso mb" role="alert">
@@ -503,7 +505,7 @@ function FechamentoCaixa() {
           <b style={{ minWidth: 150, textAlign: "center" }}>{nomeMes(mes)}</b>
           <button type="button" className="btn s peq" aria-label="Próximo mês" disabled={noMesAtual} onClick={() => setMes(somarMes(mes, 1))}>›</button>
         </div>
-        {!soCaixa && <Link className="btn s peq" href={`/gestao/resultado?mes=${mes}`}>Ver o resultado do mês</Link>}
+        {(!soCaixa || gerente) && <Link className="btn s peq" href={`/gestao/resultado?mes=${mes}`}>Ver o resultado do mês</Link>}
       </div>
 
       {varias && !lojaTravada && (

@@ -106,7 +106,7 @@ export default function LeadsEPipeline() {
 
   return (
     <>
-      <Titulo voltar={{ href: "/equipe/comercial", rotulo: "Comercial" }} titulo="Leads e funil" sub="Quem está negociando com a equipe, em que etapa e quando é o próximo contato. Quando fecha, registre a venda e a cliente passa para a CS." />
+      <Titulo voltar={{ href: "/equipe/comercial", rotulo: "Painel comercial" }} titulo="Leads e funil" sub="Quem está negociando com a equipe, em que etapa e quando é o próximo contato. Quando fecha, registre a venda e a cliente passa para a CS." />
       {erro && <div className="aviso mb">{erro}</div>}
       <ValoresNegociacao />
 

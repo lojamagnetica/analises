@@ -3,8 +3,8 @@
   "short_name": "magnética.hub",
   "start_url": "/analises/portal/inicio/",
   "display": "standalone",
-  "background_color": "#141210",
-  "theme_color": "#141210",
+  "background_color": "#1A1A18",
+  "theme_color": "#1A1A18",
   "icons": [
     {
       "src": "/analises/portal/icon-192.png",

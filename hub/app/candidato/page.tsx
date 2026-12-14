@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Simbolo } from "@/components/Simbolo";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ABERTAS, SITUACOES, VALORES_TRABALHO, type Teste } from "@/lib/contratacao";
+import { NomeHub } from "@/components/NomeHub";
 
 // O teste do candidato pelo link, sem login: uma situação por tela; envia tudo no fim.
 const TOTAL = SITUACOES.length + 2; // situações + valores + perguntas abertas
@@ -134,7 +135,7 @@ export default function Pagina() {
       <div style={{ maxWidth: 640, margin: "0 auto", padding: "24px max(16px, env(safe-area-inset-left, 0px)) 48px" }}>
         <div className="linha mb" style={{ gap: 10 }}>
           <div className="logo"><Simbolo /></div>
-          <b className="marca-nome" style={{ fontSize: 20 }}>magnética<span>.hub</span></b>
+          <NomeHub tamanho={20} />
         </div>
         <Suspense fallback={<div className="carregando">Carregando…</div>}><TesteCandidato /></Suspense>
       </div>

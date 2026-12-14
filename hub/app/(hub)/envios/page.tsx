@@ -148,6 +148,7 @@ export default function Envios() {
         ) : <p className="ajuda" style={{ margin: "4px 0 0" }}>Ainda sem produtos. No Fechamento de caixa, suba o relatório &quot;Lista de Vendas&quot; do sistema: o Hub lança o caixa e monta os mais vendidos da semana sozinho.</p>}
       </div>
 
+      {portal.sem_relatorios && <p className="aviso ok mt">A sua loja não tem relatórios do sistema: o caixa da semana já basta para a sua análise. Se tiver algum relatório, pode subir abaixo.</p>}
       <div className="mt"><RelatoriosGestao portalId={portal.id} lojas={lojas} soEnviar={vendedora} /></div>
 
       <div className="card mb">

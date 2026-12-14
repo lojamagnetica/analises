@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Copiar } from "@/components/Copiar";
 import { GeradorCracha } from "@/components/GeradorCracha";
+import { KitLojasMagneticas } from "@/components/KitLojasMagneticas";
 import { Titulo } from "@/components/Titulo";
 import { BASE } from "@/lib/config";
 import { useEquipe } from "@/lib/hub";
@@ -38,12 +39,11 @@ const INSTAGRAM: Arquivo[] = [
 ];
 
 const CORES = [
-  { nome: "Black", hex: "#141210", papel: "Cor principal: fundos fortes, texto, logo", texto: "#F5F0EA" },
-  { nome: "Laranja", hex: "#B7400E", papel: "Destaques, botões, Método Loja Magnética", texto: "#FFFFFF" },
-  { nome: "Laranja claro", hex: "#D9622C", papel: "Destaque sobre o black", texto: "#141210" },
-  { nome: "Off-white", hex: "#F5F0EA", papel: "Fundo principal", texto: "#141210" },
-  { nome: "Cinza quente", hex: "#E7E2DC", papel: "Apoio, fundos de foto", texto: "#141210" },
-  { nome: "Grafite", hex: "#6B645E", papel: "Texto de apoio", texto: "#FFFFFF" },
+  { nome: "Preto", hex: "#1A1A18", papel: "Cor principal: fundos fortes, títulos, botões, logo", texto: "#F4F2EC" },
+  { nome: "Grafite", hex: "#3A3A36", papel: "Texto e fundos escuros de apoio", texto: "#F4F2EC" },
+  { nome: "Pedra", hex: "#8C8A84", papel: "Texto de apoio, linhas", texto: "#1A1A18" },
+  { nome: "Névoa", hex: "#D9D6CF", papel: "Apoio, bordas, fundos de foto", texto: "#1A1A18" },
+  { nome: "Off-white", hex: "#F4F2EC", papel: "Fundo principal", texto: "#1A1A18" },
 ];
 
 const BIO = "Magnética · Varejo de Moda\nEducação e estratégia para lojistas de moda\nCasa do Método Loja Magnética · Mentoria · Cursos · Eventos\n↓ Entre na lista";
@@ -69,12 +69,14 @@ export default function Marca() {
   useEquipe();
   return (
     <>
-      <Titulo titulo="Marca" sub="Identidade da magnética (@magnetica.hub): o crachá de boas-vindas, os logos e as imagens prontas para usar." />
+      <Titulo titulo="Marca" sub="Lojas Magnéticas (@lojasmagneticas): logos, símbolos, destaques, estampa e cores em alta para baixar. Mais abaixo, o crachá de boas-vindas e as artes antigas da magnética.hub." />
+      <KitLojasMagneticas />
+      <h2 style={{ marginTop: 32 }}>Crachá e artes antigas da magnética.hub</h2>
 
       <div className="card mb">
         <h2>Crachá de boas-vindas</h2>
         <div className="aviso mb" style={{ fontSize: 14 }}><b>Cliente nova?</b> Faça o post de entrada pela <Link href="/equipe/central">Central do Cliente</Link> (ficha da cliente › Post de entrada): ele já vem com o nome, a foto e o plano dela e marca o passo no checklist.</div>
-        <p className="mudo" style={{ fontSize: 14 }}>Aqui fica o crachá para a casa: sócios, educadores, turma e bastidores. Escolha o plano, coloque o nome e a foto e baixe o story.</p>
+        <p className="mudo" style={{ fontSize: 14 }}>Aqui fica o crachá para a casa: as fundadoras (Camilla e Claudia), convidadas, turma e bastidores. Escolha o plano, coloque o nome e a foto e baixe o story.</p>
         <GeradorCracha />
       </div>
 
@@ -105,13 +107,13 @@ export default function Marca() {
               </div>
             ))}
           </div>
-          <p className="ajuda" style={{ marginTop: 10 }}>Letras: Outfit no nome escrito (logo) e Archivo nos títulos e textos, misturando palavra bem grossa com palavra fina.</p>
+          <p className="ajuda" style={{ marginTop: 10 }}>Letras: Outfit no nome escrito "lojas magnéticas" (sempre em minúsculas) e nos títulos; Lato nos textos. Símbolo: os dois ímãs encaixados, numa cor só (preto ou off-white).</p>
         </div>
         <div className="card">
           <h2>Regras rápidas</h2>
           <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
             <li>A marca é <strong>magnética</strong>, em minúsculas. O @ é <strong>@magnetica.hub</strong>.</li>
-            <li>Mostre a casa: sócios, educadores, turma e bastidores, cada um com o crachá.</li>
+            <li>Mostre a casa: as fundadoras (Camilla e Claudia), convidadas, turma e bastidores, cada uma com o crachá.</li>
             <li>Black e off-white dominam o feed; o laranja aparece pouco, só para destacar.</li>
             <li>Lema do método: <strong>ATRAIR. VENDER. MULTIPLICAR.</strong></li>
             <li>Os crachás de boas-vindas mantêm a cor de cada plano (Premium azul-noite, Gold black, Start laranja, Consultoria off-white).</li>

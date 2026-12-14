@@ -1,6 +1,6 @@
 "use client";
 
-// De cliente a fã: a base de clientes da loja, o tipo de cada cliente, o resgate e a importação de planilha.
+// Carteira ativa: a base de clientes da loja, o tipo de cada cliente e a importação de planilha.
 // Aqui fica só a lógica. O conteúdo do método (o que fazer com cada tipo, mensagens, campanhas, experiência)
 // fica no banco, na tabela "metodo" (chave 'clientes'), e chega por buscarMetodoClientes().
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -423,7 +423,7 @@ export function buscarMetodoClientes(): Promise<MetodoClientes | null> {
   return metodo;
 }
 
-/** Equipe: libera (ou volta para rascunho) o conteúdo de "De cliente a fã" para todas as lojas. */
+/** Equipe: libera (ou volta para rascunho) o conteúdo de "Carteira ativa" para todas as lojas. */
 export async function liberarMetodoClientes(liberar: boolean) {
   const r = await sb().from("metodo").select("dados").eq("chave", "clientes").single();
   if (r.error) throw new Error(r.error.message);

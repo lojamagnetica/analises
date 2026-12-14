@@ -8,7 +8,7 @@ import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
-import { buscarExtras, caracteresBio, carregarConteudo, completar, conteudoSalvar, type LojaConteudo } from "@/lib/instagram";
+import { analiseMarcarVista, buscarExtras, caracteresBio, carregarConteudo, completar, conteudoSalvar, type LojaConteudo } from "@/lib/instagram";
 
 const idYoutube = (url: string) => url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1] ?? null;
 
@@ -26,6 +26,7 @@ function Analise() {
   const x = useSearchParams().get("x") ?? "";
   const [feitasLocal, setFeitas] = useState<string[] | null>(null);
   const [checklist, setChecklist] = useState<number[]>([]);
+  const [vista, setVista] = useState<boolean | null>(null);
   const [lojaFoco] = useLojaFoco();
   const { dados } = useDados(async () => {
     const [c, extras] = await Promise.all([carregarConteudo(portal.id, comoLoja, lojaFoco), buscarExtras(portal.id)]);
@@ -60,6 +61,15 @@ function Analise() {
             <Link key={e.id} className="chip" href={`/conteudo?x=${e.id}`} style={extra?.id === e.id ? { background: "var(--ink)", color: "var(--card)", borderColor: "var(--ink)" } : undefined}>{e.instagram}</Link>
           ))}
         </div>
+      )}
+      {/* Análise nova: fica nos atalhos do Início até a loja marcar que viu. */}
+      {!extra && !equipe && analise?.status === "liberada" && (
+        (vista ?? !!analise.vista_em) ? null : (
+          <div className="aviso mb linha entre" style={{ gap: 10 }}>
+            <span>Assistiu ao vídeo e leu a sua análise? Marque aqui e ela sai dos seus atalhos. Ela continua aqui em Conteúdo.</span>
+            <button type="button" className="btn p peq" onClick={async () => { setVista(true); try { await analiseMarcarVista(portal.id); } catch { setVista(false); } }}>Já vi a minha análise ✓</button>
+          </div>
+        )
       )}
       {equipe && (extra ? extra.status : analise?.status) !== "liberada" && <div className="aviso mb">Rascunho: a loja ainda não vê esta análise. <Link href={`/equipe/analise?p=${portal.id}${extra ? `&x=${extra.id}` : ""}`}>Editar e liberar →</Link></div>}
       <div className="card mb" style={{ overflow: "hidden", padding: 0 }}>
@@ -202,12 +212,14 @@ function Analise() {
         <p style={{ marginBottom: 0 }}>{m.vender_sem_catalogo.texto}</p>
       </div>
 
+      {!a.sem_checklist && (<>
       <Cabecalho emoji="✅" titulo="Checklist antes de publicar" sub="Passe por cada item antes de soltar o post" />
       <div className="card">
         {m.checklist.map((c, i) => (
           <label key={c} className="marcar"><input type="checkbox" checked={checklist.includes(i)} onChange={() => setChecklist(checklist.includes(i) ? checklist.filter((x) => x !== i) : [...checklist, i])} /><span>{c}</span></label>
         ))}
       </div>
+      </>)}
 
       {a.ferramentas.length > 0 && (
         <>

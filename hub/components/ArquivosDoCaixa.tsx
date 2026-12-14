@@ -35,7 +35,7 @@ export function ArquivosDoCaixa({ portalId, dia, loja, soEnviar = false }: { por
         <h3 style={{ margin: 0 }}>Arquivos do caixa de {dataBr(dia)}{loja ? ` · ${loja}` : ""}</h3>
         <span className={`selo ${dados.length ? "feito" : "espera"}`}>{dados.length ? `${dados.length} de 3 enviados` : "nenhum enviado"}</span>
       </div>
-      <p className="ajuda" style={{ margin: "4px 0 0" }}>Já fecha o caixa no sistema? Então é só subir até 3 arquivos do fechamento do dia (PDF, Excel ou foto) com todas as informações: não precisa digitar nada, e o dia conta como enviado. Não tem sistema? Digite os números no formulário acima.</p>
+      <p className="ajuda" style={{ margin: "4px 0 0" }}>Já fecha o caixa no sistema? Então é só subir até 3 arquivos do fechamento do dia (PDF, Excel ou foto) com todas as informações: não precisa digitar nada, e o dia conta como enviado. Suba sempre a lista de vendas com o nome das clientes: é dela que sai o pós-venda das vendedoras. Não tem sistema? Digite os números no formulário acima.</p>
       {SLOTS.map((s) => {
         const e = dados.find((x) => x.slot === s.chave);
         return (

@@ -16,7 +16,7 @@ export type Socio = { nome: string; pct: number };
 export type Config = { socios: Socio[]; imposto: number };
 
 export const CATEGORIAS_DESPESA = ["Ferramentas/Software", "Marketing/Tráfego", "Equipe/Pró-labore", "Capacitação", "Infraestrutura", "Impostos", "Outros"];
-export const PAGADORES = ["Empresa", "Camilla", "Claudia", "Yan"];
+export const PAGADORES = ["Empresa", "Camilla", "Claudia"];
 
 const sb = () => supabaseBrowser();
 const ok = async (p: PromiseLike<{ error: { message: string } | null }>) => { const { error } = await p; if (error) throw new Error(error.message); };

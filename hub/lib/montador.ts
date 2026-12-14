@@ -2,11 +2,13 @@
 // A identidade de cada coleção (logo, cores, textos) vem do banco (loja_montadores), nunca do código.
 import { BASE } from "@/lib/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { desenharPack, ehPack, type FormatoPack } from "@/lib/montador-pack";
 
 export type Formato = "dupla" | "look" | "capa" | "story" | "frase" | "etiqueta" | "foto" | "cena" | "preco"
   | "numero" | "quiz" | "manchete" | "lista" | "comparar" | "roteiro"
   | "chamada" | "passos" | "post" | "meme" | "tendencia" | "destaque" | "tweet" | "citacao"
-  | "live" | "celular" | "motivo" | "abertura" | "ficha" | "enquete";
+  | "live" | "celular" | "motivo" | "abertura" | "ficha" | "enquete"
+  | FormatoPack;
 
 export type Identidade = {
   cores?: { fundo?: string; apoio?: string; destaque?: string; texto?: string };
@@ -60,7 +62,8 @@ function imagemDoCanto(src?: string) {
 
 export type Montador = { id: string; portal_id: string; colecao: string; liberado: boolean; identidade: Identidade };
 
-export type SlideModelo = { tipo: Formato; kic: string; tit: string; pre: string; dica?: string };
+/** exemplo e exemplo2: foto de exemplo do slide (caminho em public/ ou link), só para a loja ver como fica antes de trocar pela dela. */
+export type SlideModelo = { tipo: Formato; kic: string; tit: string; pre: string; dica?: string; exemplo?: string; exemplo2?: string };
 export type ModeloMes = {
   id: string; mes: string; segmento: string; ordem: number; nome: string; descricao: string | null;
   referencia_url: string | null; referencia_perfil: string | null; referencia_data: string | null;
@@ -83,6 +86,41 @@ export async function listarNichos(equipe: boolean) {
   if (!equipe) q = q.eq("liberado", true);
   const { data } = await q;
   return [...new Set(((data ?? []) as { segmento: string }[]).map((m) => m.segmento))].sort();
+}
+
+/** Modelos de data comemorativa (Dia das Mães, Dia dos Pais, Estamos contratando…): valem para todos os nichos
+ *  ("Todos") ou para um nicho só. Cada slide pode trazer uma foto de exemplo. Tabela modelos_datas. */
+export type ModeloData = {
+  id: string; data_comemorativa: string; segmento: string; ordem: number; nome: string; descricao: string | null;
+  referencia_url: string | null; referencia_perfil: string | null; curtidas: number | null; comentarios: number | null;
+  slides: SlideModelo[]; liberado: boolean;
+};
+/** A ordem das datas no ano; as que não estão aqui vêm depois, em ordem alfabética. */
+export const CALENDARIO_DATAS = ["Dia da Mulher", "Dia do Consumidor", "Páscoa", "Dia das Mães", "Dia dos Namorados", "Dia dos Pais", "Dia do Cliente", "Dia das Crianças", "Black Friday", "Natal", "Ano Novo", "Estamos contratando"];
+const posData = (d: string) => { const i = CALENDARIO_DATAS.indexOf(d); return i < 0 ? 99 : i; };
+export const ordenarDatas = (l: string[]) => [...l].sort((a, b) => posData(a) - posData(b) || a.localeCompare(b, "pt-BR"));
+
+const normNicho = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+/** Os modelos de data que valem para todos e os do nicho da loja. */
+export async function buscarDatas(segmento: string | null, equipe: boolean) {
+  let q = supabaseBrowser().from("modelos_datas").select("*").order("ordem");
+  if (!equipe) q = q.eq("liberado", true);
+  const { data } = await q;
+  const seg = segmento ? normNicho(segmento) : "";
+  return ((data ?? []) as ModeloData[]).filter((m) => m.segmento === "Todos" || (seg && (normNicho(m.segmento) === seg || seg.includes(normNicho(m.segmento)))));
+}
+
+const exemplos = new Map<string, Promise<HTMLImageElement | null>>();
+/** Carrega a foto de exemplo de um slide (uma vez só por endereço). */
+export function fotoDeExemplo(src?: string): Promise<HTMLImageElement | null> {
+  if (!src || typeof Image === "undefined") return Promise.resolve(null);
+  if (!/^(data:|https?:|\/)/.test(src)) src = `${BASE}/${src}`;
+  let p = exemplos.get(src);
+  if (!p) {
+    p = new Promise((ok) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src!; });
+    exemplos.set(src, p);
+  }
+  return p;
 }
 
 /** Os modelos do mês do segmento da loja (o mês atual e, se não houver, o mais recente). */
@@ -126,6 +164,12 @@ export function carregarFontes() {
     // Tipografia "festa": Bricolage Grotesque (arquivo variável, do 200 ao 800) e Instrument Serif itálico.
     f("MontBG", "bricolage-variavel.woff2", "normal", "200 800"),
     f("MontIS", "instrument-serif-italico.woff2", "italic", "400"),
+    // Letras dos modelos de datas comemorativas, iguais às do pack do Canva (montador-pack.ts).
+    f("PkAllura", "allura-400.woff2", "normal", "400"),
+    f("PkMao", "homemade-apple-400.woff2", "normal", "400"),
+    f("PkDM", "dm-serif-display-400.woff2", "normal", "400"),
+    f("PkPF", "playfair-400.woff2", "normal", "400"),
+    f("PkPFI", "playfair-700-italico.woff2", "italic", "700"),
   ]).then(() => undefined).catch(() => undefined);
   return fontesProntas;
 }
@@ -269,6 +313,15 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     linhas.forEach((ln, k) => x.fillText(ln, cx, y + k * px * 1.45));
     return linhas.length;
   };
+  if (ehPack(formato)) {
+    // Modelos de data comemorativa: desenho fiel ao pack do Canva; da loja entram só a foto, os textos, o nome, o @ e a logo.
+    const bolinha = (cx: number, cy: number, r: number) => {
+      x.fillStyle = id.logo_fundo ?? "#FFFFFF"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+      if (logoPath) { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); const lw = 2 * r * (id.logo_escala ?? 0.775), s2 = lw / vb[2]; x.translate(cx - lw / 2 - vb[0] * s2, cy - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); } else logoNaBolinha(cx, cy, r);
+    };
+    desenharPack(x, formato, d, { nome: id.perfil?.nome || id.assinatura?.nome || "", arroba: id.perfil?.arroba || "" }, bolinha);
+    return;
+  }
   x.fillStyle = c.fundo; x.fillRect(0, 0, w, h);
   if (formato === "dupla") {
     espacado(d.kic, 22, 540, 96, c.destaque, 600);

@@ -1,6 +1,7 @@
 "use client";
 // Quadro do mês no Início: tudo o que a loja usa no mês em um lugar só (o que já foi feito, o que acelerar e o plano).
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import type { ItemDoQuadro, QuadroDoMes as Quadro } from "@/lib/consultoria";
 import { buscarCombinados, marcarCombinado } from "@/lib/combinados";
 import { useDados } from "@/lib/hub";
@@ -43,11 +44,23 @@ function Combinados({ portalId, reserva, mes }: { portalId: string; reserva: Ite
   );
 }
 
+/** Nasce sempre fechado (pedido da Camilla, 14/12/2026): abre pelo triângulo ou pelo atalho "Tudo de …" (/inicio#mes). */
 export function QuadroDoMes({ q, nomeMes, portalId }: { q: Quadro; nomeMes: string; portalId: string }) {
+  const [aberto, setAberto] = useState(false);
+  useEffect(() => {
+    const ver = () => { if (window.location.hash === "#mes") setAberto(true); };
+    ver();
+    window.addEventListener("hashchange", ver);
+    return () => window.removeEventListener("hashchange", ver);
+  }, []);
   return (
     <div id="mes" className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
-      <h3 style={{ marginTop: 0 }}>{q.titulo?.trim() || `Tudo de ${nomeMes} está aqui`}</h3>
-      <div className="grade g3" style={{ gap: 16 }}>
+      <button type="button" onClick={() => setAberto(!aberto)} aria-expanded={aberto}
+        style={{ background: "none", border: 0, padding: 0, font: "inherit", color: "inherit", cursor: "pointer", display: "flex", alignItems: "center", gap: 8, textAlign: "left", width: "100%" }}>
+        <span aria-hidden style={{ display: "inline-block", transition: "transform .15s", transform: aberto ? "rotate(90deg)" : "none", fontSize: 13, flex: "none" }}>▶</span>
+        <h3 style={{ margin: 0 }}>{q.titulo?.trim() || `Tudo de ${nomeMes} está aqui`}</h3>
+      </button>
+      {aberto && <div className="grade g3" style={{ gap: 16, marginTop: 12 }}>
         <div>
           <small className="mudo"><b>✓ O que já foi feito</b></small>
           <Itens itens={q.feito.map((texto) => ({ texto }))} />
@@ -60,7 +73,7 @@ export function QuadroDoMes({ q, nomeMes, portalId }: { q: Quadro; nomeMes: stri
           <small className="mudo"><b>🗓️ O plano de {nomeMes}</b></small>
           <Itens itens={q.plano} />
         </div>
-      </div>
+      </div>}
     </div>
   );
 }

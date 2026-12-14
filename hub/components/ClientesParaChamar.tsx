@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { ClienteChamar, CotaChamar, MensagemDoDia } from "@/lib/vez";
 
-/** No link pessoal, todo dia: o pós-venda das clientes de ontem e as 10 clientes de resgate da semana, cada lista num card. */
+/** No link pessoal, todo dia: o pós-venda das clientes que compraram (fica até 5 dias, até ela marcar) e as 10 clientes de resgate da semana, cada lista num card. */
 export function ClientesParaChamar({ lista, marcar, cota, transmissao }: { lista: ClienteChamar[]; marcar: (id: string, feito: boolean) => void; cota?: CotaChamar | null; transmissao?: MensagemDoDia[] }) {
   const pos = lista.filter((c) => c.tipo === "pos_venda");
   const resgate = lista.filter((c) => c.tipo !== "pos_venda");
@@ -14,7 +14,7 @@ export function ClientesParaChamar({ lista, marcar, cota, transmissao }: { lista
   return (
     <>
       {(transmissao ?? []).map((m, i) => <MensagemDaCampanha key={i} m={m} />)}
-      <ListaChamar titulo="Pós-venda de ontem" ajuda="Clientes que compraram com você ontem. Mande hoje, sem oferecer nada: é para ela responder e salvar o seu número." lista={pos} marcar={marcar} />
+      <ListaChamar titulo="Pós-venda" ajuda="Clientes que compraram com você. Mande hoje, sem oferecer nada: é para ela responder e salvar o seu número. Fica aqui até você marcar." lista={pos} marcar={marcar} />
       <ListaChamar titulo="Clientes para chamar"
         ajuda={cota
           ? `Hoje: chame ${metaHoje} (${Math.min(feitasHoje, metaHoje)} de ${metaHoje} feitas). Faltam ${faltamAgora} até ${cota.ate.slice(8, 10)}/${cota.ate.slice(5, 7)}. A mensagem já está pronta.`

@@ -59,7 +59,9 @@ export default function Acompanhamento() {
       if (!dados.numeros.some((x) => x.portal_id === p.id)) al.push({ txt: "Não mandou os números da semana passada", grave: true });
     } else if (acessos.length && !dados.caixa.some((c) => c.portal_id === p.id)) al.push({ txt: "Sem caixa lançado nesta semana", grave: true });
     const leit = dados.leituras.find((x) => x.portal_id === p.id);
-    if (!leit) al.push({ txt: "Sem a leitura desta semana", grave: true });
+    // Na segunda o rascunho ainda está para nascer (12h): só vira alerta a partir de terça, e urgente da quarta em diante.
+    const diaSemana = new Date(`${hoje()}T12:00:00`).getDay();
+    if (!leit) { if (diaSemana !== 1) al.push({ txt: "Sem a leitura desta semana", grave: diaSemana !== 2 }); }
     else if (!leit.publicada && leit.pronta) al.push({ txt: "Leitura encaminhada: falta a Camilla publicar", grave: true });
     else if (!leit.publicada) al.push({ txt: "Rascunho da leitura pronto: revisar e encaminhar para a Camilla", grave: true });
     // A reunião individual segue o que o plano inclui (Nossa empresa › Planos). "Só no início": até 35 dias do começo.

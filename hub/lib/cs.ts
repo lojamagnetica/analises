@@ -97,7 +97,9 @@ export async function painelCs(): Promise<PainelCs> {
     }
 
     const leit = (leituras ?? []).find((x) => x.portal_id === p.id);
-    if (!leit) al.push({ chave: "leitura", txt: "Sem a leitura desta semana", grave: true, destino: "/inicio" });
+    // O rascunho da leitura nasce na segunda às 12h: na segunda ainda não é atraso; na terça é aviso; da quarta em diante, urgente.
+    const diaSemana = new Date(`${hoje()}T12:00:00`).getDay();
+    if (!leit) { if (diaSemana !== 1) al.push({ chave: "leitura", txt: "Sem a leitura desta semana", grave: diaSemana !== 2, destino: "/inicio" }); }
     else if (!leit.publicada && leit.pronta) al.push({ chave: "leitura_pronta", txt: "Leitura encaminhada: falta a Camilla publicar", grave: false });
     else if (!leit.publicada) al.push({ chave: "leitura_rascunho", txt: "Rascunho da leitura pronto: revisar e encaminhar", grave: true, destino: "/inicio" });
 

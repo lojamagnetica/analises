@@ -13,7 +13,14 @@ export type Lanc = {
   valor: number; bruto: number | null; pagador: string; parcela: string; dia: number | null; pago: boolean; fixa_id: string | null; obs: string;
 };
 export type Socio = { nome: string; pct: number };
-export type Config = { socios: Socio[]; imposto: number };
+/** historico: divisões que valeram até um mês ("ate", AAAA-MM, inclusive). A divisão de "socios" vale depois da última. */
+export type Config = { socios: Socio[]; imposto: number; historico?: { ate: string; socios: Socio[] }[] };
+
+/** A divisão do lucro que valia naquele mês (AAAA-MM). */
+export function sociosDoMes(config: Config, mes: string): Socio[] {
+  const h = [...(config.historico ?? [])].sort((a, b) => a.ate.localeCompare(b.ate)).find((x) => mes <= x.ate);
+  return h ? h.socios : config.socios;
+}
 
 export const CATEGORIAS_DESPESA = ["Ferramentas/Software", "Marketing/Tráfego", "Equipe/Pró-labore", "Capacitação", "Infraestrutura", "Impostos", "Outros"];
 export const PAGADORES = ["Empresa", "Camilla", "Claudia"];
@@ -38,7 +45,7 @@ export async function buscarFinanceiro(mes: string) {
   const [lanc, fixas, cfg, doAno] = await Promise.all([
     sb().from("fin_lancamentos").select("*").eq("mes", mes).order("tipo").order("natureza").order("created_at"),
     sb().from("fin_fixas").select("*").order("ativo", { ascending: false }).order("nome"),
-    sb().from("fin_config").select("socios, imposto").eq("id", 1).maybeSingle(),
+    sb().from("fin_config").select("socios, imposto, historico").eq("id", 1).maybeSingle(),
     sb().from("fin_lancamentos").select("mes, tipo, natureza, valor, bruto").gte("mes", `${ano}-01`).lte("mes", `${ano}-12`),
   ]);
   if (lanc.error) throw new Error(lanc.error.message);
@@ -87,7 +94,7 @@ export const excluirFixa = (id: string) => ok(sb().from("fin_fixas").delete().eq
 export const salvarConfig = (c: Config) => ok(sb().from("fin_config").upsert({ id: 1, ...c }));
 
 /** O resumo do mês: entrou, saiu (fixas e variáveis), o lucro, a parte de cada sócio e quanto cada um pagou do bolso. */
-export function resumo(lancs: Lanc[], config: Config) {
+export function resumo(lancs: Lanc[], config: Config, mes?: string) {
   const soma = (f: (l: Lanc) => boolean, campo: "valor" | "bruto" = "valor") => lancs.filter(f).reduce((s, l) => s + num(campo === "bruto" ? l.bruto ?? l.valor : l.valor), 0);
   const entradas = soma((l) => l.tipo === "entrada");
   const vendas = soma((l) => l.tipo === "entrada", "bruto");
@@ -97,7 +104,7 @@ export function resumo(lancs: Lanc[], config: Config) {
   const lucro = entradas - saidas;
   const pagou: Record<string, number> = {};
   lancs.filter((l) => l.tipo === "saida").forEach((l) => { pagou[l.pagador] = (pagou[l.pagador] ?? 0) + num(l.valor); });
-  const socios = config.socios.map((s) => ({ ...s, parte: lucro > 0 ? (lucro * s.pct) / 100 : 0, pagou: pagou[s.nome] ?? 0 }));
+  const socios = (mes ? sociosDoMes(config, mes) : config.socios).map((s) => ({ ...s, parte: lucro > 0 ? (lucro * s.pct) / 100 : 0, pagou: pagou[s.nome] ?? 0 }));
   const aPagar = lancs.filter((l) => l.tipo === "saida" && !l.pago).reduce((s, l) => s + num(l.valor), 0);
   return { entradas, vendas, fixas, variaveis, saidas, lucro, socios, pagou, aPagar };
 }

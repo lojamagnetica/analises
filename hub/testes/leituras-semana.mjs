@@ -17,7 +17,7 @@ const banco = await simular(page, { usuario: { id: "u-ca", email: "ca@teste.com"
     { id: "p2", loja: "Loja Verde", tipo: "Mentoria", ativo: true, cs_acompanha: true, whatsapp: null, responsavel: "Bia" },
     { id: "p3", loja: "Loja Fora", tipo: "Mentoria", ativo: true, cs_acompanha: false },
   ],
-  loja_leituras: [{ id: "l1", portal_id: "p1", semana: seg, texto: "Semana boa, o sábado puxou.", acoes: [{ t: "Mandar o pós-venda", feita: false }], autor_nome: "Hub", publicada: false, rascunho: { texto: "Semana boa, o sábado puxou.", acoes: ["Mandar o pós-venda"], para_camilla: "Sábado foi 40% da semana." }, updated_at: seg }],
+  loja_leituras: [{ id: "l1", portal_id: "p1", semana: seg, texto: "Semana boa, o sábado puxou.", acoes: [{ t: "Mandar o pós-venda", feita: false }, { t: "Equipe: Até quarta (16/12), converse com a vendedora nesta ordem:\n- O número: o P.A. caiu de 3,39 para 2,16.\n- A força dela: é quem mais atende.\n- O combinado sai dela: o P.A. que ela faz até sábado.", feita: false }], autor_nome: "Hub", publicada: false, rascunho: { texto: "Semana boa, o sábado puxou.", acoes: ["Mandar o pós-venda"], para_camilla: "Sábado foi 40% da semana." }, updated_at: seg }],
   loja_caixa: [1, 2, 3, 4, 5, 6].map((i) => ({ portal_id: "p1", dia: menos(7 - i + 1), faturamento: 1000 })),
   leitura_exemplos: [], loja_numeros_semana: [],
 } });

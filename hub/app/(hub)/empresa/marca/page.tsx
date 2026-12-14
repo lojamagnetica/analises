@@ -38,12 +38,11 @@ const INSTAGRAM: Arquivo[] = [
 ];
 
 const CORES = [
-  { nome: "Black", hex: "#141210", papel: "Cor principal: fundos fortes, texto, logo", texto: "#F5F0EA" },
-  { nome: "Laranja", hex: "#B7400E", papel: "Destaques, botões, Método Loja Magnética", texto: "#FFFFFF" },
-  { nome: "Laranja claro", hex: "#D9622C", papel: "Destaque sobre o black", texto: "#141210" },
-  { nome: "Off-white", hex: "#F5F0EA", papel: "Fundo principal", texto: "#141210" },
-  { nome: "Cinza quente", hex: "#E7E2DC", papel: "Apoio, fundos de foto", texto: "#141210" },
-  { nome: "Grafite", hex: "#6B645E", papel: "Texto de apoio", texto: "#FFFFFF" },
+  { nome: "Preto", hex: "#1A1A18", papel: "Cor principal: fundos fortes, títulos, botões, logo", texto: "#F4F2EC" },
+  { nome: "Grafite", hex: "#3A3A36", papel: "Texto e fundos escuros de apoio", texto: "#F4F2EC" },
+  { nome: "Pedra", hex: "#8C8A84", papel: "Texto de apoio, linhas", texto: "#1A1A18" },
+  { nome: "Névoa", hex: "#D9D6CF", papel: "Apoio, bordas, fundos de foto", texto: "#1A1A18" },
+  { nome: "Off-white", hex: "#F4F2EC", papel: "Fundo principal", texto: "#1A1A18" },
 ];
 
 const BIO = "Magnética · Varejo de Moda\nEducação e estratégia para lojistas de moda\nCasa do Método Loja Magnética · Mentoria · Cursos · Eventos\n↓ Entre na lista";
@@ -105,7 +104,7 @@ export default function Marca() {
               </div>
             ))}
           </div>
-          <p className="ajuda" style={{ marginTop: 10 }}>Letras: Outfit no nome escrito (logo) e Archivo nos títulos e textos, misturando palavra bem grossa com palavra fina.</p>
+          <p className="ajuda" style={{ marginTop: 10 }}>Letras: Outfit no nome escrito "lojas magnéticas" (sempre em minúsculas) e nos títulos; Lato nos textos. Símbolo: os dois ímãs encaixados, numa cor só (preto ou off-white).</p>
         </div>
         <div className="card">
           <h2>Regras rápidas</h2>

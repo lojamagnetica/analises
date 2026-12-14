@@ -1,3 +1,7 @@
-:HL["/analises/portal/_next/static/chunks/0lwin8nau6qi5.css","style"]
+:HL["/analises/portal/_next/static/chunks/20bm1r1p8zb7d.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Outfit:wght@300;400;500;600&display=swap","style"]
+<<<<<<< HEAD
 0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"(hub)","param":null,"prefetchHints":4192,"slots":{"children":{"name":"empresa","param":null,"prefetchHints":4192,"slots":{"children":{"name":"webinar","param":null,"prefetchHints":4192,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}}}}}},"staleTime":300,"buildId":"rcYFoKiu9seWCPo_vKpSU"}
+=======
+0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"(hub)","param":null,"prefetchHints":4192,"slots":{"children":{"name":"empresa","param":null,"prefetchHints":4192,"slots":{"children":{"name":"webinar","param":null,"prefetchHints":4192,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}}}}}},"staleTime":300,"buildId":"yfBumSuE6eSPq2ThQFund"}
+>>>>>>> origin/main

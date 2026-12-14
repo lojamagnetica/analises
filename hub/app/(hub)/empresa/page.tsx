@@ -12,7 +12,7 @@ import { buscarFinanceiro, resumo, somaMes } from "@/lib/financeiro";
 import { buscarComercial } from "@/lib/comercial";
 import { ETAPAS_LEAD, buscarLeads } from "@/lib/leads";
 import { buscarAcompanhamento } from "@/lib/acompanhamento";
-import { PlanoAcompanhamento } from "@/components/PlanoAcompanhamento";
+import { PlanoTabela } from "@/components/PlanoTabela";
 
 /** Quantos dias faltam para o próximo aniversário (0 = hoje), no fuso de Recife. */
 function diasParaAniversario(data: string) {
@@ -93,7 +93,7 @@ export default function PainelEmpresa() {
       <div className="linha mb" style={{ justifyContent: "flex-end" }}>
         <button className="btn s peq" onClick={() => setVer(!ver)}>{ver ? "Ocultar os números" : "Mostrar os números"}</button>
       </div>
-      {dados.acomp && <PlanoAcompanhamento lojas={dados.acomp.lojas} ver={ver} salvo={recarregar} />}
+      {dados.acomp && <PlanoTabela lojas={dados.acomp.lojas} ver={ver} salvo={recarregar} />}
       <div className="grade g4 mb">
         <Link href="/empresa/financeiro" className="card card-borda kpi" style={{ ["--c" as string]: "var(--orange)", textDecoration: "none" }}>
           <small>Vendas de {nomeMes(dados.mes)}</small><b>{o(r ? moeda(r.vendas) : "—")}</b>

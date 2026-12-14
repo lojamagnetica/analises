@@ -91,7 +91,7 @@ export async function painelCs(): Promise<PainelCs> {
       const faltam = passados.filter((d) => !dias.has(d));
       caixaCompleto = faltam.length === 0;
       if (faltam.length) al.push({ chave: "caixa", txt: faltam.length === 1 ? "Falta 1 dia de caixa nesta semana" : `Faltam ${faltam.length} dias de caixa nesta semana`, grave: faltam.length >= 2, destino: "/gestao/caixa",
-        msg: `${abertura(p)} Vi que ${faltam.length === 1 ? "falta 1 dia" : `faltam ${faltam.length} dias`} de caixa no portal da ${p.loja}. Lança agora (leva 2 minutos) e me avisa por aqui. Lembra que na segunda a Camilla analisa a semana das lojas com o caixa 100%, e a sua análise já vem personalizada.` });
+        msg: `${abertura(p)} Vi que ${faltam.length === 1 ? "falta 1 dia" : `faltam ${faltam.length} dias`} de caixa no portal da ${p.loja}. Lança agora (leva 2 minutos) e me avisa por aqui. Lembra que na segunda a Camilla analisa a semana das lojas com o caixa em dia, e a sua análise já vem personalizada.` });
     } else if (acessos.length && semGestao && !(numeros ?? []).some((x) => x.portal_id === p.id)) {
       al.push({ chave: "numeros", txt: "Não mandou os números da semana passada", grave: true, msg: `${abertura(p)} Faltam os números da semana passada da ${p.loja}. Abre o portal, manda agora e me avisa. É com eles que a Camilla monta a sua análise.` });
     }

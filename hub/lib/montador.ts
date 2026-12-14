@@ -60,7 +60,8 @@ function imagemDoCanto(src?: string) {
 
 export type Montador = { id: string; portal_id: string; colecao: string; liberado: boolean; identidade: Identidade };
 
-export type SlideModelo = { tipo: Formato; kic: string; tit: string; pre: string; dica?: string };
+/** exemplo e exemplo2: foto de exemplo do slide (caminho em public/ ou link), só para a loja ver como fica antes de trocar pela dela. */
+export type SlideModelo = { tipo: Formato; kic: string; tit: string; pre: string; dica?: string; exemplo?: string; exemplo2?: string };
 export type ModeloMes = {
   id: string; mes: string; segmento: string; ordem: number; nome: string; descricao: string | null;
   referencia_url: string | null; referencia_perfil: string | null; referencia_data: string | null;
@@ -83,6 +84,41 @@ export async function listarNichos(equipe: boolean) {
   if (!equipe) q = q.eq("liberado", true);
   const { data } = await q;
   return [...new Set(((data ?? []) as { segmento: string }[]).map((m) => m.segmento))].sort();
+}
+
+/** Modelos de data comemorativa (Dia das Mães, Dia dos Pais, Estamos contratando…): valem para todos os nichos
+ *  ("Todos") ou para um nicho só. Cada slide pode trazer uma foto de exemplo. Tabela modelos_datas. */
+export type ModeloData = {
+  id: string; data_comemorativa: string; segmento: string; ordem: number; nome: string; descricao: string | null;
+  referencia_url: string | null; referencia_perfil: string | null; curtidas: number | null; comentarios: number | null;
+  slides: SlideModelo[]; liberado: boolean;
+};
+/** A ordem das datas no ano; as que não estão aqui vêm depois, em ordem alfabética. */
+export const CALENDARIO_DATAS = ["Dia da Mulher", "Dia do Consumidor", "Páscoa", "Dia das Mães", "Dia dos Namorados", "Dia dos Pais", "Dia do Cliente", "Dia das Crianças", "Black Friday", "Natal", "Ano Novo", "Estamos contratando"];
+const posData = (d: string) => { const i = CALENDARIO_DATAS.indexOf(d); return i < 0 ? 99 : i; };
+export const ordenarDatas = (l: string[]) => [...l].sort((a, b) => posData(a) - posData(b) || a.localeCompare(b, "pt-BR"));
+
+const normNicho = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+/** Os modelos de data que valem para todos e os do nicho da loja. */
+export async function buscarDatas(segmento: string | null, equipe: boolean) {
+  let q = supabaseBrowser().from("modelos_datas").select("*").order("ordem");
+  if (!equipe) q = q.eq("liberado", true);
+  const { data } = await q;
+  const seg = segmento ? normNicho(segmento) : "";
+  return ((data ?? []) as ModeloData[]).filter((m) => m.segmento === "Todos" || (seg && (normNicho(m.segmento) === seg || seg.includes(normNicho(m.segmento)))));
+}
+
+const exemplos = new Map<string, Promise<HTMLImageElement | null>>();
+/** Carrega a foto de exemplo de um slide (uma vez só por endereço). */
+export function fotoDeExemplo(src?: string): Promise<HTMLImageElement | null> {
+  if (!src || typeof Image === "undefined") return Promise.resolve(null);
+  if (!/^(data:|https?:|\/)/.test(src)) src = `${BASE}/${src}`;
+  let p = exemplos.get(src);
+  if (!p) {
+    p = new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src!; });
+    exemplos.set(src, p);
+  }
+  return p;
 }
 
 /** Os modelos do mês do segmento da loja (o mês atual e, se não houver, o mais recente). */

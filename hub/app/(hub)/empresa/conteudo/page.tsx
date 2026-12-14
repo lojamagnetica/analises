@@ -93,11 +93,17 @@ function Conteudo() {
   return (
     <>
       {soMeu || !hub.aprova ? (
-        <Titulo titulo="Meu calendário de conteúdos" sub="Seus conteúdos estratégicos: ideias, roteiros, legendas e o dia de cada post. Só você e a Camilla veem e alimentam este espaço." />
+        <>
+          <Titulo titulo="Meu calendário de conteúdos" sub="Seus conteúdos estratégicos: ideias, roteiros, legendas e o dia de cada post. Só você e a Camilla veem e alimentam este espaço." />
+          <Link className="btn s peq mb" href="/empresa/conteudo/marca">Kit da marca Lojas Magnéticas →</Link>
+        </>
       ) : (
         <>
           <Titulo titulo="Conteúdo da casa" sub="Planejamento, roteiros e carrosséis prontos da empresa, do seu perfil e o calendário da Claudia." />
-          <Link className="btn s peq mb" href="/empresa/conteudo/pautas">🔥 Pautas quentes das lojas →</Link>
+          <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
+            <Link className="btn s peq" href="/empresa/conteudo/pautas">🔥 Pautas quentes das lojas →</Link>
+            <Link className="btn s peq" href="/empresa/conteudo/marca">Kit da marca Lojas Magnéticas →</Link>
+          </div>
         </>
       )}
 

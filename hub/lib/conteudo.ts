@@ -56,7 +56,7 @@ export const ETAPAS: Etapa[] = [
     descricao: "Onde a loja está e onde você quer chegar.",
     campos: [
       { id: "tempo_loja", rotulo: "Há quanto tempo a loja existe?", tipo: "texto" },
-      { id: "segmento", rotulo: "Segmento", tipo: "opcao", opcoes: ["Multimarca feminina", "Multimarca masculina", "Moda praia", "Infantil", "Plus size", "Marca própria", "Outro"] },
+      { id: "segmento", rotulo: "Segmento", tipo: "opcao", opcoes: ["Multimarca feminina", "Multimarca masculina", "Moda praia", "Infantil", "Plus size", "Joias e semijoias", "Marca própria", "Outro"] },
       { id: "faturamento_medio", rotulo: "Faturamento médio mensal (R$)", tipo: "numero", dado: true },
       { id: "maior_desafio", rotulo: "Hoje, qual é o maior desafio da loja?", tipo: "textarea" },
       { id: "o_que_funciona", rotulo: "O que já funciona bem?", tipo: "textarea" },

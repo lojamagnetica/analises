@@ -83,10 +83,14 @@ export async function buscarMontador(portalId: string, equipe: boolean) {
 
 /** Os nichos que têm modelos (para a loja escolher qual quer aplicar). */
 export async function listarNichos(equipe: boolean) {
-  let q = supabaseBrowser().from("modelos_mes").select("segmento");
-  if (!equipe) q = q.eq("liberado", true);
-  const { data } = await q;
-  return [...new Set(((data ?? []) as { segmento: string }[]).map((m) => m.segmento))].sort();
+  const sb = supabaseBrowser();
+  let q = sb.from("modelos_mes").select("segmento");
+  let d = sb.from("modelos_design").select("segmento");
+  if (!equipe) { q = q.eq("liberado", true); d = d.eq("liberado", true); }
+  const [{ data }, { data: designs }] = await Promise.all([q, d]);
+  // Os nichos dos carrosséis e também os dos designs prontos (ex.: "Joias e semijoias"); "Todos os nichos" não vira escolha.
+  const todos = [...((data ?? []) as { segmento: string }[]), ...((designs ?? []) as { segmento: string }[])].map((m) => m.segmento);
+  return [...new Set(todos)].filter((s) => s && s !== "Todos os nichos").sort();
 }
 
 /** Modelos de data comemorativa (Dia das Mães, Dia dos Pais, Estamos contratando…): valem para todos os nichos

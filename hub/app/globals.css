@@ -153,6 +153,11 @@ p { margin: 0 0 .8em; }
 }
 .faixa a, .faixa button { font: inherit; font-size: inherit; background: none; cursor: pointer; color: inherit; border: 1.5px solid #B7400E; border-radius: 99px; padding: 2px 12px; text-decoration: none; font-weight: 700; white-space: nowrap; }
 .faixa.equipe { background: var(--side-2); }
+/* Trocar de loja direto na faixa da equipe (sem passar pela carteira). */
+.trocar-portal select { font: inherit; font-weight: 700; color: inherit; background: transparent; border: 1.5px solid #B7400E; border-radius: 99px; padding: 2px 26px 2px 10px; max-width: 220px; cursor: pointer; }
+.trocar-portal select option { color: #111; }
+/* Enquanto troca de portal ou de visão: aviso discreto no topo, para o clique não parecer perdido. */
+.trocando-portal { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 1001; background: var(--ink, #111); color: #fff; border-radius: 99px; padding: 6px 16px; font-size: 13.5px; font-weight: 700; box-shadow: 0 4px 16px rgba(0,0,0,.2); }
 .topo { display: flex; align-items: center; gap: 8px; padding: 14px 28px 0; max-width: var(--max); width: 100%; margin: 0 auto; }
 .topo .hamb { display: none; }
 .ferramentas { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }

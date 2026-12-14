@@ -1,10 +1,11 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { BASE } from "@/lib/config";
 import { ETAPAS, type Respostas } from "@/lib/conteudo";
-import { buscarEntrada, dadosCompletos, marcarDadosEnviados, type Entrada } from "@/lib/entrada";
+import { buscarEntrada, dadosCompletos, marcarDadosEnviados, videoVistoNaAba, type Entrada } from "@/lib/entrada";
 
 export const CHAVE_PORTAL = "lm_portal";
 export const CHAVE_RESULTADO = "lm_resultado_portal";
@@ -99,6 +100,8 @@ export type Hub = {
   entrada: Entrada | null;
   recarregar: () => Promise<void>;
   abrirPortal: (id: string | null, destino?: string, comoLoja?: boolean) => void;
+  /** Troca de portal sem sair de onde está: continua "como a loja" (se estava) e na mesma página. */
+  trocarPortal: (id: string) => void;
   /** Equipe vendo o portal exatamente como a loja vê: sem menus nem botões da equipe. */
   comoLoja: boolean;
   verComoLoja: (sim: boolean) => void;
@@ -168,12 +171,39 @@ function lerPortalEscolhido() {
   } catch { return null; }
 }
 
+type Perfil = {
+  nome: string | null; email: string | null; papel: string | null; portal_id: string | null; foto: string | null; estudio: boolean | null;
+  so_caixa: boolean | null; ve_conteudo: boolean | null; aprova: boolean | null; monta: boolean | null; conversas_equipe: boolean | null;
+  loja_padrao: string | null; loja_acesso: string | null; vendedora?: boolean | null; perfil_conteudo?: string | null;
+};
+
+/** O portal, as etapas da personalização, a medição de canais e a entrada, tudo de uma vez. */
+async function buscarPortal(portalId: string, comoLoja: boolean) {
+  const sb = supabaseBrowser();
+  const [{ data: p }, { data: linhas }, { count: medicoes }, entrada] = await Promise.all([
+    sb.from("portais").select("*").eq("id", portalId).maybeSingle(),
+    sb.from("personalizacao").select("etapa, respostas, concluida").eq("portal_id", portalId),
+    sb.from("loja_canais_medicao").select("id", { count: "exact", head: true }).eq("portal_id", portalId).eq("ativa", true).gte("fim", new Date().toLocaleDateString("sv-SE", { timeZone: "America/Recife" })),
+    // A entrada é completada depois (etapas feitas, loja sem equipe): aqui só vem do banco.
+    buscarEntrada(portalId, false, comoLoja).catch(() => null),
+  ]);
+  const portal = p ? { ...(p as Portal), medicao_canais: (medicoes ?? 0) > 0 } : null;
+  const pers = new Map<number, { respostas: Respostas; concluida: boolean }>();
+  (linhas ?? []).forEach((l) => pers.set(l.etapa, { respostas: l.respostas as Respostas, concluida: l.concluida }));
+  return { portal, pers, entrada };
+}
+
 /** Carrega quem está logado e o portal aberto. Sem sessão, manda para o login. */
 export function HubProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [hub, setHub] = useState<Hub | null>(null);
 
-  const carregar = useCallback(async () => {
+  // Quem está logado não muda ao trocar de portal: guardado para a troca não esperar o perfil de novo.
+  const perfilGuardado = useRef<{ id: string; perfil: Perfil | null } | null>(null);
+  // "Abrindo…" na tela enquanto troca de portal ou de visão (antes o clique parecia não fazer nada).
+  const [trocando, setTrocando] = useState(false);
+
+  const carregar = useCallback(async (troca = false) => {
     const sb = supabaseBrowser();
     const { data: sessao } = await sb.auth.getSession();
     const user = sessao.session?.user;
@@ -181,35 +211,38 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
-    const { data: perfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora").eq("id", user.id).maybeSingle();
+    // Tudo o que dá para buscar junto sai junto: antes eram quatro idas ao banco em fila a cada troca de portal.
+    const doPerfil = troca && perfilGuardado.current?.id === user.id ? Promise.resolve(perfilGuardado.current.perfil)
+      : sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, perfil_conteudo").eq("id", user.id).maybeSingle()
+        .then(({ data }) => data as Perfil | null);
+    // A equipe já sabe qual portal abrir (escolhido neste aparelho): não precisa esperar o perfil.
+    const escolhido = lerPortalEscolhido();
+    const [perfil, adiantado] = await Promise.all([doPerfil, escolhido ? buscarPortal(escolhido, lerComoLoja()) : Promise.resolve(null)]);
+    perfilGuardado.current = { id: user.id, perfil };
     const equipe = perfil?.papel === "equipe";
-    const portalId = equipe ? lerPortalEscolhido() : perfil?.portal_id;
+    const portalId = equipe ? escolhido : perfil?.portal_id;
+    const doPortal = !portalId ? null : adiantado && portalId === escolhido ? adiantado : await buscarPortal(portalId, false);
 
-    let portal: Portal | null = null;
-    const pers = new Map<number, { respostas: Respostas; concluida: boolean }>();
-    if (portalId) {
-      const [{ data: p }, { data: linhas }, { count: medicoes }] = await Promise.all([
-        sb.from("portais").select("*").eq("id", portalId).maybeSingle(),
-        sb.from("personalizacao").select("etapa, respostas, concluida").eq("portal_id", portalId),
-        sb.from("loja_canais_medicao").select("id", { count: "exact", head: true }).eq("portal_id", portalId).eq("ativa", true).gte("fim", new Date().toLocaleDateString("sv-SE", { timeZone: "America/Recife" })),
-      ]);
-      portal = p ? { ...(p as Portal), medicao_canais: (medicoes ?? 0) > 0 } : null;
-      (linhas ?? []).forEach((l) => pers.set(l.etapa, { respostas: l.respostas as Respostas, concluida: l.concluida }));
-    }
+    const portal = doPortal?.portal ?? null;
+    const pers = doPortal?.pers ?? new Map<number, { respostas: Respostas; concluida: boolean }>();
     if (!equipe) sb.rpc("registrar_acesso").then(() => undefined);
     const persFaltam = portal ? ETAPAS.filter((e) => !pers.get(e.numero)?.concluida).length : 0;
     const comoLojaAgora = equipe && !!portal && lerComoLoja();
     // "Ver como a Claudia": só para quem aprova; vale até sair.
     const comoCsAgora = equipe && !!perfil?.aprova && lerComoCs();
-    // Calendário de conteúdos próprio (consulta à parte: se a coluna ainda não existir, nada quebra).
     // "Ver como a Claudia" usa os perfis de conteúdo dela de verdade (ex.: 'claudia,claudiamergulhao').
     const cs = comoCsAgora ? ((await sb.from("perfis").select("id, perfil_conteudo").is("portal_id", null).eq("monta", true).eq("aprova", false).limit(1).maybeSingle()).data as { id?: string; perfil_conteudo?: string | null } | null) : null;
-    const perfilConteudo = !equipe ? null : comoCsAgora ? (cs?.perfil_conteudo || "claudia")
-      : ((await sb.from("perfis").select("perfil_conteudo").eq("id", user.id).maybeSingle()).data as { perfil_conteudo?: string | null } | null)?.perfil_conteudo ?? null;
+    const perfilConteudo = !equipe ? null : comoCsAgora ? (cs?.perfil_conteudo || "claudia") : perfil?.perfil_conteudo ?? null;
     const csId = cs?.id;
     const comoEnviosAgora = comoLojaAgora ? lerComoEnvios() : "";
     // Quem comprou só o curso não passa pela entrada da mentoria.
-    const entrada = portal && portal.tipo !== "Curso" ? await buscarEntrada(portal.id, persFaltam === 0, comoLojaAgora, !!portal.sem_equipe) : null;
+    const entrada = portal && portal.tipo !== "Curso" && doPortal?.entrada ? {
+      ...doPortal.entrada,
+      video: doPortal.entrada.video || (comoLojaAgora && videoVistoNaAba(portal.id)),
+      loja: persFaltam === 0,
+      // Loja sem equipe: o passo de cadastrar o time não existe para ela.
+      equipe: !!portal.sem_equipe || doPortal.entrada.pessoas > 0,
+    } : null;
     // A loja terminou de mandar tudo: começa o prazo do Diagnóstico.
     if (entrada && !equipe && !entrada.dadosEm && dadosCompletos(entrada)) {
       await marcarDadosEnviados();
@@ -251,7 +284,8 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       comoEnvios: comoEnviosAgora,
       verComoEnvios: (modo) => {
         gravarComoEnvios(modo);
-        carregar().then(() => router.push(modo ? "/envios" : "/inicio"));
+        setTrocando(true);
+        carregar(true).then(() => router.push(modo ? "/envios" : "/inicio")).finally(() => setTrocando(false));
       },
       aprova: equipe && !!perfil?.aprova && !comoCsAgora,
       monta: equipe && (!!perfil?.aprova || !!perfil?.monta),
@@ -268,18 +302,37 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       pers,
       persFaltam,
       entrada,
-      recarregar: carregar,
+      recarregar: () => carregar(),
       abrirPortal: (id, destino, comoLoja = false) => {
         try { if (id) localStorage.setItem(CHAVE_PORTAL, id); else localStorage.removeItem(CHAVE_PORTAL); } catch { /* sem armazenamento */ }
         gravarComoLoja(!!id && comoLoja);
-        carregar().then(() => router.push(destino ?? (id ? "/inicio" : "/empresa")));
+        if (!id) {
+          // Voltar para a empresa não precisa de nada do banco: vai na hora e confere o resto por trás.
+          gravarApresentacao(false);
+          router.push(destino ?? "/empresa");
+          setHub((h) => (h ? { ...h, portal: null, pers: new Map(), persFaltam: 0, entrada: null, comoLoja: false, apresentacao: false, comoEnvios: "", soCaixa: false, vendedora: false, veConteudo: false, lojaFoco: "", lojaTravada: "" } : h));
+          carregar(true);
+          return;
+        }
+        setTrocando(true);
+        carregar(true).then(() => router.push(destino ?? "/inicio")).finally(() => setTrocando(false));
+      },
+      trocarPortal: (id) => {
+        if (id === portal?.id) return;
+        try { localStorage.setItem(CHAVE_PORTAL, id); } catch { /* sem armazenamento */ }
+        gravarComoLoja(comoLojaAgora);
+        // Continua na mesma página (sem o ?id= da loja anterior), para comparar uma loja com a outra.
+        const semBase = window.location.pathname.startsWith(BASE) ? window.location.pathname.slice(BASE.length) : window.location.pathname;
+        const aqui = semBase.replace(/(.)\/$/, "$1") || "/inicio";
+        setTrocando(true);
+        carregar(true).then(() => router.push(aqui.startsWith("/equipe") || aqui.startsWith("/empresa") ? "/inicio" : aqui)).finally(() => setTrocando(false));
       },
       comoLoja: comoLojaAgora,
       apresentacao: comoLojaAgora && lerApresentacao(),
       sairComoLoja: () => {
         gravarComoLoja(false);
         gravarApresentacao(false);
-        setHub((h) => (h ? { ...h, comoLoja: false, apresentacao: false } : h));
+        setHub((h) => (h ? { ...h, comoLoja: false, apresentacao: false, comoEnvios: "", soCaixa: false, vendedora: false, veConteudo: false } : h));
       },
       modoApresentacao: (sim) => {
         gravarApresentacao(sim);
@@ -287,9 +340,16 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       },
       verComoLoja: (sim) => {
         gravarComoLoja(sim);
-        if (!sim) gravarApresentacao(false);
+        if (!sim) {
+          // Voltar para a visão da equipe: troca na hora, sem esperar o banco.
+          gravarApresentacao(false);
+          router.push(`/equipe/portal?id=${portal?.id ?? ""}`);
+          setHub((h) => (h ? { ...h, comoLoja: false, apresentacao: false, comoEnvios: "", soCaixa: false, vendedora: false, veConteudo: false } : h));
+          return;
+        }
         // Recarrega para a entrada (vídeo, cadeados) refletir exatamente o que a loja vê.
-        carregar().then(() => router.push(sim ? "/inicio" : `/equipe/portal?id=${portal?.id ?? ""}`));
+        setTrocando(true);
+        carregar(true).then(() => router.push("/inicio")).finally(() => setTrocando(false));
       },
     });
   }, [router]);
@@ -303,7 +363,12 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
   }, [carregar, router]);
 
   if (!hub) return <div className="carregando">Carregando…</div>;
-  return <Contexto.Provider value={hub}>{children}</Contexto.Provider>;
+  return (
+    <Contexto.Provider value={hub}>
+      {trocando && <div className="trocando-portal" role="status">Abrindo…</div>}
+      {children}
+    </Contexto.Provider>
+  );
 }
 
 export function useHub() {

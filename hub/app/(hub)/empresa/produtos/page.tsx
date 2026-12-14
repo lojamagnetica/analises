@@ -19,7 +19,9 @@ export default function Produtos() {
 
   return (
     <>
-      <Titulo titulo="Produtos" sub="Tudo o que a empresa vende e o que está nascendo. Cada produto tem a sua área: estrutura, valor, entregáveis, materiais de apresentação e venda e os projetos dele." />
+      <Titulo titulo="Produtos e planos" sub="Tudo o que a empresa vende e o que está nascendo. Cada produto tem a sua área: estrutura, valor, entregáveis, materiais de apresentação e venda e os projetos dele." />
+      {/* Os Planos saíram do menu: abrem por aqui. */}
+      <p className="mb" style={{ marginTop: 0 }}><Link className="btn s peq" href="/empresa/planos">Planos e o que cada um inclui</Link></p>
       <form className="card mb linha" style={{ gap: 8, flexWrap: "wrap", alignItems: "flex-end" }} onSubmit={async (e) => {
         e.preventDefault(); setErro("");
         if (!nome.trim()) return;

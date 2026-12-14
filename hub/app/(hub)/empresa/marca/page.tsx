@@ -76,7 +76,7 @@ export default function Marca() {
       <div className="card mb">
         <h2>Crachá de boas-vindas</h2>
         <div className="aviso mb" style={{ fontSize: 14 }}><b>Cliente nova?</b> Faça o post de entrada pela <Link href="/equipe/central">Central do Cliente</Link> (ficha da cliente › Post de entrada): ele já vem com o nome, a foto e o plano dela e marca o passo no checklist.</div>
-        <p className="mudo" style={{ fontSize: 14 }}>Aqui fica o crachá para a casa: sócios, educadores, turma e bastidores. Escolha o plano, coloque o nome e a foto e baixe o story.</p>
+        <p className="mudo" style={{ fontSize: 14 }}>Aqui fica o crachá para a casa: as fundadoras (Camilla e Claudia), convidadas, turma e bastidores. Escolha o plano, coloque o nome e a foto e baixe o story.</p>
         <GeradorCracha />
       </div>
 
@@ -113,7 +113,7 @@ export default function Marca() {
           <h2>Regras rápidas</h2>
           <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
             <li>A marca é <strong>magnética</strong>, em minúsculas. O @ é <strong>@magnetica.hub</strong>.</li>
-            <li>Mostre a casa: sócios, educadores, turma e bastidores, cada um com o crachá.</li>
+            <li>Mostre a casa: as fundadoras (Camilla e Claudia), convidadas, turma e bastidores, cada uma com o crachá.</li>
             <li>Black e off-white dominam o feed; o laranja aparece pouco, só para destacar.</li>
             <li>Lema do método: <strong>ATRAIR. VENDER. MULTIPLICAR.</strong></li>
             <li>Os crachás de boas-vindas mantêm a cor de cada plano (Premium azul-noite, Gold black, Start laranja, Consultoria off-white).</li>

@@ -74,9 +74,11 @@ export type Hub = {
   lojaTravada: string;
   /** Login de vendedora (acesso de envios de uma pessoa do time): só a loja dela, sem boletos, sem corrigir/excluir e sem editar o Mural. */
   vendedora: boolean;
+  /** Link gerencial (quem gerencia a loja): Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla. */
+  gerente: boolean;
   /** Quem tem o acesso só do caixa também abre o Conteúdo (o ADM que faz o conteúdo da loja). */
   veConteudo: boolean;
-  /** A equipe vendo como o acesso de envios: "1" só os envios, "c" com o Conteúdo, "v:<loja>" como vendedora da loja, "" desligado. */
+  /** A equipe vendo como o acesso de envios: "1" só os envios, "c" com o Conteúdo, "v:<loja>" como vendedora da loja, "g" como o link gerencial, "" desligado. */
   comoEnvios: string;
   verComoEnvios: (modo: string) => void;
   /** Pode aprovar e liberar o que vai para a loja (a Camilla). */
@@ -174,7 +176,7 @@ function lerPortalEscolhido() {
 type Perfil = {
   nome: string | null; email: string | null; papel: string | null; portal_id: string | null; foto: string | null; estudio: boolean | null;
   so_caixa: boolean | null; ve_conteudo: boolean | null; aprova: boolean | null; monta: boolean | null; conversas_equipe: boolean | null;
-  loja_padrao: string | null; loja_acesso: string | null; vendedora?: boolean | null; perfil_conteudo?: string | null;
+  loja_padrao: string | null; loja_acesso: string | null; vendedora?: boolean | null; gerente?: boolean | null; perfil_conteudo?: string | null;
 };
 
 /** O portal, as etapas da personalização, a medição de canais e a entrada, tudo de uma vez. */
@@ -213,7 +215,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     }
     // Tudo o que dá para buscar junto sai junto: antes eram quatro idas ao banco em fila a cada troca de portal.
     const doPerfil = troca && perfilGuardado.current?.id === user.id ? Promise.resolve(perfilGuardado.current.perfil)
-      : sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, perfil_conteudo").eq("id", user.id).maybeSingle()
+      : sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, gerente, perfil_conteudo").eq("id", user.id).maybeSingle()
         .then(({ data }) => data as Perfil | null);
     // A equipe já sabe qual portal abrir (escolhido neste aparelho): não precisa esperar o perfil.
     const escolhido = lerPortalEscolhido();
@@ -280,12 +282,13 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       perfilConteudo,
       soCaixa: (!equipe && !!perfil?.so_caixa) || !!comoEnviosAgora,
       vendedora: (!equipe && !!perfil?.so_caixa && !!(perfil as { vendedora?: boolean } | null)?.vendedora) || !!comoVendedora,
+      gerente: (!equipe && !!perfil?.so_caixa && !!(perfil as { gerente?: boolean } | null)?.gerente) || comoEnviosAgora === "g",
       veConteudo: equipe ? comoEnviosAgora === "c" : !!perfil?.ve_conteudo,
       comoEnvios: comoEnviosAgora,
       verComoEnvios: (modo) => {
         gravarComoEnvios(modo);
         setTrocando(true);
-        carregar(true).then(() => router.push(modo ? "/envios" : "/inicio")).finally(() => setTrocando(false));
+        carregar(true).then(() => router.push(modo === "g" ? "/gestao/resultado" : modo ? "/envios" : "/inicio")).finally(() => setTrocando(false));
       },
       aprova: equipe && !!perfil?.aprova && !comoCsAgora,
       monta: equipe && (!!perfil?.aprova || !!perfil?.monta),
@@ -310,7 +313,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
           // Voltar para a empresa não precisa de nada do banco: vai na hora e confere o resto por trás.
           gravarApresentacao(false);
           router.push(destino ?? "/empresa");
-          setHub((h) => (h ? { ...h, portal: null, pers: new Map(), persFaltam: 0, entrada: null, comoLoja: false, apresentacao: false, comoEnvios: "", soCaixa: false, vendedora: false, veConteudo: false, lojaFoco: "", lojaTravada: "" } : h));
+          setHub((h) => (h ? { ...h, portal: null, pers: new Map(), persFaltam: 0, entrada: null, comoLoja: false, apresentacao: false, comoEnvios: "", soCaixa: false, vendedora: false, gerente: false, veConteudo: false, lojaFoco: "", lojaTravada: "" } : h));
           carregar(true);
           return;
         }
@@ -332,7 +335,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       sairComoLoja: () => {
         gravarComoLoja(false);
         gravarApresentacao(false);
-        setHub((h) => (h ? { ...h, comoLoja: false, apresentacao: false, comoEnvios: "", soCaixa: false, vendedora: false, veConteudo: false } : h));
+        setHub((h) => (h ? { ...h, comoLoja: false, apresentacao: false, comoEnvios: "", soCaixa: false, vendedora: false, gerente: false, veConteudo: false } : h));
       },
       modoApresentacao: (sim) => {
         gravarApresentacao(sim);
@@ -344,7 +347,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
           // Voltar para a visão da equipe: troca na hora, sem esperar o banco.
           gravarApresentacao(false);
           router.push(`/equipe/portal?id=${portal?.id ?? ""}`);
-          setHub((h) => (h ? { ...h, comoLoja: false, apresentacao: false, comoEnvios: "", soCaixa: false, vendedora: false, veConteudo: false } : h));
+          setHub((h) => (h ? { ...h, comoLoja: false, apresentacao: false, comoEnvios: "", soCaixa: false, vendedora: false, gerente: false, veConteudo: false } : h));
           return;
         }
         // Recarrega para a entrada (vídeo, cadeados) refletir exatamente o que a loja vê.
@@ -412,12 +415,14 @@ export function useEquipe() {
 /** Páginas que só fazem sentido com equipe (somem na loja sem equipe). */
 /** As páginas que quem tem o acesso só do caixa (o ADM dos envios) pode abrir. */
 export const ACESSO_VENDEDORA = ["/meu-dia", "/assistente", "/conta"];
+/** O link gerencial: acompanhar resultado e meta, lançar o caixa, planejar o mês, conteúdo e montador, falar com a Camilla. */
+export const ACESSO_GERENTE = ["/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
 export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente", "/conta"];
 
 export const DE_TIME = /^\/(pessoas|mural|clientes\/missoes)(\/|$)/;
 
 /** Para onde mandar quem abriu uma página que não pode ver (null = pode ver). */
-export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; vendedora?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null }) {
+export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; vendedora?: boolean; gerente?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null }) {
   const livre = caminho === "/" || caminho.startsWith("/conta") || caminho.startsWith("/sem-portal");
   // Página escondida da loja (guardada pelo endereço em menu_oculto): a loja não abre nem pelo link.
   if (!hub.equipe && hub.portal && (hub.portal.menu_oculto ?? []).includes(caminho.replace(/(.)\/$/, "$1"))) return "/inicio";
@@ -427,6 +432,8 @@ export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { 
   if (!hub.equipe && caminho.startsWith("/bussola")) return "/consultoria/planner";
   // Loja sem equipe: as páginas de time não abrem nem pelo link.
   if (!hub.equipe && hub.portal?.sem_equipe && DE_TIME.test(caminho)) return "/inicio";
+  // Link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo e Montador, Fale com a Camilla.
+  if (hub.gerente && !hub.equipe) return ACESSO_GERENTE.some((p) => caminho === p || caminho.startsWith(p + "/")) ? null : "/gestao/resultado";
   // Login pessoal de vendedora: só o Meu dia (meta, lista da vez, clientes para chamar) e o Fale com a Camilla.
   if (hub.vendedora && !hub.equipe) return ACESSO_VENDEDORA.some((p) => caminho === p || caminho.startsWith(p + "/")) ? null : "/meu-dia";
   // Acesso só do caixa (o ADM que cuida dos envios): Envios, Fechamento de caixa, mural e Fale com a Camilla. O resto leva aos Envios.

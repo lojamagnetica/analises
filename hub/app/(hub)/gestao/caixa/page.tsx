@@ -64,7 +64,7 @@ function Indicadores({ faturamento, vendas, pecas }: { faturamento: number; vend
 
 function FechamentoCaixa() {
   const params = useSearchParams();
-  const { portal, soCaixa, lojaTravada, nome, vendedora } = usePortal();
+  const { portal, soCaixa, lojaTravada, nome, vendedora, gerente } = usePortal();
   const lojas = lojaTravada ? [lojaTravada] : portal.lojas ?? [];
   const varias = (portal.lojas ?? []).length > 1;
   const [mes, setMes] = useState(() => { const m = params.get("mes"); return mesValido(m) ? m : mesDeHoje(); });
@@ -501,7 +501,7 @@ function FechamentoCaixa() {
           <b style={{ minWidth: 150, textAlign: "center" }}>{nomeMes(mes)}</b>
           <button type="button" className="btn s peq" aria-label="Próximo mês" disabled={noMesAtual} onClick={() => setMes(somarMes(mes, 1))}>›</button>
         </div>
-        {!soCaixa && <Link className="btn s peq" href={`/gestao/resultado?mes=${mes}`}>Ver o resultado do mês</Link>}
+        {(!soCaixa || gerente) && <Link className="btn s peq" href={`/gestao/resultado?mes=${mes}`}>Ver o resultado do mês</Link>}
       </div>
 
       {varias && !lojaTravada && (

@@ -506,12 +506,8 @@ export default function MontadorColecao() {
               : <>Cadastre as cores e a logo da sua loja no <Link href="/conteudo/kit"><b>Kit da marca</b></Link> e todos os carrosséis passam a sair com a cara da sua marca.</>}
           </div>
           {escolherNicho}
-<<<<<<< HEAD
-          <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} datas={datas} />
-=======
           <DesignsProntos segmento={segmento} equipe={equipe} />
-          <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} />
->>>>>>> origin/main
+          <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} datas={datas} />
         </>
       ) : (
         <>

@@ -53,7 +53,7 @@ export async function trocarFotoExemplo(m: ModeloData, slide: number, qual: "exe
 export const liberarDataInteira = (data: string, liberado: boolean) => ok(sb().from("modelos_datas").update({ liberado }).eq("data_comemorativa", data));
 
 /** Slides em texto, um por linha: "capa | chamada pequena | título | linha de cima | dica da foto | foto de exemplo | foto de exemplo 2".
- *  As duas últimas colunas são opcionais (caminho em public/, ex.: modelos/datas/dia-das-maes/abraco.jpg, ou link). */
+ *  As duas últimas colunas são opcionais (caminho em public/, ex.: modelos/datas/dia-das-maes/canva-p04.jpg, ou link). */
 export function slidesParaTexto(s: SlideModelo[]) {
   return s.map((x) => {
     const c = [x.tipo, x.kic, x.tit, x.pre, x.dica ?? ""];

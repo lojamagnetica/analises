@@ -73,7 +73,7 @@ export type Hub = {
   lojaTravada: string;
   /** Login de vendedora (acesso de envios de uma pessoa do time): só a loja dela, sem boletos, sem corrigir/excluir e sem editar o Mural. */
   vendedora: boolean;
-  /** Link gerencial (quem gerencia a loja): Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla. */
+  /** Link gerencial (quem gerencia a loja): Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Calendário de conteúdo, Montador e Fale com a Camilla. */
   gerente: boolean;
   /** Quem tem o acesso só do caixa também abre o Conteúdo (o ADM que faz o conteúdo da loja). */
   veConteudo: boolean;

@@ -315,10 +315,10 @@ function EditarPortal() {
                   <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                     <input type="checkbox" checked={!!u.gerente} onChange={async (e) => {
                       const { error } = await supabaseBrowser().from("perfis").update(e.target.checked ? { gerente: true, vendedora: false } : { gerente: false }).eq("id", u.id);
-                      setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra pelo link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
+                      setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra pelo link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Calendário de conteúdo, Montador e Fale com a Camilla.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
                       recarregar();
                     }} />
-                    É gerente: link gerencial (Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador de carrossel e Fale com a Camilla)
+                    É gerente: link gerencial (Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Calendário de conteúdo, Montador de carrossel e Fale com a Camilla)
                   </label>
                 )}
                 {u.so_caixa && !u.gerente && (

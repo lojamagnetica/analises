@@ -1,5 +1,6 @@
 import { PrimeiroAcesso } from "./PrimeiroAcesso";
 import { Simbolo } from "@/components/Simbolo";
+import { NomeHub } from "@/components/NomeHub";
 
 export const metadata = { title: "Primeiro acesso" };
 
@@ -10,7 +11,7 @@ export default function Pagina() {
       <div className="login-arte">
         <div className="linha">
           <div className="logo"><Simbolo /></div>
-          <b className="marca-nome" style={{ fontSize: 24 }}>lojas magnéticas</b>
+          <NomeHub tamanho={24} />
         </div>
         <div>
           <h1>Boas-vindas ao magnética.hub.</h1>

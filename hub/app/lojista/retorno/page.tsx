@@ -6,6 +6,7 @@ import { Simbolo } from "@/components/Simbolo";
 import { RetornoLojista } from "@/components/RetornoLojista";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Conteudo, Papel, Respostas } from "@/lib/lojista";
+import { NomeHub } from "@/components/NomeHub";
 
 type Dados = { nome: string; papel: Papel; respostas: Respostas; conteudo: Conteudo };
 
@@ -31,7 +32,7 @@ export default function Pagina() {
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "24px max(16px, env(safe-area-inset-left, 0px)) 48px" }}>
         <div className="linha mb" style={{ gap: 10 }}>
           <div className="logo"><Simbolo /></div>
-          <b className="marca-nome" style={{ fontSize: 20 }}>lojas magnéticas</b>
+          <NomeHub tamanho={20} />
           <span className="mudo" style={{ marginLeft: "auto", fontSize: 13 }}>Seu retrato</span>
         </div>
         <Suspense fallback={<div className="carregando">Carregando…</div>}><Retorno /></Suspense>

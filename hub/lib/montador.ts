@@ -40,6 +40,12 @@ export type Identidade = {
   letra_apoio?: LetraApoio;
   /** Sugestões de frase da semana para a loja ver prontas e usar no montador. */
   frases_sugeridas?: string[];
+  /** "festa": títulos e textos em Bricolage Grotesque (títulos em negrito, letra mais junta) e a frase de apoio em Instrument Serif itálico. */
+  tipografia?: "festa";
+  /** Assinatura em texto no rodapé, à esquerda, quando a loja ainda não tem a logo no Hub (ex.: nome da loja e, embaixo, a cidade). */
+  assinatura?: { nome: string; linha?: string; cor_linha?: string };
+  /** Cores dos balões desenhados no canto de cima (enfeite da loja infantil). Vazio: sem balões. */
+  baloes?: string[];
 };
 
 // Imagem do canto: carrega uma vez e avisa a tela para desenhar de novo quando chegar.
@@ -117,6 +123,9 @@ export function carregarFontes() {
     f("MontPR", "prompt-600.woff2", "normal", "600"),
     f("MontPP", "poppins-400.woff2", "normal", "400"),
     f("MontPP", "poppins-600.woff2", "normal", "600"),
+    // Tipografia "festa": Bricolage Grotesque (arquivo variável, do 200 ao 800) e Instrument Serif itálico.
+    f("MontBG", "bricolage-variavel.woff2", "normal", "200 800"),
+    f("MontIS", "instrument-serif-italico.woff2", "italic", "400"),
   ]).then(() => undefined).catch(() => undefined);
   return fontesProntas;
 }
@@ -182,12 +191,17 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   const x = cv.getContext("2d");
   if (!x) return;
   const c = coresEmUso(id, d.cores);
+  trocarLetras(x, id.tipografia === "festa");
   const logoPath = id.logo_svg_path ? new Path2D(id.logo_svg_path) : null;
   const vb = id.logo_viewbox ?? [0, 0, 1000, 600];
   const logoImg = logoPath ? null : imagemDoCanto(id.logo_img);
   // Logo em imagem dentro da bolinha do perfil.
   const logoNaBolinha = (cx: number, cy: number, r: number) => {
-    if (!logoImg) return;
+    if (!logoImg) {
+      // Sem logo: a inicial da assinatura na bolinha.
+      if (!logoPath && id.assinatura?.nome) { x.save(); x.font = `600 ${Math.round(r * 1.1)}px MontMS, Arial`; x.fillStyle = c.destaque; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(id.assinatura.nome.trim()[0]?.toUpperCase() ?? "", cx, cy + r * 0.06); x.restore(); }
+      return;
+    }
     const lw = 2 * r * (id.logo_escala ?? 0.78), s2 = Math.min(lw / logoImg.width, lw / logoImg.height);
     x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip();
     x.drawImage(logoImg, cx - (logoImg.width * s2) / 2, cy - (logoImg.height * s2) / 2, logoImg.width * s2, logoImg.height * s2); x.restore();
@@ -210,7 +224,15 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   };
   const logo = (cx: number, cy: number, largura: number) => {
     if (!logoPath) {
-      if (!logoImg) return;
+      if (!logoImg) {
+        // Sem logo no Hub: a assinatura em texto, no rodapé à esquerda (nome e, embaixo, a linha da cidade).
+        if (id.assinatura?.nome) {
+          x.save(); x.textAlign = "left"; x.fillStyle = c.destaque; x.font = "600 40px MontMS, Arial"; x.fillText(id.assinatura.nome, 70, cy);
+          if (id.assinatura.linha) espacadoEsq(id.assinatura.linha, 17, 72, cy + 30, id.assinatura.cor_linha ?? c.texto);
+          x.restore();
+        }
+        return;
+      }
       const s3 = Math.min(largura / logoImg.width, (largura * 0.6) / logoImg.height);
       x.drawImage(logoImg, cx - (logoImg.width * s3) / 2, cy - (logoImg.height * s3) / 2, logoImg.width * s3, logoImg.height * s3);
       return;
@@ -224,6 +246,10 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     const largura = ch.reduce((a, l) => a + x.measureText(l).width + sp, -sp);
     let p = cx - largura / 2;
     ch.forEach((l) => { x.fillText(l, p, y); p += x.measureText(l).width + sp; });
+  };
+  const espacadoEsq = (t: string, px: number, X: number, y: number, cor: string) => {
+    x.font = `600 ${px}px MontMS, Arial`; x.fillStyle = cor; x.textAlign = "left";
+    let p = X; [...(t || "").toUpperCase()].forEach((l) => { x.fillText(l, p, y); p += x.measureText(l).width + px * 0.2; });
   };
   const titulo = (t: string, px: number, cx: number, y: number, max: number, peso = 300) => {
     x.font = `italic ${peso} ${px}px MontCG, Georgia, serif`; x.fillStyle = c.texto; x.textAlign = "center";
@@ -759,6 +785,45 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     x.font = "italic 500 34px MontCG, Georgia, serif"; x.fillStyle = c.destaque; x.textAlign = "center"; x.fillText(d.cta, 540, y2 + 132);
     logo(540, 1920 - 70, 120);
   }
+  if ((id.baloes ?? []).length) baloes(x, id.baloes!);
+}
+
+/** Balões desenhados no canto de cima, à direita: elipse, brilho branco e a cordinha. */
+function baloes(x: CanvasRenderingContext2D, cores: string[]) {
+  const pos = [{ cx: 1000, cy: 118, r: 46 }, { cx: 930, cy: 72, r: 36 }, { cx: 1046, cy: 44, r: 28 }];
+  pos.slice(0, Math.min(3, cores.length)).forEach((b, i) => {
+    x.save();
+    x.strokeStyle = "rgba(90,42,68,.45)"; x.lineWidth = 2; x.beginPath(); x.moveTo(b.cx, b.cy + b.r * 1.2);
+    x.bezierCurveTo(b.cx - 10, b.cy + b.r * 1.7, b.cx + 10, b.cy + b.r * 2.1, b.cx - 4, b.cy + b.r * 2.7); x.stroke();
+    x.fillStyle = cores[i]; x.beginPath(); x.ellipse(b.cx, b.cy, b.r * 0.86, b.r * 1.12, 0, 0, Math.PI * 2); x.fill();
+    x.beginPath(); x.moveTo(b.cx - 6, b.cy + b.r * 1.22); x.lineTo(b.cx + 6, b.cy + b.r * 1.22); x.lineTo(b.cx, b.cy + b.r * 1.08); x.closePath(); x.fill();
+    x.fillStyle = "rgba(255,255,255,.45)"; x.beginPath(); x.ellipse(b.cx - b.r * 0.3, b.cy - b.r * 0.42, b.r * 0.16, b.r * 0.3, -0.5, 0, Math.PI * 2); x.fill();
+    x.restore();
+  });
+}
+
+/** Tipografia "festa": troca as letras do montador (Cormorant e Montserrat) por Bricolage Grotesque e Instrument Serif,
+ *  sem mexer em cada formato. Título grande vira Bricolage em negrito com letra mais junta; serifa pequena vira a frase de apoio. */
+const FONTE = typeof CanvasRenderingContext2D === "undefined" ? undefined : Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font");
+function trocarLetras(x: CanvasRenderingContext2D, ligar: boolean) {
+  if (!FONTE?.set || !FONTE.get) return;
+  if (!ligar) { delete (x as unknown as { font?: string }).font; return; }
+  const set = FONTE.set, get = FONTE.get;
+  Object.defineProperty(x, "font", {
+    configurable: true,
+    get() { return get.call(x); },
+    set(v: string) {
+      const m = /^(italic )?(\d+) ([\d.]+)px (\w+)/.exec(v || "");
+      if (!m) { set.call(x, v); return; }
+      const peso = Number(m[2]), px = Number(m[3]), fam = m[4];
+      let nova = v, junta = 0;
+      if (fam === "MontCG" || fam === "MontCGR") {
+        if (px >= 46) { const t = Math.round(px * 0.74); nova = `700 ${t}px MontBG, Arial`; junta = -0.03 * t; } else nova = `italic 400 ${px * 1.12}px MontIS, Georgia, serif`;
+      } else if (/^Mont(MS|PR|PP)$/.test(fam)) nova = `${peso >= 600 ? 700 : 400} ${px}px MontBG, Arial`;
+      set.call(x, nova);
+      x.letterSpacing = `${junta}px`;
+    },
+  });
 }
 
 export function lerImagem(arquivo: File) {

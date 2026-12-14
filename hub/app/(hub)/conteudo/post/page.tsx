@@ -24,6 +24,28 @@ function comLinks(t: string) {
     : p);
 }
 
+/** Linhas "FOTO DE EXEMPLO:" e "VÍDEO DE REFERÊNCIA:" com link do Instagram: a loja vê o post ali mesmo, sem sair do Hub. */
+function Exemplos({ roteiro }: { roteiro: string }) {
+  const itens = roteiro.split("\n").flatMap((l) => {
+    const m = l.match(/^\s*(FOTO DE EXEMPLO|VÍDEO DE REFERÊNCIA)\s*:\s*(https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels)\/([\w-]+))\/?\s*(.*)$/i);
+    return m ? [{ tipo: m[1].toUpperCase(), id: m[3], nota: m[4].trim() }] : [];
+  });
+  if (!itens.length) return null;
+  return (
+    <div className="card mb">
+      <h3 style={{ marginTop: 0 }}>Veja como vai ficar</h3>
+      <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 12 }}>
+        {itens.map((x) => (
+          <div key={x.id}>
+            <p className="ajuda" style={{ margin: "0 0 6px" }}><b>{x.tipo.startsWith("FOTO") ? "Exemplo do seu Instagram" : "Vídeo de referência"}</b>{x.nota ? ` · ${x.nota}` : ""}</p>
+            <iframe title={x.tipo} src={`https://www.instagram.com/p/${x.id}/embed/`} loading="lazy" style={{ width: "100%", height: 520, border: "1px solid var(--line, #e5e5e5)", borderRadius: 12, background: "#fff" }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Junta o roteiro e a mensagem da lista de transmissão de volta num texto só. */
 function juntarRoteiro(roteiro: string, msg: string) {
   return msg.trim() ? `${roteiro.trim()}\nMENSAGEM DA LISTA DE TRANSMISSÃO:\n${msg.trim()}` : roteiro.trim();
@@ -411,6 +433,8 @@ function PostDaLoja() {
         <BlocoTexto titulo="O que você precisa fazer" texto={p.fazer ?? ""} lista borda="var(--orange)" vazio="Este post já vai pronto: não tem passo a fazer."
           aoSalvar={async (t) => { await postSalvar(p.id, { fazer: t }); recarregar(); }} />
       )}
+
+      <Exemplos roteiro={p.roteiro ?? ""} />
 
       <Arquivos p={p} aoMudar={recarregar} />
 

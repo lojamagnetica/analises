@@ -11,6 +11,7 @@ import { MESES_ABREV, dia, diasAte, diasDesde, hoje, moeda } from "@/lib/formato
 import { buscarFinanceiro, resumo, somaMes } from "@/lib/financeiro";
 import { buscarComercial } from "@/lib/comercial";
 import { ETAPAS_LEAD, buscarLeads } from "@/lib/leads";
+import { buscarAcompanhamento, situacaoMarco } from "@/lib/acompanhamento";
 
 /** Quantos dias faltam para o próximo aniversário (0 = hoje), no fuso de Recife. */
 function diasParaAniversario(data: string) {
@@ -26,7 +27,7 @@ export default function PainelEmpresa() {
   const { dados } = useDados(async () => {
     const sb = supabaseBrowser();
     const mes = hoje().slice(0, 7);
-    const [carteira, { data: duvidas }, { data: acessos }, { data: aniversarios }, fin, passado, comercial, leads] = await Promise.all([
+    const [carteira, { data: duvidas }, { data: acessos }, { data: aniversarios }, fin, passado, comercial, leads, acomp] = await Promise.all([
       buscarCarteira(),
       sb.from("solicitacoes").select("portal_id").in("status", ["Recebida", "Em andamento"]),
       sb.from("perfis").select("portal_id, ultimo_acesso").not("portal_id", "is", null),
@@ -35,8 +36,9 @@ export default function PainelEmpresa() {
       buscarFinanceiro(somaMes(mes, -1)).catch(() => null),
       buscarComercial().catch(() => null),
       buscarLeads().catch(() => null),
+      buscarAcompanhamento().catch(() => null),
     ]);
-    return { ...carteira, mes, duvidas: duvidas ?? [], acessos: acessos ?? [], aniversarios: aniversarios ?? [], fin, passado, comercial, leads: leads?.leads ?? [] };
+    return { ...carteira, acomp, mes, duvidas: duvidas ?? [], acessos: acessos ?? [], aniversarios: aniversarios ?? [], fin, passado, comercial, leads: leads?.leads ?? [] };
   }, []);
   // Faturamento, clientes e financeiro chegam escondidos: só aparecem com um clique (pedido da Camilla, 14/12).
   const [ver, setVer] = useState(false);
@@ -171,6 +173,27 @@ export default function PainelEmpresa() {
             ))}
           </div>
         )}
+
+        {dados.acomp && (() => {
+          // O Plano de acompanhamento 2026: o que acaba logo e os marcos atrasados ou da semana.
+          const ls = dados.acomp.lojas;
+          const logo = ls.filter((l) => l.fim && diasAte(l.fim) <= 60);
+          const ms = ls.flatMap((l) => (l.p?.marcos ?? []).map((m) => situacaoMarco(m)));
+          return (
+            <div className="card">
+              <h2>Plano de acompanhamento 2026</h2>
+              <div className="linha entre"><span>Marcos atrasados</span><b>{ms.filter((s) => s === "atrasado").length}</b></div>
+              <div className="linha entre"><span>Marcos desta semana</span><b>{ms.filter((s) => s === "semana").length}</b></div>
+              <p style={{ margin: "10px 0 4px" }}><b>Acabam em até 60 dias</b></p>
+              {logo.length === 0 && <p className="mudo">Nenhum contrato acaba nos próximos 60 dias.</p>}
+              {logo.map((l) => {
+                const d = diasAte(l.fim);
+                return <div key={l.loja.id} className="linha entre"><span>{l.loja.loja}</span><span className={`selo ${d <= 30 ? "erro" : "alerta"}`}>{d < 0 ? "venceu" : `em ${d} dias`}</span></div>;
+              })}
+              <p style={{ marginBottom: 0 }}><Link href="/empresa/plano-2026">Abrir o plano →</Link></p>
+            </div>
+          );
+        })()}
 
         <div className="card">
           <h2>Execução com as lojas</h2>

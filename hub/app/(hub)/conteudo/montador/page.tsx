@@ -480,7 +480,7 @@ export default function MontadorColecao() {
     <div className="card mb">
       <b>Escolha o seu nicho</b>
       <p className="mudo" style={{ margin: "4px 0 10px" }}>Os carrosséis prontos mudam conforme o nicho. Escolha o que tem mais a ver com a sua loja.</p>
-      <div className="chips">{nichos.map((n) => <button key={n} type="button" className={`chip${(modelos[0]?.segmento ?? "") === n ? " escolhido" : ""}`} onClick={() => setNicho(n)}>{n}</button>)}</div>
+      <div className="chips">{nichos.map((n) => <button key={n} type="button" className={`chip${(segmento ?? modelos[0]?.segmento ?? "") === n ? " escolhido" : ""}`} onClick={() => setNicho(n)}>{n}</button>)}</div>
     </div>
   );
 

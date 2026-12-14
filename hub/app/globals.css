@@ -755,3 +755,18 @@ i.mes-ponto { min-width: 12px; width: 12px; height: 12px; background: var(--c); 
 .heroi .campanha.com-visual .moldura.cheia { border-style: solid; }
 .heroi .campanha.com-visual .moldura img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .heroi .campanha.com-visual .tirar { background: none; border: 0; color: var(--cc); font-size: 11.5px; text-decoration: underline; cursor: pointer; padding: 0; }
+/* Plano de acompanhamento em formato de planilha (Painel da empresa). */
+.plano-tabela-wrap { overflow: auto; max-height: 70vh; border: 1px solid var(--line); border-radius: 12px; }
+.plano-tabela { border-collapse: separate; border-spacing: 0; font-size: 13px; min-width: 100%; }
+.plano-tabela th { position: sticky; top: 0; z-index: 2; background: var(--soft); text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 700; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: default; }
+.plano-tabela td { padding: 8px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); vertical-align: top; min-width: 180px; max-width: 220px; background: var(--card); }
+.plano-tabela td.fixa, .plano-tabela th.fixa { position: sticky; left: 0; min-width: 150px; box-shadow: 1px 0 0 var(--line); }
+.plano-tabela th.fixa { z-index: 3; }
+.plano-tabela td.fixa { z-index: 1; }
+.plano-tabela th:nth-child(1), .plano-tabela th:nth-child(2) { cursor: pointer; }
+.plano-cel { cursor: text; min-height: 20px; border-radius: 6px; padding: 2px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.plano-marco-txt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.plano-cel:hover { background: var(--soft); }
+.plano-marco { display: flex; gap: 6px; align-items: flex-start; border-left: 3px solid var(--line); padding: 2px 0 2px 6px; margin-bottom: 4px; line-height: 1.3; }
+.plano-marco input { margin-top: 2px; }
+.plano-ponto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }

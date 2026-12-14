@@ -26,6 +26,8 @@ export type Portal = {
   /** Grupos do menu que esta loja não vê (consultorias personalizadas). */
   menu_oculto?: string[] | null;
   menu_trancado?: string[] | null;
+  /** Ajustes de ordem por loja. "inicio-atalhos-topo": no Início, os atalhos vêm logo depois do "Hoje na campanha". */
+  menu_ordem?: string[] | null;
   /** Atalhos do Início que a equipe marcou como novidade (endereço → desde quando). Ficam laranja até a loja abrir. */
   atalhos_novos?: Record<string, string> | null;
   /** A loja só vê o conteúdo até esta data (campanha aberta semana a semana). */

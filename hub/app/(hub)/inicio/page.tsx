@@ -177,6 +177,37 @@ export default function Inicio() {
   const datasCard = (datas ?? []).filter((d) => d.mes === mesCard);
   const diagnosticoNovo = !!ent?.diagnosticoEm && Date.now() - new Date(ent.diagnosticoEm).getTime() < 15 * 86_400_000;
 
+  // Seus atalhos: em algumas lojas (portais.menu_ordem com "inicio-atalhos-topo") vão logo depois do "Hoje na campanha".
+  const atalhosNoTopo = !!campanha && !!camp && (portal.menu_ordem ?? []).includes("inicio-atalhos-topo");
+  const blocoAtalhos = (<>
+      <div className="secao">Seus atalhos</div>
+      <div className="atalhos">
+        {/* Atalhos com cadeado (liberados em outra etapa) ficam no fim. */}
+        {[...atalhos.filter((a) => !trancado(a.href)), ...atalhos.filter((a) => trancado(a.href))].map((a) => (
+          <Link key={a.href} href={a.href} className={`atalho${comNovidade(a.href) || (analiseNova && a.href === "/conteudo") ? " novo" : ""}`} style={{ ["--c" as string]: a.cor }}
+            onClick={() => {
+              if (!podeMarcarVisto(equipe)) return;
+              const k = chaveDoAtalho(a.href); const em = marcarVisto(portal.id, a.href);
+              setVistos((v) => ({ ...v, [k]: em }));
+              gravarAtalhoVisto(portal.id, a.href, em).catch(() => undefined);
+            }}>
+            <span className="quadrado"><Icone nome={a.icone} /></span>
+            {a.rotulo}{trancado(a.href) ? " 🔒" : ""}
+            {(comNovidade(a.href) || (analiseNova && a.href === "/conteudo")) && <small className="novidade">tem novidade</small>}
+            {/* Lista da vez: os atendimentos de cada vendedora, hoje e no mês. */}
+            {/* PLANEJE do mês seguinte: o prazo de envio para a Camilla (dia 20) à vista, ou o enviado ✓. */}
+            {a.href.startsWith("/planeje/mes") && !trancado(a.href) && (
+              planoProx && planoProx.status !== "rascunho"
+                ? <small style={{ color: "var(--feito)", fontWeight: 700, fontSize: 11.5 }}>Enviado ✓</small>
+                : <small style={{ color: "var(--red)", fontWeight: 700, fontSize: 11.5, lineHeight: 1.25 }}>
+                    {Number(hoje().slice(8)) > 20 ? "Prazo passou: envie hoje" : `Planeje e envie para a Camilla até 20/${hoje().slice(5, 7)}`}
+                  </small>
+            )}
+          </Link>
+        ))}
+      </div>
+  </>);
+
   return (
     <>
       {portal.venda_diaria && (
@@ -214,6 +245,7 @@ export default function Inicio() {
 
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
       {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
+      {!onboarding && atalhosNoTopo && blocoAtalhos}
       {!equipe && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}
 
@@ -283,32 +315,7 @@ export default function Inicio() {
         <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} /></div>
       ) : !consultoria && <SempreComVoce />}
 
-      <div className="secao">Seus atalhos</div>
-      <div className="atalhos">
-        {/* Atalhos com cadeado (liberados em outra etapa) ficam no fim. */}
-        {[...atalhos.filter((a) => !trancado(a.href)), ...atalhos.filter((a) => trancado(a.href))].map((a) => (
-          <Link key={a.href} href={a.href} className={`atalho${comNovidade(a.href) || (analiseNova && a.href === "/conteudo") ? " novo" : ""}`} style={{ ["--c" as string]: a.cor }}
-            onClick={() => {
-              if (!podeMarcarVisto(equipe)) return;
-              const k = chaveDoAtalho(a.href); const em = marcarVisto(portal.id, a.href);
-              setVistos((v) => ({ ...v, [k]: em }));
-              gravarAtalhoVisto(portal.id, a.href, em).catch(() => undefined);
-            }}>
-            <span className="quadrado"><Icone nome={a.icone} /></span>
-            {a.rotulo}{trancado(a.href) ? " 🔒" : ""}
-            {(comNovidade(a.href) || (analiseNova && a.href === "/conteudo")) && <small className="novidade">tem novidade</small>}
-            {/* Lista da vez: os atendimentos de cada vendedora, hoje e no mês. */}
-            {/* PLANEJE do mês seguinte: o prazo de envio para a Camilla (dia 20) à vista, ou o enviado ✓. */}
-            {a.href.startsWith("/planeje/mes") && !trancado(a.href) && (
-              planoProx && planoProx.status !== "rascunho"
-                ? <small style={{ color: "var(--feito)", fontWeight: 700, fontSize: 11.5 }}>Enviado ✓</small>
-                : <small style={{ color: "var(--red)", fontWeight: 700, fontSize: 11.5, lineHeight: 1.25 }}>
-                    {Number(hoje().slice(8)) > 20 ? "Prazo passou: envie hoje" : `Planeje e envie para a Camilla até 20/${hoje().slice(5, 7)}`}
-                  </small>
-            )}
-          </Link>
-        ))}
-      </div>
+      {!atalhosNoTopo && blocoAtalhos}
       </>}
       {ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
         <p className="ajuda"><Link className="link-loja" href="/comece">▶ Rever o vídeo de boas-vindas e o passo a passo</Link></p>

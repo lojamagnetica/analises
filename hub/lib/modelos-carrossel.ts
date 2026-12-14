@@ -39,6 +39,16 @@ export async function salvarData(id: string | null, m: DataNova) {
 }
 export const excluirData = (id: string) => ok(sb().from("modelos_datas").delete().eq("id", id));
 export const liberarData = (id: string, liberado: boolean) => ok(sb().from("modelos_datas").update({ liberado }).eq("id", id));
+/** Troca a foto de exemplo de um slide: sobe a imagem no armazenamento público "conteudo" e grava o link no slide. */
+export async function trocarFotoExemplo(m: ModeloData, slide: number, qual: "exemplo" | "exemplo2", f: File) {
+  const ext = (f.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const caminho = `modelos-datas/${m.id}/${slide + 1}-${qual}-${Date.now()}.${ext}`;
+  const { error } = await sb().storage.from("conteudo").upload(caminho, f, { contentType: f.type || undefined, upsert: false });
+  if (error) throw new Error(error.message);
+  const url = sb().storage.from("conteudo").getPublicUrl(caminho).data.publicUrl;
+  const slides = (m.slides ?? []).map((s, i) => (i === slide ? { ...s, [qual]: url } : s));
+  await ok(sb().from("modelos_datas").update({ slides }).eq("id", m.id));
+}
 /** Libera (ou volta para rascunho) todos os modelos de uma data, de uma vez. */
 export const liberarDataInteira = (data: string, liberado: boolean) => ok(sb().from("modelos_datas").update({ liberado }).eq("data_comemorativa", data));
 

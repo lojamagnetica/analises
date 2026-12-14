@@ -6,6 +6,7 @@ import { Copiar } from "@/components/Copiar";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { apagarModelo, listarModelos, subirModelo, type Modelo } from "@/lib/modelos";
 import { Titulo } from "@/components/Titulo";
+import { ehPack, PACK } from "@/lib/montador-pack";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
 import {
@@ -64,12 +65,12 @@ function Subir({ rotulo, foto, mudar, exemplo }: { rotulo: string; foto: Foto; m
 }
 
 // Miniatura de um slide do modelo, para ver o carrossel inteiro de uma vez.
-function Miniatura({ slide, id, cta, fontes, tick }: { slide: Slide; id: Identidade; cta: string; fontes: boolean; tick: number }) {
+function Miniatura({ slide, id, cta, fontes, tick, largura = 84 }: { slide: Slide; id: Identidade; cta: string; fontes: boolean; tick: number; largura?: number | string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (ref.current) desenhar(ref.current, slide.tipo, { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores }, id);
   }, [slide, id, cta, fontes, tick]);
-  return <canvas ref={ref} style={{ width: 84, height: "auto", display: "block", borderRadius: 4, boxShadow: "0 2px 6px rgba(20,18,16,.15)" }} />;
+  return <canvas ref={ref} style={{ width: largura, height: "auto", display: "block", borderRadius: 4, boxShadow: "0 2px 6px rgba(20,18,16,.15)" }} />;
 }
 
 /** Miniatura de uma sugestão de frase, já desenhada com a marca da loja. */
@@ -85,7 +86,7 @@ function PreviaData({ m, id, fontes, tick }: { m: ModeloData; id: Identidade; fo
   useEffect(() => { let vivo = true; comExemplos(lista).then((l) => { if (vivo) setLista(l); }); return () => { vivo = false; }; }, [m.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "2px 2px 6px" }}>
-      {lista.map((s, i) => <Miniatura key={i} slide={s} id={id} cta={id.chamada ?? ""} fontes={fontes} tick={tick} />)}
+      {lista.map((s, i) => <Miniatura key={i} slide={s} id={id} cta={id.chamada ?? ""} fontes={fontes} tick={tick} largura={lista.length === 1 ? "100%" : 84} />)}
     </div>
   );
 }
@@ -102,7 +103,7 @@ function DatasComemorativas({ datas, id, fontes, tick, usar, escolhido }: { data
       <div className="linha entre"><b>Datas comemorativas</b>{lista.some((m) => !m.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}</div>
       <p className="mudo" style={{ margin: "4px 0 12px" }}>Escolha a data e o modelo que combina com a sua loja. As fotos são só de exemplo, para você ver como fica: no montador, troque cada uma pela foto da sua loja.</p>
       {nomes.length > 1 && <div className="chips mb">{nomes.map((n) => <button key={n} type="button" className={`chip${n === atual ? " escolhido" : ""}`} onClick={() => setData(n)}>{n}</button>)}</div>}
-      <div className="grade g2">
+      <div className="grade g3">
         {lista.map((m) => (
           <div key={m.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 6, borderColor: escolhido === m.id ? "var(--accent)" : undefined }}>
             <small style={{ color: "var(--accent)", fontWeight: 700, letterSpacing: ".06em" }}>MODELO {m.ordem}{m.liberado ? "" : " · RASCUNHO"}</small>
@@ -283,7 +284,12 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
 
             <small className="mudo">Fotos</small>
             <div style={{ margin: "6px 0 12px" }}>
-              {slide ? (
+              {slide && ehPack(slide.tipo) ? (
+                PACK[slide.tipo].fotos === 0 ? <small className="mudo">Este slide não usa foto.</small> : <>
+                  <Subir rotulo={PACK[slide.tipo].fotos === 2 ? "Foto 1" : `Foto do slide ${atual + 1}`} foto={slide.foto} exemplo={slide.ex} mudar={(f) => mudarSlide({ foto: f, ex: f.img === slide.foto.img ? slide.ex : false })} />
+                  {PACK[slide.tipo].fotos === 2 && <div style={{ marginTop: 8 }}><Subir rotulo="Foto 2" foto={slide.foto2} exemplo={slide.ex2} mudar={(f) => mudarSlide({ foto2: f, ex2: f.img === slide.foto2.img ? slide.ex2 : false })} /></div>}
+                </>
+              ) : slide ? (
                 <>
                   <Subir rotulo={slide.tipo === "ficha" ? `Foto do look no corpo · slide ${atual + 1} (os 3 detalhes saem dela)` : DUAS_FOTOS.includes(slide.tipo) ? "Foto da esquerda" : slide.tipo === "celular" ? `Foto da peça · slide ${atual + 1} (vai na tela do celular)` : slide.tipo === "live" || slide.tipo === "motivo" ? `Slide ${atual + 1} não usa foto` : `Foto do slide ${atual + 1}`} foto={slide.foto} exemplo={slide.ex} mudar={(f) => mudarSlide({ foto: f, ex: f.img === slide.foto.img ? slide.ex : false })} />
                   {DUAS_FOTOS.includes(slide.tipo) && <div style={{ marginTop: 8 }}><Subir rotulo={slide.tipo === "ficha" ? "Foto da peça sozinha (de preferência em fundo branco)" : "Foto da direita"} foto={slide.foto2} exemplo={slide.ex2} mudar={(f) => mudarSlide({ foto2: f, ex2: f.img === slide.foto2.img ? slide.ex2 : false })} /></div>}
@@ -304,9 +310,17 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
                 {id.frase && <option value={id.frase}>Frase da campanha</option>}
               </select>
             )}
+            {slide && ehPack(slide.tipo) ? (
+              <>
+                <label className="rotulo">{PACK[slide.tipo].tit}</label><input type="text" value={slide.tit} onChange={(e) => mudarSlide({ tit: e.target.value })} />
+                {PACK[slide.tipo].kic && <><label className="rotulo">{PACK[slide.tipo].kic}</label><input type="text" value={slide.kic} onChange={(e) => mudarSlide({ kic: e.target.value })} /></>}
+                {PACK[slide.tipo].pre && <><label className="rotulo">{PACK[slide.tipo].pre}</label><input type="text" value={slide.pre} onChange={(e) => mudarSlide({ pre: e.target.value })} /></>}
+              </>
+            ) : (<>
             <label className="rotulo">{formatoAtual === "ficha" ? "Nomes dos detalhes (até 2, separe com | )" : formatoAtual === "enquete" ? "Pergunta grande" : formatoAtual === "tweet" || formatoAtual === "citacao" ? (id.frase_estilo === "citacao" || formatoAtual === "citacao" ? "Frase (o que estiver entre *asteriscos* sai em itálico; | quebra a linha)" : "Frase (o que estiver entre *asteriscos* sai em negrito)") : formatoAtual === "celular" ? "Etiqueta na tela do celular" : "Título"}</label><input type="text" value={slide ? slide.tit : tit} onChange={(e) => (slide ? mudarSlide({ tit: e.target.value }) : setTit(e.target.value))} />
             <label className="rotulo">{formatoAtual === "tweet" ? "Nome · @perfil (em branco usa o da loja)" : formatoAtual === "celular" ? "Frase em cima do celular" : formatoAtual === "live" || formatoAtual === "motivo" ? "Linha ao vivo (dia e horário)" : "Linha de cima"}</label><input type="text" value={slide ? slide.kic : kic} onChange={(e) => (slide ? mudarSlide({ kic: e.target.value }) : setKic(e.target.value))} />
             <label className="rotulo">{formatoAtual === "ficha" ? "Texto da peça (2 parágrafos, separe com | )" : formatoAtual === "abertura" ? "Frase embaixo" : formatoAtual === "enquete" ? "Pergunta de apoio (o que estiver entre *asteriscos* sai em negrito)" : formatoAtual === "capa" ? "Rodapé" : formatoAtual === "motivo" ? "Itens (separe com | ; a chamada final começa com →)" : COM_ITENS.includes(formatoAtual) ? "Itens (separe com | )" : formatoAtual === "celular" ? "Recado embaixo do celular" : formatoAtual === "live" ? "Texto de apoio" : "Peças e preços"}</label><input type="text" value={slide ? slide.pre : pre} onChange={(e) => (slide ? mudarSlide({ pre: e.target.value }) : setPre(e.target.value))} />
+            </>)}
             {formatoAtual === "story" && <><label className="rotulo">Chamada</label><input type="text" value={cta} onChange={(e) => setCta(e.target.value)} /></>}
             {id.aviso && <div className="ajuda mt">{id.aviso}</div>}
           </div>

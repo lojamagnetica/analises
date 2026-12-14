@@ -4,9 +4,11 @@
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
+import { BASE } from "@/lib/config";
 import { CALENDARIO_DATAS, ordenarDatas, type ModeloData, type ModeloMes } from "@/lib/montador";
+import { ehPack, PACK } from "@/lib/montador-pack";
 import {
-  excluirData, excluirModelo, liberarData, liberarDataInteira, liberarLote, liberarModelo, listarDatas, listarModelos, salvarData, salvarModelo, slidesParaTexto, textoParaSlides,
+  excluirData, excluirModelo, trocarFotoExemplo, liberarData, liberarDataInteira, liberarLote, liberarModelo, listarDatas, listarModelos, salvarData, salvarModelo, slidesParaTexto, textoParaSlides,
 } from "@/lib/modelos-carrossel";
 
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -111,7 +113,22 @@ function Datas() {
                   <small className="mudo" style={{ fontWeight: 700, letterSpacing: ".06em" }}>MODELO {m.ordem}{m.segmento !== "Todos" ? ` · ${m.segmento}` : ""}{m.liberado ? "" : " · RASCUNHO"}</small>
                   <b>{m.nome}</b>
                   {m.descricao && <p style={{ margin: 0, fontSize: 14 }}>{m.descricao}</p>}
-                  <ol style={{ margin: "2px 0 6px", paddingLeft: 18, fontSize: 13.5 }}>{(m.slides ?? []).map((s, i) => <li key={i}>{s.tit || s.kic}{s.exemplo ? <span className="mudo"> · com foto de exemplo</span> : null}</li>)}</ol>
+                  <ol style={{ margin: "2px 0 6px", paddingLeft: 18, fontSize: 13.5 }}>{(m.slides ?? []).map((s, i) => {
+                    const nFotos = ehPack(s.tipo) ? PACK[s.tipo].fotos : s.exemplo2 ? 2 : s.exemplo ? 1 : 0;
+                    return (
+                      <li key={i}>{ehPack(s.tipo) ? <span className="mudo">{PACK[s.tipo].nome}: </span> : null}{(s.tit || s.kic).replace(/[*|]/g, " ")}
+                        {nFotos > 0 && <span className="linha" style={{ gap: 8, margin: "4px 0", flexWrap: "wrap" }}>
+                          {(["exemplo", "exemplo2"] as const).slice(0, nFotos).map((q) => (
+                            <label key={q} className="linha" style={{ gap: 6, cursor: "pointer", fontSize: 12.5 }}>
+                              {s[q] && <img src={/^(https?:|\/)/.test(s[q]!) ? s[q] : `${BASE}/${s[q]}`} alt="" style={{ width: 36, height: 45, objectFit: "cover", borderRadius: 4 }} />}
+                              <span className="link-loja">{s[q] ? "Trocar" : "Subir"} a foto de exemplo{nFotos > 1 ? (q === "exemplo" ? " 1" : " 2") : ""}</span>
+                              <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) tentar(() => trocarFotoExemplo(m, i, q, f), "Foto de exemplo trocada."); }} />
+                            </label>
+                          ))}
+                        </span>}
+                      </li>
+                    );
+                  })}</ol>
                   {m.referencia_url && <small><a href={m.referencia_url} target="_blank" rel="noopener noreferrer">Ver a referência</a></small>}
                   <div className="linha" style={{ gap: 10, marginTop: "auto", flexWrap: "wrap" }}>
                     <button type="button" className="link-loja" onClick={() => setEditando(m.id)}>Editar</button>

@@ -2,11 +2,13 @@
 // A identidade de cada coleção (logo, cores, textos) vem do banco (loja_montadores), nunca do código.
 import { BASE } from "@/lib/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { desenharPack, ehPack, type FormatoPack } from "@/lib/montador-pack";
 
 export type Formato = "dupla" | "look" | "capa" | "story" | "frase" | "etiqueta" | "foto" | "cena" | "preco"
   | "numero" | "quiz" | "manchete" | "lista" | "comparar" | "roteiro"
   | "chamada" | "passos" | "post" | "meme" | "tendencia" | "destaque" | "tweet" | "citacao"
-  | "live" | "celular" | "motivo" | "abertura" | "ficha" | "enquete";
+  | "live" | "celular" | "motivo" | "abertura" | "ficha" | "enquete"
+  | FormatoPack;
 
 export type Identidade = {
   cores?: { fundo?: string; apoio?: string; destaque?: string; texto?: string };
@@ -115,7 +117,7 @@ export function fotoDeExemplo(src?: string): Promise<HTMLImageElement | null> {
   if (!/^(data:|https?:|\/)/.test(src)) src = `${BASE}/${src}`;
   let p = exemplos.get(src);
   if (!p) {
-    p = new Promise((ok) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src!; });
+    p = new Promise((ok) => { const im = new Image(); im.crossOrigin = "anonymous"; im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src!; });
     exemplos.set(src, p);
   }
   return p;
@@ -162,6 +164,12 @@ export function carregarFontes() {
     // Tipografia "festa": Bricolage Grotesque (arquivo variável, do 200 ao 800) e Instrument Serif itálico.
     f("MontBG", "bricolage-variavel.woff2", "normal", "200 800"),
     f("MontIS", "instrument-serif-italico.woff2", "italic", "400"),
+    // Letras dos modelos de datas comemorativas, iguais às do pack do Canva (montador-pack.ts).
+    f("PkAllura", "allura-400.woff2", "normal", "400"),
+    f("PkMao", "homemade-apple-400.woff2", "normal", "400"),
+    f("PkDM", "dm-serif-display-400.woff2", "normal", "400"),
+    f("PkPF", "playfair-400.woff2", "normal", "400"),
+    f("PkPFI", "playfair-700-italico.woff2", "italic", "700"),
   ]).then(() => undefined).catch(() => undefined);
   return fontesProntas;
 }
@@ -305,6 +313,15 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     linhas.forEach((ln, k) => x.fillText(ln, cx, y + k * px * 1.45));
     return linhas.length;
   };
+  if (ehPack(formato)) {
+    // Modelos de data comemorativa: desenho fiel ao pack do Canva; da loja entram só a foto, os textos, o nome, o @ e a logo.
+    const bolinha = (cx: number, cy: number, r: number) => {
+      x.fillStyle = id.logo_fundo ?? "#FFFFFF"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
+      if (logoPath) { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); const lw = 2 * r * (id.logo_escala ?? 0.775), s2 = lw / vb[2]; x.translate(cx - lw / 2 - vb[0] * s2, cy - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); } else logoNaBolinha(cx, cy, r);
+    };
+    desenharPack(x, formato, d, { nome: id.perfil?.nome || id.assinatura?.nome || "", arroba: id.perfil?.arroba || "" }, bolinha);
+    return;
+  }
   x.fillStyle = c.fundo; x.fillRect(0, 0, w, h);
   if (formato === "dupla") {
     espacado(d.kic, 22, 540, 96, c.destaque, 600);

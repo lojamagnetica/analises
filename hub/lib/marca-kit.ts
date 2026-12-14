@@ -34,8 +34,11 @@ export async function buscarKitMarca(portalId: string) {
   const caminhos = arquivos.filter((x) => ehImagem(x.arquivo)).map((x) => x.arquivo);
   const links: Record<string, string> = {};
   if (caminhos.length) {
-    const { data } = await sb().storage.from(BALDE).createSignedUrls(caminhos, 3600);
-    (Array.isArray(data) ? data : []).forEach((d) => { if (d.path && d.signedUrl) links[d.path] = d.signedUrl; });
+    // Sem miniatura a lista continua aparecendo (só com o tipo do arquivo).
+    try {
+      const { data } = await sb().storage.from(BALDE).createSignedUrls(caminhos, 3600);
+      (Array.isArray(data) ? data : []).forEach((d) => { if (d.path && d.signedUrl) links[d.path] = d.signedUrl; });
+    } catch { /* segue sem miniatura */ }
   }
   return { arquivos, kit, links };
 }

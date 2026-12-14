@@ -68,3 +68,20 @@ for (const [nome, viewport] of [["computador", { width: 1360, height: 900 }], ["
   await page.close();
 }
 await browser.close();
+
+// Dados da loja (etapa Canais e conteúdo): o kit já pode ser mandado na entrada e vai para o mesmo Kit da marca.
+{
+  const browser2 = await chromium.launch();
+  const page = await browser2.newPage({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2 });
+  page.on("pageerror", (e) => console.log("erro na página:", e.message));
+  const t = structuredClone(tabelas);
+  if (!IMGS) t.loja_marca_arquivos = [arq("a1", "logo", "Logo principal", "1__principal.png", 48000, 0)];
+  await simular(page, { tabelas: t });
+  await page.goto(`${BASE}/personalizacao/etapa/?n=7`);
+  await page.getByText("O kit da sua marca").waitFor();
+  await page.waitForTimeout(800);
+  ok(await page.getByText("Logo principal").count() >= 1, "nos Dados da loja aparecem os arquivos do Kit da marca");
+  ok(await page.locator("option", { hasText: "Ainda não tenho" }).count() === 1, "dá para marcar que ainda não tem o kit");
+  if (PRINTS) await page.locator("main").screenshot({ path: `${PRINTS}/dados-da-loja-kit.png` }).catch(() => page.screenshot({ path: `${PRINTS}/dados-da-loja-kit.png`, fullPage: true }));
+  await browser2.close();
+}

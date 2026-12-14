@@ -162,6 +162,8 @@ export const ETAPAS: Etapa[] = [
       { id: "trafego", rotulo: "Vocês investem em anúncio pago (tráfego)? Quanto por mês e como sabem se deu resultado?", tipo: "textarea", novo: true },
       { id: "insta_numeros", rotulo: "Sem os prints do Instagram? Escreva os números do Painel Profissional dos últimos 30 dias.", tipo: "textarea", dado: true, novo: true, ajuda: "Contas alcançadas, interações, seguidores e, mais ou menos, quantas pessoas veem cada Story." },
       { id: "loja_descricao", rotulo: "Sem vídeo ou fotos da loja? Descreva como ela é.", tipo: "textarea", dado: true, novo: true, ajuda: "Rua e entorno, tamanho, quantas araras, vitrine, provador e onde fica o estoque." },
+      { id: "kit_marca", rotulo: "A sua marca tem kit de marca (logo, cores, fontes, manual)?", tipo: "opcao", novo: true, opcoes: ["Tenho e subi os arquivos acima", "Tenho só a logo", "Ainda não tenho"] },
+      { id: "kit_marca_descricao", rotulo: "Sem os arquivos do kit? Escreva as cores e as letras que a loja usa.", tipo: "textarea", novo: true, ajuda: "Pode ser do jeito que souber. Ex.: preto e dourado, letra fina e elegante." },
     ],
   },
 ];

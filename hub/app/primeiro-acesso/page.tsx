@@ -10,7 +10,7 @@ export default function Pagina() {
       <div className="login-arte">
         <div className="linha">
           <div className="logo"><Simbolo /></div>
-          <b className="marca-nome" style={{ fontSize: 24 }}>magnética<span>.hub</span></b>
+          <b className="marca-nome" style={{ fontSize: 24 }}>lojas magnéticas</b>
         </div>
         <div>
           <h1>Boas-vindas ao magnética.hub.</h1>

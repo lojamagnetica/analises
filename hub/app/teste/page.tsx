@@ -85,7 +85,7 @@ export default function Pagina() {
       <div style={{ maxWidth: 720, margin: "0 auto", padding: "24px max(16px, env(safe-area-inset-left, 0px)) 48px" }}>
         <div className="linha mb" style={{ gap: 10 }}>
           <div className="logo"><Simbolo /></div>
-          <b className="marca-nome" style={{ fontSize: 20 }}>magnética<span>.hub</span></b>
+          <b className="marca-nome" style={{ fontSize: 20 }}>lojas magnéticas</b>
           <span className="mudo" style={{ marginLeft: "auto", fontSize: 13 }}>Teste de perfil</span>
         </div>
         <Suspense fallback={<div className="carregando">Carregando…</div>}><Teste /></Suspense>

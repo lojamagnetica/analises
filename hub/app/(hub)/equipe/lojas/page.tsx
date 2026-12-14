@@ -23,7 +23,16 @@ const nomeEtapa = (n: number) => (n < 0 ? "Sem etapa" : `${n} · ${ETAPAS.find((
 
 function Situacao({ l }: { l: LinhaLoja }) {
   // O motivo de cada urgente aparece embaixo do selo, para não ficar só o número.
-  if (l.graves) return <span><span className="selo erro">{l.graves} {l.graves === 1 ? "urgente" : "urgentes"}</span><small className="mudo" style={{ display: "block", marginTop: 4, maxWidth: 260 }}>{l.motivos.join(" · ")}</small></span>;
+  // Só o primeiro motivo, numa linha; os outros abrem ao tocar, para a linha não esticar.
+  if (l.graves) return (
+    <details style={{ maxWidth: 240 }}>
+      <summary style={{ cursor: "pointer", listStyle: "none" }}>
+        <span className="selo erro">{l.graves} {l.graves === 1 ? "urgente" : "urgentes"}</span>
+        <small className="mudo" style={{ display: "block", marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.motivos[0]}{l.motivos.length > 1 ? ` · e mais ${l.motivos.length - 1}` : ""}</small>
+      </summary>
+      <ul style={{ margin: "6px 0 0", paddingLeft: 16, fontSize: 12, maxHeight: 220, overflowY: "auto" }}>{l.motivos.map((m, i) => <li key={i} className="mudo">{m}</li>)}</ul>
+    </details>
+  );
   if (l.atrasoJornada) return <span className="selo alerta">jornada atrasada</span>;
   if (l.alertas) return <span className="selo andamento">{l.alertas} em atenção</span>;
   return <span className="selo feito">em dia</span>;

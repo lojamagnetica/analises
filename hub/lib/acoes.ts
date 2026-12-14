@@ -119,6 +119,13 @@ export function gerarLink(email: string, nome: string, portalId?: string) {
   });
 }
 
+/** Link fixo da vendedora (não vence, entra sem e-mail nem senha). trocar = anula o anterior e cria outro. */
+export async function linkFixoVendedora(userId: string, trocar = false) {
+  const { data, error } = await sb().rpc("acesso_link_gerar", { p_user: userId, p_trocar: trocar });
+  if (error) throw new Error(error.message);
+  return `${typeof window !== "undefined" ? window.location.origin : SITE_HUB}${BASE}/entrar?t=${data as string}`;
+}
+
 // Cada link novo anula o anterior da mesma pessoa. Clique repetido no botão (ou dois botões ao mesmo tempo)
 // gerava vários links no mesmo segundo e o que ia para a cliente já nascia morto. Aqui, enquanto um link
 // está sendo gerado para um e-mail, qualquer outro pedido para o mesmo e-mail recebe esse mesmo link.

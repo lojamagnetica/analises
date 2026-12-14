@@ -7,6 +7,7 @@ import { Simbolo } from "@/components/Simbolo";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Historia, Narrativa, Respostas } from "@/lib/historia";
 import { CAMPOS_MARCA, montarQuiz, urlFotoMarca, type Marca, type ResultadoQuiz } from "@/lib/marcas";
+import { NomeHub } from "@/components/NomeHub";
 
 // O material de estudo da pessoa nova (link do onboarding, sem login): a história, o guia das marcas e o quiz.
 type Estudo = { pessoa: string; loja: string; historia: { loja: string; respostas: Respostas; narrativa?: Narrativa | null; narrativa_aprovada?: boolean } | null; marcas: Marca[] };
@@ -99,7 +100,7 @@ export default function Pagina() {
       <div style={{ maxWidth: 760, margin: "0 auto", padding: "24px max(16px, env(safe-area-inset-left, 0px)) 48px" }}>
         <div className="linha mb" style={{ gap: 10 }}>
           <div className="logo"><Simbolo /></div>
-          <b className="marca-nome" style={{ fontSize: 20 }}>lojas magnéticas</b>
+          <NomeHub tamanho={20} />
         </div>
         <Suspense fallback={<div className="carregando">Carregando…</div>}><Material /></Suspense>
       </div>

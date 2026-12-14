@@ -139,7 +139,7 @@ function lerComoLoja() {
 }
 const CHAVE_COMO_ENVIOS = "lm-como-envios";
 function lerComoEnvios() {
-  try { const v = localStorage.getItem(CHAVE_COMO_ENVIOS); return v === "1" || v === "c" || (v ?? "").startsWith("v:") ? v ?? "" : ""; } catch { return ""; }
+  try { const v = localStorage.getItem(CHAVE_COMO_ENVIOS); return v === "1" || v === "c" || v === "g" || (v ?? "").startsWith("v:") ? v ?? "" : ""; } catch { return ""; }
 }
 function gravarComoEnvios(modo: string) {
   try { if (modo) localStorage.setItem(CHAVE_COMO_ENVIOS, modo); else localStorage.removeItem(CHAVE_COMO_ENVIOS); } catch { /* sem armazenamento */ }

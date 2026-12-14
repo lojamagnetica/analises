@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnotacoesDaCliente } from "@/components/Anotacoes";
 import { CamposPortal } from "@/components/CamposPortal";
+import { Copiar } from "@/components/Copiar";
 import { FichaLoja } from "@/components/FichaLoja";
 import { FocoPorLoja } from "@/components/FocoPorLoja";
 import { LinkAcesso } from "@/components/LinkAcesso";
@@ -22,7 +23,7 @@ import { TituloMesPlano } from "@/components/TituloMesPlano";
 import { dataHora, haQuanto, isoParaLocal } from "@/lib/formato";
 import { liberarTudo } from "@/lib/entrada";
 import {
-  atualizarPortal, convidarPessoa, desligarPessoa, gerarLink, planoApagar, reuniaoApagar, reuniaoSalvar,
+  atualizarPortal, convidarPessoa, desligarPessoa, gerarLink, linkFixoVendedora, planoApagar, reuniaoApagar, reuniaoSalvar,
   type Acesso,
 } from "@/lib/acoes";
 
@@ -96,7 +97,7 @@ function CamposReuniao({ r }: { r?: Reuniao }) {
 function EditarPortal() {
   const id = useSearchParams().get("id") ?? "";
   const hub = useEquipe();
-  const [aviso, setAviso] = useState<{ ok?: string; erro?: string; acesso?: Acesso; pessoa?: boolean }>({});
+  const [aviso, setAviso] = useState<{ ok?: string; erro?: string; acesso?: Acesso; pessoa?: boolean; fixo?: { nome: string; link: string } }>({});
   const [salvo, setSalvo] = useState(false);
 
   useEffect(() => {
@@ -143,6 +144,14 @@ function EditarPortal() {
       <Titulo voltar={{ href: "/empresa/carteira", rotulo: "Gestão de Clientes" }} titulo={p.loja} sub={`${p.tipo} · passo ${p.passo_atual} de 7`} />
       {aviso.ok && <div className="aviso ok mb">{aviso.ok}</div>}
       {aviso.acesso && <LinkAcesso acesso={aviso.acesso} nome={aviso.pessoa ? "" : p.responsavel ?? ""} whatsapp={aviso.pessoa ? null : p.whatsapp} pessoaDoTime={!!aviso.pessoa} />}
+      {aviso.fixo && (
+        <div className="card card-borda mb" style={{ ["--c" as string]: "var(--green)" }}>
+          <h3>Link fixo de {aviso.fixo.nome}</h3>
+          <p className="mudo" style={{ fontSize: 14 }}>É só dela e não vence: ela toca, toca em Entrar e já está no app, sem e-mail nem senha. Se o link for parar com outra pessoa, toque em &quot;Trocar link&quot; e o antigo deixa de valer.</p>
+          <input type="text" readOnly value={aviso.fixo.link} />
+          <div className="linha mt"><Copiar texto={aviso.fixo.link} rotulo="Copiar o link" /></div>
+        </div>
+      )}
       {aviso.erro && <div className="aviso mb">{aviso.erro}</div>}
       <div className="mb"><button className="btn p" type="button" onClick={() => hub.abrirPortal(p.id)}>Abrir o portal da loja</button></div>
 
@@ -317,6 +326,17 @@ function EditarPortal() {
                 <button className="btn s peq" type="button" onClick={() => acesso(async () => {
                   try { return { acesso: await gerarLink(u.email ?? "", u.nome ?? "") }; } catch (e) { return { aviso: (e as Error).message }; }
                 })}>Nova senha</button>
+                {u.vendedora && <>
+                  <button className="btn s peq" type="button" onClick={async () => {
+                    try { setAviso({ fixo: { nome: u.nome ?? "a vendedora", link: await linkFixoVendedora(u.id) } }); } catch (e) { setAviso({ erro: (e as Error).message }); }
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}>Link fixo</button>
+                  <button className="btn s peq" type="button" onClick={async () => {
+                    if (!confirm(`Trocar o link fixo de ${u.nome ?? "a vendedora"}? O link antigo deixa de valer.`)) return;
+                    try { setAviso({ fixo: { nome: u.nome ?? "a vendedora", link: await linkFixoVendedora(u.id, true) } }); } catch (e) { setAviso({ erro: (e as Error).message }); }
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}>Trocar link</button>
+                </>}
                 <button className="btn s peq" type="button" onClick={async () => { await desligarPessoa(p.id, u.id); recarregar(); }}>Remover</button>
               </div>
             </div>

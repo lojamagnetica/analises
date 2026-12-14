@@ -6,6 +6,8 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataHora, dia, diasDesde, haQuanto, hoje } from "@/lib/formato";
 import { montarRascunho, semanaDe, semanaPassada } from "@/lib/leitura";
+import { diaDeLoja } from "@/lib/feriados";
+import { somarDias } from "@/lib/acoes-mes";
 import { mesesDoInicio } from "@/lib/plano-mes";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
@@ -24,7 +26,8 @@ export default function Acompanhamento() {
     const [{ data: portais }, { data: perfis }, { data: caixa }, { data: leituras }, { data: reunioes }, { data: planos }, { data: fichas }, { data: planosNome }, { data: contratos }] = await Promise.all([
       sb.from("portais").select("id, loja, tipo, menu_oculto").eq("ativo", true).eq("cs_acompanha", true).order("loja"),
       sb.from("perfis").select("portal_id, ultimo_acesso").not("portal_id", "is", null),
-      sb.from("loja_caixa").select("portal_id, dia").gte("dia", semana),
+      // A leitura de segunda é da semana passada: o caixa que conta é o de segunda a sábado da semana passada.
+      sb.from("loja_caixa").select("portal_id, dia").gte("dia", semanaPassada()).lt("dia", semana),
       sb.from("loja_leituras").select("portal_id, semana, publicada, pronta").eq("semana", semana),
       sb.from("reunioes").select("portal_id, data").gte("data", new Date().toISOString()).order("data"),
       sb.from("loja_plano_mes").select("portal_id, status").eq("mes", prox),
@@ -45,6 +48,8 @@ export default function Acompanhamento() {
   if (!dados) return <Carregando />;
 
   const diaDoMes = Number(hoje().slice(8));
+  // Segunda a sábado da semana passada, sem domingo e sem feriado.
+  const diasDeLojaDaSemanaPassada = Array.from({ length: 6 }, (_, i) => somarDias(semanaPassada(), i)).filter(diaDeLoja);
   const linhas = dados.portais.filter((p) => p.tipo !== "Curso").map((p) => {
     const acessos = dados.perfis.filter((x) => x.portal_id === p.id);
     const ultimo = acessos.map((x) => x.ultimo_acesso as string | null).filter(Boolean).sort().reverse()[0] ?? null;
@@ -57,7 +62,12 @@ export default function Acompanhamento() {
     // Loja sem a Gestão no menu manda os números da semana; as outras lançam o caixa.
     if (acessos.length && (p.menu_oculto ?? []).includes("gestao")) {
       if (!dados.numeros.some((x) => x.portal_id === p.id)) al.push({ txt: "Não mandou os números da semana passada", grave: true });
-    } else if (acessos.length && !dados.caixa.some((c) => c.portal_id === p.id)) al.push({ txt: "Sem caixa lançado nesta semana", grave: true });
+    } else if (acessos.length) {
+      const lancados = new Set(dados.caixa.filter((c) => c.portal_id === p.id).map((c) => c.dia as string));
+      const faltam = diasDeLojaDaSemanaPassada.filter((d) => !lancados.has(d));
+      if (faltam.length === diasDeLojaDaSemanaPassada.length) al.push({ txt: "Sem caixa lançado na semana passada", grave: true });
+      else if (faltam.length) al.push({ txt: faltam.length === 1 ? "Falta 1 dia de caixa da semana passada" : `Faltam ${faltam.length} dias de caixa da semana passada`, grave: faltam.length >= 2 });
+    }
     const leit = dados.leituras.find((x) => x.portal_id === p.id);
     // Na segunda o rascunho ainda está para nascer (12h): só vira alerta a partir de terça, e urgente da quarta em diante.
     const diaSemana = new Date(`${hoje()}T12:00:00`).getDay();

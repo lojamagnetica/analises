@@ -99,6 +99,8 @@ p { margin: 0 0 .8em; }
 .logo svg { width: 26px; height: 38px; }
 .marca-nome { font-family: var(--font-marca); font-weight: 400; letter-spacing: -.03em; }
 .marca-nome span { color: #8C8A84; }
+.nome-hub { display: flex; flex-direction: column; line-height: 1.15; }
+.nome-hub small { font-size: 12px; opacity: .7; letter-spacing: .01em; }
 .side-topo b { display: block; color: #fff; font-size: 21px; font-weight: 400; line-height: 1.1; }
 .side-topo small { color: var(--side-muted); font-size: 12.5px; font-weight: 500; }
 .icone-btn {

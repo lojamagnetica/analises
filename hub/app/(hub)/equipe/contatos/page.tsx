@@ -3,6 +3,7 @@
 // Contatos das lojas: onde a CS registra a conversa do dia com cada loja (sem precisar de alerta) e vê a linha do tempo da loja.
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
 import { AnexoDaMensagem } from "@/components/AnexoDaMensagem";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -50,7 +51,9 @@ function Contatos() {
 
   return (
     <>
-      <Titulo titulo="Contatos das lojas" sub="Registre cada conversa com a loja a qualquer hora, pelo canal que usou. Cada loja tem a sua linha do tempo: contatos, combinados e conversas." />
+      <Titulo titulo="Conversas e contatos" sub="Registre cada conversa com a loja a qualquer hora, pelo canal que usou. Cada loja tem a sua linha do tempo: contatos, combinados e conversas." />
+      {/* As Conversas da equipe saíram do menu: abrem por aqui. */}
+      {conversas && <p className="mb" style={{ marginTop: 0 }}><Link className="btn s peq" href="/equipe/conversas">Conversas da equipe (só nós duas)</Link></p>}
 
       {resumoDia && (
         <div className="grade g3 mb">

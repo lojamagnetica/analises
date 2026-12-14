@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Copiar } from "@/components/Copiar";
 import { CampoEtapa } from "@/components/CampoEtapa";
 import { EquipeDaEtapa } from "@/components/EquipeDaEtapa";
+import { KitNosDados } from "@/components/KitNosDados";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, emDemonstracao, primeiroNome, useDados, usePortal } from "@/lib/hub";
 import { ETAPAS } from "@/lib/conteudo";
@@ -213,6 +214,7 @@ function Etapa() {
       {varias && <div className="aviso mb" style={{ maxWidth: 720 }}>Vocês têm {portal.lojas.join(" e ")}. Quando a resposta for diferente em cada loja, escreva as duas. Ex.: &quot;{portal.lojas[0]}: … · {portal.lojas[1]}: …&quot;.</div>}
       {etapa.numero === 5 && <EquipeDaEtapa portalId={portal.id} demo={demo} />}
       <ArquivosDaEtapa portalId={portal.id} etapa={etapa.numero} />
+      {etapa.numero === 7 && <KitNosDados portalId={portal.id} />}
       {etapa.numero === 8 && <Relatorios portalId={portal.id} nome={assina} loja={portal.loja} aoMudar={setArquivos} />}
       <form
         className="card"

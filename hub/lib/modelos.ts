@@ -29,6 +29,13 @@ export async function lerModelo(id: string): Promise<Modelo | null> {
 const cacheHtml = new Map<string, string>();
 export async function htmlDoModelo(m: Modelo): Promise<string> {
   const c = cacheHtml.get(m.arquivo); if (c) return c;
+  // Designs da biblioteca (kits do Canva): o HTML mora na linha de modelos_design.
+  if (m.arquivo.startsWith("design:")) {
+    const { data, error } = await sb().from("modelos_design").select("html").eq("id", m.arquivo.slice(7)).single();
+    if (error || !data) throw new Error("Não consegui abrir o design.");
+    cacheHtml.set(m.arquivo, data.html as string);
+    return data.html as string;
+  }
   const { data } = await sb().storage.from(BALDE).createSignedUrl(m.arquivo, 3600);
   if (!data?.signedUrl) throw new Error("Não consegui abrir o modelo.");
   const t = await (await fetch(data.signedUrl)).text();

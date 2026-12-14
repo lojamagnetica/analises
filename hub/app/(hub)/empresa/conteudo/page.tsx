@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Excluir } from "@/components/Excluir";
+import { KitLojasMagneticas } from "@/components/KitLojasMagneticas";
 import { BASE } from "@/lib/config";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dia, hoje } from "@/lib/formato";
@@ -20,6 +21,7 @@ const ABAS = [
   { id: "prontos", rotulo: "Roteiros e carrosséis prontos" },
   { id: "ideias", rotulo: "Banco de ideias" },
   { id: "resultados", rotulo: "Resultados" },
+  { id: "marca", rotulo: "Marca e artes" },
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
@@ -122,13 +124,13 @@ function Conteudo() {
       </div>}
 
       <div className="chips mb">
-        {ABAS.map((a) => (
+        {ABAS.filter((a) => a.id !== "marca" || perfil === "magnetica").map((a) => (
           <button key={a.id} type="button" className="chip" aria-pressed={a.id === aba} onClick={() => ir(perfil, a.id)}
             style={a.id === aba ? { borderColor: "var(--red)", color: "var(--red)", fontWeight: 700 } : undefined}>{a.rotulo}</button>
         ))}
       </div>
 
-      {!posts ? <Carregando /> : aba === "semana" ? (() => {
+      {aba === "marca" && perfil === "magnetica" ? <KitLojasMagneticas /> : !posts ? <Carregando /> : aba === "semana" ? (() => {
         const domingo = somarDias(segunda, 6);
         const daSemana = posts.filter((p) => p.data && p.data >= segunda && p.data <= domingo);
         const dias = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i));

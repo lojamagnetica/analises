@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { Simbolo } from "@/components/Simbolo";
+import { NomeHub } from "@/components/NomeHub";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { DE_TIME } from "@/lib/hub";
 import { LOJA_NA_MAO } from "@/lib/entrada";
@@ -300,8 +301,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
         <div className="side-topo">
           <div className="logo"><Simbolo /></div>
           <div>
-            <b className="marca-nome">lojas magnéticas</b>
-            <small>Hub · estratégia para lojas</small>
+            <NomeHub />
           </div>
           <button className="icone-btn" aria-label="Fechar menu" onClick={() => setAberta(false)}>
             <Icone nome="menu" tamanho={18} />

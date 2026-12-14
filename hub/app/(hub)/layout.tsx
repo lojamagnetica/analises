@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { Bloqueado } from "@/components/Bloqueado";
 import { Menu, grupoDaPagina, grupos } from "@/components/Menu";
 import { Ferramentas } from "@/components/Ferramentas";
+import { TrocarPortal } from "@/components/TrocarPortal";
 import { NovaVersao } from "@/components/NovaVersao";
 import { Carregando, HubProvider, desvio, emDemonstracao, useHub } from "@/lib/hub";
 import { ETAPAS } from "@/lib/conteudo";
@@ -118,16 +119,16 @@ function Casca({ children }: { children: React.ReactNode }) {
           <button type="button" className="sair-apresentacao" onClick={() => hub.modoApresentacao(false)} title="Sair do modo apresentação (Esc)">✕</button>
         ) : hub.comoLoja && hub.portal ? (
           <div className="faixa equipe">
-            👁 Você está vendo exatamente o que {hub.portal.loja} vê. O que você marcar aqui fica na conta da loja.
+            👁 Você está vendo exatamente o que <TrocarPortal /> vê. O que você marcar aqui fica na conta da loja.
             <button type="button" onClick={() => hub.modoApresentacao(true)}>🎥 Modo apresentação</button>
             <button type="button" onClick={() => hub.verComoEnvios("1")}>👁 Ver como acesso de envios</button>
             <button type="button" onClick={() => hub.verComoLoja(false)}>Voltar para a visão da equipe</button>
+            <button type="button" onClick={() => hub.abrirPortal(null)}>Voltar para a empresa</button>
           </div>
         ) : hub.equipe && hub.portal ? (
           <div className="faixa equipe">
-            Você está no portal de {hub.portal.loja} como equipe
+            Você está no portal de <TrocarPortal /> como equipe
             <button type="button" onClick={() => hub.verComoLoja(true)}>👁 Ver 100% como a loja</button>
-            <Link href="/empresa/carteira">Trocar portal</Link>
             <button type="button" onClick={() => hub.abrirPortal(null)}>Voltar para a empresa</button>
           </div>
         ) : ent && !completa && ent.video ? (
@@ -139,7 +140,8 @@ function Casca({ children }: { children: React.ReactNode }) {
         ) : null}
         <Ferramentas temPortal={!!hub.portal} equipe={equipe} conversas={hub.conversas && !hub.comoLoja} />
         {hub.conversas && !hub.apresentacao && !hub.comoLoja && !caminho.startsWith("/equipe/conversas") && <ConversaAberta />}
-        <main className="conteudo">
+        {/* Trocou de portal: a página começa do zero com a loja nova (nada da loja anterior fica na tela). */}
+        <main className="conteudo" key={hub.portal?.id ?? "sem-portal"}>
           {/* Portal com mais de uma loja: a loja escolhida aqui vale para o portal inteiro (planner, foco, caixa, clientes…). */}
           {(hub.portal?.lojas ?? []).length > 1 && (
             <div className="loja-foco" role="group" aria-label="Ver o portal de qual loja">

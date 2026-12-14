@@ -43,7 +43,8 @@ export type Identidade = {
   /** Sugestões de frase da semana para a loja ver prontas e usar no montador. */
   frases_sugeridas?: string[];
   /** "festa": títulos e textos em Bricolage Grotesque (títulos em negrito, letra mais junta) e a frase de apoio em Instrument Serif itálico. */
-  tipografia?: "festa";
+  /** "montserrat": tudo em Montserrat, como o feed do Mercadão (títulos em Montserrat 600 com letra mais junta; a serifa pequena vira Montserrat 400). */
+  tipografia?: "festa" | "montserrat";
   /** Assinatura em texto no rodapé, à esquerda, quando a loja ainda não tem a logo no Hub (ex.: nome da loja e, embaixo, a cidade). */
   assinatura?: { nome: string; linha?: string; cor_linha?: string };
   /** Cores dos balões desenhados no canto de cima (enfeite da loja infantil). Vazio: sem balões. */
@@ -235,7 +236,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   const x = cv.getContext("2d");
   if (!x) return;
   const c = coresEmUso(id, d.cores);
-  trocarLetras(x, id.tipografia === "festa");
+  trocarLetras(x, id.tipografia);
   const logoPath = id.logo_svg_path ? new Path2D(id.logo_svg_path) : null;
   const vb = id.logo_viewbox ?? [0, 0, 1000, 600];
   const logoImg = logoPath ? null : imagemDoCanto(id.logo_img);
@@ -858,9 +859,9 @@ function baloes(x: CanvasRenderingContext2D, cores: string[]) {
 /** Tipografia "festa": troca as letras do montador (Cormorant e Montserrat) por Bricolage Grotesque e Instrument Serif,
  *  sem mexer em cada formato. Título grande vira Bricolage em negrito com letra mais junta; serifa pequena vira a frase de apoio. */
 const FONTE = typeof CanvasRenderingContext2D === "undefined" ? undefined : Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font");
-function trocarLetras(x: CanvasRenderingContext2D, ligar: boolean) {
+function trocarLetras(x: CanvasRenderingContext2D, modo?: Identidade["tipografia"]) {
   if (!FONTE?.set || !FONTE.get) return;
-  if (!ligar) { delete (x as unknown as { font?: string }).font; return; }
+  if (!modo) { delete (x as unknown as { font?: string }).font; return; }
   const set = FONTE.set, get = FONTE.get;
   Object.defineProperty(x, "font", {
     configurable: true,
@@ -870,6 +871,10 @@ function trocarLetras(x: CanvasRenderingContext2D, ligar: boolean) {
       if (!m) { set.call(x, v); return; }
       const peso = Number(m[2]), px = Number(m[3]), fam = m[4];
       let nova = v, junta = 0;
+      if (modo === "montserrat") {
+        if (fam === "MontCG" || fam === "MontCGR") { if (px >= 46) { nova = `600 ${px * 0.8}px MontMS, Arial`; junta = -0.02 * px * 0.8; } else nova = `400 ${px * 0.9}px MontMS, Arial`; }
+        set.call(x, nova); x.letterSpacing = `${junta}px`; return;
+      }
       if (fam === "MontCG" || fam === "MontCGR") {
         if (px >= 46) { const t = Math.round(px * 0.74); nova = `700 ${t}px MontBG, Arial`; junta = -0.03 * t; } else nova = `italic 400 ${px * 1.12}px MontIS, Georgia, serif`;
       } else if (/^Mont(MS|PR|PP)$/.test(fam)) nova = `${peso >= 600 ? 700 : 400} ${px}px MontBG, Arial`;

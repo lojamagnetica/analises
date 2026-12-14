@@ -19,7 +19,7 @@ export const AGENTES: Agente[] = [
   {
     chave: "leitura_agente", nome: "Leitura da semana",
     faz: "Toda segunda às 12h lê os números de cada loja (caixa, meta do mês, plano do mês e a leitura anterior) e escreve o rascunho: o que os números mostram e as 3 ações da semana.",
-    onde: "Início de cada loja e Lojas que precisam de atenção", href: "/empresa/acompanhamento",
+    onde: "Leituras da semana e Início de cada loja", href: "/equipe/leituras",
     aprende: "Cada leitura que você publica vira um exemplo (o rascunho dele → a sua versão final). Ele lê os últimos 6 antes de escrever.",
   },
   {

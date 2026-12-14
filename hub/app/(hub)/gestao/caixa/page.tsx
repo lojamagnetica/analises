@@ -64,7 +64,7 @@ function Indicadores({ faturamento, vendas, pecas }: { faturamento: number; vend
 
 function FechamentoCaixa() {
   const params = useSearchParams();
-  const { portal, soCaixa, lojaTravada, nome, vendedora } = usePortal();
+  const { portal, soCaixa, lojaTravada, nome, vendedora, gerente } = usePortal();
   const lojas = lojaTravada ? [lojaTravada] : portal.lojas ?? [];
   const varias = (portal.lojas ?? []).length > 1;
   const [mes, setMes] = useState(() => { const m = params.get("mes"); return mesValido(m) ? m : mesDeHoje(); });
@@ -207,8 +207,10 @@ function FechamentoCaixa() {
     if (!f.dia) return;
     if ((f.faturamento || Object.values(f.vend).some((v) => v.faturamento)) && !confirm(`Trocar os números de ${dia(f.dia)} pelos arquivos do caixa anexados neste dia?`)) return;
     setErro(""); setSalvando(true); setAviso("Lendo os arquivos do caixa deste dia…");
-    const lido = await lerArquivosDoCaixa(portal.id, f.dia, varias ? f.loja : "").catch(() => null);
+    let falhou = "";
+    const lido = await lerArquivosDoCaixa(portal.id, f.dia, varias ? f.loja : "").catch((x) => { falhou = (x as Error).message; return null; });
     setSalvando(false);
+    if (falhou) { setAviso(""); return setErro(falhou); }
     if (!lido?.achou) { setAviso(""); return setErro("Não achei os números nos arquivos deste dia. Confira se o arquivo é deste dia ou digite à mão."); }
     setF(comArquivos(lido, true));
     setAviso(`Preenchi com os arquivos do caixa deste dia (${lido.observacao}) Confira os números e toque em salvar.`);
@@ -246,8 +248,10 @@ function FechamentoCaixa() {
     const chaveBusca = `${f.dia}|${varias ? f.loja : ""}`;
     if (faltaAgora(faturamento, vendas, pecas).length && !f.just.trim() && !(chaveBusca in buscou)) {
       setSalvando(true); setAviso("Procurando nos arquivos do caixa deste dia…");
-      const lido = await lerArquivosDoCaixa(portal.id, f.dia, varias ? f.loja : "").catch(() => null);
+      let falhou = "";
+      const lido = await lerArquivosDoCaixa(portal.id, f.dia, varias ? f.loja : "").catch((x) => { falhou = (x as Error).message; return null; });
       setSalvando(false);
+      if (falhou) { setBuscou({ ...buscou, [chaveBusca]: "" }); setAviso(""); return setErro(falhou); }
       if (lido?.achou) {
         const nf = comArquivos(lido, false);
         setF(nf); setBuscou({ ...buscou, [chaveBusca]: lido.observacao });
@@ -501,7 +505,7 @@ function FechamentoCaixa() {
           <b style={{ minWidth: 150, textAlign: "center" }}>{nomeMes(mes)}</b>
           <button type="button" className="btn s peq" aria-label="Próximo mês" disabled={noMesAtual} onClick={() => setMes(somarMes(mes, 1))}>›</button>
         </div>
-        {!soCaixa && <Link className="btn s peq" href={`/gestao/resultado?mes=${mes}`}>Ver o resultado do mês</Link>}
+        {(!soCaixa || gerente) && <Link className="btn s peq" href={`/gestao/resultado?mes=${mes}`}>Ver o resultado do mês</Link>}
       </div>
 
       {varias && !lojaTravada && (

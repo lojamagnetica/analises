@@ -22,7 +22,8 @@ const FILTROS = [
 const nomeEtapa = (n: number) => (n < 0 ? "Sem etapa" : `${n} · ${ETAPAS.find((e) => e.n === n)?.nome ?? ""}`);
 
 function Situacao({ l }: { l: LinhaLoja }) {
-  if (l.graves) return <span className="selo erro">{l.graves} {l.graves === 1 ? "urgente" : "urgentes"}</span>;
+  // O motivo de cada urgente aparece embaixo do selo, para não ficar só o número.
+  if (l.graves) return <span><span className="selo erro">{l.graves} {l.graves === 1 ? "urgente" : "urgentes"}</span><small className="mudo" style={{ display: "block", marginTop: 4, maxWidth: 260 }}>{l.motivos.join(" · ")}</small></span>;
   if (l.atrasoJornada) return <span className="selo alerta">jornada atrasada</span>;
   if (l.alertas) return <span className="selo andamento">{l.alertas} em atenção</span>;
   return <span className="selo feito">em dia</span>;

@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { Simbolo } from "@/components/Simbolo";
+import { NomeHub } from "@/components/NomeHub";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { DE_TIME } from "@/lib/hub";
 import { LOJA_NA_MAO } from "@/lib/entrada";
@@ -32,75 +33,71 @@ export function grupoDaPagina(lista: Grupo[], caminho: string) {
 export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, consultoria: boolean, estudio = false, soCurso = false, canais: string[] = [], aprova = false, monta = aprova, conversas = false, calendario = false): Grupo[] {
   const g: Grupo[] = [];
   const cs = equipe && monta && !aprova;
-  // Área da mentora: só da Camilla (quem aprova).
-  if (equipe && aprova) {
-    g.push({
-      id: "mentora", rotulo: "Área da mentora", icone: "spark",
-      itens: [
-        ...(conversas ? [{ href: "/equipe/conversas", rotulo: "Conversas da equipe", icone: "chat" }] : []),
-        { href: "/empresa/minha-central", rotulo: "Minha central", icone: "target" },
-        { href: "/equipe/ver-como-cs", rotulo: "Ver como a Claudia", icone: "users", soMentora: true },
-        // Para revisar: a fila única da Camilla (planos do mês, análises, reuniões gravadas e de gestão, pedidos da CS…).
-        { href: "/equipe/aprovar", rotulo: "Para revisar", icone: "check", soMentora: true },
-        { href: "/equipe/acoes", rotulo: "Ações do Mês", icone: "bolt", soMentora: true },
-        { href: "/equipe/gincanas", rotulo: "Gincanas", icone: "gift", soMentora: true },
-        ...(estudio ? [{ href: "/empresa/estudio", rotulo: "Meu estúdio", icone: "pencil" }] : []),
-        { href: "/empresa/conteudo", rotulo: "Conteúdo da casa", icone: "insta" },
-        { href: "/empresa/agentes", rotulo: "Agentes", icone: "robot" },
-      ],
-    });
-  }
+  // Equipe de duas (Camilla e Claudia, dez/2026): um menu só, na mesma ordem para as duas, sem itens repetidos.
+  // O que é só da Camilla (quem aprova) vem marcado; telas parecidas abrem uma pela outra (atalho no topo).
   if (equipe) {
     g.push({
-      id: "empresa", rotulo: "Nossa empresa", icone: "home",
+      id: "dia", rotulo: "Meu dia", icone: "target",
       itens: [
-        // Só o que é da empresa; o trabalho com as lojas fica na Central do Cliente.
-        { href: "/equipe/agenda", rotulo: "Agenda", icone: "cal" },
-        { href: "/empresa", rotulo: "Painel da empresa", icone: "chart" },
-        { href: "/empresa/equipe", rotulo: "Equipe", icone: "team" },
-        { href: "/empresa/marca", rotulo: "Marca", icone: "tag" },
-        { href: "/empresa/contratos", rotulo: "Modelos de contrato", icone: "note" },
-        { href: "/empresa/planos", rotulo: "Planos", icone: "tag" },
-        { href: "/empresa/financeiro", rotulo: "Financeiro", icone: "calc" },
-        { href: "/empresa/produtos", rotulo: "Produtos", icone: "box" },
-        { href: "/empresa/acessos", rotulo: "Acessos", icone: "gear" },
-      ],
-    });
-    g.push({
-      id: "central", rotulo: "Central do Cliente", icone: "relacionamento",
-      itens: [
-        // Do que mais se usa no dia a dia para o que menos. Para a CS (monta, sem aprovar), o que a Camilla tem na
-        // Área da mentora vem duplicado aqui, menos o conteúdo; liberar para a loja continua só com a Camilla.
-        // Meu dia junta o Controle de clientes, o Faça agora, as Lojas que precisam de atenção, as Novidades e o Caixa do dia.
+        // Meu dia: tem o botão "Ver como a Claudia" e o atalho para a Minha central.
         { href: "/empresa/cs", rotulo: "Meu dia", icone: "target" },
-        // Calendário de conteúdos só da Claudia (a Camilla abre pelo Conteúdo da casa).
-        ...(calendario && !aprova ? [{ href: "/empresa/conteudo", rotulo: "Meu calendário de conteúdos", icone: "cal" }] : []),
-        { href: "/equipe/lojas", rotulo: "Minhas lojas", icone: "users" },
-        { href: "/equipe/loja", rotulo: "Ficha da loja", icone: "folder" },
-        { href: "/equipe/contatos", rotulo: "Contatos das lojas", icone: "phone" },
-        ...(conversas ? [{ href: "/equipe/conversas", rotulo: "Conversas da equipe", icone: "chat" }] : []),
+        ...(aprova ? [{ href: "/equipe/aprovar", rotulo: "Para revisar", icone: "check", soMentora: true }] : []),
         { href: "/equipe/agenda", rotulo: "Agenda", icone: "cal" },
-        { href: "/equipe/programa", rotulo: "Programa Brasil", icone: "gift" },
-        ...(cs ? [{ href: "/empresa/minha-central/diagnostico", rotulo: "Preparar diagnóstico", icone: "spark" }] : []),
-        ...(cs ? [{ href: "/equipe/acoes", rotulo: "Ações do Mês", icone: "bolt" }] : []),
-        { href: "/empresa/historias", rotulo: "Histórias das lojas", icone: "book" },
-        ...(cs ? [
-          { href: "/equipe/gincanas", rotulo: "Gincanas", icone: "gift" },
-          { href: "/empresa/agentes", rotulo: "Agentes", icone: "robot" },
-        ] : []),
-        { href: "/equipe/guias", rotulo: "Guias em vídeo", icone: "play" },
-        { href: "/equipe/biblioteca", rotulo: "Biblioteca", icone: "book" },
-        { href: "/equipe/portais/novo", rotulo: "Novo portal", icone: "plus" },
-        { href: "/equipe/importar", rotulo: "Importar dados", icone: "plus" },
       ],
     });
     g.push({
-      id: "comercial", rotulo: "Comercial", icone: "target",
+      id: "lojas", rotulo: "Lojas", icone: "relacionamento",
       itens: [
-        { href: "/equipe/comercial", rotulo: "Painel comercial", icone: "chart" },
+        // Minhas lojas abre a ficha de cada loja; os Contatos levam às Conversas da equipe.
+        { href: "/equipe/lojas", rotulo: "Minhas lojas", icone: "users" },
+        { href: "/equipe/contatos", rotulo: "Conversas e contatos", icone: "chat" },
+        { href: "/empresa/historias", rotulo: "Histórias das lojas", icone: "book" },
+        { href: "/equipe/portais/novo", rotulo: "Novo portal", icone: "plus" },
+      ],
+    });
+    g.push({
+      id: "montar", rotulo: "O que montamos para as lojas", icone: "spark",
+      itens: [
+        ...(cs ? [{ href: "/empresa/minha-central/diagnostico", rotulo: "Preparar diagnóstico", icone: "spark" }] : []),
+        // Leituras da semana: o rascunho que o Hub monta toda segunda, a revisão da Claudia e o que falta publicar.
+        { href: "/equipe/leituras", rotulo: "Leituras da semana", icone: "chart" },
+        { href: "/equipe/modelos", rotulo: "Modelos de carrossel", icone: "pencil" },
+        { href: "/equipe/acoes", rotulo: "Ações do Mês", icone: "bolt", soMentora: true },
+        { href: "/equipe/programa", rotulo: "Programa Brasil", icone: "gift" },
+        { href: "/equipe/gincanas", rotulo: "Gincanas", icone: "gift", soMentora: true },
+        { href: "/equipe/biblioteca", rotulo: "Biblioteca", icone: "book" },
+        { href: "/equipe/guias", rotulo: "Guias em vídeo", icone: "play" },
+      ],
+    });
+    g.push({
+      id: "conteudo-casa", rotulo: "Nosso conteúdo", icone: "insta",
+      itens: [
+        // Calendário de conteúdos da Claudia: a mesma página do Conteúdo da casa, com o perfil dela.
+        ...(aprova ? [{ href: "/empresa/conteudo", rotulo: "Conteúdo da casa", icone: "insta" }]
+          : calendario ? [{ href: "/empresa/conteudo", rotulo: "Meu calendário de conteúdos", icone: "cal" }] : []),
+        ...(estudio ? [{ href: "/empresa/estudio", rotulo: "Meu estúdio", icone: "pencil" }] : []),
+        { href: "/empresa/marca", rotulo: "Marca", icone: "tag" },
+      ],
+    });
+    g.push({
+      id: "comercial", rotulo: "Comercial", icone: "funnel",
+      itens: [
+        // Leads e funil tem o atalho para o Painel comercial (renovação e upgrade).
         { href: "/equipe/comercial/leads", rotulo: "Leads e funil", icone: "funnel" },
-        { href: "/empresa/iscas", rotulo: "Radar das iscas", icone: "search" },
         { href: "/equipe/comercial/venda", rotulo: "Nova venda", icone: "plus" },
+        { href: "/empresa/iscas", rotulo: "Radar das iscas", icone: "search" },
+      ],
+    });
+    g.push({
+      id: "empresa", rotulo: "Empresa", icone: "home",
+      itens: [
+        { href: "/empresa", rotulo: "Painel da empresa", icone: "chart" },
+        { href: "/empresa/financeiro", rotulo: "Financeiro", icone: "calc" },
+        // Produtos tem o atalho para os Planos (o que cada plano inclui).
+        { href: "/empresa/produtos", rotulo: "Produtos e planos", icone: "box" },
+        { href: "/empresa/contratos", rotulo: "Modelos de contrato", icone: "note" },
+        { href: "/empresa/acessos", rotulo: "Acessos", icone: "gear" },
+        ...(monta ? [{ href: "/empresa/agentes", rotulo: "Agentes", icone: "robot" }] : []),
       ],
     });
   }
@@ -310,8 +307,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
         <div className="side-topo">
           <div className="logo"><Simbolo /></div>
           <div>
-            <b className="marca-nome">magnética<span>.hub</span></b>
-            <small>Hub · Loja Magnética</small>
+            <NomeHub />
           </div>
           <button className="icone-btn" aria-label="Fechar menu" onClick={() => setAberta(false)}>
             <Icone nome="menu" tamanho={18} />

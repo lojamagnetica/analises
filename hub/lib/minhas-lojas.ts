@@ -11,7 +11,7 @@ import { buscarProntas, type Pronta } from "@/lib/pronta";
 export type LinhaLoja = {
   id: string; loja: string; responsavel: string | null; tipo: string; etapa: number; termometro: string | null; dia: number | null;
   acompanhada: boolean; entrega: string | null; temAcesso: boolean; ultimoAcesso: string | null; ultimaConversa: string | null;
-  caixaSemana: number; proxima: string | null; alertas: number; graves: number; atrasoJornada: boolean; proximoPasso: string | null;
+  caixaSemana: number; proxima: string | null; alertas: number; graves: number; motivos: string[]; atrasoJornada: boolean; proximoPasso: string | null;
   pronta: Pronta | null;
 };
 
@@ -40,7 +40,7 @@ export async function buscarMinhasLojas(): Promise<{ lojas: LinhaLoja[]; ex: { i
       ultimaConversa: (contatos ?? []).find((x) => x.portal_id === c.id && foiConversa(x))?.feito_em ?? null,
       caixaSemana: new Set((caixa ?? []).filter((x) => x.portal_id === c.id).map((x) => x.dia)).size,
       proxima: (reunioes ?? []).find((r) => r.portal_id === c.id)?.data ?? null,
-      alertas: al.length, graves: al.filter((a) => a.grave).length, atrasoJornada: s.alerta, proximoPasso: s.proximo?.texto ?? null,
+      alertas: al.length, graves: al.filter((a) => a.grave).length, motivos: al.filter((a) => a.grave).map((a) => a.txt), atrasoJornada: s.alerta, proximoPasso: s.proximo?.texto ?? null,
       pronta: prontas.get(c.id) ?? null,
     } as LinhaLoja;
   });

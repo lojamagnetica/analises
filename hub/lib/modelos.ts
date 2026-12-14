@@ -29,6 +29,13 @@ export async function lerModelo(id: string): Promise<Modelo | null> {
 const cacheHtml = new Map<string, string>();
 export async function htmlDoModelo(m: Modelo): Promise<string> {
   const c = cacheHtml.get(m.arquivo); if (c) return c;
+  // Designs da biblioteca (kits do Canva): o HTML mora na linha de modelos_design.
+  if (m.arquivo.startsWith("design:")) {
+    const { data, error } = await sb().from("modelos_design").select("html").eq("id", m.arquivo.slice(7)).single();
+    if (error || !data) throw new Error("Não consegui abrir o design.");
+    cacheHtml.set(m.arquivo, data.html as string);
+    return data.html as string;
+  }
   const { data } = await sb().storage.from(BALDE).createSignedUrl(m.arquivo, 3600);
   if (!data?.signedUrl) throw new Error("Não consegui abrir o modelo.");
   const t = await (await fetch(data.signedUrl)).text();
@@ -81,6 +88,38 @@ export function posicaoDoModelo(doc: Document, campo: string): { x: number; y: n
   const pct = (t: string | undefined, pad: number) => { if (!t) return pad; if (t === "left" || t === "top") return 0; if (t === "right" || t === "bottom") return 100; if (t === "center") return 50; const n = parseFloat(t); return t.endsWith("%") && Number.isFinite(n) ? n : pad; };
   const [a, b] = pos.split(/\s+/);
   return { x: pct(a, 50), y: pct(b, 50) };
+}
+
+/** Cores do design: as que aparecem no HTML (hex ou rgb/rgba), da mais usada para a menos usada, sem o branco e o preto puros. */
+const hex2 = (n: number) => Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, "0");
+function normHex(h: string) { const x = h.replace("#", "").toLowerCase(); return "#" + (x.length === 3 ? x.split("").map((c) => c + c).join("") : x); }
+const semDados = (html: string) => html.replace(/data:[^)"']*/g, "");
+export function coresDoHtml(html: string, max = 6): string[] {
+  const conta = new Map<string, number>();
+  const somar = (c: string) => conta.set(c, (conta.get(c) ?? 0) + 1);
+  const t = semDados(html);
+  for (const m of t.matchAll(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z_-])/gi)) somar(normHex(m[0]));
+  for (const m of t.matchAll(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/gi)) somar(`#${hex2(+m[1])}${hex2(+m[2])}${hex2(+m[3])}`);
+  return [...conta.entries()].filter(([c]) => c !== "#ffffff" && c !== "#000000").sort((a, b) => b[1] - a[1]).slice(0, max).map(([c]) => c);
+}
+/** As cores trocadas pela loja ficam no valor "__cores" como {"#original":"#nova"}. */
+export function lerCores(v: Valores): Record<string, string> {
+  try { const o = JSON.parse(v.__cores || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; }
+}
+/** Troca as cores no HTML (hex e rgb/rgba, mantendo a transparência). As fotos e letras embutidas não mudam. */
+export function trocarCores(html: string, mapa: Record<string, string>): string {
+  const pares = Object.entries(mapa).filter(([a, b]) => a && b && normHex(a) !== normHex(b));
+  if (!pares.length) return html;
+  const novo = new Map(pares.map(([a, b]) => [normHex(a), normHex(b)]));
+  // Não mexe dentro das fotos e letras embutidas (data:...).
+  return html.split(/(data:[^)"']*)/g).map((parte, i) => i % 2 ? parte : parte
+    .replace(/#([0-9a-f]{6}|[0-9a-f]{3})(?![0-9a-z_-])/gi, (m) => novo.get(normHex(m)) ?? m)
+    .replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(,\s*[\d.]+\s*)?\)/gi, (m, r, g, b, a) => {
+      const n = novo.get(`#${hex2(+r)}${hex2(+g)}${hex2(+b)}`);
+      if (!n) return m;
+      const [R, G, B] = [1, 3, 5].map((k) => parseInt(n.slice(k, k + 2), 16));
+      return a ? `rgba(${R},${G},${B}${a})` : `rgb(${R},${G},${B})`;
+    })).join("");
 }
 
 /** Valor que marca "não usar" (a foto ou o detalhe some do card). */
@@ -242,7 +281,7 @@ async function levarFontesParaPagina(doc: Document) {
 
 /** Gera o PNG do card com os valores. */
 export async function gerarImagem(m: Modelo, v: Valores): Promise<Blob> {
-  const html = await htmlDoModelo(m);
+  const html = trocarCores(await htmlDoModelo(m), lerCores(v));
   const frame = document.createElement("iframe");
   frame.style.cssText = `position:fixed;left:-${m.largura + 200}px;top:0;width:${m.largura}px;height:${m.altura}px;border:0;`;
   document.body.appendChild(frame);

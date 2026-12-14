@@ -1,0 +1,76 @@
+"use client";
+
+// Designs prontos tirados dos kits do Canva, fiéis ao Canva (cada kit com o seu estilo), separados por nicho.
+// A loja escolhe no Montador, troca textos e fotos (as fotos de exemplo já vêm no design) e baixa a imagem.
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { lerDefinicao, type Campo, type Modelo } from "@/lib/modelos";
+
+const sb = () => supabaseBrowser();
+export const TODOS_NICHOS = "Todos os nichos";
+
+export type Design = {
+  id: string; segmento: string; colecao: string; nome: string; grupo: string; ordem: number;
+  largura: number; altura: number; campos: Campo[]; liberado: boolean;
+};
+const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado";
+
+export async function listarDesigns(soLiberados = false): Promise<Design[]> {
+  let q = sb().from("modelos_design").select(COLUNAS).order("segmento").order("colecao").order("ordem");
+  if (soLiberados) q = q.eq("liberado", true);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Design[];
+}
+
+const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+/** Os designs do nicho da loja e os que servem para todos os nichos. */
+export function doNicho(lista: Design[], segmento: string | null): Design[] {
+  const seg = segmento ? norm(segmento) : "";
+  return lista.filter((d) => {
+    const s = norm(d.segmento);
+    return s === norm(TODOS_NICHOS) || (!!seg && (s === seg || seg.includes(s) || s.includes(seg)));
+  });
+}
+
+/** O design no formato do editor de modelos (o HTML vem de modelos_design, não do Storage). */
+export const comoModelo = (d: Design): Modelo => ({
+  id: d.id, portal_id: "", nome: d.nome, grupo: d.colecao, largura: d.largura, altura: d.altura,
+  arquivo: `design:${d.id}`, campos: d.campos, ordem: d.ordem,
+});
+
+/** A equipe sobe os .html (um ou vários). Nicho e coleção vêm de dentro do arquivo; se faltar, usa os do formulário. */
+export async function subirDesigns(arquivos: File[], padrao: { segmento: string; colecao: string }, aviso?: (t: string) => void) {
+  let n = 0;
+  for (const f of arquivos) {
+    const html = await f.text();
+    const d = lerDefinicao(html);
+    const bruto = JSON.parse(html.match(/<script[^>]*id=["']modelo["'][^>]*>([\s\S]*?)<\/script>/i)![1]);
+    const segmento = String(bruto.segmento || padrao.segmento || "").trim();
+    const colecao = String(bruto.colecao || padrao.colecao || d.grupo.split(" · ")[0] || "").trim();
+    if (!segmento || !colecao) throw new Error(`${f.name}: falta o nicho ou a coleção.`);
+    const { error } = await sb().from("modelos_design").upsert(
+      { segmento, colecao, nome: d.nome, grupo: d.grupo, ordem: d.ordem, largura: d.largura, altura: d.altura, campos: d.campos, html },
+      { onConflict: "colecao,nome" },
+    );
+    if (error) throw new Error(`${f.name}: ${error.message}`);
+    aviso?.(`Subindo… ${++n} de ${arquivos.length}`);
+  }
+  return n;
+}
+
+export async function liberarColecao(colecao: string, liberado: boolean) {
+  const { error } = await sb().from("modelos_design").update({ liberado }).eq("colecao", colecao);
+  if (error) throw new Error(error.message);
+}
+export async function liberarDesign(id: string, liberado: boolean) {
+  const { error } = await sb().from("modelos_design").update({ liberado }).eq("id", id);
+  if (error) throw new Error(error.message);
+}
+export async function mudarNicho(colecao: string, segmento: string) {
+  const { error } = await sb().from("modelos_design").update({ segmento }).eq("colecao", colecao);
+  if (error) throw new Error(error.message);
+}
+export async function excluirDesign(id: string) {
+  const { error } = await sb().from("modelos_design").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}

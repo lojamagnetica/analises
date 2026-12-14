@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { apagarModelo, listarModelos, subirModelo, type Modelo } from "@/lib/modelos";
+import { comoModelo, doNicho, listarDesigns, type Design } from "@/lib/modelos-design";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
@@ -351,6 +352,33 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
 }
 
 
+/** Designs prontos: os kits do Canva, fiéis ao Canva, do nicho da loja. Ela troca textos e fotos e baixa. */
+function DesignsProntos({ segmento, equipe }: { segmento: string | null; equipe: boolean }) {
+  const [lista, setLista] = useState<Design[] | null>(null);
+  const [aberto, setAberto] = useState<Design | null>(null);
+  useEffect(() => { listarDesigns(!equipe).then((l) => setLista(doNicho(l, segmento))).catch(() => setLista([])); }, [segmento, equipe]);
+  if (!lista?.length) return null;
+  const colecoes = Array.from(new Set(lista.map((d) => d.colecao)));
+  return (
+    <div className="card mb">
+      <h2 style={{ margin: 0 }}>Designs prontos</h2>
+      <p className="mudo" style={{ fontSize: 14, margin: "4px 0 10px" }}>Escolha um design, troque os textos e as fotos de exemplo pelas da sua loja e baixe a imagem.</p>
+      {lista.some((d) => !d.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}
+      {colecoes.map((c) => (
+        <div key={c} className="mt">
+          <small className="mudo" style={{ letterSpacing: ".08em", textTransform: "uppercase" }}>{c}</small>
+          <div className="chips mt">
+            {lista.filter((d) => d.colecao === c).map((d) => (
+              <button key={d.id} type="button" className={`chip${aberto?.id === d.id ? " escolhido" : ""}`} onClick={() => setAberto(aberto?.id === d.id ? null : d)}>{d.nome}</button>
+            ))}
+          </div>
+          {aberto && aberto.colecao === c && <div className="mt"><ModeloEditor key={aberto.id} modelo={comoModelo(aberto)} rotuloSalvar="Baixar" aoFechar={() => setAberto(null)} /></div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function MontadorColecao() {
   const { portal, pers, equipe } = usePortal();
   const doCadastro = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
@@ -394,6 +422,7 @@ export default function MontadorColecao() {
               : <>Cadastre as cores e a logo da sua loja no <Link href="/conteudo/kit"><b>Kit da marca</b></Link> e todos os carrosséis passam a sair com a cara da sua marca.</>}
           </div>
           {escolherNicho}
+          <DesignsProntos segmento={segmento} equipe={equipe} />
           <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} />
         </>
       ) : (

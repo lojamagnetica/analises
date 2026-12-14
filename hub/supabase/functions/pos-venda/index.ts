@@ -111,7 +111,7 @@ async function posVendaDia(admin: SupabaseClient, portal: { id: string; loja: st
       .or(`dia.eq.${soma(dia, 1)},resumo.ilike.%${ddmm(dia)}%`).limit(1);
     if ((ja ?? []).length) continue;
     const marca = loja || portal.loja;
-    const mensagem = `Oi, ${nome.split(" ")[0]}! Aqui é a ${pessoa.nome.split(" ")[0]}, da ${marca}. Foi um prazer te receber ${deOntem ? "ontem" : `aqui na loja no dia ${ddmm(dia)}`}. Salva o meu número que eu te aviso das novidades e te ajudo no que precisar :)`;
+    const mensagem = `Oi, ${nome.split(" ")[0]}! Aqui é a ${pessoa.nome.split(" ")[0]}, da ${marca}. Foi um prazer te receber ${deOntem ? "ontem" : "aqui na loja"}. Salva o meu número que eu te aviso das novidades e te ajudo no que precisar :)`;
     const { error } = await admin.from("loja_chamar").insert({ portal_id: portal.id, pessoa_id: pessoa.id, nome, whatsapp: cad?.whatsapp ?? "", resumo: deOntem ? `Comprou ontem (${ddmm(dia)})` : `Comprou em ${ddmm(dia)}`, comprou: v.produtos ?? "", mensagem, ordem: feitos, tipo: "pos_venda", dia: mostrar });
     if (error) { console.error("pós-venda", portal.id, nome, error.message); continue; }
     feitos++;

@@ -59,6 +59,9 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       id: "montar", rotulo: "O que montamos para as lojas", icone: "spark",
       itens: [
         ...(cs ? [{ href: "/empresa/minha-central/diagnostico", rotulo: "Preparar diagnóstico", icone: "spark" }] : []),
+        // Leituras da semana: o rascunho que o Hub monta toda segunda, a revisão da Claudia e o que falta publicar.
+        { href: "/empresa/acompanhamento", rotulo: "Leituras da semana", icone: "chart" },
+        { href: "/equipe/modelos", rotulo: "Modelos de carrossel", icone: "pencil" },
         { href: "/equipe/acoes", rotulo: "Ações do Mês", icone: "bolt", soMentora: true },
         { href: "/equipe/programa", rotulo: "Programa Brasil", icone: "gift" },
         { href: "/equipe/gincanas", rotulo: "Gincanas", icone: "gift", soMentora: true },

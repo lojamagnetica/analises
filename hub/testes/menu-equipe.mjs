@@ -25,7 +25,7 @@ const rotulos = async (page) => (await page.locator("aside a, nav a").allInnerTe
 {
   const page = await abrir({ id: "u-ca", nome: "Camilla", email: "ca@teste.com", papel: "equipe", portal_id: null, aprova: true, monta: true });
   const r = await rotulos(page);
-  for (const t of ["Meu dia", "Para revisar", "Agenda", "Minhas lojas", "Conversas e contatos", "Ações do Mês", "Conteúdo da casa", "Leads e funil", "Produtos e planos", "Agentes"]) ok(r.some((x) => x.includes(t)), `Camilla vê ${t}`);
+  for (const t of ["Meu dia", "Para revisar", "Agenda", "Minhas lojas", "Conversas e contatos", "Ações do Mês", "Leituras da semana", "Conteúdo da casa", "Leads e funil", "Produtos e planos", "Agentes"]) ok(r.some((x) => x.includes(t)), `Camilla vê ${t}`);
   for (const t of ["Ficha da loja", "Importar dados", "Ver como a Claudia", "Painel comercial", "Minha central"]) ok(!r.some((x) => x === t), `${t} saiu do menu`);
   ok(r.filter((x) => x === "Agenda").length === 1, "Agenda aparece uma vez só");
   ok(await page.getByRole("link", { name: "Minha central" }).count() === 1, "Minha central abre pelo Meu dia");

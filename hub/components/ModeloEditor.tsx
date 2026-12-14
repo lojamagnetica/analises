@@ -3,7 +3,7 @@
 // Editor de um modelo de card: os campos à esquerda, a prévia ao vivo à direita.
 // A arte (cores, logo, letras) não muda; só os textos e a foto.
 import { useEffect, useRef, useState } from "react";
-import { POSICOES_LOGO, SEM, aplicar, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
+import { POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
 
 type Props = {
   modelo: Modelo;
@@ -34,8 +34,11 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
   useEffect(() => {
     if (!html || !frame.current) return;
     montado.current = false;
-    montarNoFrame(frame.current, html, modelo, v).then((d) => { montado.current = true; setTemLogo(logosDoCard(d).length > 0); });
-  }, [html]); // eslint-disable-line react-hooks/exhaustive-deps
+    montarNoFrame(frame.current, trocarCores(html, lerCores(v)), modelo, v).then((d) => { montado.current = true; setTemLogo(logosDoCard(d).length > 0); });
+  }, [html, v.__cores]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cores = html ? coresDoHtml(html) : [];
+  const trocadas = lerCores(v);
+  const mudarCor = (orig: string, nova: string) => mudar("__cores", JSON.stringify({ ...trocadas, [orig]: nova }));
   // Atualiza a prévia a cada letra, sem recarregar o modelo.
   useEffect(() => {
     const d = frame.current?.contentDocument;
@@ -137,7 +140,22 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
             <small className="mudo">Se a logo atrapalhar a foto, mude de canto ou tire.</small>
           </div>
         )}
-        <small className="mudo">As cores, a logo e as letras ficam iguais às da campanha. Para destacar uma palavra em itálico, escreva entre asteriscos: *você*.</small>
+        {cores.length > 0 && (
+          <div style={{ display: "grid", gap: 4 }}>
+            <span className="linha entre"><b style={{ fontSize: 13.5 }}>Cores</b>
+              {Object.keys(trocadas).length > 0 && <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline" }} onClick={() => mudar("__cores", "")}>Voltar às cores do modelo</button>}
+            </span>
+            <div className="linha" style={{ gap: 10, flexWrap: "wrap" }}>
+              {cores.map((c) => (
+                <label key={c} title="Toque para trocar esta cor" style={{ cursor: "pointer", display: "grid", justifyItems: "center", gap: 2 }}>
+                  <input type="color" value={trocadas[c] ?? c} onChange={(e) => mudarCor(c, e.target.value)} style={{ width: 44, height: 44, border: "1px solid var(--linha, #e5e0d8)", borderRadius: 10, padding: 2, background: "#fff", cursor: "pointer" }} />
+                </label>
+              ))}
+            </div>
+            <small className="mudo">Toque numa cor e escolha a da sua marca. As fotos não mudam de cor.</small>
+          </div>
+        )}
+        <small className="mudo">A logo e as letras ficam iguais às do modelo. Para destacar uma palavra em itálico, escreva entre asteriscos: *você*.</small>
       </div>
       <div ref={caixa} style={{ display: "grid", gap: 10, justifyItems: "center" }}>
         <div style={{ width: modelo.largura * escala, height: modelo.altura * escala, overflow: "hidden", borderRadius: 4, boxShadow: "0 10px 28px rgba(20,18,16,.16)", background: "#eee" }}>

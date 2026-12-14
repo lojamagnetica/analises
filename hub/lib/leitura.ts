@@ -137,5 +137,5 @@ export async function caixaDaSemana(portalId: string, semana = semanaDe()) {
   // Dia sem número digitado mas com os arquivos do caixa enviados também conta como lançado.
   const semNumero = [0, 1, 2, 3, 4, 5].map((i) => somaDias(semana, i)).filter((d) => d <= h && !lancados.has(d) && diaDeLoja(d) && !fechadaNoDia(d));
   const comArquivo = await diasComArquivoDoCaixa(portalId, semNumero).catch(() => new Set<string>());
-  return [0, 1, 2, 3, 4, 5].map((i) => { const d = somaDias(semana, i); return { dia: d, lancado: lancados.has(d) || comArquivo.has(d), passou: d < h, hoje: d === h, problemas: problemas.get(d) ?? [], feriado: feriadoNacional(d) ?? (fechadaNoDia(d) ? "Loja fechada" : null) }; });
+  return [0, 1, 2, 3, 4, 5].map((i) => { const d = somaDias(semana, i); return { dia: d, lancado: lancados.has(d) || comArquivo.has(d), soArquivo: !lancados.has(d) && comArquivo.has(d), passou: d < h, hoje: d === h, problemas: problemas.get(d) ?? [], feriado: feriadoNacional(d) ?? (fechadaNoDia(d) ? "Loja fechada" : null) }; });
 }

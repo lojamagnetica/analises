@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
-import { Carregando, primeiroNome, useDados, useLojaFoco, usePortal } from "@/lib/hub";
+import { ACESSO_GERENTE, Carregando, primeiroNome, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { buscarContratoFoco } from "@/lib/foco";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta, dataHora, dia, hoje, mesAtual, MESES_ABREV } from "@/lib/formato";
@@ -56,7 +56,7 @@ const PASSOS_ENTRADA = [
 ];
 
 export default function Inicio() {
-  const { portal, nome, pers, comoLoja, equipe, entrada, persFaltam } = usePortal();
+  const { portal, nome, pers, comoLoja, equipe, entrada, persFaltam, gerente } = usePortal();
   const consultoria = portal.tipo === "Consultoria";
   const mes = mesAtual();
   useEffect(() => { document.title = "Início · magnética.hub"; }, []);
@@ -118,7 +118,8 @@ export default function Inicio() {
   const etapa2 = pers.get(2)?.respostas;
   // Loja com mais de uma responsável ("Fulana e Ciclana"): a boas-vindas fala com todas, no plural sem gênero (há sócios homens).
   const socias = !donoDaLoja && /\s+e\s+/.test(portal.responsavel ?? "") ? (portal.responsavel as string) : "";
-  const quem = donoDaLoja || socias || (typeof etapa2?.seu_nome === "string" && etapa2.seu_nome) || (comoLoja && portal.responsavel) || primeiroNome(nome);
+  // Link gerencial: fala com quem entrou (o gerente), não com a dona.
+  const quem = gerente ? (primeiroNome(nome) || "gerente") : donoDaLoja || socias || (typeof etapa2?.seu_nome === "string" && etapa2.seu_nome) || (comoLoja && portal.responsavel) || primeiroNome(nome);
   const c = consult?.dados;
   const nMes = c ? mesDaConsultoria(c.inicio) : 0;
   const mesC = c ? c.meses[Math.min(Math.max(nMes, 1), c.meses.length) - 1] : null;
@@ -146,7 +147,10 @@ export default function Inicio() {
     .filter((a) => !((a.href === "/gestao/vez" || a.href === "/gestao/pontos" || a.href === "/gestao/conferencia") && portal.sem_equipe))
     // Gamificação oculta no Início até a data de liberação (lib/vez.ts).
     .filter((a) => a.href !== "/gestao/pontos" || gamificacaoLigada(hoje()))
-    .filter((a) => !escondido(a.href));
+    .filter((a) => !escondido(a.href))
+    // Link gerencial: o mesmo Início, só com as áreas dele (MILA, 14/12/2026).
+    .concat(gerente ? [{ href: "/gestao/resultado", rotulo: "Resultado e meta", icone: "chart", cor: "var(--purple)" }, { href: "/assistente", rotulo: "Fale com a Camilla", icone: "chat", cor: "var(--purple)" }] : [])
+    .filter((a) => !gerente || ACESSO_GERENTE.some((g) => a.href.split(/[?#]/)[0] === g || a.href.startsWith(g + "/")));
   const comNovidade = (href: string) => {
     const k = chaveDoAtalho(href);
     // A equipe ignora o que ficou guardado no aparelho dela: vale só quando a loja abriu.
@@ -212,12 +216,14 @@ export default function Inicio() {
         )}
       </div>
 
+      {/* Link gerencial: o Meu dia logo abaixo do nome, para ele saber o que tem no dia dentro da estratégia (MILA, 14/12/2026). */}
+      {gerente && !onboarding && <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} /></div>}
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
       {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
-      {!equipe && <AvisosDaLoja />}
+      {!equipe && !gerente && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}
 
-      {entradaAberta && ent && (
+      {!gerente && entradaAberta && ent && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
           <h3 style={{ marginTop: 0 }}>Para montar o seu Diagnóstico · {passosEntrada.filter((p) => ent[p.chave]).length} de {passosEntrada.length}</h3>
           <p className="mudo" style={{ marginTop: -4 }}>Com esses dados a equipe monta o Diagnóstico da sua loja: ele fica pronto na quarta-feira depois de 5 dias úteis do envio completo. É dele que saem o seu Plano de Ação e o resto do Hub.</p>
@@ -232,7 +238,7 @@ export default function Inicio() {
         </div>
       )}
 
-      {esperandoDiag && ent && (
+      {!gerente && esperandoDiag && ent && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--green)" }}>
           <h3 style={{ marginTop: 0 }}>Recebemos tudo! 🎉</h3>
           <p className="mudo" style={{ margin: 0 }}>
@@ -243,7 +249,7 @@ export default function Inicio() {
         </div>
       )}
 
-      {diagnosticoNovo && (
+      {!gerente && diagnosticoNovo && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--green)" }}>
           <h3 style={{ marginTop: 0 }}>Seu Diagnóstico está pronto! 🎉</h3>
           <p className="mudo" style={{ margin: 0 }}>Veja como a sua loja está hoje: estoque, compras, linhas, fornecedores e a análise do seu Instagram. O seu Plano de Ação e as ferramentas da mentoria também já abriram.</p>
@@ -272,10 +278,10 @@ export default function Inicio() {
         </Link>
       )}
 
-      {fimContrato && contrato && <Renovacao portalId={portal.id} faltam={fimContrato.faltam} consultoria={consultoria} pedida={contrato.pedida} />}
+      {!gerente && fimContrato && contrato && <Renovacao portalId={portal.id} faltam={fimContrato.faltam} consultoria={consultoria} pedida={contrato.pedida} />}
 
       {/* Com o quadro do mês, os combinados ficam dentro dele ("O que acelerar"). */}
-      {!onboarding && !quadro && <SeusCombinados portalId={portal.id} />}
+      {!gerente && !onboarding && !quadro && <SeusCombinados portalId={portal.id} />}
 
       {!onboarding && <>
       <div className="secao">Seus atalhos</div>
@@ -306,18 +312,18 @@ export default function Inicio() {
       </div>
 
       {/* Sua rotina de hoje logo abaixo dos atalhos. Os 7 passos saíram do Hub (MILA, 12/12/2026): o caminho da loja é o Placar dos 90 dias. */}
-      {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
+      {gerente ? null : !trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
         <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} /></div>
       ) : !consultoria && <SempreComVoce />}
       </>}
-      {ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
+      {!gerente && ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
         <p className="ajuda"><Link className="link-loja" href="/comece">▶ Rever o vídeo de boas-vindas e o passo a passo</Link></p>
       )}
 
       {/* No onboarding, o Início fica só com a boas-vindas e o passo a passo de envio. */}
       {!onboarding && <>
       <div className="grade g3 mt">
-        {consultoria ? (
+        {gerente ? null : consultoria ? (
           <>
             <div className="card card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
               <h3>Sua consultoria</h3>

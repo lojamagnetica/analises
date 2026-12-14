@@ -254,7 +254,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       comoEnvios: comoEnviosAgora,
       verComoEnvios: (modo) => {
         gravarComoEnvios(modo);
-        carregar().then(() => router.push(modo === "g" ? "/gestao/resultado" : modo ? "/envios" : "/inicio"));
+        carregar().then(() => router.push(modo === "g" ? "/inicio" : modo ? "/envios" : "/inicio"));
       },
       aprova: equipe && !!perfil?.aprova && !comoCsAgora,
       monta: equipe && (!!perfil?.aprova || !!perfil?.monta),
@@ -351,7 +351,7 @@ export function useEquipe() {
 /** As páginas que quem tem o acesso só do caixa (o ADM dos envios) pode abrir. */
 export const ACESSO_VENDEDORA = ["/meu-dia", "/assistente", "/conta"];
 /** O link gerencial: acompanhar resultado e meta, lançar o caixa, planejar o mês, conteúdo e montador, falar com a Camilla. */
-export const ACESSO_GERENTE = ["/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
+export const ACESSO_GERENTE = ["/inicio", "/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
 export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente", "/conta"];
 
 export const DE_TIME = /^\/(pessoas|mural|clientes\/missoes)(\/|$)/;
@@ -368,7 +368,7 @@ export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { 
   // Loja sem equipe: as páginas de time não abrem nem pelo link.
   if (!hub.equipe && hub.portal?.sem_equipe && DE_TIME.test(caminho)) return "/inicio";
   // Link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo e Montador, Fale com a Camilla.
-  if (hub.gerente && !hub.equipe) return ACESSO_GERENTE.some((p) => caminho === p || caminho.startsWith(p + "/")) ? null : "/gestao/resultado";
+  if (hub.gerente && !hub.equipe) return ACESSO_GERENTE.some((p) => caminho === p || caminho.startsWith(p + "/")) ? null : "/inicio";
   // Login pessoal de vendedora: só o Meu dia (meta, lista da vez, clientes para chamar) e o Fale com a Camilla.
   if (hub.vendedora && !hub.equipe) return ACESSO_VENDEDORA.some((p) => caminho === p || caminho.startsWith(p + "/")) ? null : "/meu-dia";
   // Acesso só do caixa (o ADM que cuida dos envios): Envios, Fechamento de caixa, mural e Fale com a Camilla. O resto leva aos Envios.

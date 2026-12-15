@@ -54,16 +54,16 @@ function NumerosDaSemana() {
 /** O caixa da semana no Início da loja: sem número lançado, não tem leitura na segunda.
  *  Loja sem a Gestão no menu (usa o próprio sistema): manda os números da semana num card só. */
 export function CaixaDaSemana() {
-  const { portal, soCaixa } = usePortal();
+  const { portal, soCaixa, lojaTravada } = usePortal();
   const semGestao = (portal.menu_oculto ?? []).includes("gestao");
   const { dados: tudo } = useDados(async () => {
     if (semGestao) return null;
     // Os relatórios da semana (estoque e crediário), de qualquer loja do portal.
-    const lojas = portal.lojas?.length > 1 ? portal.lojas : [""];
-    const [dias, anterior, lida, ...envios] = await Promise.all([caixaDaSemana(portal.id), caixaDaSemana(portal.id, semanaPassada()), buscarLeitura(portal.id, false).catch(() => null),
+    const lojas = lojaTravada ? [lojaTravada] : portal.lojas?.length > 1 ? portal.lojas : [""];
+    const [dias, anterior, lida, ...envios] = await Promise.all([caixaDaSemana(portal.id, undefined, lojaTravada), caixaDaSemana(portal.id, semanaPassada(), lojaTravada), buscarLeitura(portal.id, false).catch(() => null),
       ...lojas.map((l) => listarEnvios(portal.id, l, semanaAtual()).catch(() => []))]);
     return { dias, anterior, publicadaEm: lida?.leitura?.publicada_em ?? lida?.leitura?.updated_at ?? null, slots: new Set(envios.flat().map((e) => e.slot)) };
-  }, [portal.id, semGestao]);
+  }, [portal.id, semGestao, lojaTravada]);
   if (semGestao) return <NumerosDaSemana />;
   if (!tudo) return null;
   const dados = tudo.dias;

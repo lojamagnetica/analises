@@ -101,13 +101,15 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
     const meuAberto = p.atend.find((a) => a.pessoa_id === p.pessoa.id && !a.resultado) ?? null;
     const metas = metasDoTime(p.plano.meta_loja, p.plano.vendedoras, p.plano.ajustes);
     const meta = metas[p.pessoa.id] ?? null;
+    // Meta individual 0 no plano = vendedora sem meta (ex.: extra de Natal): a venda dela soma na loja e a tela mostra só os números dela.
+    const semMeta = p.plano.ajustes?.[p.pessoa.id] === 0;
     // Loja com uma vendedora só: a meta mostrada é a da loja, com tudo o que a loja vendeu (caixa), não só o que saiu no nome dela.
     const daLoja = p.plano.vendedoras.length === 1 && !!p.loja_mes;
     const real = daLoja ? p.loja_mes!.faturamento : (p.mes?.faturamento ?? 0);
     const md = meta ? metaDoDia({ meta, realizado: real, hoje: p.hoje }) : null;
     const pa = p.mes && p.mes.vendas ? p.mes.pecas / p.mes.vendas : null;
     const tkm = p.mes && p.mes.vendas ? p.mes.faturamento / p.mes.vendas : null;
-    return { eu, espera, minha: eu?.status === "fila" ? espera.findIndex((f) => f.pessoa_id === p.pessoa.id) + 1 : 0, meuAberto, meta, real, daLoja, ate: daLoja ? p.loja_mes!.ate : (p.mes?.ate ?? null), suas: p.mes?.faturamento ?? 0, md, pa, tkm, resumo: resumoDoDia(p.atend), meus: p.atend.filter((a) => a.pessoa_id === p.pessoa.id) };
+    return { eu, espera, minha: eu?.status === "fila" ? espera.findIndex((f) => f.pessoa_id === p.pessoa.id) + 1 : 0, meuAberto, meta, real, daLoja, ate: daLoja ? p.loja_mes!.ate : (p.mes?.ate ?? null), suas: p.mes?.faturamento ?? 0, md, pa, tkm, resumo: resumoDoDia(p.atend), semMeta, meus: p.atend.filter((a) => a.pessoa_id === p.pessoa.id) };
   }, [p]);
 
   if (p === undefined) return <div className="carregando">Carregando…</div>;
@@ -174,6 +176,11 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
               {md && !md.batida && <div style={{ marginTop: 6 }}>Faltam <b>{brl(md.faltam)}</b> em {md.diasRestantes} {md.diasRestantes === 1 ? "dia" : "dias"} de loja.</div>}
             </div>
           </div>
+        ) : d.semMeta ? (
+          <div style={{ marginTop: 10 }}>
+            <div style={{ fontSize: 22, fontWeight: 800 }}>{brl(d.suas)}</div>
+            <div className="mudo">vendidos por você no mês · tudo soma na meta da loja</div>
+          </div>
         ) : <p className="mudo">A sua meta do mês aparece aqui quando a gestora definir.</p>}
         {motivoMsg && <p style={{ margin: "10px 0 0", fontWeight: 700 }}>{motivoMsg}</p>}
         {d.daLoja && d.suas > 0 && <p className="mudo" style={{ margin: "6px 0 0", fontSize: 14 }}>Suas vendas no mês: <b>{brl(d.suas)}</b></p>}
@@ -192,6 +199,8 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
           </>
         ) : md ? (
           <div style={{ fontSize: 24, fontWeight: 800 }}>Meta do mês batida! 🎉</div>
+        ) : d.semMeta ? (
+          <p style={{ margin: "4px 0 0" }}>Cada venda sua ajuda a loja a bater a meta. O objetivo é <b>P.A. {n1(p.mural.pa)}</b>{p.mural.tkm ? <> e <b>ticket médio {brl(p.mural.tkm)}</b></> : null}.</p>
         ) : (
           <p style={{ margin: "4px 0 0" }}>Sua gestora ainda não definiu a sua meta do mês. Enquanto isso, o objetivo é <b>P.A. {n1(p.mural.pa)}</b>{p.mural.tkm ? <> e <b>ticket médio {brl(p.mural.tkm)}</b></> : null}.</p>
         )}

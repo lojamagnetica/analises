@@ -109,7 +109,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
     const md = meta ? metaDoDia({ meta, realizado: real, hoje: p.hoje }) : null;
     const pa = p.mes && p.mes.vendas ? p.mes.pecas / p.mes.vendas : null;
     const tkm = p.mes && p.mes.vendas ? p.mes.faturamento / p.mes.vendas : null;
-    return { eu, espera, minha: eu?.status === "fila" ? espera.findIndex((f) => f.pessoa_id === p.pessoa.id) + 1 : 0, meuAberto, meta, real, daLoja, ate: daLoja ? p.loja_mes!.ate : (p.mes?.ate ?? null), suas: p.mes?.faturamento ?? 0, md, pa, tkm, resumo: resumoDoDia(p.atend), semMeta, meus: p.atend.filter((a) => a.pessoa_id === p.pessoa.id) };
+    return { eu, espera, minha: eu?.status === "fila" ? espera.findIndex((f) => f.pessoa_id === p.pessoa.id) + 1 : 0, meuAberto, meta, real, daLoja, ate: p.loja_mes?.ate ?? p.mes?.ate ?? null, suas: p.mes?.faturamento ?? 0, md, pa, tkm, resumo: resumoDoDia(p.atend), semMeta, meus: p.atend.filter((a) => a.pessoa_id === p.pessoa.id) };
   }, [p]);
 
   if (p === undefined) return <div className="carregando">Carregando…</div>;
@@ -186,7 +186,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
         {d.daLoja && d.suas > 0 && <p className="mudo" style={{ margin: "6px 0 0", fontSize: 14 }}>Suas vendas no mês: <b>{brl(d.suas)}</b></p>}
         <Barra rotulo="P.A." valor={d.pa} meta={p.mural.pa} texto={d.pa === null ? "" : n1(d.pa)} />
         {p.mural.tkm !== null && <Barra rotulo="Ticket médio" valor={d.tkm} meta={p.mural.tkm} texto={d.tkm === null ? "" : brl(d.tkm)} />}
-        <p className="ajuda" style={{ marginBottom: 0 }}>{d.ate ? `Atualizado com o caixa lançado até ${d.ate.slice(8)}/${d.ate.slice(5, 7)}.` : "Aparece quando o caixa do mês for lançado."}</p>
+        <p className="ajuda" style={{ marginBottom: 0 }}>{d.ate ? `Atualizado com o caixa da loja lançado até ${d.ate.slice(8)}/${d.ate.slice(5, 7)}.` : "Aparece quando o caixa do mês for lançado."}</p>
       </div>
 
       {/* O objetivo do dia: o que fazer hoje para chegar na meta */}

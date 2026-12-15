@@ -1,0 +1,47 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisor · Case Magnético nº 2</title>
+<style>
+body{margin:0;background:#E2D6C4;color:#352012;font-family:Helvetica,Arial,sans-serif}
+header{background:#121720;color:#E2D6C4;padding:22px 24px}
+header small{letter-spacing:.25em;color:#A89077;font-size:11px}
+header h1{font-family:Georgia,serif;font-weight:400;margin:6px 0 0;font-size:24px}
+.wrap{display:flex;gap:24px;padding:20px;flex-wrap:wrap}
+.vid{flex:0 0 330px}
+video{width:330px;border-radius:6px;background:#121720}
+.load{margin-top:10px;font-size:13px}
+.list{flex:1;min-width:300px}
+.row{background:#efe7da;border:1px solid #cdbfa9;border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.row .t{font-size:12px;color:#7a6650;cursor:pointer;text-decoration:underline}
+.row input,.row textarea{width:100%;box-sizing:border-box;border:1px solid #cdbfa9;border-radius:4px;padding:6px;font-size:14px;margin-top:5px;background:#fbf8f3;color:#352012}
+.row input.k{font-family:Georgia,serif;font-style:italic;font-size:16px}
+.row textarea{height:34px;font-size:13px}
+h2{font-family:Georgia,serif;font-weight:400;font-size:18px;margin:18px 0 8px}
+button{background:#461216;color:#E2D6C4;border:0;border-radius:6px;padding:12px 18px;font-size:15px;cursor:pointer;position:sticky;bottom:12px}
+#ok{margin-left:10px;font-size:13px}
+</style></head><body>
+<header><small>CASE MAGNÉTICO · Nº 2 · REVISOR</small><h1>Quem tirou o pinheiro do Natal da Ricardo Almeida?</h1></header>
+<div class="wrap">
+<div class="vid"><video id="v" src="https://lojamagnetica.github.io/analises/midia/conteudo/b1b6055a-0a7f-4d0a-abda-bce1558f7215/video.mp4" controls playsinline></video>
+<div class="load">Se o vídeo não aparecer: <input type="file" accept="video/*" id="f"></div>
+<h2>Notas gerais</h2><div class="row"><textarea id="geral" style="height:90px" placeholder="Ex.: trilha mais baixa, trocar a imagem do começo, capa..."></textarea></div>
+</div>
+<div class="list"><h2>Textos na tela</h2><div id="caps"></div>
+<h2>Cartela da série</h2><div class="row"><span class="t">aos 3s</span>
+<input id="card1" value="CASE MAGNÉTICO · Nº 2"><input id="card2" class="k" value="o que as grandes marcas ensinam pra tua loja"><textarea id="cardn" placeholder="Observação"></textarea></div>
+<button onclick="copiar()">Copiar correções</button><span id="ok"></span></div></div>
+<script>
+const CAPS=[{"t": 0.05, "l1": "quem teve a ideia de", "key": "tirar o pinheiro"}, {"t": 1.77, "l1": "da campanha de Natal da", "key": "Ricardo Almeida?"}, {"t": 3.3, "l1": "em 16 de novembro,", "key": "Let's Celebrate"}, {"t": 5.61, "l1": "no lugar do pinheiro,", "key": "árvore esculpida à mão"}, {"t": 7.73, "l1": "com folhas de", "key": "plantas brasileiras"}, {"t": 9.47, "l1": "enfeites laranja,", "key": "a cor nova da marca"}, {"t": 12.23, "l1": "", "key": "parece só estética..."}, {"t": 13.53, "l1": "mas repara no que veio", "key": "junto com a árvore"}, {"t": 15.25, "l1": "um", "key": "guia de presentes pronto"}, {"t": 16.65, "l1": "e um serviço chamado", "key": "Personal Consultant"}, {"t": 18.38, "l1": "que leva uma seleção de peças", "key": "até o cliente"}, {"t": 20.68, "l1": "a árvore", "key": "chama atenção"}, {"t": 21.7, "l1": "mas o que vende", "key": "é o que vem depois dela"}, {"t": 23.09, "l1": "", "key": "por que funciona?"}, {"t": 24.06, "l1": "em dezembro, o grande volume de venda", "key": "não é pra ele"}, {"t": 27.19, "l1": "é pra alguém que ele", "key": "nem sabe vestir"}, {"t": 29.58, "l1": "quem está inseguro", "key": "não quer mais opção"}, {"t": 31.01, "l1": "quer alguém que", "key": "decida junto"}, {"t": 32.59, "l1": "repara em", "key": "3 coisas"}, {"t": 33.78, "l1": "01 · chamou atenção com o que é seu:", "key": "uma árvore brasileira"}, {"t": 36.4, "l1": "02 · tirou do cliente", "key": "o trabalho de escolher"}, {"t": 38.35, "l1": "03 · levou", "key": "a loja até o cliente"}, {"t": 40.48, "l1": "não é pra você", "key": "trocar a árvore da vitrine"}, {"t": 42.9, "l1": "nem", "key": "contratar um consultor"}, {"t": 45.55, "l1": "é pra adaptar e fazer", "key": "a tua versão"}, {"t": 47.4, "l1": "um guia com", "key": "6 a 10 peças por perfil"}, {"t": 49.19, "l1": "pra ele, pra ela,", "key": "por faixa de valor"}, {"t": 51.14, "l1": "e a", "key": "malinha de Natal"}, {"t": 51.98, "l1": "pro cliente que", "key": "não tem tempo de ir à loja"}, {"t": 53.58, "l1": "em dezembro, a gente", "key": "não vende só a peça"}, {"t": 55.47, "l1": "a gente vende", "key": "a decisão pronta"}, {"t": 56.77, "l1": "a embalagem bem feita,", "key": "a solução completa"}, {"t": 58.42, "l1": "", "key": "encaminha pro teu time"}, {"t": 59.07, "l1": "e aprende com a", "key": "Ricardo Almeida"}];
+const box=document.getElementById('caps');
+CAPS.forEach((c,i)=>{const d=document.createElement('div');d.className='row';
+d.innerHTML=`<span class="t" data-t="${c.t}">${c.t.toFixed(1)}s ▶</span><input class="l" value="${c.l1}" placeholder="linha de cima"><input class="k" value="${c.key}"><textarea placeholder="Observação (tempo, imagem, corte...)"></textarea>`;
+d.querySelector('.t').onclick=()=>{const v=document.getElementById('v');v.currentTime=c.t;v.play()};box.appendChild(d)});
+document.getElementById('f').onchange=e=>{const v=document.getElementById('v');v.src=URL.createObjectURL(e.target.files[0])};
+function copiar(){let out=['Correções · Case Magnético nº 2'];
+[...box.children].forEach((d,i)=>{const c=CAPS[i];const l=d.querySelector('.l').value,k=d.querySelector('.k').value,n=d.querySelector('textarea').value.trim();
+if(l!==c.l1||k!==c.key||n){out.push(`• ${c.t.toFixed(1)}s: "${c.l1} / ${c.key}"`+((l!==c.l1||k!==c.key)?` → "${l} / ${k}"`:'')+(n?` | obs: ${n}`:''))}});
+const c1=document.getElementById('card1').value,c2=document.getElementById('card2').value,cn=document.getElementById('cardn').value.trim();
+if(c1!=='CASE MAGNÉTICO · Nº 2'||c2!=='o que as grandes marcas ensinam pra tua loja'||cn)out.push(`• Cartela: "${c1}" / "${c2}"`+(cn?` | obs: ${cn}`:''));
+const g=document.getElementById('geral').value.trim();if(g)out.push('• Geral: '+g);
+if(out.length==1)out.push('Tudo aprovado ✅');
+navigator.clipboard.writeText(out.join('\n')).then(()=>{document.getElementById('ok').textContent='Copiado! Cola aqui no chat.'}).catch(()=>{prompt('Copie o texto:',out.join('\n'))})}
+</script></body></html>

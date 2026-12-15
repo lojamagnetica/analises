@@ -117,9 +117,11 @@ export async function salvarNumerosSemana(n: NumerosSemana) {
 }
 
 /** Dias da semana atual (segunda a sábado) com e sem caixa lançado. */
-export async function caixaDaSemana(portalId: string, semana = semanaDe()) {
+export async function caixaDaSemana(portalId: string, semana = semanaDe(), loja = "") {
+  let qc = sb().from("loja_caixa").select("dia, loja, faturamento, vendas, pecas, pagamentos, vendedoras, origem, justificativa").eq("portal_id", portalId).gte("dia", semana);
+  if (loja) qc = qc.eq("loja", loja);
   const [{ data }, { count }] = await Promise.all([
-    sb().from("loja_caixa").select("dia, loja, faturamento, vendas, pecas, pagamentos, vendedoras, origem, justificativa").eq("portal_id", portalId).gte("dia", semana),
+    qc,
     sb().from("loja_equipe").select("id", { count: "exact", head: true }).eq("portal_id", portalId).eq("ativo", true),
   ]);
   const { data: pt } = await sb().from("portais").select("regras_caixa").eq("id", portalId).maybeSingle();
@@ -136,6 +138,6 @@ export async function caixaDaSemana(portalId: string, semana = semanaDe()) {
   const h = hoje();
   // Dia sem número digitado mas com os arquivos do caixa enviados também conta como lançado.
   const semNumero = [0, 1, 2, 3, 4, 5].map((i) => somaDias(semana, i)).filter((d) => d <= h && !lancados.has(d) && diaDeLoja(d) && !fechadaNoDia(d));
-  const comArquivo = await diasComArquivoDoCaixa(portalId, semNumero).catch(() => new Set<string>());
+  const comArquivo = await diasComArquivoDoCaixa(portalId, semNumero, loja).catch(() => new Set<string>());
   return [0, 1, 2, 3, 4, 5].map((i) => { const d = somaDias(semana, i); return { dia: d, lancado: lancados.has(d) || comArquivo.has(d), soArquivo: !lancados.has(d) && comArquivo.has(d), passou: d < h, hoje: d === h, problemas: problemas.get(d) ?? [], feriado: feriadoNacional(d) ?? (fechadaNoDia(d) ? "Loja fechada" : null) }; });
 }

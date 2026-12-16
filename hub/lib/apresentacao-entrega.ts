@@ -20,6 +20,8 @@ export type Entrega = {
   materiais: (MaterialCampanha & { campanha: string; capaUrl?: string })[];
   vitrine: string[]; // até 8 artes prontas do calendário, para a abertura
   avisosPrimeira: Aviso[];
+  /** Páginas prontas entregues em O que você recebeu (material com anexo .html). */
+  paginas: { id: string; titulo: string; liberado: boolean }[];
 };
 
 const ehData = (k: string) => /^\d{4}-\d{2}-\d{2}$/.test(k);
@@ -27,7 +29,7 @@ const ehData = (k: string) => /^\d{4}-\d{2}-\d{2}$/.test(k);
 export const semNotas = (t: string) => t.split(/\n\n/).filter((b) => !/^(Foto|Observação|Cole no grupo)/.test(b.trim())).join("\n\n").trim();
 
 export async function buscarEntregaCompleta(id: string): Promise<Entrega | null> {
-  const [{ data: p }, { data: cs }, { data: ps }, { data: pi }, { data: an }, { count: cli }, { count: mods }, { data: bio }] = await Promise.all([
+  const [{ data: p }, { data: cs }, { data: ps }, { data: pi }, { data: an }, { count: cli }, { count: mods }, { data: bio }, { data: pgs }] = await Promise.all([
     sb().from("portais").select("id, loja, responsavel, menu_oculto, menu_trancado, area_campanhas, plano_titulos, plano_inicio").eq("id", id).maybeSingle(),
     sb().from("loja_campanhas").select("*").eq("portal_id", id).order("inicio"),
     sb().from("loja_posts").select("id, data, formato, imagens").eq("portal_id", id).order("data"),
@@ -36,6 +38,7 @@ export async function buscarEntregaCompleta(id: string): Promise<Entrega | null>
     sb().from("loja_clientes").select("id", { count: "exact", head: true }).eq("portal_id", id),
     sb().from("loja_modelos").select("id", { count: "exact", head: true }).eq("portal_id", id),
     sb().from("bio_paginas").select("slug, publicada").eq("portal_id", id).maybeSingle(),
+    sb().from("consultoria_materiais").select("id, titulo, arquivo, liberado").eq("portal_id", id).ilike("arquivo", "%.html").order("created_at"),
   ]);
   if (!p) return null;
   const campanhas = (cs ?? []) as Campanha[];
@@ -70,5 +73,6 @@ export async function buscarEntregaCompleta(id: string): Promise<Entrega | null>
     materiais: materiais.map((m) => ({ ...m, capaUrl: urlCapa(m.capa) })),
     vitrine: assinadas.map((a) => a.signedUrl).filter(Boolean) as string[],
     avisosPrimeira,
+    paginas: ((pgs ?? []) as { id: string; titulo: string; liberado: boolean }[]).map(({ id: pid, titulo, liberado }) => ({ id: pid, titulo, liberado })),
   };
 }

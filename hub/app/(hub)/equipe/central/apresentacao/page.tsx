@@ -128,17 +128,19 @@ function montarTelas(e: Entrega, nome: string): Tela[] {
     ),
   });
 
+  // Análise do perfil: a CS só mostra, sem detalhar. Quem explica é a Camilla, no vídeo dentro da análise.
+  const pgCampanhas = e.paginas.find((x) => /campanha/i.test(x.titulo));
   if (e.analise && visivel(e, "/conteudo")) telas.push({
-    id: "analise", area: "Conteúdo › Análise do Instagram",
+    id: "analise", area: "Início › Análise do perfil",
     titulo: "A análise do seu Instagram",
-    sub: "Onde o perfil trava hoje e o que muda primeiro.",
+    sub: "Onde o perfil trava hoje e o que muda primeiro. A Camilla explica tudo no vídeo.",
     roteiro: [
-      "Mostre que tudo começou daqui: a análise explica por que as campanhas foram montadas assim.",
-      "Passe pela bio, pelos destaques e pelo que mais deu resultado. Leve, sem tom de crítica: \"isso aqui é o que vamos ajustar juntas\".",
-      "Se ela perguntar detalhe, diga que a Camilla gravou um vídeo explicando a análise (quando estiver liberado).",
+      "Só mostre, sem detalhar: role a página por cima para ela ver o tamanho do material.",
+      "Diga: \"a Camilla gravou um vídeo explicando cada ponto, ele está dentro da análise. Assista com calma depois.\"",
+      "Ligue com a próxima tela: \"tudo o que a análise pede já virou campanha pronta\".",
     ],
-    corpo: <Area e={e} caminho="/conteudo" oque="A leitura completa do seu perfil: o que já funciona, o que trava o alcance e as correções que entram primeiro (bio, destaques, link e conteúdo)."
-      passos={["No menu, toque em <b>Conteúdo › Análise do Instagram</b>.", "Leia com calma, uma parte por vez.", "Os ajustes que ela pede já estão no seu <b>Plano de ação</b>, um por semana."]} />,
+    corpo: <Area e={e} caminho="/conteudo" oque="A leitura completa do seu perfil, com o vídeo da Camilla explicando cada ponto."
+      passos={["No <b>Início</b>, toque no atalho da <b>Análise do perfil</b> (ou no menu, em Conteúdo › Análise do Instagram).", "Assista ao vídeo da Camilla dentro da análise.", "Os ajustes que ela pede já estão no seu <b>Plano de ação</b>."]} />,
   });
 
   if (e.campanhas.length) telas.push({
@@ -164,6 +166,19 @@ function montarTelas(e: Entrega, nome: string): Tela[] {
           </div>
         )} />
     ),
+  });
+
+  if (pgCampanhas) telas.push({
+    id: "mes-a-mes", area: "O que você recebeu",
+    titulo: "As campanhas, mês a mês",
+    sub: "Tudo num documento só, para ver de uma vez e se antecipar.",
+    roteiro: [
+      "Mostre que, além do Hub, ela tem o mapa completo: mês a mês, com a oferta, os stories, os posts, os Reels e as mensagens do grupo de cada campanha.",
+      "Mostre a página de dezembro e diga o que ela decide (o que está entre colchetes).",
+      "Reforce: o dia a dia ela segue pelo Hub; este documento é para ver o todo e se antecipar.",
+    ],
+    corpo: <Area e={e} caminho={`/consultoria/materiais/ver?id=${pgCampanhas.id}`} oque="O plano das campanhas de dezembro a março: cada campanha com oferta, gatilho, stories do suspense, posts, Reels com vídeo de referência e as 3 mensagens do Grupo VIP."
+      passos={["No menu, toque em <b>O que você recebeu</b>.", "Abra <b>As campanhas, mês a mês</b>.", "Antes de cada campanha, decida o que está entre colchetes (valor, brinde)."]} />,
   });
 
   if (c1) telas.push({
@@ -304,6 +319,34 @@ function montarTelas(e: Entrega, nome: string): Tela[] {
             <p className="mudo" style={{ margin: 0, fontSize: 15 }}>{e.bio.publicada ? "Publicado." : "Pronto para publicar."} Fica em Conteúdo › Link da Bio.</p>
           </div>
         )}
+      </div>
+    ),
+  });
+
+  // Link da bio novo: o que é, onde fica no Hub e como trocar no Instagram.
+  const linkBio = e.materiais.find((m) => /bio/i.test(m.titulo) && (m.link || m.arquivo));
+  const camBio = linkBio ? e.campanhas.find((c) => c.nome === linkBio.campanha) : undefined;
+  if (linkBio || e.bio) telas.push({
+    id: "bio", area: linkBio ? `Campanha › Materiais · ${linkBio.campanha}` : "Conteúdo › Link da Bio",
+    titulo: "O link da bio novo",
+    sub: "A porta de entrada do Grupo VIP, com o cupom de primeira compra.",
+    roteiro: [
+      "Explique para que serve: quem chega no perfil toca no link e entra no Grupo VIP; é para lá que o QR do cartão também leva.",
+      "Mostre onde está no Hub e faça a troca no Instagram junto com ela, no celular dela, se der tempo.",
+      "Aproveite para colar a bio nova (está na análise do perfil).",
+    ],
+    corpo: (
+      <div className="grade g2" style={{ gap: 16 }}>
+        <div className="card" style={{ margin: 0 }}>
+          <h3 style={{ marginTop: 0 }}>Onde fica no Hub</h3>
+          <ComoUsar passos={linkBio
+            ? ["No <b>Início</b>, toque em <b>Campanhas</b>.", `Abra <b>${camBio?.nome ?? linkBio.campanha}</b> e desça até <b>Materiais da campanha</b>.`, `Em <b>${linkBio.titulo}</b>, toque no botão para abrir e copiar o endereço.`]
+            : ["No menu, toque em <b>Conteúdo › Link da Bio</b>.", "Confira os botões e toque em <b>Publicar</b>.", "Copie o endereço da página."]} />
+        </div>
+        <div className="card" style={{ margin: 0 }}>
+          <h3 style={{ marginTop: 0 }}>Como trocar no Instagram</h3>
+          <ComoUsar passos={["No seu perfil, toque em <b>Editar perfil</b>.", "Toque em <b>Links</b> › <b>Adicionar link externo</b>.", "Cole o endereço, dê um nome (ex.: Grupo VIP) e toque em <b>Concluir</b>.", "Tire o link antigo, para ficar só o novo."]} />
+        </div>
       </div>
     ),
   });

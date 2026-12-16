@@ -40,9 +40,9 @@ const PERFIL: Arquivo[] = [
 const DESTAQUES: { pasta: string; nome: string; stories: number }[] = [
   { pasta: "01-comece-aqui", nome: "Comece aqui", stories: 4 },
   { pasta: "02-formacao", nome: "Formação", stories: 5 },
-  { pasta: "03-metodo", nome: "Método", stories: 5 },
+  { pasta: "03-metodo", nome: "Método", stories: 4 },
   { pasta: "04-conteudo", nome: "Conteúdo", stories: 3 },
-  { pasta: "05-eventos", nome: "Eventos", stories: 4 },
+  { pasta: "05-eventos", nome: "Eventos", stories: 3 },
   { pasta: "06-marcas", nome: "Marcas", stories: 4 },
 ];
 const destaques = (tema: "claro" | "escuro"): Arquivo[] =>

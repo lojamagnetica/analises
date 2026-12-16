@@ -196,7 +196,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
       <p className="mudo" style={{ fontSize: 14 }}>
         {itens.length
           ? "Na ordem de postagem. Toque na imagem para ver grande antes de baixar. No celular, o botão abre o compartilhar: escolha “Salvar imagens”."
-          : "Ainda não tem arquivo neste post. Se você aprovou uma arte ou um vídeo por fora, suba aqui para ficar tudo junto."}
+          : "Ainda não tem arquivo neste post. Suba aqui as fotos das peças, o vídeo gravado ou uma arte que você aprovou por fora: fica tudo junto do post."}
       </p>
       {msg && <div className="aviso">{msg}</div>}
       {itens.length > 0 && (
@@ -210,7 +210,9 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
                   : <img src={urls[i.path]} alt={`Arquivo ${k + 1}`} loading="lazy" onClick={() => setVer(k)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "contain", background: "#f3efe9", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", cursor: "zoom-in" }} />
                 : <div style={{ width: "100%", aspectRatio: "4 / 5", background: "#e8e4dc", borderRadius: 8 }} />}
               <button type="button" className="btn s peq" onClick={() => postImagemBaixar(i).catch((e) => setMsg(e.message))}>Baixar {k + 1}</button>
-              {i.modelo_id && <button type="button" className="btn s peq" onClick={() => abrirEditor(i)}>Editar o card</button>}
+              {i.modelo_id
+                ? <button type="button" className="btn s peq" onClick={() => abrirEditor(i)}>Editar o card</button>
+                : !ehVideo(i.nome) && <small className="mudo" style={{ fontSize: 11.5, lineHeight: 1.3 }}>Arte pronta da equipe. Viu um erro? Avise a Claudia: a equipe corrige.</small>}
               <div className="linha entre" style={{ fontSize: 11.5 }}>
                 <span className="linha" style={{ gap: 6 }}>
                   {k > 0 && <button type="button" className="link-loja" onClick={() => mover(k, -1)} aria-label="Mover para antes">←</button>}
@@ -304,7 +306,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
         </div>
       )}
       <label className="btn s peq mt" style={{ display: "inline-block", cursor: "pointer" }}>
-        {itens.length ? "Adicionar arquivo" : "Subir arquivo pronto"}
+        {itens.length ? "Adicionar fotos ou vídeo" : "Subir fotos ou vídeo"}
         <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { subir(e.target.files); e.target.value = ""; }} />
       </label>
     </div>
@@ -439,6 +441,7 @@ function PostDaLoja() {
       <Arquivos p={p} aoMudar={recarregar} />
 
       <BlocoTexto titulo="Roteiro" texto={roteiroSemMsg} copiar="Copiar roteiro" vazio="Sem roteiro neste post."
+        ajuda={/\[[^\]]+\]/.test(roteiroSemMsg) ? "Este roteiro é um molde: troque o que está entre [ ] pelas suas peças e pela sua loja. O que está entre ( ) é dica de como gravar e não aparece no vídeo. Toque em “editar” para escrever a sua versão." : undefined}
         aoSalvar={async (t) => { await postSalvar(p.id, { roteiro: juntarRoteiro(t, msgLista) }); recarregar(); }} />
 
       {msgLista && (

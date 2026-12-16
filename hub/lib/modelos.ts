@@ -1,8 +1,10 @@
 "use client";
 
 // Modelos de card da campanha: a arte é um HTML pronto (cores, logo e letras travados) e a loja
-// só troca os campos marcados com data-campo. O HTML fica no Storage; a imagem sai pelo html2canvas.
+// só troca os campos marcados com data-campo. O HTML fica no Storage; a imagem sai pelo próprio navegador
+// (igual à prévia) e, só se ele recusar, pelo html2canvas.
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { fotografarDocumento } from "@/lib/foto-nativa";
 
 const sb = () => supabaseBrowser();
 const BALDE = "relatorios";
@@ -287,6 +289,8 @@ export async function gerarImagem(m: Modelo, v: Valores): Promise<Blob> {
   document.body.appendChild(frame);
   try {
     const doc = await montarNoFrame(frame, html, m, v);
+    // 1º o navegador fotografa o card como ele aparece na prévia (espaços e entrelinhas certos).
+    try { return await fotografarDocumento(doc, m.largura, m.altura); } catch { /* cai no html2canvas abaixo */ }
     const alvo = (doc.body.firstElementChild as HTMLElement) ?? doc.body;
     await levarFontesParaPagina(doc);
     const { default: html2canvas } = await import("html2canvas");

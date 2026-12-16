@@ -7,7 +7,8 @@ import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
-import { antesFeitos, buscarCampanhaAtiva, buscarPostsDaCampanha, itensDoDia, marcarCampanha, semanaDaCampanha, semanasDaCampanha, type Aba, type Campanha } from "@/lib/campanha";
+import { Copiar } from "@/components/Copiar";
+import { antesFeitos, buscarCampanha, buscarCampanhaAtiva, urlMaterial, buscarPostsDaCampanha, itensDoDia, marcarCampanha, semanaDaCampanha, semanasDaCampanha, type Aba, type Campanha, type MaterialCampanha } from "@/lib/campanha";
 
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "antes", rotulo: "1 · Antes" },
@@ -19,7 +20,9 @@ export default function SuaCampanha() {
   const { portal, equipe } = usePortal();
   // Portal com mais de uma loja: cada loja tem a sua campanha (com "as lojas juntas", abre a primeira).
   const [lojaFoco] = useLojaFoco(true);
-  const { dados } = useDados(() => buscarCampanhaAtiva(portal.id, undefined, lojaFoco), [portal.id, lojaFoco]);
+  // Área Campanhas: /campanha?id=… abre uma campanha da lista (a de agora, as próximas e as que já aconteceram).
+  const [idPedido] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("id")));
+  const { dados } = useDados(() => (idPedido ? buscarCampanha(idPedido) : buscarCampanhaAtiva(portal.id, undefined, lojaFoco)), [portal.id, lojaFoco, idPedido]);
   // Ao voltar de um post (botão Fazer), reabre a mesma aba e a mesma semana, no mesmo ponto da página.
   const [volta] = useState<{ aba: Aba; semana: number; y: number } | null>(() => {
     try { const v = sessionStorage.getItem("campanha-volta"); sessionStorage.removeItem("campanha-volta"); return v ? JSON.parse(v) : null; } catch { return null; }
@@ -33,7 +36,7 @@ export default function SuaCampanha() {
   const [feitos, setFeitos] = useState<Record<string, string> | null>(null);
   const [erro, setErro] = useState("");
   if (dados === undefined) return <Carregando />;
-  const voltar = { href: "/inicio", rotulo: "Início" };
+  const voltar = portal.area_campanhas ? { href: "/campanhas", rotulo: "Campanhas" } : { href: "/inicio", rotulo: "Início" };
   if (!dados) {
     return (
       <>
@@ -59,6 +62,8 @@ export default function SuaCampanha() {
         sub={<>{dataCurta(c.inicio).slice(0, 5)} a {dataCurta(c.fim).slice(0, 5)}{s.atual ? ` · semana ${s.atual} de ${s.total}` : " · semana de preparo"}{c.aprovada_em ? ` · aprovada pela Camilla em ${dataCurta(c.aprovada_em).slice(0, 5)}` : ""}</>} />
       {equipe && c.status === "rascunho" && <div className="aviso mb">Rascunho: a loja ainda não vê esta campanha.</div>}
       {erro && <div className="aviso mb">{erro}</div>}
+
+      {(c.materiais?.length ?? 0) > 0 && <Materiais lista={c.materiais!} />}
 
       <div className="abas-campanha">
         {ABAS.map((a) => (
@@ -181,9 +186,12 @@ function Semanas({ c, marcar, volta }: { c: Campanha; marcar: (chave: string, fe
                         : <button className={`num-c${it.feito ? " ok" : ""}`} style={{ flexBasis: 26, width: 26, height: 26 }} onClick={() => marcar(it.chave, !it.feito)} aria-label={it.feito ? `Desmarcar: ${it.titulo}` : `Marcar como feito: ${it.titulo}`}>{it.feito ? "✓" : ""}</button>}
                       <div className="t">
                         <span style={it.feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>{it.titulo}</span>
-                        {it.texto && !it.feito && <small>{it.texto}</small>}
+                        {it.texto && !it.feito && (portal.area_campanhas && it.texto.length > 90
+                          ? <small style={{ whiteSpace: "pre-line" }}>{it.texto}</small>
+                          : <small>{it.texto}</small>)}
+                        {portal.area_campanhas && it.texto && !it.feito && it.texto.length > 90 && <div style={{ marginTop: 6 }}><Copiar texto={textoParaCopiar(it.texto)} rotulo="Copiar o texto" /></div>}
                       </div>
-                      {it.link && <Link className={`btn ${it.botao === "Fazer" && !it.feito ? "p" : "s"} peq`} href={it.post ? `${it.link}&de=campanha` : it.link} onClick={guardar}>{it.feito && it.botao === "Fazer" ? "Rever" : it.botao}</Link>}
+                      {it.link && !(portal.area_campanhas && it.link === "/campanha") && <Link className={`btn ${it.botao === "Fazer" && !it.feito ? "p" : "s"} peq`} href={it.post ? `${it.link}&de=campanha` : it.link} onClick={guardar}>{it.feito && it.botao === "Fazer" ? "Rever" : it.botao}</Link>}
                     </div>
                   ))}
                 </div>
@@ -199,3 +207,35 @@ function Semanas({ c, marcar, volta }: { c: Campanha; marcar: (chave: string, fe
 const diaDaSemana = (d: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC", weekday: "long" }).format(new Date(`${d}T12:00:00Z`));
 // O foco e o destaque podem ter **negrito**; o resto vai como texto.
 const negrito = (t: string) => t.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[x]!)).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+
+// O que vai para a legenda ou para o grupo: o texto sem as notas para a loja (Foto, Observação, Cole no grupo…).
+const textoParaCopiar = (t: string) => t.split(/\n\n/).filter((b) => !/^(Foto|Observação|Cole no grupo)/.test(b.trim())).join("\n\n").trim();
+
+// Materiais da campanha (área Campanhas): o que imprimir, a página da bio, os carrosséis. Arquivo baixa; link abre.
+function Materiais({ lista }: { lista: MaterialCampanha[] }) {
+  const [erro, setErro] = useState("");
+  const baixar = async (m: MaterialCampanha) => {
+    setErro("");
+    const nome = m.arquivo!.split("/").pop()!.replace(/^\d+__/, "");
+    const u = await urlMaterial(m.arquivo!, nome);
+    if (u) window.open(u, "_blank", "noopener"); else setErro("Não deu para abrir o arquivo. Confira a internet e tente de novo.");
+  };
+  return (
+    <div className="card card-borda mb" style={{ ["--c" as string]: "var(--red)" }}>
+      <h3 style={{ margin: "0 0 4px" }}>Materiais da campanha</h3>
+      <p className="ajuda" style={{ margin: "0 0 6px" }}>Tudo o que esta campanha usa, pronto: baixe, imprima ou abra.</p>
+      {erro && <div className="aviso">{erro}</div>}
+      {lista.map((m) => (
+        <div key={m.id} className="item-c">
+          <span className="num-c" style={{ cursor: "default", flexBasis: 26, width: 26, height: 26, fontSize: 13 }} aria-hidden>{m.tipo === "imprimir" ? "🖨" : m.tipo === "link" ? "🔗" : "⬇"}</span>
+          <div className="t"><span>{m.titulo}</span>{m.texto && <small>{m.texto}</small>}</div>
+          {m.arquivo
+            ? <button className="btn s peq" onClick={() => baixar(m)}>{m.botao || "Baixar"}</button>
+            : m.link && (/^https?:/.test(m.link)
+              ? <a className="btn s peq" href={m.link} target="_blank" rel="noopener">{m.botao || "Abrir"}</a>
+              : <Link className="btn s peq" href={m.link}>{m.botao || "Abrir"}</Link>)}
+        </div>
+      ))}
+    </div>
+  );
+}

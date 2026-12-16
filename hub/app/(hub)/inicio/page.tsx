@@ -133,7 +133,9 @@ export default function Inicio() {
   const nomeQuadro = MESES[mesAtual()].toLowerCase();
   const atalhos = (quadro ? [{ href: "/inicio#mes", rotulo: `Tudo de ${nomeQuadro}`, icone: "target", cor: "var(--red)" }] : [])
     .concat(analiseNova ? [{ href: "/conteudo", rotulo: "Sua análise do Instagram", icone: "insta", cor: "var(--orange)" }] : [])
-    .concat(campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
+    // Área Campanhas (piloto): um atalho só para todas as campanhas e os materiais delas, no lugar do bloco no topo.
+    .concat(portal.area_campanhas ? [{ href: "/campanhas", rotulo: "Campanhas", icone: "gift", cor: "var(--red)" }]
+      : campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
     .concat(ATALHOS)
     // A análise da semana e do mês fica à mão da gestão (consultoria).
     .concat(consultoria ? [{ href: "/consultoria/reunioes", rotulo: "Reuniões de gestão", icone: "users", cor: "var(--blue)" }] : [])
@@ -227,7 +229,7 @@ export default function Inicio() {
             : `Este é o Hub da ${portal.loja}. Tudo da sua loja em um lugar só.`}</p>
         </div>
         {/* O quadro "Próximo encontro no Meet" saiu do Início (pedido da Camilla, 22/11/2026). */}
-        {!onboarding && campanha && <CampanhaNoTopo c={campanha} />}
+        {!onboarding && campanha && !portal.area_campanhas && <CampanhaNoTopo c={campanha} />}
         {/* Contrato de Foco: faixa larga e baixa logo abaixo do nome (o resultado à esquerda, a meta e o de acordo à direita). */}
         {!onboarding && foco?.resultado && (
           <Link href="/painel" className="meet foco" style={{ color: "inherit", textDecoration: "none" }}>

@@ -46,12 +46,24 @@ function Bloco({ c, portalId }: { c: Ciclo; portalId: string }) {
             <b>Ritual de segunda · 30 minutos</b>
             <span className={`selo ${feitos.length >= RITUAL.length ? "feito" : "espera"}`}>{feitos.length} de {RITUAL.length}</span>
           </div>
-          {RITUAL.map((r, i) => (
+          {/* O que já foi feito sai da lista: fica só o que falta (MILA, 16/12/2026). */}
+          {RITUAL.map((r, i) => ({ r, i })).filter(({ r }) => !feitos.includes(r.chave)).map(({ r, i }) => (
             <div key={r.chave} className="marcar" style={{ cursor: "default", gap: 10 }}>
-              <input type="checkbox" checked={feitos.includes(r.chave)} onChange={(e) => passo(r.chave, e.target.checked)} aria-label={r.titulo} />
+              <input type="checkbox" checked={false} onChange={(e) => passo(r.chave, e.target.checked)} aria-label={r.titulo} />
               <span><b>{i + 1}. {r.titulo}</b> · {r.oque} <Link className="link-loja" href={r.link}>abrir</Link></span>
             </div>
           ))}
+          {feitos.length > 0 && (
+            <details style={{ marginTop: 6 }}>
+              <summary className="mudo" style={{ cursor: "pointer", fontSize: 12 }}>Feito ({feitos.length}) · ver ou desmarcar</summary>
+              {RITUAL.filter((r) => feitos.includes(r.chave)).map((r) => (
+                <label key={r.chave} className="marcar" style={{ gap: 10 }}>
+                  <input type="checkbox" checked onChange={(e) => passo(r.chave, e.target.checked)} aria-label={r.titulo} />
+                  <span style={{ textDecoration: "line-through", opacity: 0.6 }}>{r.titulo}</span>
+                </label>
+              ))}
+            </details>
+          )}
           {erro && <div className="aviso mt">{erro}</div>}
         </div>
       )}

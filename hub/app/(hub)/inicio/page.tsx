@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
-import { Carregando, primeiroNome, useDados, useLojaFoco, usePortal, useHub } from "@/lib/hub";
+import { ACESSO_GERENTE, Carregando, primeiroNome, useDados, useLojaFoco, usePortal, useHub } from "@/lib/hub";
 import { buscarContratoFoco } from "@/lib/foco";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta, dataHora, dia, hoje, mesAtual, MESES_ABREV } from "@/lib/formato";
@@ -56,7 +56,7 @@ const PASSOS_ENTRADA = [
 ];
 
 export default function Inicio() {
-  const { portal, nome, pers, comoLoja, equipe, entrada, persFaltam } = usePortal();
+  const { portal, nome, pers, comoLoja, equipe, entrada, persFaltam, gerente } = usePortal();
   // Quem está de fato logado: a equipe "vendo como a loja" continua sendo equipe e nunca tira o laranja.
   const daEquipe = useHub().equipe;
   const consultoria = portal.tipo === "Consultoria";
@@ -120,7 +120,8 @@ export default function Inicio() {
   const etapa2 = pers.get(2)?.respostas;
   // Loja com mais de uma responsável ("Fulana e Ciclana"): a boas-vindas fala com todas, no plural sem gênero (há sócios homens).
   const socias = !donoDaLoja && /\s+e\s+/.test(portal.responsavel ?? "") ? (portal.responsavel as string) : "";
-  const quem = donoDaLoja || socias || (typeof etapa2?.seu_nome === "string" && etapa2.seu_nome) || (comoLoja && portal.responsavel) || primeiroNome(nome);
+  // Link gerencial: o Início fala com o próprio gerente, não com o dono.
+  const quem = gerente ? primeiroNome(nome) : donoDaLoja || socias || (typeof etapa2?.seu_nome === "string" && etapa2.seu_nome) || (comoLoja && portal.responsavel) || primeiroNome(nome);
   const c = consult?.dados;
   const nMes = c ? mesDaConsultoria(c.inicio) : 0;
   const mesC = c ? c.meses[Math.min(Math.max(nMes, 1), c.meses.length) - 1] : null;
@@ -153,7 +154,10 @@ export default function Inicio() {
     // Gamificação oculta no Início até a data de liberação (lib/vez.ts).
     .filter((a) => a.href !== "/gestao/pontos" || gamificacaoLigada(hoje()))
     // PLANEJE escondido nesta loja: some também o atalho do planejamento do próximo mês.
-    .filter((a) => !escondido(a.href) && !(a.href.startsWith("/planeje") && escondido("/planeje")));
+    .filter((a) => !escondido(a.href) && !(a.href.startsWith("/planeje") && escondido("/planeje")))
+    // Link gerencial: só os atalhos das páginas que ele abre, mais o Resultado e meta e o Fale com a Camilla (MILA, 16/12/2026).
+    .concat(gerente ? [{ href: "/gestao/resultado", rotulo: "Resultado e meta", icone: "chart", cor: "var(--purple)" }, { href: "/assistente", rotulo: "Fale com a Camilla", icone: "users", cor: "var(--blue)" }] : [])
+    .filter((a) => !gerente || ACESSO_GERENTE.some((p) => { const h = a.href.split(/[?#]/)[0]; return h === p || h.startsWith(p + "/"); }));
   const comNovidade = (href: string) => {
     const k = chaveDoAtalho(href);
     // A equipe ignora o que ficou guardado no aparelho dela: vale só quando a loja abriu.
@@ -236,7 +240,7 @@ export default function Inicio() {
         {/* O quadro "Próximo encontro no Meet" saiu do Início (pedido da Camilla, 22/11/2026). */}
         {!onboarding && campanha && !portal.area_campanhas && <CampanhaNoTopo c={campanha} />}
         {/* Contrato de Foco: faixa larga e baixa logo abaixo do nome (o resultado à esquerda, a meta e o de acordo à direita). */}
-        {!onboarding && foco?.resultado && (
+        {!onboarding && foco?.resultado && !gerente && (
           <Link href="/painel" className="meet foco" style={{ color: "inherit", textDecoration: "none" }}>
             <div className="foco-texto">
               <small>🎯 Contrato de Foco · o resultado nº 1</small>
@@ -330,7 +334,7 @@ export default function Inicio() {
       )}
 
       {/* No onboarding, o Início fica só com a boas-vindas e o passo a passo de envio. */}
-      {!onboarding && <>
+      {!onboarding && !gerente && <>
       <div className="grade g3 mt">
         {consultoria ? (
           <>

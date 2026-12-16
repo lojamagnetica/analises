@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
-import { Carregando, primeiroNome, useDados, useLojaFoco, usePortal } from "@/lib/hub";
+import { Carregando, primeiroNome, useDados, useLojaFoco, usePortal, useHub } from "@/lib/hub";
 import { buscarContratoFoco } from "@/lib/foco";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta, dataHora, dia, hoje, mesAtual, MESES_ABREV } from "@/lib/formato";
@@ -57,6 +57,8 @@ const PASSOS_ENTRADA = [
 
 export default function Inicio() {
   const { portal, nome, pers, comoLoja, equipe, entrada, persFaltam } = usePortal();
+  // Quem está de fato logado: a equipe "vendo como a loja" continua sendo equipe e nunca tira o laranja.
+  const daEquipe = useHub().equipe;
   const consultoria = portal.tipo === "Consultoria";
   const mes = mesAtual();
   useEffect(() => { document.title = "Início · magnética.hub"; }, []);
@@ -69,9 +71,9 @@ export default function Inicio() {
   const [vistos, setVistos] = useState<Record<string, string>>({});
   // O que a lojista já tinha aberto só no aparelho dela sobe para o banco (a equipe passa a ver igual).
   useEffect(() => {
-    if (!podeMarcarVisto(equipe) || !vistosBanco || !novidades) return;
+    if (!podeMarcarVisto(daEquipe) || !vistosBanco || !novidades) return;
     subirVistosDoAparelho(portal.id, Object.keys(novidades), vistosBanco);
-  }, [portal.id, equipe, vistosBanco, novidades]);
+  }, [portal.id, daEquipe, vistosBanco, novidades]);
   // Análise do Instagram liberada e ainda não vista: entra nos atalhos até a loja marcar "Já vi" (MILA, 11/12/2026).
   const { dados: analiseNova } = useDados(() => analisePendente(portal.id).catch(() => false), [portal.id]);
   // O Kit da marca fica em "Nossa marca": com a área fechada e sem nenhum montador pronto, o Montador mostra o cadeado.
@@ -152,7 +154,7 @@ export default function Inicio() {
   const comNovidade = (href: string) => {
     const k = chaveDoAtalho(href);
     // A equipe ignora o que ficou guardado no aparelho dela: vale só quando a loja abriu.
-    const visto = maisRecente(vistos[k] ?? vistosBanco?.[k], equipe ? null : lerVisto(portal.id, href));
+    const visto = maisRecente(vistos[k] ?? vistosBanco?.[k], daEquipe ? null : lerVisto(portal.id, href));
     return !!novidades?.[k] && !trancado(href) && temNovidade(novidades[k], visto);
   };
   // A loja vê o cadeado nas áreas que ainda não abriram; a equipe vê tudo aberto.
@@ -188,7 +190,7 @@ export default function Inicio() {
         {[...atalhos.filter((a) => !trancado(a.href)), ...atalhos.filter((a) => trancado(a.href))].map((a) => (
           <Link key={a.href} href={a.href} className={`atalho${comNovidade(a.href) || (analiseNova && a.href === "/conteudo") ? " novo" : ""}`} style={{ ["--c" as string]: a.cor }}
             onClick={() => {
-              if (!podeMarcarVisto(equipe)) return;
+              if (!podeMarcarVisto(daEquipe)) return;
               const k = chaveDoAtalho(a.href); const em = marcarVisto(portal.id, a.href);
               setVistos((v) => ({ ...v, [k]: em }));
               gravarAtalhoVisto(portal.id, a.href, em).catch(() => undefined);

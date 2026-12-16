@@ -14,6 +14,9 @@ import { emOnboarding, podeAbrir, requisito } from "@/lib/entrada";
 import { buscarCursoAberto } from "@/lib/curso";
 import { areaFechada } from "@/lib/bussola";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { AREAS_COM_NOVIDADE } from "@/lib/novidades-atalhos";
+import { marcarVisto } from "@/lib/atalho-novo";
+import { gravarAtalhoVisto } from "@/lib/atalho-visto";
 
 /** Páginas que abrem mesmo antes do vídeo de boas-vindas. */
 const ANTES_DO_VIDEO = ["/comece", "/guia", "/conta", "/sem-portal"];
@@ -52,6 +55,14 @@ function Casca({ children }: { children: React.ReactNode }) {
   // Enquanto a entrada não termina, confere de novo a cada página (ex.: acabou de cadastrar a equipe).
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!completa) hub.recarregar(); }, [caminho]);
+
+  // A lojista abriu a área (pelo atalho, pelo menu ou por um link): o laranja do atalho dela sai.
+  // Só o acesso da própria loja marca; a equipe, mesmo vendo como a loja, nunca (MILA, 16/12/2026).
+  const portalId = hub.portal?.id;
+  useEffect(() => {
+    if (hub.equipe || !portalId || !AREAS_COM_NOVIDADE.includes(caminho)) return;
+    gravarAtalhoVisto(portalId, caminho, marcarVisto(portalId, caminho)).catch(() => undefined);
+  }, [caminho, portalId, hub.equipe]);
 
   const [cursoFechado, setCursoFechado] = useState(false);
   useEffect(() => { buscarCursoAberto().then((a) => setCursoFechado(!a)); }, [caminho]);

@@ -12,6 +12,7 @@ import { lerModelo, listarModelos, type Modelo, type Valores } from "@/lib/model
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
+import { variaveisDaLoja } from "@/lib/scripts";
 import {
   DIAS_SEMANA, OBJETIVOS, STATUS, diaDaSemana, ehVideo, lerPostLoja, postApagar, postImagemBaixar, postImagemSubir, postImagemTirar,
   postImagemUrl, postSalvar, type ImagemPost, type Post,
@@ -41,6 +42,70 @@ function Exemplos({ roteiro }: { roteiro: string }) {
             <iframe title={x.tipo} src={`https://www.instagram.com/p/${x.id}/embed/`} loading="lazy" style={{ width: "100%", height: 520, border: "1px solid var(--line, #e5e5e5)", borderRadius: 12, background: "#fff" }} />
           </div>
         ))}
+      </div>
+    </div>
+  );
+}
+
+/** "Veja como vai ficar" com as artes prontas: o post do jeito que aparece no Instagram (feed ou story),
+ *  passando as imagens na ordem, com o @ da loja e o começo da legenda. Substitui o exemplo quando o post já está pronto. */
+function ComoVaiFicar({ p, imagens, loja, insta }: { p: Post; imagens: ImagemPost[]; loja: string; insta: string }) {
+  const [urls, setUrls] = useState<string[]>([]);
+  const [k, setK] = useState(0);
+  const [tudo, setTudo] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    Promise.all(imagens.map((i) => postImagemUrl(i.path))).then((u) => { if (vivo) setUrls(u); });
+    return () => { vivo = false; };
+  }, [imagens]);
+  const story = /stor/i.test(p.formato);
+  const n = imagens.length;
+  const atual = imagens[Math.min(k, n - 1)];
+  const nome = (insta || loja).replace(/^@/, "").toLowerCase().replace(/\s+/g, "");
+  const legenda = (p.legenda ?? "").trim();
+  const seta = (d: number, lado: "left" | "right") => (
+    <button type="button" aria-label={d < 0 ? "Anterior" : "Próximo"} onClick={() => setK((x) => Math.max(0, Math.min(n - 1, x + d)))}
+      style={{ position: "absolute", top: "50%", [lado]: 8, transform: "translateY(-50%)", width: 30, height: 30, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.85)", cursor: "pointer", fontSize: 16, lineHeight: 1 }}>{d < 0 ? "‹" : "›"}</button>
+  );
+  const midia = urls[k]
+    ? ehVideo(atual.nome)
+      ? <video src={urls[k]} controls playsInline style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", background: "#000" }} />
+      // eslint-disable-next-line @next/next/no-img-element
+      : <img src={urls[k]} alt={`Imagem ${k + 1} de ${n}`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+    : <div style={{ width: "100%", height: "100%", background: "#e8e4dc" }} />;
+  return (
+    <div className="card mb">
+      <h3 style={{ marginTop: 0 }}>Veja como vai ficar</h3>
+      <p className="ajuda" style={{ margin: "0 0 10px" }}>{story ? "Assim o story aparece no celular de quem te segue." : "Assim o post aparece no feed, com as artes que já estão prontas."}{n > 1 ? " Passe com as setas." : ""}</p>
+      <div style={{ maxWidth: story ? 300 : 380, margin: "0 auto", border: "1px solid var(--line, #e5e0d8)", borderRadius: story ? 18 : 10, overflow: "hidden", background: "#fff", color: "#111", fontFamily: "-apple-system, system-ui, sans-serif" }}>
+        {!story && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px" }}>
+            <span style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)", display: "grid", placeItems: "center" }}>
+              <span style={{ width: 24, height: 24, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700 }}>{nome.slice(0, 1).toUpperCase()}</span>
+            </span>
+            <b style={{ fontSize: 13 }}>{nome}</b>
+          </div>
+        )}
+        <div style={{ position: "relative", aspectRatio: story ? "9 / 16" : "4 / 5", background: "#000" }}>
+          {midia}
+          {story && (
+            <div style={{ position: "absolute", left: 0, right: 0, top: 0, padding: "8px 10px", background: "linear-gradient(rgba(0,0,0,.35),transparent)", color: "#fff" }}>
+              <div style={{ display: "flex", gap: 3, marginBottom: 6 }}>{imagens.map((_, j) => <span key={j} style={{ flex: 1, height: 2, borderRadius: 2, background: j <= k ? "#fff" : "rgba(255,255,255,.4)" }} />)}</div>
+              <b style={{ fontSize: 12.5 }}>{nome}</b>
+            </div>
+          )}
+          {k > 0 && seta(-1, "left")}
+          {k < n - 1 && seta(1, "right")}
+          {!story && n > 1 && <span style={{ position: "absolute", top: 10, right: 10, background: "rgba(0,0,0,.6)", color: "#fff", borderRadius: 12, fontSize: 11.5, padding: "2px 8px" }}>{k + 1}/{n}</span>}
+        </div>
+        {!story && (
+          <div style={{ padding: "8px 10px 10px", fontSize: 13 }}>
+            {n > 1 && <div style={{ display: "flex", justifyContent: "center", gap: 4, marginBottom: 6 }}>{imagens.map((_, j) => <span key={j} style={{ width: 6, height: 6, borderRadius: "50%", background: j === k ? "#0095f6" : "#c7c7c7" }} />)}</div>}
+            {legenda
+              ? <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}><b>{nome}</b> {tudo || legenda.length <= 120 ? legenda : <>{legenda.slice(0, 120).trimEnd()}… <button type="button" onClick={() => setTudo(true)} style={{ background: "none", border: 0, padding: 0, color: "#737373", cursor: "pointer", font: "inherit" }}>mais</button></>}</div>
+              : <span style={{ color: "#737373" }}>Sem legenda ainda.</span>}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -395,7 +460,8 @@ function Editar({ p, aoSalvar }: { p: Post; aoSalvar: () => void }) {
 }
 
 function PostDaLoja() {
-  const { portal, comoLoja } = usePortal();
+  const { portal, comoLoja, pers } = usePortal();
+  const vars = variaveisDaLoja(pers.get(2)?.respostas, portal.loja);
   const params = useSearchParams();
   const id = params.get("id") ?? "";
   const { dados, recarregar } = useDados(async () => ({ post: id ? await lerPostLoja(id) : null }), [id]);
@@ -436,7 +502,10 @@ function PostDaLoja() {
           aoSalvar={async (t) => { await postSalvar(p.id, { fazer: t }); recarregar(); }} />
       )}
 
-      <Exemplos roteiro={p.roteiro ?? ""} />
+      {/* Artes prontas: mostra o reflexo do que vai ao ar. Sem artes (ou faltando), o exemplo do roteiro. */}
+      {(p.imagens?.length ?? 0) > 0 && !faltaNoPost(p)
+        ? <ComoVaiFicar key={(p.imagens ?? []).map((i) => i.path).join("|")} p={p} imagens={p.imagens ?? []} loja={vars.loja} insta={vars.instagram} />
+        : <Exemplos roteiro={p.roteiro ?? ""} />}
 
       <Arquivos p={p} aoMudar={recarregar} />
 

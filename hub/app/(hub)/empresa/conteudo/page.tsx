@@ -6,6 +6,7 @@ import { Suspense, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Excluir } from "@/components/Excluir";
 import { KitLojasMagneticas } from "@/components/KitLojasMagneticas";
+import { KitCamillaRibeiro } from "@/components/KitCamillaRibeiro";
 import { BASE } from "@/lib/config";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dia, hoje } from "@/lib/formato";
@@ -124,13 +125,13 @@ function Conteudo() {
       </div>}
 
       <div className="chips mb">
-        {ABAS.filter((a) => a.id !== "marca" || perfil === "magnetica").map((a) => (
+        {ABAS.filter((a) => a.id !== "marca" || perfil === "magnetica" || perfil === "camilla").map((a) => (
           <button key={a.id} type="button" className="chip" aria-pressed={a.id === aba} onClick={() => ir(perfil, a.id)}
             style={a.id === aba ? { borderColor: "var(--red)", color: "var(--red)", fontWeight: 700 } : undefined}>{a.rotulo}</button>
         ))}
       </div>
 
-      {aba === "marca" && perfil === "magnetica" ? <KitLojasMagneticas /> : !posts ? <Carregando /> : aba === "semana" ? (() => {
+      {aba === "marca" && perfil === "magnetica" ? <KitLojasMagneticas /> : aba === "marca" && perfil === "camilla" ? <KitCamillaRibeiro /> : !posts ? <Carregando /> : aba === "semana" ? (() => {
         const domingo = somarDias(segunda, 6);
         const daSemana = posts.filter((p) => p.data && p.data >= segunda && p.data <= domingo);
         const dias = Array.from({ length: 7 }, (_, i) => somarDias(segunda, i));

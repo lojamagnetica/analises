@@ -35,9 +35,9 @@ function ComoUsar({ passos }: { passos: string[] }) {
   return (
     <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "grid", gap: 10 }}>
       {passos.map((p, i) => (
-        <li key={i} className="linha" style={{ gap: 12, alignItems: "flex-start" }}>
+        <li key={i} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
           <span style={{ flex: "0 0 30px", height: 30, borderRadius: 99, background: "var(--red)", color: "var(--bg)", display: "grid", placeItems: "center", fontWeight: 800 }}>{i + 1}</span>
-          <span style={{ fontSize: 17, lineHeight: 1.45, paddingTop: 3 }} dangerouslySetInnerHTML={{ __html: p }} />
+          <span style={{ flex: 1, minWidth: 0, fontSize: 17, lineHeight: 1.45, paddingTop: 3 }} dangerouslySetInnerHTML={{ __html: p }} />
         </li>
       ))}
     </ol>

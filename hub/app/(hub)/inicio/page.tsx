@@ -150,7 +150,8 @@ export default function Inicio() {
     .filter((a) => !((a.href === "/gestao/vez" || a.href === "/gestao/pontos" || a.href === "/gestao/conferencia") && portal.sem_equipe))
     // Gamificação oculta no Início até a data de liberação (lib/vez.ts).
     .filter((a) => a.href !== "/gestao/pontos" || gamificacaoLigada(hoje()))
-    .filter((a) => !escondido(a.href));
+    // PLANEJE escondido nesta loja: some também o atalho do planejamento do próximo mês.
+    .filter((a) => !escondido(a.href) && !(a.href.startsWith("/planeje") && escondido("/planeje")));
   const comNovidade = (href: string) => {
     const k = chaveDoAtalho(href);
     // A equipe ignora o que ficou guardado no aparelho dela: vale só quando a loja abriu.
@@ -288,7 +289,7 @@ export default function Inicio() {
       )}
 
       {!trancado("/planeje") && focoSemana && (
-        <Link href={`/planeje/mes?m=${meses.atual}`} className="card card-borda mt" style={{ ["--c" as string]: "var(--purple)", display: "block", textDecoration: "none", color: "inherit" }}>
+        <Link href={escondido("/planeje") ? "/plano" : `/planeje/mes?m=${meses.atual}`} className="card card-borda mt" style={{ ["--c" as string]: "var(--purple)", display: "block", textDecoration: "none", color: "inherit" }}>
           <small className="mudo">🎯 Foco desta semana · do seu plano de {mesDoPlano(meses.atual).toLowerCase()}</small>
           <div style={{ whiteSpace: "pre-wrap", fontWeight: 600, marginTop: 4 }}>{focoSemana}</div>
         </Link>
@@ -368,7 +369,7 @@ export default function Inicio() {
           <p className="mudo">
             {datasCard.map((d) => (d.dia ? `${d.titulo} (${d.dia}/${MESES_ABREV[mesCard]})` : d.titulo)).join(" · ") || "Sem datas cadastradas"}
           </p>
-          <Link className="btn s peq" href={`/planeje/mes?m=${mesCardIso}`}>Planejar {MESES[mesCard].toLowerCase()}</Link>
+          {!escondido("/planeje") && <Link className="btn s peq" href={`/planeje/mes?m=${mesCardIso}`}>Planejar {MESES[mesCard].toLowerCase()}</Link>}
         </div>
       </div>
       </>}

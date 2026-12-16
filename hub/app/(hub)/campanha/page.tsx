@@ -64,6 +64,7 @@ export default function SuaCampanha() {
       {erro && <div className="aviso mb">{erro}</div>}
 
       {(c.materiais?.length ?? 0) > 0 && <Materiais lista={c.materiais!} />}
+      {portal.area_campanhas && <GrupoVip c={c} />}
 
       <div className="abas-campanha">
         {ABAS.map((a) => (
@@ -210,6 +211,30 @@ const negrito = (t: string) => t.replace(/[&<>"]/g, (x) => ({ "&": "&amp;", "<":
 
 // O que vai para a legenda ou para o grupo: o texto sem as notas para a loja (Foto, Observação, Cole no grupo…).
 const textoParaCopiar = (t: string) => t.split(/\n\n/).filter((b) => !/^(Foto|Observação|Cole no grupo)/.test(b.trim())).join("\n\n").trim();
+
+// Grupo VIP (área Campanhas): só os avisos que o 15D já prevê, em ordem, com o dia e o texto pronto para copiar.
+// Nos outros dias não há mensagem nova: se quiser, a loja compartilha no grupo o post do dia.
+function GrupoVip({ c }: { c: Campanha }) {
+  const avisos = Object.keys(c.dias).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)).sort()
+    .flatMap((d) => (c.dias[d]?.itens ?? []).filter((it) => /grupo vip/i.test(it.titulo) && /^aviso/i.test(it.titulo)).map((it) => ({ d, it })));
+  if (!avisos.length) return null;
+  return (
+    <div className="card card-borda mb" style={{ ["--c" as string]: "var(--green)" }}>
+      <h3 style={{ margin: "0 0 4px" }}>Grupo VIP: as mensagens prontas</h3>
+      <p className="ajuda" style={{ margin: "0 0 6px" }}>São só {avisos.length} mensagens na campanha. No dia de cada uma, copie e cole no grupo. Nos outros dias, se quiser, compartilhe no grupo o post do dia.</p>
+      {avisos.map(({ d, it }) => (
+        <div key={`${d}:${it.id}`} className="item-c" style={{ alignItems: "flex-start" }}>
+          <span className="num-c" style={{ cursor: "default", flexBasis: 46, width: 46, height: 26, fontSize: 12, borderRadius: 8 }} aria-hidden>{dataCurta(d).slice(0, 5)}</span>
+          <div className="t">
+            <span>{it.titulo.replace(/^Aviso (\d+) do Grupo VIP · /i, "Mensagem $1 · ")}</span>
+            <small style={{ whiteSpace: "pre-line" }}>{textoParaCopiar(it.texto ?? "")}</small>
+            <div style={{ marginTop: 6 }}><Copiar texto={textoParaCopiar(it.texto ?? "")} rotulo="Copiar a mensagem" /></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 // Materiais da campanha (área Campanhas): o que imprimir, a página da bio, os carrosséis. Arquivo baixa; link abre.
 function Materiais({ lista }: { lista: MaterialCampanha[] }) {

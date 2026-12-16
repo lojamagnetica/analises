@@ -3,7 +3,7 @@
 import { BASE } from "@/lib/config";
 
 // Kit do perfil pessoal da Camilla (@camillaribeiromentora): capas e stories dos destaques, em alta para baixar.
-// Aprovado pela Mila em 16/12/2026. Paleta pessoal: off-white, vinho, Imperial Blue, taupe e preto. Letras Outfit + Lato.
+// Aprovado pela Mila em 16/12/2026. Paleta pessoal: off-white, vinho, Mystic Navy, taupe e preto. Letras Outfit + Lato.
 type Arquivo = { arq: string; rotulo: string; alto?: boolean; largo?: boolean };
 
 const PASTA = "/marca/camilla-ribeiro";
@@ -33,7 +33,7 @@ const storiesDe = (d: (typeof DESTAQUES)[number]): Arquivo[] =>
 const CORES = [
   { nome: "Creme", hex: "#ECEBE0", papel: "Fundo claro", texto: "#090706" },
   { nome: "Bordô", hex: "#3A060A", papel: "Cor principal, fundo escuro", texto: "#ECEBE0" },
-  { nome: "Imperial Blue", hex: "#001D51", papel: "Apoio escuro", texto: "#ECEBE0" },
+  { nome: "Mystic Navy", hex: "#13273F", papel: "Apoio escuro", texto: "#ECEBE0" },
   { nome: "Taupe", hex: "#5A4941", papel: "Detalhes e descritores", texto: "#ECEBE0" },
   { nome: "Preto", hex: "#090706", papel: "Texto", texto: "#ECEBE0" },
 ];

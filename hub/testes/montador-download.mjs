@@ -44,7 +44,7 @@ const banco = await simular(page, { tabelas: {
 } });
 // Storage: link assinado, o HTML do modelo, a imagem do card e o upload do card novo.
 const subidos = [];
-const PNG1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const PNG1 = readFileSync(new URL("../public/modelos/datas/dia-das-maes/canva-p02.jpg", import.meta.url));
 await page.route(`${URL_SUPABASE}/storage/**`, async (route) => {
   const req = route.request(); const u = new URL(req.url());
   const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
@@ -77,6 +77,10 @@ ok(true, "roteiro-molde explica [ ] e ( )");
 
 // 3) Editar o card e salvar: o PNG sai pelo próprio navegador, igual à prévia.
 await page.goto(`${BASE}/conteudo/post/?id=pronto`);
+const previa = page.locator(".card", { hasText: "Veja como vai ficar" });
+await previa.waitFor();
+ok(await previa.getByText("Assim o post aparece no feed").count() === 1 && await previa.locator("img").count() === 1, "post pronto mostra o reflexo das artes no feed, não um exemplo");
+await page.screenshot({ path: `${SHOTS}/post-como-vai-ficar.png`, fullPage: true });
 await page.getByRole("button", { name: "Editar o card" }).click();
 const titulo = page.locator("textarea").nth(1);
 await titulo.waitFor();

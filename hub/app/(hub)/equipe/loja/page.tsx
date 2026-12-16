@@ -89,6 +89,10 @@ function Ficha({ id }: { id: string }) {
         <span className="mudo">{ultimoAcesso ? `entrou no Hub ${haQuanto(ultimoAcesso)}` : "ainda não entrou no Hub"}</span>
         {p.whatsapp && <a className="btn s peq" href={linkZap(p.whatsapp, "")} target="_blank" rel="noopener">WhatsApp</a>}
         <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/inicio")}>Abrir o portal da loja</button>
+        <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/inicio", true)}>Ver como a loja</button>
+        <Link className="btn s peq" href={`/equipe/central/cliente?id=${id}`}>Jornada da loja</Link>
+        {/* A apresentação da entrega fica à mão de toda a equipe, também aqui na ficha. */}
+        <Link className="btn p peq" href={`/equipe/central/apresentacao?id=${id}`}>▶ Apresentação da entrega</Link>
       </div>
 
       <div className="chips mb" role="tablist">

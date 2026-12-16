@@ -136,6 +136,8 @@ export default function Inicio() {
   const atalhos = (quadro ? [{ href: "/inicio#mes", rotulo: `Tudo de ${nomeQuadro}`, icone: "target", cor: "var(--red)" }] : [])
     .concat(analiseNova ? [{ href: "/conteudo", rotulo: "Sua análise do Instagram", icone: "insta", cor: "var(--orange)" }] : [])
     // Área Campanhas (piloto): um atalho só para todas as campanhas e os materiais delas, no lugar do bloco no topo.
+    // Área Campanhas (piloto): a Análise do Instagram fica sempre ao lado das campanhas (MILA, 16/12/2026).
+    .concat(portal.area_campanhas && !analiseNova ? [{ href: "/conteudo", rotulo: "Análise do Instagram", icone: "insta", cor: "var(--orange)" }] : [])
     .concat(portal.area_campanhas ? [{ href: "/campanhas", rotulo: "Campanhas", icone: "gift", cor: "var(--red)" }]
       : campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
     .concat(ATALHOS)

@@ -13,7 +13,7 @@ export type Entrega = {
   oculto: string[]; trancado: string[]; areaCampanhas: boolean;
   campanhas: Campanha[];
   posts: number; reels: number; avisos: number; stories: number;
-  conteudos: number; artes: number; modelos: number;
+  conteudos: number; carrosseis: number; artes: number; modelos: number;
   plano: { mes: number; n: number; titulo: string; inicio: string | null }[];
   analise: string | null; clientes: number;
   bio: { slug: string; publicada: boolean } | null;
@@ -30,7 +30,7 @@ export async function buscarEntregaCompleta(id: string): Promise<Entrega | null>
   const [{ data: p }, { data: cs }, { data: ps }, { data: pi }, { data: an }, { count: cli }, { count: mods }, { data: bio }] = await Promise.all([
     sb().from("portais").select("id, loja, responsavel, menu_oculto, menu_trancado, area_campanhas, plano_titulos, plano_inicio").eq("id", id).maybeSingle(),
     sb().from("loja_campanhas").select("*").eq("portal_id", id).order("inicio"),
-    sb().from("loja_posts").select("id, data, imagens").eq("portal_id", id).order("data"),
+    sb().from("loja_posts").select("id, data, formato, imagens").eq("portal_id", id).order("data"),
     sb().from("plano_itens").select("mes").eq("portal_id", id),
     sb().from("loja_analise_perfil").select("status").eq("portal_id", id).maybeSingle(),
     sb().from("loja_clientes").select("id", { count: "exact", head: true }).eq("portal_id", id),
@@ -45,7 +45,7 @@ export async function buscarEntregaCompleta(id: string): Promise<Entrega | null>
   const avisosPrimeira: Aviso[] = !primeira ? [] : itens.filter(({ c, it }) => c.id === primeira.id && /^aviso/i.test(it.titulo) && /grupo vip/i.test(it.titulo))
     .sort((a, b) => a.d.localeCompare(b.d)).map(({ d, it }) => ({ dia: d, titulo: it.titulo.replace(/^Aviso (\d+) do Grupo VIP · /i, "Mensagem $1 · "), texto: semNotas(it.texto ?? "") }));
 
-  const posts = (ps ?? []) as { id: string; data: string; imagens: { path: string }[] | null }[];
+  const posts = (ps ?? []) as { id: string; data: string; formato: string | null; imagens: { path: string }[] | null }[];
   const caminhos = posts.map((x) => x.imagens?.[0]?.path).filter((x): x is string => !!x).slice(0, 8);
   const assinadas = caminhos.length ? (await sb().storage.from("relatorios").createSignedUrls(caminhos, 3600)).data ?? [] : [];
 
@@ -62,8 +62,8 @@ export async function buscarEntregaCompleta(id: string): Promise<Entrega | null>
     id: p.id, loja: p.loja ?? "", responsavel: p.responsavel ?? "",
     oculto: p.menu_oculto ?? [], trancado: p.menu_trancado ?? [], areaCampanhas: !!p.area_campanhas,
     campanhas,
-    posts: conta(/^post/i), reels: conta(/reels/i), avisos: conta(/^aviso/i), stories: conta(/stor(y|ies)/i),
-    conteudos: posts.length, artes: posts.reduce((s, x) => s + (x.imagens?.length ?? 0), 0), modelos: mods ?? 0,
+    posts: conta(/^post/i), reels: conta(/reels/i) + posts.filter((x) => /reels/i.test(x.formato ?? "")).length, avisos: conta(/^aviso/i), stories: conta(/stor(y|ies)/i),
+    conteudos: posts.length, carrosseis: posts.filter((x) => /carrossel/i.test(x.formato ?? "")).length, artes: posts.reduce((s, x) => s + (x.imagens?.length ?? 0), 0), modelos: mods ?? 0,
     plano: [...meses.entries()].sort((a, b) => a[0] - b[0]).map(([mes, n]) => ({ mes, n, titulo: titulos[String(mes)] ?? "", inicio: p.plano_inicio ?? null })),
     analise: (an as { status?: string } | null)?.status ?? null, clientes: cli ?? 0,
     bio: (bio as { slug: string; publicada: boolean } | null) ?? null,

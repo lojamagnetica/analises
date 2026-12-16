@@ -216,14 +216,15 @@ function montarTelas(e: Entrega, nome: string): Tela[] {
   if (e.conteudos && visivel(e, "/conteudo/semana")) telas.push({
     id: "conteudo", area: "Conteúdo › Programação da semana",
     titulo: "O calendário de conteúdo",
-    sub: `${e.conteudos} conteúdos no calendário, com ${e.artes} artes prontas.`,
+    sub: `${e.conteudos} conteúdos no calendário: ${e.carrosseis} carrosséis com ${e.artes} artes prontas${e.conteudos - e.carrosseis > 0 ? ` e ${e.conteudos - e.carrosseis} Reels com roteiro` : ""}.`,
     roteiro: [
       "Mostre o calendário: cada dia já tem o carrossel com as artes feitas com as fotos da loja.",
       "Abra um post e mostre a legenda pronta e o botão de baixar as artes.",
+      "Abra um Reels e mostre o roteiro cena a cena e o vídeo de referência: ela assiste antes de gravar, e pode ser só a mão e a peça, sem aparecer.",
       "Conte que a cada 15 dias entra um carrossel de frases, feito para as clientes encaminharem.",
     ],
-    corpo: <Area e={e} caminho="/conteudo/semana" oque="Os carrosséis da campanha, com as suas fotos, e as frases da quinzena. Cada post tem a arte pronta, a legenda e o dia de postar."
-      passos={["No menu, toque em <b>Conteúdo › Programação da semana</b>.", "Toque no post do dia.", "Baixe as artes, copie a legenda e poste (ou programe no Instagram)."]} />,
+    corpo: <Area e={e} caminho="/conteudo/semana" oque="Os carrosséis da campanha com as suas fotos, os Reels com roteiro e vídeo de referência e as frases da quinzena. Cada post tem o dia de postar e a legenda pronta."
+      passos={["No menu, toque em <b>Conteúdo › Programação da semana</b>.", "Toque no post do dia.", "Carrossel: baixe as artes e copie a legenda. Reels: assista à referência e grave seguindo o roteiro."]} />,
   });
 
   if (e.modelos && visivel(e, "/conteudo/montador")) telas.push({

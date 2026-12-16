@@ -204,6 +204,7 @@ function Cliente() {
         <button type="button" className="btn s peq" onClick={() => abrirPortal(c.id)}>Abrir o portal</button>
         <button type="button" className="btn s peq" onClick={() => abrirPortal(c.id, "/inicio", true)}>Ver como a loja</button>
         <Link className="btn s peq" href={`/equipe/portal?id=${c.id}`}>Editar portal</Link>
+        <Link className="btn s peq" href={`/equipe/central/apresentacao?id=${c.id}`}>▶ Apresentação da entrega</Link>
       </div>
       {erro && <div className="aviso mb">{erro}</div>}
       {envio && !envio.diagnostico && (

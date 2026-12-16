@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { LinkAcesso } from "@/components/LinkAcesso";
+import { TelaDoPortal } from "@/components/TelaDoPortal";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { BASE } from "@/lib/config";
 import { dataCurta, hoje } from "@/lib/formato";
@@ -119,28 +120,6 @@ function Ferramentas() {
         ))}
       </div>
     </>
-  );
-}
-
-/** A tela de verdade do portal da cliente (menu, topo e página), do tamanho de um computador, encaixada no slide.
- *  Fica em modo demonstração: as etapas abrem todas e nada é salvo. */
-function TelaDoPortal({ portalId, caminho }: { portalId: string; caminho: string }) {
-  const caixa = useRef<HTMLDivElement>(null);
-  const [escala, setEscala] = useState(0.7);
-  const L = 1360, A = 860;
-  useEffect(() => {
-    const medir = () => { const w = caixa.current?.clientWidth ?? 0; if (w) setEscala(Math.min(1, w / L)); };
-    medir();
-    const ro = new ResizeObserver(medir);
-    if (caixa.current) ro.observe(caixa.current);
-    return () => ro.disconnect();
-  }, []);
-  const sep = caminho.includes("?") ? "&" : "?";
-  const url = `${BASE}${caminho}${sep}verComoLoja=${portalId}&demo=1`;
-  return (
-    <div ref={caixa} style={{ width: "100%", height: A * escala, overflow: "hidden", borderRadius: 14, border: "1px solid var(--line)", boxShadow: "0 8px 24px rgba(0,0,0,.12)", background: "#fff" }}>
-      <iframe key={url} src={url} title="Tela do portal" style={{ width: L, height: A, border: 0, transform: `scale(${escala})`, transformOrigin: "0 0" }} />
-    </div>
   );
 }
 

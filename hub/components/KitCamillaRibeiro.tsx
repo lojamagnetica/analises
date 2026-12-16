@@ -18,10 +18,8 @@ const DESTAQUES: { pasta: string; nome: string; stories: number }[] = [
 ];
 
 const TONS: { id: string; nome: string }[] = [
-  { id: "vinho", nome: "Vinho" },
-  { id: "claro", nome: "Off-white" },
-  { id: "azul", nome: "Imperial Blue" },
-  { id: "preto", nome: "Preto" },
+  { id: "vinho", nome: "Bordô (o escolhido)" },
+  { id: "claro", nome: "Creme" },
 ];
 
 const capas = (tom: string): Arquivo[] =>
@@ -33,8 +31,8 @@ const storiesDe = (d: (typeof DESTAQUES)[number]): Arquivo[] =>
   });
 
 const CORES = [
-  { nome: "Off-white", hex: "#ECEBE0", papel: "Fundo claro", texto: "#090706" },
-  { nome: "Vinho", hex: "#3A060A", papel: "Cor principal, fundo escuro", texto: "#ECEBE0" },
+  { nome: "Creme", hex: "#ECEBE0", papel: "Fundo claro", texto: "#090706" },
+  { nome: "Bordô", hex: "#3A060A", papel: "Cor principal, fundo escuro", texto: "#ECEBE0" },
   { nome: "Imperial Blue", hex: "#001D51", papel: "Apoio escuro", texto: "#ECEBE0" },
   { nome: "Taupe", hex: "#5A4941", papel: "Detalhes e descritores", texto: "#ECEBE0" },
   { nome: "Preto", hex: "#090706", papel: "Texto", texto: "#ECEBE0" },
@@ -62,13 +60,13 @@ export function KitCamillaRibeiro() {
     <>
       <div className="card mb">
         <h2>Simulação do perfil</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Como o @camillaribeiromentora fica com os destaques em cada tom. O vinho é o recomendado.</p>
-        <Grade itens={[{ arq: "simulacao-perfil-4-tons.png", rotulo: "Simulação nos 4 tons", largo: true }]} />
+        <p className="mudo" style={{ fontSize: 14 }}>Como o @camillaribeiromentora fica com os destaques em bordô e em creme. O bordô é o escolhido.</p>
+        <Grade itens={[{ arq: "simulacao-perfil-bordo-creme.png", rotulo: "Simulação: bordô e creme", largo: true }]} />
       </div>
 
       <div className="card mb">
         <h2>Capas dos destaques</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Comece aqui, Quem sou, Método, Formação, Resultados e Palestras. Capas 1080×1920 em quatro tons. O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
+        <p className="mudo" style={{ fontSize: 14 }}>Comece aqui, Quem sou, Método, Formação, Resultados e Palestras. Capas 1080×1920 em bordô e em creme. O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
         {TONS.map((t) => (
           <div key={t.id}>
             <h3 style={{ margin: "16px 0 8px" }}>{t.nome}</h3>

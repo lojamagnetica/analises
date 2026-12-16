@@ -2,7 +2,7 @@
 // Uso: const banco = await simular(page, { tabelas: {...}, rpc: {...}, usuario: {...} })
 import { randomUUID } from "node:crypto";
 
-const URL_SUPABASE = "https://gnbjberxugnqzbxvzinh.supabase.co";
+export const URL_SUPABASE = "https://gnbjberxugnqzbxvzinh.supabase.co";
 const CHAVE_SESSAO = "sb-gnbjberxugnqzbxvzinh-auth-token";
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");

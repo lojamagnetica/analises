@@ -174,3 +174,6 @@ export async function buscarPostsDoDia(portalId: string, dia = hoje(), loja?: st
   const { data } = await daLoja(sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro").eq("portal_id", portalId).eq("data", dia), loja).order("hora");
   return (data ?? []) as (Pick<Post, "id" | "data" | "tema" | "formato" | "status" | "fazer" | "imagens"> & { hora?: string | null })[];
 }
+
+/** O texto que vai para a legenda ou para o grupo, sem as notas para a loja (Foto, Observação, Cole no grupo…). */
+export const semNotasCampanha = (t: string) => t.split(/\n\n/).filter((b) => !/^(Foto|Observação|Cole no grupo)/.test(b.trim())).join("\n\n").trim();

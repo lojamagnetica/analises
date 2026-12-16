@@ -259,6 +259,8 @@ function Materiais({ lista }: { lista: MaterialCampanha[] }) {
             : m.link && (/^https?:/.test(m.link)
               ? <a className="btn s peq" href={m.link} target="_blank" rel="noopener">{m.botao || "Abrir"}</a>
               : <Link className="btn s peq" href={m.link}>{m.botao || "Abrir"}</Link>)}
+          {/* Link para colar em outro lugar (ex.: a página do link da bio): também dá para copiar. */}
+          {!m.arquivo && m.link && /^https?:/.test(m.link) && <Copiar texto={m.link} rotulo="Copiar o link" />}
         </div>
       ))}
     </div>

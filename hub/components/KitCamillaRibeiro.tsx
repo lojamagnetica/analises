@@ -3,7 +3,7 @@
 import { BASE } from "@/lib/config";
 
 // Kit do perfil pessoal da Camilla (@camillaribeiromentora): capas e stories dos destaques, em alta para baixar.
-// Aprovado pela Mila em 16/12/2026. Paleta pessoal: off-white, vinho, Mystic Navy, taupe e preto. Letras Outfit + Lato.
+// Aprovado pela Mila em 16/12/2026. Paleta pessoal: creme, bordô, Mystic Navy, taupe e preto. Ícone dos ímãs como assinatura. Letras Outfit + Lato.
 type Arquivo = { arq: string; rotulo: string; alto?: boolean; largo?: boolean };
 
 const PASTA = "/marca/camilla-ribeiro";
@@ -29,6 +29,21 @@ const storiesDe = (d: (typeof DESTAQUES)[number]): Arquivo[] =>
     const n = String(i + 1).padStart(2, "0");
     return { arq: `stories/${d.pasta}/${d.pasta}-${n}.png`, rotulo: `${d.nome} · ${n}`, alto: true };
   });
+
+const ICONE: Arquivo[] = [
+  { arq: "icone/icone-imas-bordo.png", rotulo: "Ícone dos ímãs · bordô" },
+  { arq: "icone/icone-imas-creme.png", rotulo: "Ícone dos ímãs · creme" },
+  { arq: "paleta-camilla-story.png", rotulo: "Minha paleta (story)", alto: true },
+];
+
+const DIA_A_DIA: Arquivo[] = [
+  { arq: "dia-a-dia/01-bastidor.png", rotulo: "Bastidor: foto real e frase com fundo bordô", alto: true },
+  { arq: "dia-a-dia/02-frase-do-dia.png", rotulo: "Frase do dia: fundo bordô, letra creme", alto: true },
+  { arq: "dia-a-dia/03-enquete.png", rotulo: "Enquete: foto e pergunta", alto: true },
+  { arq: "dia-a-dia/04-caixinha.png", rotulo: "Caixinha: fundo creme, texto bordô", alto: true },
+  { arq: "dia-a-dia/05-chamada.png", rotulo: "Chamada: foto, frase e link por último", alto: true },
+  { arq: "dia-a-dia/06-pessoal.png", rotulo: "Pessoal: foto inteira no creme", alto: true },
+];
 
 const CORES = [
   { nome: "Creme", hex: "#ECEBE0", papel: "Fundo claro", texto: "#090706" },
@@ -62,6 +77,15 @@ export function KitCamillaRibeiro() {
         <h2>Simulação do perfil</h2>
         <p className="mudo" style={{ fontSize: 14 }}>Como o @camillaribeiromentora fica com os destaques em bordô e em creme. O bordô é o escolhido.</p>
         <Grade itens={[{ arq: "simulacao-perfil-bordo-creme.png", rotulo: "Simulação: bordô e creme", largo: true }]} />
+      </div>
+
+      <div className="card mb">
+        <h2>Ícone, paleta e stories do dia a dia</h2>
+        <p className="mudo" style={{ fontSize: 14 }}>O ícone dos ímãs é a sua assinatura: sempre pequeno, no canto de cima à esquerda, bordô no fundo claro e creme no fundo escuro ou na foto. Salve os PNGs e a paleta no celular. No story, coloque como figurinha de foto e use o conta-gotas para pegar o tom certo.</p>
+        <Grade itens={ICONE} />
+        <h3 style={{ margin: "16px 0 8px" }}>Como usar no dia a dia</h3>
+        <p className="mudo" style={{ fontSize: 14 }}>Uma ideia por story, letras em minúscula, só bordô e creme. A faixa atrás da frase sai no botão &quot;A&quot; com estrelinhas do Instagram.</p>
+        <Grade itens={DIA_A_DIA} />
       </div>
 
       <div className="card mb">

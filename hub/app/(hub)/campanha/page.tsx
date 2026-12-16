@@ -8,7 +8,8 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { Copiar } from "@/components/Copiar";
-import { antesFeitos, buscarCampanha, buscarCampanhaAtiva, urlMaterial, buscarPostsDaCampanha, itensDoDia, marcarCampanha, semanaDaCampanha, semanasDaCampanha, type Aba, type Campanha, type MaterialCampanha } from "@/lib/campanha";
+import { CampanhaVitrine } from "@/components/CampanhaVitrine";
+import { antesFeitos, buscarCampanha, buscarCampanhaAtiva, buscarCampanhas, urlMaterial, buscarPostsDaCampanha, itensDoDia, marcarCampanha, semanaDaCampanha, semanasDaCampanha, type Aba, type Campanha, type MaterialCampanha } from "@/lib/campanha";
 
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "antes", rotulo: "1 · Antes" },
@@ -34,6 +35,12 @@ export default function SuaCampanha() {
     return q === "semanas" || q === "resultado" ? q : "antes";
   });
   const [feitos, setFeitos] = useState<Record<string, string> | null>(null);
+  // Área Campanhas: a vitrine no formato da apresentação 15D precisa do número da campanha e dos posts do Conteúdo.
+  const { dados: extra } = useDados(async () => {
+    if (!portal.area_campanhas || !dados) return null;
+    const [lista, posts] = await Promise.all([buscarCampanhas(portal.id), buscarPostsDaCampanha(dados)]);
+    return { numero: lista.findIndex((x) => x.id === dados.id) + 1, posts };
+  }, [portal.id, dados?.id]);
   const [erro, setErro] = useState("");
   if (dados === undefined) return <Carregando />;
   const voltar = portal.area_campanhas ? { href: "/campanhas", rotulo: "Campanhas" } : { href: "/inicio", rotulo: "Início" };
@@ -63,9 +70,11 @@ export default function SuaCampanha() {
       {equipe && c.status === "rascunho" && <div className="aviso mb">Rascunho: a loja ainda não vê esta campanha.</div>}
       {erro && <div className="aviso mb">{erro}</div>}
 
+      {portal.area_campanhas && extra && <CampanhaVitrine c={c} numero={extra.numero || 1} posts={extra.posts} irPara={(a) => { setAba(a); requestAnimationFrame(() => document.getElementById("passo-a-passo")?.scrollIntoView({ behavior: "smooth" })); }} />}
       {(c.materiais?.length ?? 0) > 0 && <Materiais lista={c.materiais!} />}
-      {portal.area_campanhas && <GrupoVip c={c} />}
+      {portal.area_campanhas && !extra && <GrupoVip c={c} />}
 
+      {portal.area_campanhas && <div id="passo-a-passo" className="secao mt">Passo a passo dia a dia</div>}
       <div className="abas-campanha">
         {ABAS.map((a) => (
           <button key={a.id} className={`aba-c${aba === a.id ? " on" : ""}`} onClick={() => setAba(a.id)}>

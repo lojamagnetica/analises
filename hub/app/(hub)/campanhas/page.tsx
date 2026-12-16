@@ -7,6 +7,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
 import { buscarCampanhas, type Campanha } from "@/lib/campanha";
+import { CampanhasMapa } from "@/components/CampanhaVitrine";
 
 export default function Campanhas() {
   const { portal, equipe } = usePortal();
@@ -22,6 +23,7 @@ export default function Campanhas() {
     <>
       <Titulo titulo="Campanhas" voltar={{ href: "/inicio", rotulo: "Início" }}
         sub="Cada campanha com o passo a passo e os materiais dela: o que imprimir, o que postar e o que mandar no grupo." />
+      {lista.length > 0 && portal.area_campanhas && <CampanhasMapa lista={lista} hoje={dia} />}
       {!lista.length && <div className="card"><p className="mudo" style={{ margin: 0 }}>Nenhuma campanha ainda. Quando a Camilla liberar a primeira, ela aparece aqui.</p></div>}
       {agora.length > 0 && <><div className="secao">Agora</div>{agora.map((c) => <Cartao key={c.id} c={c} destaque equipe={equipe} />)}</>}
       {proximas.length > 0 && <><div className="secao mt">Próximas</div>{proximas.map((c) => <Cartao key={c.id} c={c} equipe={equipe} />)}</>}

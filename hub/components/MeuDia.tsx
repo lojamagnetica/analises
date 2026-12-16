@@ -34,7 +34,10 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
   // Mais de uma loja: vale a loja em foco do portal inteiro (seletor no topo).
   const [loja] = useLojaFoco();
   // Loja com o Planner escondido do menu: o "como fazer" não leva para uma página que ela não acha.
-  const comPlanner = !(useHub().portal?.menu_oculto ?? []).includes("/consultoria/planner");
+  const ocultos = useHub().portal?.menu_oculto ?? [];
+  const comPlanner = !ocultos.includes("/consultoria/planner");
+  // Área escondida desta loja (PLANEJE, Ações do Mês): o botão da atitude leva ao Plano de ação.
+  const destino = (a: { href: string; botao: string }) => (ocultos.includes(a.href.split("?")[0]) ? { href: "/plano", botao: "Ver o plano de ação" } : a);
   // O planner é de cada loja: com as lojas juntas, ele não aparece aqui.
   const lojaPlanner = lojas.length > 1 ? (loja || null) : "";
   const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner), m: await buscarMetodo().catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner]);
@@ -249,7 +252,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
             <span className="selo andamento">{a.tipo}</span>
             <h3 style={{ margin: "8px 0 4px" }}>{a.titulo}</h3>
             <p className="mudo" style={{ margin: "0 0 10px", whiteSpace: "pre-wrap" }}>{a.texto}</p>
-            <Link className="btn s peq" href={a.href}>{a.botao}</Link>
+            <Link className="btn s peq" href={destino(a).href}>{destino(a).botao}</Link>
           </div>
         ))}
       </div>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bloqueado } from "@/components/Bloqueado";
-import { Menu, grupoDaPagina, grupos } from "@/components/Menu";
+import { Menu, grupoDaPagina, todosOsGrupos } from "@/components/Menu";
 import { Ferramentas } from "@/components/Ferramentas";
 import { NovaVersao } from "@/components/NovaVersao";
 import { Carregando, HubProvider, desvio, emDemonstracao, useHub } from "@/lib/hub";
@@ -69,7 +69,7 @@ function Casca({ children }: { children: React.ReactNode }) {
 
   // Área com cadeado nesta loja (Equipe › portal › Áreas que esta loja vê).
   const area = !equipe && hub.portal?.menu_trancado?.length
-    ? grupoDaPagina(grupos(false, true, hub.persFaltam, hub.portal.tipo === "Consultoria", hub.estudio, hub.portal.tipo === "Curso", hub.portal.canais ?? []), caminho)
+    ? grupoDaPagina(todosOsGrupos(false, true, hub.persFaltam, hub.portal.tipo === "Consultoria", hub.estudio, hub.portal.tipo === "Curso", hub.portal.canais ?? []), caminho)
     : undefined;
   const areaTrancada = !equipe && hub.portal && areaFechada(caminho) ? { rotulo: areaFechada(caminho)! }
     : area && hub.portal?.menu_trancado?.includes(area.id) ? area : null;

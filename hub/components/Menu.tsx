@@ -20,6 +20,13 @@ const NA_MAO: Item[] = [
 type Item = { href: string; rotulo: string; icone: string; emBreve?: boolean; ponto?: boolean; soMentora?: boolean };
 export type Grupo = { id: string; rotulo: string; icone: string; itens: Item[] };
 
+// Estacionados (17/12/2026): somem do menu e do "Como usar o Hub", mas as páginas e os dados continuam guardados.
+// Para reativar, é só tirar daqui (grupo pelo id, página pelo endereço).
+export const ESTACIONADOS = ["marca", "/notas", "/empresa/historias", "/empresa/webinar"];
+const estacionar = (g: Grupo[]) => g
+  .filter((x) => !ESTACIONADOS.includes(x.id))
+  .map((x) => ({ ...x, itens: x.itens.filter((i) => !ESTACIONADOS.includes(i.href)) }));
+
 /** O grupo do menu a que a página pertence: o item de endereço mais longo que contém a página. */
 export function grupoDaPagina(lista: Grupo[], caminho: string) {
   let melhor: { g: Grupo; n: number } | null = null;
@@ -30,7 +37,13 @@ export function grupoDaPagina(lista: Grupo[], caminho: string) {
   return melhor?.g;
 }
 
-export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, consultoria: boolean, estudio = false, soCurso = false, canais: string[] = [], aprova = false, monta = aprova, conversas = false, calendario = false): Grupo[] {
+/** O menu sem os estacionados (o que a pessoa vê). */
+export function grupos(...a: Parameters<typeof todosOsGrupos>) {
+  return estacionar(todosOsGrupos(...a));
+}
+
+/** Todas as áreas, inclusive as estacionadas: serve para manter o cadeado de quem abrir uma página pelo link. */
+export function todosOsGrupos(equipe: boolean, temPortal: boolean, persFaltam: number, consultoria: boolean, estudio = false, soCurso = false, canais: string[] = [], aprova = false, monta = aprova, conversas = false, calendario = false): Grupo[] {
   const g: Grupo[] = [];
   const cs = equipe && monta && !aprova;
   // Equipe de duas (Camilla e Claudia, dez/2026): um menu só, na mesma ordem para as duas, sem itens repetidos.
@@ -278,7 +291,9 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
     .map((g) => (g.id === "conteudo" && props.apoioConteudo ? { ...g, rotulo: `Conteúdo · ${props.apoioConteudo}` } : g))
     // Onboarding: só as áreas onde a loja manda os arquivos e as informações.
     .filter((g) => !props.soEnvio || g.id === "loja" || (props.vendaDiaria && g.id === "gestao"))
-    .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || LOJA_NA_MAO.includes(i.href)) } : g));
+    .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || LOJA_NA_MAO.includes(i.href)) } : g))
+    // Área que ficou sem nenhum item (tudo escondido nesta loja) não aparece: grupo vazio só confunde.
+    .filter((g) => g.itens.length > 0);
   const ativo = (href: string) => caminho === href || (!["/equipe", "/empresa", "/pessoas", "/conteudo", "/clientes", "/personalizacao", "/atacado", "/site", "/varejo"].includes(href) && caminho.startsWith(href + "/")) || (href === "/pessoas" && /^\/pessoas\/(pessoa|teste)$/.test(caminho));
   const [abertos, setAbertos] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(lista.map((g) => [g.id, !!props.soEnvio || g.itens.some((i) => ativo(i.href))])),
@@ -405,7 +420,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
             </Link>
           )}
 
-          {props.equipe && (
+          {props.equipe && !ESTACIONADOS.includes("/empresa/webinar") && (
             <Link href="/empresa/webinar" className={`nav-item ${ativo("/empresa/webinar") ? "ativo" : ""}`}>
               <Icone nome="chart" /> WEBINAR
             </Link>

@@ -6,8 +6,14 @@ import { RascunhoReuniao } from "@/components/RascunhoReuniao";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataHora } from "@/lib/formato";
+import { chaveDia, hora } from "@/lib/agenda";
 
-const SELO: Record<string, string> = { Realizado: "feito", Pendente: "alerta", Adiado: "espera" };
+// Como a loja vê cada reunião que já passou ("Adiado" no Hub = desmarcada no Google ou pela equipe).
+const SELO_HIST: Record<string, [string, string]> = { Adiado: ["espera", "Desmarcada"] };
+// Até 1h30 depois do horário a reunião continua em "Próximas" (com o botão de entrar).
+const DURACAO = 90 * 60_000;
+
+type Reuniao = { id: string; titulo: string; data: string; selecionar: string; gravacao_url: string | null; ata: string | null; meet_url: string | null };
 
 export default function Reunioes() {
   const { portal, equipe } = usePortal();
@@ -17,39 +23,70 @@ export default function Reunioes() {
   );
   if (!data) return <Carregando />;
 
+  // Próximas: as que ainda vão acontecer (ou estão acontecendo), sem as desmarcadas, da mais perto para a mais longe.
+  // Histórico: as que já passaram (com o resumo quando a equipe libera) e as desmarcadas.
+  const agora = Date.now();
+  const lista = (data ?? []) as Reuniao[];
+  const proximas = lista.filter((r) => r.selecionar !== "Adiado" && r.selecionar !== "Realizado" && new Date(r.data).getTime() + DURACAO > agora).reverse();
+  const historico = lista.filter((r) => !proximas.includes(r));
+  const linkDe = (r: Reuniao) => r.meet_url || portal.meet_url || null;
+
   return (
     <>
-      <Titulo titulo="Reuniões individuais" sub="Aqui ficam todas as suas reuniões. Depois de cada encontro, a equipe publica o resumo (o que trouxemos da análise, as correções pendentes e os direcionamentos) e o link da gravação." />
+      <Titulo titulo="Suas reuniões" sub="Aqui ficam as suas reuniões individuais. A reunião marcada aparece aqui na hora, com o link para entrar. Depois de cada encontro, a equipe publica o resumo (o que trouxemos da análise, as correções pendentes e os direcionamentos) e o link da gravação." />
       {portal.tipo === "Mentoria" && <EncontroGrupo />}
-      {portal.meet_url && (
-        <div className="card mb linha entre">
-          <div><b>Link fixo do Meet</b><div className="mudo">{portal.meet_url}</div></div>
-          <a className="btn p" href={portal.meet_url} target="_blank" rel="noopener">Entrar na sala</a>
-        </div>
-      )}
+
+      <div className="secao">Próximos encontros</div>
+      {proximas.length === 0 && <div className="card mb mudo">Nenhuma reunião marcada no momento.</div>}
+      {proximas.map((r) => {
+        const ini = new Date(r.data).getTime();
+        const acontecendo = ini <= agora;
+        const hojeTambem = chaveDia(r.data) === chaveDia(new Date());
+        const link = linkDe(r);
+        return (
+          <div key={r.id} className="card card-borda mb linha entre" style={{ ["--c" as string]: hojeTambem ? "var(--red)" : "var(--purple)", gap: 10, flexWrap: "wrap" }}>
+            <span>
+              <b>{r.titulo || "Reunião individual"}</b>
+              <div style={{ textTransform: "capitalize" }}>
+                {acontecendo ? <b style={{ color: "var(--red)" }}>Acontecendo agora</b> : hojeTambem ? <b style={{ color: "var(--red)" }}>Hoje · {hora(r.data)}</b> : dataHora(r.data)}
+              </div>
+            </span>
+            {link
+              ? <a className="btn p peq" href={link} target="_blank" rel="noopener noreferrer">Entrar no Google Meet</a>
+              : <span className="mudo" style={{ fontSize: 13 }}>O link chega aqui antes da reunião.</span>}
+          </div>
+        );
+      })}
+
+      <div className="secao">Histórico</div>
       <div className="card tabela-wrap">
         <table className="tabela">
-          <thead><tr><th>Reunião</th><th>Data</th><th>Status</th><th>Gravação</th></tr></thead>
+          <thead><tr><th>Reunião</th><th>Data</th><th>Situação</th><th>Gravação</th></tr></thead>
           <tbody>
-            {(data ?? []).length === 0 && <tr><td colSpan={4} className="mudo">Nenhuma reunião ainda.</td></tr>}
-            {(data ?? []).map((r) => (
-              <tr key={r.id}>
-                <td>
-                  <b>{r.titulo}</b>
-                  {r.ata && <details className="mt"><summary style={{ cursor: "pointer" }}>Ver o resumo</summary><div style={{ whiteSpace: "pre-wrap", fontSize: 14, marginTop: 6 }}>{r.ata}</div></details>}
-                  {/* A equipe revisa o rascunho e libera aqui mesmo (a loja só vê o resumo liberado). */}
-                  {equipe && new Date(r.data).getTime() <= Date.now() && (
-                    <details className="mt" open={!r.ata}>
-                      <summary style={{ cursor: "pointer" }}><b>{r.ata ? "Rascunho e combinados (equipe)" : "Resumo em rascunho: revisar e liberar"}</b></summary>
-                      <RascunhoReuniao reuniaoId={r.id} portalId={portal.id} ataLiberada={r.ata} aoMudar={recarregar} />
-                    </details>
-                  )}
-                </td>
-                <td style={{ textTransform: "capitalize", whiteSpace: "nowrap" }}>{dataHora(r.data)}</td>
-                <td><span className={`selo ${SELO[r.selecionar] ?? "espera"}`}>{r.selecionar}</span></td>
-                <td>{r.gravacao_url ? <a href={r.gravacao_url} target="_blank" rel="noopener">▶ Assistir</a> : <span className="mudo">—</span>}</td>
-              </tr>
-            ))}
+            {historico.length === 0 && <tr><td colSpan={4} className="mudo">Nenhuma reunião ainda.</td></tr>}
+            {historico.map((r) => {
+              const [selo, rotulo] = SELO_HIST[r.selecionar] ?? ["feito", "Realizada"];
+              return (
+                <tr key={r.id}>
+                  <td>
+                    <b>{r.titulo}</b>
+                    {r.ata
+                      ? <details className="mt"><summary style={{ cursor: "pointer" }}>Ver o resumo</summary><div style={{ whiteSpace: "pre-wrap", fontSize: 14, marginTop: 6 }}>{r.ata}</div></details>
+                      : r.selecionar !== "Adiado" && <div className="mudo" style={{ fontSize: 13 }}>O resumo aparece aqui assim que a equipe publicar.</div>}
+                    {/* A equipe revisa o rascunho e libera aqui mesmo (a loja só vê o resumo liberado). */}
+                    {equipe && r.selecionar !== "Adiado" && (
+                      <details className="mt" open={!r.ata}>
+                        <summary style={{ cursor: "pointer" }}><b>{r.ata ? "Rascunho e combinados (equipe)" : "Resumo em rascunho: revisar e liberar"}</b></summary>
+                        <RascunhoReuniao reuniaoId={r.id} portalId={portal.id} ataLiberada={r.ata} aoMudar={recarregar} />
+                      </details>
+                    )}
+                  </td>
+                  <td style={{ textTransform: "capitalize", whiteSpace: "nowrap" }}>{dataHora(r.data)}</td>
+                  <td><span className={`selo ${selo}`}>{rotulo}</span></td>
+                  <td>{r.gravacao_url ? <a href={r.gravacao_url} target="_blank" rel="noopener">▶ Assistir</a> : <span className="mudo">—</span>}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -233,14 +233,21 @@ export async function reuniaoSalvar(portalId: string, id: string | null, form: F
     selecionar: txt(form, "selecionar", 20) || "Pendente",
     status: txt(form, "status", 20) || "Não iniciada",
     gravacao_url: txt(form, "gravacao_url", 1000) || null,
+    meet_url: txt(form, "meet_url", 1000) || null,
     ata: txt(form, "ata", 20000) || null,
     ...(quando ? { data: localParaIso(quando) } : {}),
   };
-  if (id) await sb().from("reunioes").update(dados).eq("id", id);
-  else if (quando) await sb().from("reunioes").insert({ ...dados, portal_id: portalId });
+  // Confere o retorno: se o banco não mudou nada, mostra erro (nunca sucesso silencioso).
+  const { data, error } = id
+    ? await sb().from("reunioes").update(dados).eq("id", id).select("id")
+    : quando ? await sb().from("reunioes").insert({ ...dados, portal_id: portalId }).select("id") : { data: null, error: { message: "Falta a data e a hora." } };
+  if (error) throw new Error(`Não salvou a reunião: ${error.message}`);
+  if (!data?.length) throw new Error("Não salvou a reunião: nada mudou no banco. Atualize a página e tente de novo.");
 }
 export async function reuniaoApagar(id: string) {
-  await sb().from("reunioes").delete().eq("id", id);
+  const { data, error } = await sb().from("reunioes").delete().eq("id", id).select("id");
+  if (error) throw new Error(`Não apagou a reunião: ${error.message}`);
+  if (!data?.length) throw new Error("Não apagou a reunião: ela não estava mais no banco.");
 }
 
 // ───── Biblioteca ─────

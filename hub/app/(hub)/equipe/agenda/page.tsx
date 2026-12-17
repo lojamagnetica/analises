@@ -88,8 +88,8 @@ export default function AgendaEquipe() {
 
   return (
     <>
-      <Titulo titulo="Agenda" sub="As reuniões das lojas e os Google Agendas da equipe num lugar só. Para marcar um compromisso, use o botão abaixo: ele abre o Google Agenda já preenchido." />
-      <div className="mb"><NovoCompromisso /></div>
+      <Titulo titulo="Agenda" sub="As reuniões das lojas e os Google Agendas da equipe num lugar só. Para marcar um compromisso, use o botão abaixo: ele abre o Google Agenda já preenchido. Reunião com o nome da loja no título aparece sozinha no portal dela." />
+      <div className="mb"><NovoCompromisso lojas={dados?.lojas ?? []} /></div>
 
       {dados.calendarios.length === 0 && (
         <div className="aviso mb">Ainda não há agenda conectada. Quando as agendas forem compartilhadas com a conta de serviço do Google e cadastradas, os eventos aparecem aqui.</div>

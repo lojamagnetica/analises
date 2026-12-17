@@ -141,7 +141,12 @@ Deno.serve(async (req) => {
       await admin.from("agenda_calendarios").update({ sincronizado_em: new Date().toISOString(), erro: null }).eq("id", cal.id);
       resultado.push({ nome: cal.nome, eventos: linhas.length });
     } catch (e) {
-      const msg = (e as Error).message.slice(0, 300);
+      // Agenda que ainda não foi compartilhada com a conta de serviço: o Google responde "Not Found" (ou sem permissão).
+      // A leitura das outras agendas segue normalmente; a tela mostra o que falta fazer.
+      const bruto = (e as Error).message;
+      const msg = (/not found|forbidden|insufficient|permission|403|404/i.test(bruto)
+        ? "Ainda não foi compartilhada com a conta de serviço do Hub. No Google Agenda dessa conta, compartilhe a agenda com a permissão \"Ver todos os detalhes do evento\"."
+        : bruto).slice(0, 300);
       await admin.from("agenda_calendarios").update({ erro: msg }).eq("id", cal.id);
       resultado.push({ nome: cal.nome, erro: msg });
     }

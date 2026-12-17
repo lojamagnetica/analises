@@ -69,7 +69,7 @@ function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
   );
 }
 
-type Reuniao = { id: string; titulo: string; data: string; selecionar: string; status: string; gravacao_url: string | null; ata: string | null };
+type Reuniao = { id: string; titulo: string; data: string; selecionar: string; status: string; gravacao_url: string | null; ata: string | null; meet_url: string | null };
 
 function CamposReuniao({ r }: { r?: Reuniao }) {
   return (
@@ -86,6 +86,8 @@ function CamposReuniao({ r }: { r?: Reuniao }) {
           <select name="status" defaultValue={r?.status ?? "Não iniciada"}><option>Não iniciada</option><option>Em andamento</option><option>Concluído</option></select>
         </div>
       </div>
+      <label className="rotulo">Link do Google Meet</label>
+      <input type="url" name="meet_url" defaultValue={r?.meet_url ?? ""} placeholder="https://meet.google.com/… (vem sozinho da Agenda)" />
       <label className="rotulo">Link da gravação</label>
       <input type="url" name="gravacao_url" defaultValue={r?.gravacao_url ?? ""} />
       <label className="rotulo">Ata / combinados</label>
@@ -99,6 +101,8 @@ function EditarPortal() {
   const hub = useEquipe();
   const [aviso, setAviso] = useState<{ ok?: string; erro?: string; acesso?: Acesso; pessoa?: boolean; fixo?: { nome: string; link: string } }>({});
   const [salvo, setSalvo] = useState(false);
+  const [erroReuniao, setErroReuniao] = useState("");
+  const [apagarReuniao, setApagarReuniao] = useState("");
 
   useEffect(() => {
     try {
@@ -410,20 +414,31 @@ function EditarPortal() {
         <h2>Reuniões</h2>
         <details className="mb">
           <summary className="btn s peq" style={{ display: "inline-flex" }}>+ Nova reunião</summary>
-          <form action={async (f) => { await reuniaoSalvar(p.id, null, f); recarregar(); }} className="mt">
+          <form action={async (f) => { try { await reuniaoSalvar(p.id, null, f); setErroReuniao(""); recarregar(); } catch (e) { setErroReuniao((e as Error).message); } }} className="mt">
             <CamposReuniao />
             <div className="linha mt"><button className="btn p peq" type="submit">Criar</button></div>
           </form>
         </details>
+        <p className="ajuda" style={{ marginTop: 0 }}>A reunião criada aqui (ou marcada na Agenda com o nome da loja no título) aparece na hora para a loja em Suas reuniões, com o link do Meet.</p>
+        {erroReuniao && <div className="aviso mb">{erroReuniao}</div>}
         {dados.reunioes.map((r) => (
           <details key={r.id} className="marcar" style={{ display: "block" }}>
             <summary style={{ cursor: "pointer", textTransform: "capitalize" }}>{dataHora(r.data)} · <b>{r.titulo}</b> · {r.selecionar}{r.gravacao_url ? " · ▶" : ""}</summary>
-            <form action={async (f) => { await reuniaoSalvar(p.id, r.id, f); recarregar(); }} className="mt">
+            <form action={async (f) => { try { await reuniaoSalvar(p.id, r.id, f); setErroReuniao(""); recarregar(); } catch (e) { setErroReuniao((e as Error).message); } }} className="mt">
               <CamposReuniao r={r} />
               <div className="linha mt"><button className="btn p peq" type="submit">Salvar</button></div>
             </form>
             <RascunhoReuniao reuniaoId={r.id} portalId={p.id} ataLiberada={r.ata} aoMudar={recarregar} />
-            <button className="btn s peq mt" type="button" onClick={async () => { if (!confirm("Apagar esta reunião?")) return; await reuniaoApagar(r.id); recarregar(); }}>Apagar reunião</button>
+            {/* Confirmação na própria tela, nunca a janela do navegador. */}
+            {apagarReuniao === r.id ? (
+              <div className="aviso mt">
+                Apagar esta reunião? Ela sai também do portal da loja.
+                <div className="linha mt" style={{ gap: 8 }}>
+                  <button className="btn p peq" type="button" onClick={async () => { try { await reuniaoApagar(r.id); setErroReuniao(""); } catch (e) { setErroReuniao((e as Error).message); } setApagarReuniao(""); recarregar(); }}>Sim, apagar</button>
+                  <button className="btn s peq" type="button" onClick={() => setApagarReuniao("")}>Cancelar</button>
+                </div>
+              </div>
+            ) : <button className="btn s peq mt" type="button" onClick={() => setApagarReuniao(r.id)}>Apagar reunião</button>}
           </details>
         ))}
       </div>

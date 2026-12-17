@@ -73,7 +73,9 @@ export async function buscarAgenda(desde: string, ate: string) {
   const lista = (portais.data ?? []) as { id: string; loja: string; apelidos: string[] | null; lojas: string[] | null }[];
   const nomes = lista.map((p) => ({ id: p.id, nomes: [p.loja, ...(p.apelidos ?? []), ...(p.lojas ?? [])] }));
   const lojaDe = new Map(lista.map((p) => [p.id, p.loja]));
-  const eventos: Evento[] = (ev.data ?? []).map((e) => {
+  // Só as agendas ativas: a agenda que saiu do Hub não aparece mais, mesmo que ainda tenha cópia guardada.
+  const ativas = new Set(((cal.data ?? []) as Calendario[]).map((c) => c.id));
+  const eventos: Evento[] = (ev.data ?? []).filter((e) => ativas.has(e.calendario_id)).map((e) => {
     const achado = e.dia_inteiro ? null : acharPortal(e.titulo, nomes);
     return { ...e, categoria: categoriaDe(e, !!achado), portal_id: achado?.id ?? null, loja: achado ? lojaDe.get(achado.id) ?? null : null };
   });

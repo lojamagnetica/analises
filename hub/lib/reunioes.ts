@@ -38,6 +38,7 @@ export async function liberarResumo(reuniaoId: string, resumo: string) {
 
 /** Tira o resumo da loja (volta a ser só rascunho). */
 export async function recolherResumo(reuniaoId: string) {
-  const { error } = await sb().from("reunioes").update({ ata: null }).eq("id", reuniaoId);
+  const { data, error } = await sb().from("reunioes").update({ ata: null }).eq("id", reuniaoId).select("id");
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui recolher o resumo. Recarregue a página e tente de novo.");
 }

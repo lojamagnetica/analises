@@ -65,7 +65,7 @@ export async function buscarPendencias(portalId?: string): Promise<PortalPend[]>
       sb().from("loja_relatorios_drive").select("id", { count: "exact", head: true }).eq("portal_id", p.id),
     ]);
     // Arquivos novos têm o tipo no nome (<data>-<tipo>__arquivo); antigos e os do Drive contam como "já mandou".
-    const nomes = (data ?? []).filter((f) => f.id).map((f) => f.name.replace(/^\d{13}-/, ""));
+    const nomes = (Array.isArray(data) ? data : []).filter((f) => f.id).map((f) => f.name.replace(/^\d{13}-/, ""));
     const tipos = new Set(nomes.map((n) => n.split("__")[0]));
     const antigos = nomes.some((n) => !RELATORIOS.some((r) => n.startsWith(r.chave + "__")) && !n.startsWith("outros__")) || (count ?? 0) > 0;
     return [p.id, { tipos, antigos }] as const;

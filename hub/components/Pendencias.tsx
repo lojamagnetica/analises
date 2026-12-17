@@ -5,6 +5,8 @@ import { Copiar } from "@/components/Copiar";
 import { BASE } from "@/lib/config";
 import { dataHora } from "@/lib/formato";
 import { Carregando, useDados } from "@/lib/hub";
+import { VencidosDaLoja } from "@/components/VencidosDaLoja";
+import { buscarVencidos } from "@/lib/vencidos";
 import {
   STATUS_PEND, aberta, buscarPendencias, classePend, marcarPendencia, mensagemParaLoja, nomeDoLugar, novaPendencia,
   type Pendencia, type PortalPend, type Quem, type StatusPend,
@@ -71,15 +73,19 @@ export function ListaPendencias({ p, nome, recarregar, mostrarResolvidas = false
 /** Bloco "Pendências" no fim do portal (equipe): carrega sozinho. */
 export function PendenciasDoPortal({ portalId, nome }: { portalId: string; nome: string }) {
   const { dados, recarregar } = useDados(() => buscarPendencias(portalId), [portalId]);
+  // Além do cadastro, o que já venceu (Plano de Ação, combinados e reuniões sem resumo): sem isso o bloco dizia "tudo em dia".
+  const { dados: vencidos } = useDados(() => buscarVencidos(portalId), [portalId]);
   const p = dados?.[0];
-  const abertas = p ? p.pendencias.filter(aberta).length : 0;
+  const abertas = (p ? p.pendencias.filter(aberta).length : 0) + (vencidos?.length ?? 0);
   return (
     <div className="card mt" id="pendencias">
       <div className="linha entre">
         <h2 style={{ margin: 0 }}>Pendências</h2>
-        {p && <span className={`selo ${abertas ? "alerta" : "feito"}`}>{abertas ? `${abertas} em aberto` : "tudo em dia"}</span>}
+        {p && vencidos && <span className={`selo ${abertas ? "alerta" : "feito"}`}>{abertas ? `${abertas} em aberto` : "tudo em dia"}</span>}
       </div>
-      <p className="ajuda" style={{ margin: "4px 0 12px" }}>O que falta para este portal ficar completo. Os itens automáticos somem sozinhos quando o dado entra no Hub.</p>
+      <p className="ajuda" style={{ margin: "4px 0 12px" }}>O que já venceu com a loja e o que falta para este portal ficar completo. Os itens somem sozinhos quando são feitos no Hub.</p>
+      {!vencidos ? <Carregando /> : <VencidosDaLoja portalId={portalId} vencidos={vencidos} />}
+      {vencidos && vencidos.length > 0 && <div className="secao">Cadastro do portal</div>}
       {!dados ? <Carregando /> : p ? <ListaPendencias p={p} nome={nome} recarregar={recarregar} /> : <p className="mudo">Portal inativo.</p>}
     </div>
   );

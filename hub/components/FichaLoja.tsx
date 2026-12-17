@@ -100,6 +100,7 @@ export function FichaLoja({ portalId }: { portalId: string }) {
             <label className="rotulo">Termômetro</label>
             <select name="termometro" defaultValue={f?.termometro ?? ""}><option value="">—</option>{TERMOMETROS.map((t) => <option key={t}>{t}</option>)}</select>
             <div className="ajuda"><Termometro valor={f?.termometro} desde={f?.termometro_em ? dia(f.termometro_em) : null} /></div>
+            <div className="ajuda">Marcado à mão: não muda sozinho. Confira antes as <a href="#pendencias">pendências vencidas</a> no fim da página.</div>
           </div>
           <div>
             <label className="rotulo">Responsável (CS)</label>

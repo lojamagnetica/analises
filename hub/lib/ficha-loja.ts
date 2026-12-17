@@ -8,7 +8,7 @@ import { painelCs, type LojaCs } from "@/lib/cs";
 
 export type FichaLoja = {
   portal: { id: string; loja: string; responsavel: string | null; whatsapp: string | null; tipo: string | null; entrega: string | null; cs_acompanha: boolean; ativo: boolean; lojas: string[] | null };
-  ficha: { foco_curto: string | null; resultado_n1: string | null; indicador: string | null; termometro: string | null; etapa: number | null; situacao: string | null; data_diagnostico: string | null } | null;
+  ficha: { foco_curto: string | null; resultado_n1: string | null; indicador: string | null; termometro: string | null; termometro_em: string | null; etapa: number | null; situacao: string | null; data_diagnostico: string | null } | null;
   acessos: { nome: string | null; email: string | null; ultimo_acesso: string | null; so_caixa: boolean }[];
   mes: { vendido: number; vendas: number; pecas: number; dias: number; meta: number | null };
   proxima: { titulo: string; data: string } | null;
@@ -26,7 +26,7 @@ export async function buscarFicha(id: string): Promise<FichaLoja | null> {
   const mes = hoje().slice(0, 7);
   const [{ data: portal }, { data: ficha }, { data: acessos }, { data: caixa }, { data: plano }, { data: reunioes }, { data: combinados }, { data: lembretes }, { data: leitura }] = await Promise.all([
     sb.from("portais").select("id, loja, responsavel, whatsapp, tipo, entrega, cs_acompanha, ativo, lojas").eq("id", id).maybeSingle(),
-    sb.from("fichas").select("foco_curto, resultado_n1, indicador, termometro, etapa, situacao, data_diagnostico").eq("portal_id", id).maybeSingle(),
+    sb.from("fichas").select("foco_curto, resultado_n1, indicador, termometro, termometro_em, etapa, situacao, data_diagnostico").eq("portal_id", id).maybeSingle(),
     sb.from("perfis").select("nome, email, ultimo_acesso, so_caixa").eq("portal_id", id),
     sb.from("loja_caixa").select("faturamento, vendas, pecas").eq("portal_id", id).gte("dia", `${mes}-01`),
     sb.from("loja_plano_mes").select("dados").eq("portal_id", id).eq("mes", mes).maybeSingle(),

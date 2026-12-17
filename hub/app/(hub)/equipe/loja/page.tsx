@@ -15,6 +15,9 @@ import { ProntaCs } from "@/components/ProntaCs";
 import { Recolhivel } from "@/components/Recolhivel";
 import { excluirCombinado, marcarImpacto } from "@/lib/combinados";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { VencidosDaLoja } from "@/components/VencidosDaLoja";
+import { buscarVencidos } from "@/lib/vencidos";
+import { termometroPelaRegra } from "@/lib/vencidos-calculo";
 
 const ABAS = [
   { id: "resumo", rotulo: "Resumo" },
@@ -57,12 +60,13 @@ function Ficha({ id }: { id: string }) {
   const { abrirPortal, conversas, aprova } = useEquipe();
   const { dados: carregado, recarregar } = useDados(async () => ({ f: await buscarFicha(id) }), [id]);
   const { dados: linha, recarregar: recarregarLinha } = useDados(() => linhaDoTempo(id, conversas), [id, conversas]);
+  const { dados: vencidos, recarregar: recarregarVencidos } = useDados(() => buscarVencidos(id), [id]);
   if (!carregado) return <Carregando />;
   const f = carregado.f;
   if (!f) return <div className="card">Loja não encontrada. <Link href="/equipe/loja">Escolher outra</Link></div>;
   const p = f.portal;
   const ir = (a: Aba) => router.replace(`/equipe/loja?id=${id}&aba=${a}`);
-  const atualizar = () => { recarregar(); recarregarLinha(); };
+  const atualizar = () => { recarregar(); recarregarLinha(); recarregarVencidos(); };
   const mudar = async (ids: string[], status: "aberto" | "feito") => {
     const { error } = await supabaseBrowser().from("loja_combinados").update(status === "feito" ? { status, feito_em: new Date().toISOString() } : { status }).in("id", ids);
     if (error) alert(error.message); else atualizar();
@@ -78,6 +82,10 @@ function Ficha({ id }: { id: string }) {
     </span>
   );
   const pct = f.mes.meta ? Math.round((f.mes.vendido / f.mes.meta) * 100) : null;
+  // O termômetro é marcado à mão (Editar o portal › Ficha). Se a regra pede outra cor pelos combinados atrasados, a ficha avisa.
+  const pelaRegra = vencidos ? termometroPelaRegra(vencidos) : null;
+  const termo = f.ficha?.termometro ?? null;
+  const revisarTermo = !!pelaRegra && termo !== pelaRegra && termo !== "Vermelho";
   const ultimoAcesso = f.acessos.map((a) => a.ultimo_acesso).filter(Boolean).sort().reverse()[0] ?? null;
 
   return (
@@ -85,7 +93,8 @@ function Ficha({ id }: { id: string }) {
       <p className="mb" style={{ marginTop: 0 }}><Link href="/equipe/loja">← Todas as lojas</Link></p>
       <Titulo titulo={p.loja} sub={[p.responsavel, p.tipo, f.ficha?.foco_curto].filter(Boolean).join(" · ")} />
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
-        {f.ficha?.termometro && <span className="selo" style={{ background: COR_TERM[f.ficha.termometro] ?? "var(--soft)", color: "#fff" }}>{f.ficha.termometro}</span>}
+        {termo && <span className="selo" style={{ background: COR_TERM[termo] ?? "var(--soft)", color: "#fff" }} title="Termômetro marcado à mão pela equipe">{termo}</span>}
+        {termo && <small className="mudo">termômetro marcado à mão{f.ficha?.termometro_em ? ` em ${dataCurta(f.ficha.termometro_em)}` : ""}</small>}
         <span className="mudo">{ultimoAcesso ? `entrou no Hub ${haQuanto(ultimoAcesso)}` : "ainda não entrou no Hub"}</span>
         {p.whatsapp && <a className="btn s peq" href={linkZap(p.whatsapp, "")} target="_blank" rel="noopener">WhatsApp</a>}
         <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/inicio")}>Abrir o portal da loja</button>
@@ -94,6 +103,12 @@ function Ficha({ id }: { id: string }) {
         {/* A apresentação da entrega fica à mão de toda a equipe, também aqui na ficha. */}
         <Link className="btn p peq" href={`/equipe/central/apresentacao?id=${id}`}>▶ Apresentação da entrega</Link>
       </div>
+
+      {revisarTermo && vencidos && (
+        <div className="aviso mb">
+          O termômetro está {termo ? `marcado à mão como ${termo}` : "sem cor"}, mas a loja tem {vencidos.filter((v) => v.tipo === "combinado").length} {vencidos.filter((v) => v.tipo === "combinado").length === 1 ? "combinado atrasado" : "combinados atrasados"}: pela regra, ela está {pelaRegra}. <Link href={`/equipe/portal?id=${id}`}>Revisar o termômetro</Link>
+        </div>
+      )}
 
       <div className="chips mb" role="tablist">
         {ABAS.map((a) => <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} className={`chip${aba === a.id ? " escolhido" : ""}`} onClick={() => ir(a.id)}>{a.rotulo}</button>)}
@@ -111,7 +126,8 @@ function Ficha({ id }: { id: string }) {
           {f.ficha?.resultado_n1 && <div className="card mb"><small className="mudo">Resultado nº 1 (Contrato de Foco)</small><div>{f.ficha.resultado_n1}</div>{f.ficha.indicador && <small className="mudo">{f.ficha.indicador}</small>}</div>}
           <div className="card mb">
             <b>O que está pendente hoje</b>
-            {!f.alertas.length && !f.lembretes.length && <p className="mudo" style={{ margin: "4px 0 0" }}>Nada pendente com esta loja agora.</p>}
+            {!f.alertas.length && !f.lembretes.length && vencidos && !vencidos.length && <p className="mudo" style={{ margin: "4px 0 0" }}>Nada pendente com esta loja agora.</p>}
+            {vencidos && vencidos.length > 0 && <div style={{ marginTop: 8 }}><VencidosDaLoja portalId={id} vencidos={vencidos} /></div>}
             {f.lembretes.map((l) => (
               <div key={l.id} style={{ padding: "6px 0", borderTop: "1px solid var(--line)" }}>
                 <span>{l.texto}</span> <small className="mudo">· lembrete {l.quando ? dataCurta(l.quando) : ""}{l.quando && l.quando < hoje() ? " (atrasado)" : ""}</small>

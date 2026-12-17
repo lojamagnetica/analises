@@ -35,3 +35,11 @@ export function periodoDoMes(m: number, planoInicio: string | null | undefined, 
   const i = intervaloDoMes(m, planoInicio, inicioLoja);
   return i ? `${curto(i.de)} a ${curto(i.ate)}` : null;
 }
+
+/** Último dia ("AAAA-MM-DD") do mês `m` do plano; o bônus (m = 4) termina no fim da revisão de 90 dias. Sem início, null. */
+export function fimDoMesPlano(m: number, planoInicio: string | null | undefined, inicioLoja?: string | null) {
+  const base = planoInicio || inicioLoja;
+  if (!base) return null;
+  if (m >= 4) return ymd(doTempo(base) + 99 * DIA_MS);
+  return intervaloDoMes(m, planoInicio, inicioLoja)?.ate ?? null;
+}

@@ -1,6 +1,6 @@
 // Teste de tela: Bússola do gestor (rotina, estoque parado, boletos e alertas). Rode com o `next dev` ligado: node testes/bussola.mjs [porta]
 import { createRequire } from "node:module";
-import { conteudoLiberado, lojaBase, simular } from "./simulado.mjs";
+import { conteudoLiberado, lojaBase, simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
@@ -12,7 +12,7 @@ const l = lojaBase();
 const novaPagina = async (tabelas) => {
   const page = await browser.newPage();
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
-  page.on("dialog", (x) => x.accept());
+  await aceitarNaTela(page);
   const banco = await simular(page, { tabelas: { ...l.tabelas, ...conteudoLiberado(l.portal), loja_bussola: [], loja_estoque_itens: [], loja_boletos: [], loja_caixa: [], loja_equipe: [], loja_feedbacks: [], loja_posts: [], ...tabelas } });
   return { page, banco };
 };

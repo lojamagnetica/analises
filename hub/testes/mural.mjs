@@ -1,6 +1,6 @@
 // Teste de tela: Mural da loja (folhas, metas da semana e calendário). Rode com o site servido: node testes/mural.mjs [porta] [pasta de prints]
 import { createRequire } from "node:module";
-import { lojaBase, simular } from "./simulado.mjs";
+import { lojaBase, simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
 const ok = (c, msg) => { if (!c) throw new Error("FALHOU: " + msg); console.log("✓", msg); };
@@ -46,7 +46,7 @@ await linha.locator("td").nth(3).click();
 await page.waitForTimeout(400);
 ok(/"F"/.test(JSON.stringify(banco.tabelas.loja_mural[0].dados.escala ?? {})), "tocar no dia marca a folga e salva");
 // Incluir alguém à mão e tirar da escala (com confirmação).
-page.on("dialog", (x) => x.accept());
+await aceitarNaTela(page);
 await esc.getByRole("button", { name: "Time e horários" }).click();
 await esc.getByPlaceholder("Nome de quem entra na escala").fill("Temporária Natal");
 await esc.getByRole("button", { name: "+ Incluir na escala" }).click();

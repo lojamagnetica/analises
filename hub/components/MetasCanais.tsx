@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { CampoReais } from "@/components/CampoReais";
 import { moeda } from "@/lib/formato";
 import { MAX_FAIXAS, NOMES_FAIXA, faixaBatida, nomeFaixa, type DadosPlano, type MetaCanal } from "@/lib/plano-mes";
@@ -39,7 +40,7 @@ export function MetasCanaisEditar({ canais, bonus, mudar }: {
           </div>
           {c.faixas.length < MAX_FAIXAS
             ? <button type="button" className="link-loja" onClick={() => troca(i, { ...c, faixas: [...c.faixas, { valor: 0, comissao: 0, gerente: 0 }] })}>+ {nomeFaixa(c.faixas.length)}</button>
-            : <button type="button" className="link-loja" onClick={() => { if (confirm(`Tirar a ${nomeFaixa(c.faixas.length - 1)} de ${c.canal}?`)) troca(i, { ...c, faixas: c.faixas.slice(0, NOMES_FAIXA.length) }); }}>Tirar a {nomeFaixa(c.faixas.length - 1)}</button>}
+            : <button type="button" className="link-loja" onClick={async () => { if ((await confirmar(`Tirar a ${nomeFaixa(c.faixas.length - 1)} de ${c.canal}?`))) troca(i, { ...c, faixas: c.faixas.slice(0, NOMES_FAIXA.length) }); }}>Tirar a {nomeFaixa(c.faixas.length - 1)}</button>}
         </div>
       ))}
       <div className="card" style={{ background: "var(--soft)", padding: 14 }}>

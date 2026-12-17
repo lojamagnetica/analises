@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { fotoDoPremio, vezResgatar, type LojinhaDaPessoa } from "@/lib/lojinha";
 
@@ -9,7 +10,7 @@ export function LojinhaDaVez({ token, l, aoMudar }: { token: string; l: LojinhaD
   const [msg, setMsg] = useState("");
   if (l.premios.length === 0 && l.meus.length === 0) return null;
   const resgatar = async (id: string, nome: string, pontos: number) => {
-    if (!confirm(`Trocar ${pontos} pontos por "${nome}"? A gestora combina a entrega com você.`)) return;
+    if (!(await confirmar(`Trocar ${pontos} pontos por "${nome}"? A gestora combina a entrega com você.`))) return;
     setOcupado(true); setMsg("");
     const r = await vezResgatar(token, id);
     setMsg(r === "ok" ? `Pedido feito: ${nome}! A gestora combina a entrega com você. 🎁` : r === "saldo" ? "Você ainda não tem pontos para esse." : "Não deu para resgatar agora. Tente de novo.");

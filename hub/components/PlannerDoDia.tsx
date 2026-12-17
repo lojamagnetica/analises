@@ -3,6 +3,7 @@
 // Planner do Meu dia (só a Camilla vê): Modo Zerar, alertas, fila de execução P1/P2/P3/Cobrar, agenda de hoje,
 // acompanhamento de clientes com semáforo, posts do dia e fechamento. Visual preto + terracota neon da marca.
 // Modo câmera: troca o nome de toda loja por "CLIENTE 01, 02…" para gravar a tela sem expor ninguém.
+import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useDados, useEquipe } from "@/lib/hub";
@@ -100,7 +101,7 @@ export function PlannerDoDia() {
       if (i.prioridade === "cobrar") await registrarCobranca(i, nome);
       else { await concluirItem(i, true); lembrarFeito(i.id); }
       recarregar();
-    } catch (e) { alert((e as Error).message); }
+    } catch (e) { avisar((e as Error).message); }
     setOcupado("");
   };
 

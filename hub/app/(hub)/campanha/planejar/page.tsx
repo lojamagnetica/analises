@@ -2,6 +2,7 @@
 
 // Planejador de campanha (Vendas): Dia D, antecipação e janela da oferta. O Hub monta a régua e o quadro dos dias
 // e salva como campanha em rascunho; a Camilla revisa em "Para revisar" e libera, e ela vira a "Sua campanha".
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -76,11 +77,11 @@ export default function Planejador() {
     } catch (e) { setErro((e as Error).message); }
   };
   const excluir = async () => {
-    if (!id || !confirm(`Excluir a campanha "${p.nome}"? Não dá para desfazer.`)) return;
+    if (!id || !(await confirmar(`Excluir a campanha "${p.nome}"? Não dá para desfazer.`))) return;
     try { await excluirPlanejada(id); setId(null); setP(planoVazio(somar(hoje(), 21))); await recarregar(); } catch (e) { setErro((e as Error).message); }
   };
   const liberar = async () => {
-    if (!id || !confirm(`Liberar "${p.nome}" para a loja? Ela passa a ver em Sua campanha.`)) return;
+    if (!id || !(await confirmar(`Liberar "${p.nome}" para a loja? Ela passa a ver em Sua campanha.`))) return;
     const { error } = await supabaseBrowser().from("loja_campanhas").update({ status: "liberada", aprovada_em: hoje() }).eq("id", id);
     if (error) setErro(error.message); else { await recarregar(); setMsg("Liberada para a loja."); }
   };

@@ -1,6 +1,7 @@
 "use client";
 
 // Reuniões para revisar: o que o agente tirou das gravações do Tactiq. A Camilla revisa, edita e aprova; nada vai para a loja antes.
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -71,14 +72,14 @@ function Cartao({ g0, lojas, csId, recarregar, aoResultado }: { g0: Gravada; loj
                 <>
                   <label className="marcar"><input type="checkbox" checked={liberar} onChange={(e) => setLiberar(e.target.checked)} /><span>Liberar o resumo para a loja</span></label>
                   <button type="button" className="btn p" onClick={() => tenta(async () => {
-                    if (!confirm("Aprovar? Os combinados entram na loja e os lembretes vão para a Claudia.")) return;
+                    if (!(await confirmar("Aprovar? Os combinados entram na loja e os lembretes vão para a Claudia."))) return;
                     await salvarGravada(g);
                     const feitos = await aprovarGravada(g, { por, liberarResumo: liberar, csId });
                     return `Aprovado: ${feitos.join(", ") || "nada a enviar"}.`;
                   })}>Aprovar</button>
                 </>
               )}
-              <button type="button" className="btn s" onClick={() => tenta(async () => { if (confirm("Descartar esta reunião?")) await descartarGravada(g.id, por); })}>Descartar</button>
+              <button type="button" className="btn s" onClick={() => tenta(async () => { if ((await confirmar("Descartar esta reunião?"))) await descartarGravada(g.id, por); })}>Descartar</button>
               {!aprova && <small className="mudo">Quem aprova é a Camilla.</small>}
             </div>
           )}

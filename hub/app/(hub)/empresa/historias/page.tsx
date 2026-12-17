@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -57,7 +58,7 @@ function Editor({ h, urls: urls0, aoSalvar, aoCancelar }: { h: Historia; urls: R
             <input type="text" placeholder="Ano" value={f.ano} style={{ marginTop: 0 }} onChange={(e) => setFotos(fotos.map((x) => (x.caminho === f.caminho ? { ...x, ano: e.target.value } : x)))} />
             <input type="text" placeholder="Legenda" value={f.legenda} onChange={(e) => setFotos(fotos.map((x) => (x.caminho === f.caminho ? { ...x, legenda: e.target.value } : x)))} />
             <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => {
-              if (!confirm("Excluir esta foto? Não dá para desfazer.")) return;
+              if (!(await confirmar("Excluir esta foto? Não dá para desfazer."))) return;
               try { await tirarFoto({ ...h, fotos }, f.caminho); setFotos(fotos.filter((x) => x.caminho !== f.caminho)); } catch (x) { setErro((x as Error).message); }
             }}>Excluir foto</button>
           </div>
@@ -110,9 +111,9 @@ function Cartao({ h, portais, recarregar }: { h: Historia; portais: { id: string
         {h.portal_id && <button type="button" className="link-loja" onClick={() => abrirPortal(h.portal_id, "/nossa-historia", true)}>Ver como fica no portal</button>}
         {aprova && (h.liberado
           ? <button type="button" className="link-loja" onClick={() => mudar({ liberado: false })}>Voltar para rascunho</button>
-          : <button type="button" className="btn p peq" disabled={!h.portal_id} title={h.portal_id ? "" : "Escolha o portal primeiro"} onClick={() => { if (confirm(`Liberar a história para ${h.loja}?`)) mudar({ liberado: true }); }}>Liberar para a loja</button>)}
+          : <button type="button" className="btn p peq" disabled={!h.portal_id} title={h.portal_id ? "" : "Escolha o portal primeiro"} onClick={async () => { if ((await confirmar(`Liberar a história para ${h.loja}?`))) mudar({ liberado: true }); }}>Liberar para a loja</button>)}
         <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => {
-          if (!confirm(`Excluir a história de ${h.loja || "esta loja"}, com as fotos? Não dá para desfazer.`)) return;
+          if (!(await confirmar(`Excluir a história de ${h.loja || "esta loja"}, com as fotos? Não dá para desfazer.`))) return;
           try { await excluirHistoria(h); recarregar(); } catch (e) { setErro((e as Error).message); }
         }}>Excluir</button>
       </div>
@@ -142,7 +143,7 @@ function Storytelling({ h, aprova, recarregar }: { h: Historia; aprova: boolean;
         <span><b>Storytelling para a equipe</b> {h.narrativa ? <span className={`selo ${selo[0]}`}>{selo[1]}</span> : <small className="mudo">· ainda não montado</small>}
           <br /><small className="mudo">A história contada pela dona vira uma narrativa para quem chega na loja, sem mudar os fatos e na linguagem da cliente. O que não é para a equipe fica de fora.</small></span>
         <button type="button" className="btn s peq" disabled={montando || trava} onClick={async () => {
-          if (h.narrativa && !confirm("Montar de novo? O texto atual do storytelling é trocado pelo novo rascunho.")) return;
+          if (h.narrativa && !(await confirmar("Montar de novo? O texto atual do storytelling é trocado pelo novo rascunho."))) return;
           setMontando(true); setErro("");
           try { await montarNarrativa(h.id); recarregar(); } catch (e) { setErro((e as Error).message); }
           setMontando(false);
@@ -160,7 +161,7 @@ function Storytelling({ h, aprova, recarregar }: { h: Historia; aprova: boolean;
             <div key={i} style={{ background: "var(--soft)", borderRadius: 12, padding: 10, marginBottom: 8 }}>
               <div className="linha" style={{ gap: 8 }}>
                 <input type="text" value={c.titulo} style={{ fontWeight: 700 }} onChange={(e) => cap(i, { titulo: e.target.value })} />
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Tirar o capítulo "${c.titulo}"?`)) muda({ capitulos: atual.capitulos.filter((_, j) => j !== i) }); }}>Tirar</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Tirar o capítulo "${c.titulo}"?`))) muda({ capitulos: atual.capitulos.filter((_, j) => j !== i) }); }}>Tirar</button>
               </div>
               <textarea rows={4} value={c.texto} onChange={(e) => cap(i, { texto: e.target.value })} />
             </div>
@@ -172,12 +173,12 @@ function Storytelling({ h, aprova, recarregar }: { h: Historia; aprova: boolean;
             {n && <button type="button" className="btn s peq" onClick={() => setN(null)}>Descartar</button>}
             {!n && h.narrativa && aprova && (h.narrativa_aprovada
               ? <button type="button" className="link-loja" onClick={() => salvar({ narrativa_aprovada: false, narrativa_pronta: false })}>Voltar para rascunho</button>
-              : <button type="button" className="btn p peq" disabled={!h.portal_id} title={h.portal_id ? "" : "Escolha o portal primeiro"} onClick={() => {
-                  if (confirm(`Aprovar o storytelling${h.liberado ? "" : " e liberar a história"} para ${h.loja}? A loja e o onboarding passam a ver esta versão.`)) salvar({ narrativa_aprovada: true, narrativa_pronta: false, liberado: true });
+              : <button type="button" className="btn p peq" disabled={!h.portal_id} title={h.portal_id ? "" : "Escolha o portal primeiro"} onClick={async () => {
+                  if ((await confirmar(`Aprovar o storytelling${h.liberado ? "" : " e liberar a história"} para ${h.loja}? A loja e o onboarding passam a ver esta versão.`))) salvar({ narrativa_aprovada: true, narrativa_pronta: false, liberado: true });
                 }}>{h.liberado ? "Aprovar o storytelling" : "Aprovar e liberar para a loja"}</button>)}
             {!n && h.narrativa && !aprova && !h.narrativa_aprovada && (h.narrativa_pronta
               ? <button type="button" className="link-loja" onClick={() => salvar({ narrativa_pronta: false })}>Tirar do encaminhamento</button>
-              : <button type="button" className="btn p peq" disabled={!h.portal_id} title={h.portal_id ? "" : "Escolha o portal primeiro"} onClick={() => { if (confirm("Encaminhar para a Camilla aprovar? Confira antes fatos, fotos com legenda e a linguagem.")) salvar({ narrativa_pronta: true }); }}>Encaminhar para a Camilla aprovar</button>)}
+              : <button type="button" className="btn p peq" disabled={!h.portal_id} title={h.portal_id ? "" : "Escolha o portal primeiro"} onClick={async () => { if ((await confirmar("Encaminhar para a Camilla aprovar? Confira antes fatos, fotos com legenda e a linguagem."))) salvar({ narrativa_pronta: true }); }}>Encaminhar para a Camilla aprovar</button>)}
           </div>
         </fieldset>
       )}

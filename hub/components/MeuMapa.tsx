@@ -1,6 +1,7 @@
 "use client";
 
 // O mapa da Camilla no Meu dia: as reuniões de hoje (com o que ela deve a cada loja), tudo o que ela ficou de fazer e o que espera revisão.
+import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Carregando, useDados } from "@/lib/hub";
@@ -46,7 +47,7 @@ export function MeuMapa() {
   const lista = todos ? dados.devo : [...atrasados, ...hojeVence].slice(0, 12);
   const feito = async (id: string) => {
     const { error } = await supabaseBrowser().from("loja_combinados").update({ status: "feito", feito_em: new Date().toISOString() }).eq("id", id);
-    if (error) alert(error.message); else recarregar();
+    if (error) avisar(error.message); else recarregar();
   };
   const linha = (c: Devo) => (
     <div key={c.id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>

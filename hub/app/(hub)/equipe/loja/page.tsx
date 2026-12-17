@@ -1,6 +1,7 @@
 "use client";
 
 // Ficha da loja: um lugar só para cada cliente. Resumo, conversas (com o histórico inteiro), jornada, reuniões e planos, acesso.
+import { confirmar, avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -65,10 +66,10 @@ function Ficha({ id }: { id: string }) {
   const atualizar = () => { recarregar(); recarregarLinha(); };
   const mudar = async (ids: string[], status: "aberto" | "feito") => {
     const { error } = await supabaseBrowser().from("loja_combinados").update(status === "feito" ? { status, feito_em: new Date().toISOString() } : { status }).in("id", ids);
-    if (error) alert(error.message); else atualizar();
+    if (error) avisar(error.message); else atualizar();
   };
-  const excluir = async (id: string) => { const { error } = await excluirCombinado(id); if (error) alert(error.message); else atualizar(); };
-  const impacto = async (id: string, v: boolean) => { const { error } = await marcarImpacto(id, v); if (error) alert(error.message); else atualizar(); };
+  const excluir = async (id: string) => { const { error } = await excluirCombinado(id); if (error) avisar(error.message); else atualizar(); };
+  const impacto = async (id: string, v: boolean) => { const { error } = await marcarImpacto(id, v); if (error) avisar(error.message); else atualizar(); };
   // A pergunta de todo combinado da loja: vira o resultado (a Claudia acompanha) ou é rotina (o Hub lembra a loja)?
   const Impacto = ({ c }: { c: { id: string; quem: string; impacta: boolean | null } }) => c.quem !== "loja" ? null : (
     <span className="linha" style={{ gap: 4, flexWrap: "wrap", marginTop: 4 }} role="group" aria-label="Esse passo impacta o resultado?">
@@ -133,7 +134,7 @@ function Ficha({ id }: { id: string }) {
                   <span>{c.texto} <small className="mudo">· {QUEM_C[c.quem] ?? c.quem}{c.prazo ? ` · até ${dataCurta(c.prazo)}` : ""}</small><br /><Impacto c={c} /></span>
                   <span style={{ whiteSpace: "nowrap" }}>
                     <button className="btn p peq" onClick={() => mudar([c.id], "aberto")}>Liberar</button>{" "}
-                    <button className="btn s peq" onClick={() => { if (confirm("Excluir este combinado?")) excluir(c.id); }}>Excluir</button>
+                    <button className="btn s peq" onClick={async () => { if ((await confirmar("Excluir este combinado?"))) excluir(c.id); }}>Excluir</button>
                   </span>
                 </div>
               ))}

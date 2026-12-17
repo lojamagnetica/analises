@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -30,7 +31,7 @@ export default function Painel() {
   if (!dados) return <Carregando />;
   const mudar = async (id: string, campos: Record<string, unknown>) => {
     const { error } = await supabaseBrowser().from("portais").update(campos).eq("id", id);
-    if (error) alert(error.message); else recarregar();
+    if (error) avisar(error.message); else recarregar();
   };
 
   const semana = new Date(Date.now() + 7 * 86_400_000).toISOString();

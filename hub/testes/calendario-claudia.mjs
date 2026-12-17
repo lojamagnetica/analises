@@ -1,6 +1,6 @@
 // Teste de tela: Calendário de conteúdos da Claudia (só ela e a Camilla). Rode com o `next dev` ligado: node testes/calendario-claudia.mjs [porta]
 import { createRequire } from "node:module";
-import { simular } from "./simulado.mjs";
+import { simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
@@ -14,7 +14,7 @@ const posts = () => [post("p1", "claudia", "Post da Claudia"), post("p2", "camil
   // Claudia: vê só o calendário dela, pelo menu, e cria ideia no perfil dela
   const page = await browser.newPage();
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
-  page.on("dialog", (x) => x.accept());
+  await aceitarNaTela(page);
   const banco = await simular(page, { usuario: { id: "u-cl", email: "cl@teste.com" }, tabelas: {
     perfis: [{ id: "u-cl", nome: "Claudia CS", email: "cl@teste.com", papel: "equipe", portal_id: null, monta: true, aprova: false, perfil_conteudo: "claudia" }],
     conteudo_casa: posts(),

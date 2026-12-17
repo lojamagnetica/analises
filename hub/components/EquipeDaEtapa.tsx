@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { CamposPessoa } from "@/components/CamposPessoa";
@@ -64,7 +65,7 @@ export function EquipeDaEtapa({ portalId, demo = false }: { portalId: string; de
                 <span className="linha" style={{ gap: 10, display: "inline-flex", marginLeft: 10 }}>
                   <button type="button" className="link-loja" onClick={() => setEditando(editando === p.id ? null : p.id)}>Editar</button>
                   <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => {
-                    if (!confirm(`Remover ${p.nome} do seu time?`)) return;
+                    if (!(await confirmar(`Remover ${p.nome} do seu time?`))) return;
                     setErro("");
                     if (demo) { setDeMentira((l) => l.filter((x) => x.id !== p.id)); return; }
                     try { await pessoaDesligar(p.id, false); recarregar(); } catch (e) { setErro((e as Error).message); }

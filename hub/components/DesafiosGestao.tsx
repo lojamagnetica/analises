@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
@@ -87,7 +88,7 @@ export function DesafiosGestao() {
             <span><b>{d.titulo}</b> <span className="mudo">· {d.dia === hoje() ? "hoje" : dm(d.dia)}{d.loja ? ` · ${d.loja}` : ""}</span></span>
             <span className="linha" style={{ gap: 6 }}>
               <button type="button" className="btn s peq" onClick={() => setEditando(d)}>Editar</button>
-              <button type="button" className="btn s peq" onClick={async () => { if (confirm(`Excluir o desafio "${d.titulo}"? Os pontos que ele deu saem do saldo.`)) { await desafioExcluir(d.id); recarregar(); } }}>Excluir</button>
+              <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Excluir o desafio "${d.titulo}"? Os pontos que ele deu saem do saldo.`))) { await desafioExcluir(d.id); recarregar(); } }}>Excluir</button>
             </span>
           </div>
           <div className="mudo" style={{ fontSize: 14 }}>{d.pontos} pontos por {d.unidade}{d.limite ? ` · até ${d.limite} por dia` : ""}</div>

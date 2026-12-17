@@ -2,6 +2,7 @@
 
 // Lista da vez, na visão da gestora: a fila ao vivo, a missão do dia de cada pessoa, o resumo do dia
 // (fluxo por horário, conversão, motivos) e os links pessoais da equipe.
+import { confirmar } from "@/components/Confirmar";
 import { SITE_HUB } from "@/lib/config";
 import { useEffect, useState } from "react";
 import { Copiar } from "@/components/Copiar";
@@ -83,7 +84,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
             {fila.length ? fila.map((f) => (
               <div key={f.pessoa_id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
                 <span><b>{f.status === "fila" ? `${espera.findIndex((x) => x.pessoa_id === f.pessoa_id) + 1}º` : "•"} {nomeDe(f.pessoa_id)}</b> <span className="mudo">· {f.status === "atendendo" ? "atendendo" : `chegou às ${horaMin(f.chegou_em)}`}</span></span>
-                <button type="button" className="btn s peq" onClick={async () => { if (confirm(`Tirar ${nomeDe(f.pessoa_id)} da lista?`)) falha((await tirarDaFila(portal.id, f.loja, dia, f.pessoa_id)).error); }}>Tirar</button>
+                <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Tirar ${nomeDe(f.pessoa_id)} da lista?`))) falha((await tirarDaFila(portal.id, f.loja, dia, f.pessoa_id)).error); }}>Tirar</button>
               </div>
             )) : <p className="mudo" style={{ margin: 0 }}>Ninguém na lista agora. Quem chega primeiro entra na vez, pelo link do celular.</p>}
           </div>
@@ -106,7 +107,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
             {missoesDaLoja.map((x) => (
               <div key={x.id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
                 <span>{x.feito ? "✅" : "⬜"} <b>{nomeDe(x.pessoa_id)}</b>: {x.texto}{x.feito && x.feito_em ? <span className="mudo"> · feito às {horaMin(x.feito_em)}</span> : null}</span>
-                <button type="button" className="btn s peq" onClick={async () => { if (confirm("Tirar esta missão?")) falha((await missaoExcluir(x.id)).error); }}>Tirar</button>
+                <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar("Tirar esta missão?"))) falha((await missaoExcluir(x.id)).error); }}>Tirar</button>
               </div>
             ))}
           </div>
@@ -179,7 +180,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
               <span>{horaMin(x.inicio_em)} · <b>{nomeDe(x.pessoa_id) || x.nome.split(" ")[0]}</b> · {x.resultado === "vendeu" ? "✅ vendeu" : x.resultado === "nao_vendeu" ? `❌ não vendeu${x.motivo ? `: ${x.motivo}` : ""}` : "em atendimento"}{x.cliente ? ` · ${x.cliente}` : ""}{x.obs ? ` · “${x.obs}”` : ""}{x.fora_da_vez ? <span className="mudo"> · fora da vez</span> : null}</span>
               <span className="linha" style={{ gap: 6 }}>
                 <button type="button" className="btn s peq" onClick={() => { setEditar(editar === x.id ? null : x.id); setRes(x.resultado ?? ""); setMot(x.motivo); setObsEd(x.obs ?? ""); }}>Editar</button>
-                <button type="button" className="btn s peq" onClick={async () => { if (confirm("Excluir este atendimento?")) falha((await atendExcluir(x.id)).error); }}>Excluir</button>
+                <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar("Excluir este atendimento?"))) falha((await atendExcluir(x.id)).error); }}>Excluir</button>
               </span>
             </div>
             {editar === x.id && (
@@ -204,8 +205,8 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
             <span className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
               <Copiar texto={`Oi, ${p.nome.split(" ")[0]}! Este é o seu link da lista da vez, da meta e da missão do dia. Abre direto no celular: ${linkDaVez(origem, p.vez_token)}\n\nAntes de usar, veja o vídeo de 2 minutos que explica tudo: ${linkAula(aulaPorId("lista-da-vez"))}`} rotulo="Copiar para o WhatsApp" />
               <a className="btn s peq" href={linkDaVez(origem, p.vez_token)} target="_blank" rel="noopener">Abrir</a>
-              <button type="button" className="btn s peq" onClick={async () => { if (confirm(`Gerar um link novo para ${p.nome.split(" ")[0]}? O link antigo deixa de funcionar.`)) falha((await novoLinkDaPessoa(p.id)).error); }}>Gerar novo</button>
-              {senhas?.some((x) => x.pessoa_id === p.id) && <button type="button" className="btn s peq" onClick={async () => { if (confirm(`Zerar a senha de ${p.nome.split(" ")[0]}? Os celulares dela saem e ela cria uma senha nova no próximo acesso.`)) { falha((await vezZerarSenha(p.id)).error); recarregarSenhas(); } }}>Zerar senha</button>}
+              <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Gerar um link novo para ${p.nome.split(" ")[0]}? O link antigo deixa de funcionar.`))) falha((await novoLinkDaPessoa(p.id)).error); }}>Gerar novo</button>
+              {senhas?.some((x) => x.pessoa_id === p.id) && <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Zerar a senha de ${p.nome.split(" ")[0]}? Os celulares dela saem e ela cria uma senha nova no próximo acesso.`))) { falha((await vezZerarSenha(p.id)).error); recarregarSenhas(); } }}>Zerar senha</button>}
             </span>
           </div>
         )) : <p className="mudo" style={{ margin: 0 }}>Cadastre a equipe em Gestão de pessoas, com a função de vendedora, para gerar os links.</p>}

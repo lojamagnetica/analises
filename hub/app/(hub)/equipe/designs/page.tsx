@@ -2,6 +2,7 @@
 
 // Designs do Canva: os kits de loja da Camilla recriados fiéis ao Canva, com as fotos de exemplo.
 // Por nicho. Liberado, aparece em "Designs prontos" no Montador de carrossel das lojas. Só a Camilla libera.
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { ModeloEditor } from "@/components/ModeloEditor";
@@ -63,7 +64,7 @@ export default function DesignsDoCanva() {
               <div className="mt">
                 <div className="linha" style={{ gap: 12, flexWrap: "wrap", marginBottom: 8 }}>
                   {aprova && <button type="button" className="link-loja" onClick={() => tentar(() => liberarDesign(aberto.id, !aberto.liberado)).then(() => setAberto({ ...aberto, liberado: !aberto.liberado }))}>{aberto.liberado ? "Voltar este para rascunho" : "Liberar este"}</button>}
-                  <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir o design "${aberto.nome}"? As lojas deixam de ver.`)) tentar(() => excluirDesign(aberto.id), "Design excluído.").then(() => setAberto(null)); }}>Excluir</button>
+                  <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir o design "${aberto.nome}"? As lojas deixam de ver.`))) tentar(() => excluirDesign(aberto.id), "Design excluído.").then(() => setAberto(null)); }}>Excluir</button>
                 </div>
                 <ModeloEditor key={aberto.id} modelo={comoModelo(aberto)} aoFechar={() => setAberto(null)} />
               </div>

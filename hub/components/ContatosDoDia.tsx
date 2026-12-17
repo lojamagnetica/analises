@@ -1,6 +1,7 @@
 "use client";
 
 // Painel da CS: os contatos registrados hoje (com editar e excluir) e os próximos passos que vencem hoje.
+import { confirmar, avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { useDados } from "@/lib/hub";
@@ -13,8 +14,8 @@ const dia = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
 function Linha({ c, mudou, comHora }: { c: ContatoDoDia; mudou: () => void; comHora: boolean }) {
   const [ed, setEd] = useState(false);
   const [f, setF] = useState({ resumo: c.resumo ?? "", proximo_passo: c.proximo_passo ?? "", proximo_em: c.proximo_em ?? "", precisa_ajuda: c.precisa_ajuda });
-  const salvar = async () => { try { await editarContato(c.id, f); setEd(false); mudou(); } catch (e) { alert((e as Error).message); } };
-  const excluir = async () => { if (!confirm(`Excluir este contato com a ${c.loja}?`)) return; try { await excluirContato(c.id); mudou(); } catch (e) { alert((e as Error).message); } };
+  const salvar = async () => { try { await editarContato(c.id, f); setEd(false); mudou(); } catch (e) { avisar((e as Error).message); } };
+  const excluir = async () => { if (!(await confirmar(`Excluir este contato com a ${c.loja}?`))) return; try { await excluirContato(c.id); mudou(); } catch (e) { avisar((e as Error).message); } };
   return (
     <div style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>

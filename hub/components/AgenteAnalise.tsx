@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { dataHora } from "@/lib/formato";
@@ -63,7 +64,7 @@ export function AgenteAnalise({ portalId, instagram, agenteInicial, temAnalise, 
 
   const rodar = async () => {
     setErro("");
-    if (temAnalise && !confirm("O agente vai refazer a análise e substituir o que está no editor. Continuar?")) return;
+    if (temAnalise && !(await confirmar("O agente vai refazer a análise e substituir o que está no editor. Continuar?"))) return;
     setEnviando(true);
     try {
       await rodarAgente(portalId, arroba, prints, obs);

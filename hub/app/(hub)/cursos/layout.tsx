@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, usePortal } from "@/lib/hub";
@@ -30,14 +31,14 @@ export default function LayoutCurso({ children }: { children: React.ReactNode })
         <div className="aviso mb">
           🔒 O curso está fechado para as lojas de mentoria e consultoria (quem comprou só o curso continua com acesso).{" "}
           <button type="button" className="btn p peq" style={{ marginLeft: 8 }} onClick={async () => {
-            if (confirm("Liberar o curso para todas as lojas?")) { await salvarCursoAberto(true); setAberto(true); }
+            if ((await confirmar("Liberar o curso para todas as lojas?"))) { await salvarCursoAberto(true); setAberto(true); }
           }}>Liberar o curso</button>
         </div>
       )}
       {equipe && aberto && (
         <p className="ajuda" style={{ textAlign: "right", margin: "0 0 8px" }}>
           Curso aberto para as lojas. <button type="button" className="link-loja" onClick={async () => {
-            if (confirm("Fechar o curso com cadeado para as lojas de mentoria e consultoria?")) { await salvarCursoAberto(false); setAberto(false); }
+            if ((await confirmar("Fechar o curso com cadeado para as lojas de mentoria e consultoria?"))) { await salvarCursoAberto(false); setAberto(false); }
           }}>Fechar com cadeado</button>
         </p>
       )}

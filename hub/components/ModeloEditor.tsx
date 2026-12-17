@@ -2,6 +2,7 @@
 
 // Editor de um modelo de card: os campos à esquerda, a prévia ao vivo à direita.
 // A arte (cores, logo, letras) não muda; só os textos e a foto.
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useRef, useState } from "react";
 import { POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
 
@@ -112,7 +113,7 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
                     <span className="linha entre"><span>Zoom</span>
                       <span className="linha" style={{ gap: 12 }}>
                         <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline" }} onClick={() => setV((x) => { const y = { ...x }; delete y[chaveAjuste(c.chave)]; return y; })}>Voltar ao original</button>
-                        <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline", color: "var(--red, #b42318)" }} onClick={() => { if (confirm("Tirar esta foto do card?")) setV((x) => { const y = { ...x, [c.chave]: "" }; delete y[chaveAjuste(c.chave)]; return y; }); }}>Tirar a foto</button>
+                        <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline", color: "var(--red, #b42318)" }} onClick={async () => { if ((await confirmar("Tirar esta foto do card?"))) setV((x) => { const y = { ...x, [c.chave]: "" }; delete y[chaveAjuste(c.chave)]; return y; }); }}>Tirar a foto</button>
                       </span>
                     </span>
                     <input type="range" min={1} max={3} step={0.02} value={ajuste(c.chave).z} onChange={(e) => ajustar(c.chave, "z", Number(e.target.value))} />

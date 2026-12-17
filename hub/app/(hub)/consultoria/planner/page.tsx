@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { SITE_HUB } from "@/lib/config";
 import { useState } from "react";
 import Link from "next/link";
@@ -68,7 +69,7 @@ function Cartao({ b, mudar, tirar, frentes }: { b: Bloco; mudar: (b: Bloco) => v
         <textarea rows={5} placeholder="Como fazer: um passo por linha" value={b.como} onChange={(e) => mudar({ ...b, como: e.target.value })} />
         <div className="linha" style={{ gap: 6 }}>
           <button type="button" className="btn p peq" disabled={!b.titulo.trim()} onClick={() => setEditando(false)}>Pronto</button>
-          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm("Excluir esta demanda do planner?")) tirar(); }}>Excluir</button>
+          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Excluir esta demanda do planner?"))) tirar(); }}>Excluir</button>
         </div>
       </div>
     );
@@ -165,8 +166,8 @@ export default function PlannerGestao() {
             ? <><b>A loja respondeu o formulário da rotina.</b> <Link className="link-loja" href="/consultoria/planner/rotina">Ver as respostas</Link></>
             : <><b>A loja ainda não respondeu o formulário da rotina.</b> <span className="mudo">Mande o link da loja (abre sem login):</span></>}</span>
           {portal.rotina_token && <Copiar texto={`${SITE_HUB}/analises/portal/rotina?t=${portal.rotina_token}`} rotulo="Copiar o link do formulário" />}
-          {pers.get(20)?.concluida && <button type="button" className="btn s peq" onClick={() => {
-            if (confirm("Montar o planner de novo com as respostas da loja? As demandas atuais são trocadas pelas da sugestão.")) salvar({ ...modelo(), liberado: atual.liberado, feitos: atual.feitos }, "Planner montado com as respostas da loja.");
+          {pers.get(20)?.concluida && <button type="button" className="btn s peq" onClick={async () => {
+            if ((await confirmar("Montar o planner de novo com as respostas da loja? As demandas atuais são trocadas pelas da sugestão."))) salvar({ ...modelo(), liberado: atual.liberado, feitos: atual.feitos }, "Planner montado com as respostas da loja.");
           }}>Montar com as respostas da loja</button>}
         </div>
       )}
@@ -174,7 +175,7 @@ export default function PlannerGestao() {
         <div className={`aviso mb ${atual.liberado ? "ok" : ""}`}>
           {atual.liberado
             ? <>A loja já vê este planner. <button type="button" className="link-loja" onClick={() => salvar({ ...atual, liberado: false }, "Voltou para rascunho.")}>Voltar para rascunho</button></>
-            : <>Rascunho: só a equipe vê. Ajuste as demandas e os dias e libere quando estiver pronto. {aprova ? <button type="button" className="btn p peq" style={{ marginLeft: 8 }} onClick={() => { if (confirm("Liberar o planner para a loja?")) salvar({ ...atual, liberado: true }, "Liberado para a loja."); }}>Liberar para a loja</button> : <small className="mudo">Só a Camilla libera para a loja.</small>}</>}
+            : <>Rascunho: só a equipe vê. Ajuste as demandas e os dias e libere quando estiver pronto. {aprova ? <button type="button" className="btn p peq" style={{ marginLeft: 8 }} onClick={async () => { if ((await confirmar("Liberar o planner para a loja?"))) salvar({ ...atual, liberado: true }, "Liberado para a loja."); }}>Liberar para a loja</button> : <small className="mudo">Só a Camilla libera para a loja.</small>}</>}
         </div>
       )}
       {erro && <div className="aviso mb">{erro}</div>}

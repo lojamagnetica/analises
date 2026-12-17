@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
@@ -125,7 +126,7 @@ export default function VendasDoDia() {
                   <span>{n + 1}. {descreverItens([i])} · <b>{moeda(i.valor)}</b></span>
                   <span className="linha" style={{ gap: 10 }}>
                     <button type="button" className="link-loja" onClick={() => mudar({ itens: f.itens.filter((_, k) => k !== n), categoria: i.categoria, linha: i.linha ?? "", produto: i.produto ?? "", valor: i.valor, pecas: i.pecas, estoque_id: i.estoque_id })}>editar</button>
-                    <button type="button" className="link-loja" onClick={() => { if (confirm("Tirar este item da venda?")) mudar({ itens: f.itens.filter((_, k) => k !== n) }); }}>tirar</button>
+                    <button type="button" className="link-loja" onClick={async () => { if ((await confirmar("Tirar este item da venda?"))) mudar({ itens: f.itens.filter((_, k) => k !== n) }); }}>tirar</button>
                   </span>
                 </div>
               ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar, perguntar } from "@/components/Confirmar";
 import { useState } from "react";
 import { planoAdicionar } from "@/lib/acoes";
 
@@ -8,7 +9,7 @@ export function NovaTarefaPlano({ portalId, mes, rotuloMes, aoIncluir }: { porta
   const [texto, setTexto] = useState("");
   const [salvando, setSalvando] = useState(false);
   const incluir = async () => {
-    const t = (texto.trim() || window.prompt(`Nova tarefa · ${rotuloMes}`) || "").trim();
+    const t = (texto.trim() || (await perguntar(`Nova tarefa · ${rotuloMes}`)) || "").trim();
     if (!t) return;
     setSalvando(true);
     try {
@@ -19,7 +20,7 @@ export function NovaTarefaPlano({ portalId, mes, rotuloMes, aoIncluir }: { porta
       setTexto("");
       aoIncluir();
     } catch (e) {
-      alert((e as Error).message);
+      avisar((e as Error).message);
     } finally {
       setSalvando(false);
     }

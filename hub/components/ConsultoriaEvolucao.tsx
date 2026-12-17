@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { STATUS_EVOLUCAO, salvarEstrutura, type DadosConsultoria, type Evolucao, type ItemEvolucao } from "@/lib/consultoria";
 
@@ -36,7 +37,7 @@ function Item({ it, equipe, mudar, tirar }: { it: ItemEvolucao; equipe: boolean;
         <div className="linha mt" style={{ gap: 8 }}>
           <button type="button" className="btn p peq" disabled={!r.titulo.trim()} onClick={() => { mudar(r); setEditando(false); }}>Salvar</button>
           {it.titulo && <button type="button" className="btn s peq" onClick={() => { setR(it); setEditando(false); }}>Cancelar</button>}
-          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir "${it.titulo || "este ponto"}"?`)) tirar(); }}>Excluir</button>
+          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir "${it.titulo || "este ponto"}"?`))) tirar(); }}>Excluir</button>
         </div>
       </div>
     );
@@ -80,7 +81,7 @@ export function ConsultoriaEvolucao({ portalId, c, equipe, encontros, aoSalvar }
         <div className={`aviso mb ${ev.liberado ? "ok" : ""}`}>
           {ev.liberado
             ? <>A loja já vê esta parte. <button type="button" className="link-loja" onClick={() => salvar({ ...ev, liberado: false })}>Voltar para rascunho</button></>
-            : <>Rascunho: só a equipe vê. <button type="button" className="btn p peq" style={{ marginLeft: 8 }} onClick={() => { if (confirm("Liberar para a loja?")) salvar({ ...ev, liberado: true }); }}>Liberar para a loja</button></>}
+            : <>Rascunho: só a equipe vê. <button type="button" className="btn p peq" style={{ marginLeft: 8 }} onClick={async () => { if ((await confirmar("Liberar para a loja?"))) salvar({ ...ev, liberado: true }); }}>Liberar para a loja</button></>}
         </div>
       )}
       {erro && <div className="aviso mb">{erro}</div>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -153,7 +154,7 @@ export default function MinhasClientes() {
                     <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>
                       <button type="button" className="btn s peq" onClick={() => { setEditando(c); setImportando(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>{" "}
                       <button type="button" className="btn s peq" aria-label={`Remover ${c.nome}`}
-                        onClick={async () => { if (confirm(`Remover ${c.nome} da base?`)) { await clienteRemover(c.id); recarregar(); } }}>✕</button>
+                        onClick={async () => { if ((await confirmar(`Remover ${c.nome} da base?`))) { await clienteRemover(c.id); recarregar(); } }}>✕</button>
                     </td>
                   </tr>
                 );

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -44,7 +45,7 @@ function Cartao({ a, dados, recarregar, extra }: { a: Agente; dados: Record<stri
                   <small>{dataHora(v.em)} · trocada por {v.por}</small>
                   <span className="linha" style={{ gap: 8 }}>
                     <button type="button" className="link-loja" onClick={() => setTexto(v.instrucoes)}>Ver</button>
-                    <button type="button" className="link-loja" onClick={() => { if (confirm("Voltar para esta versão? A atual fica guardada nas versões anteriores.")) salvar(v.instrucoes); }}>Voltar para esta</button>
+                    <button type="button" className="link-loja" onClick={async () => { if ((await confirmar("Voltar para esta versão? A atual fica guardada nas versões anteriores."))) salvar(v.instrucoes); }}>Voltar para esta</button>
                   </span>
                 </div>
               ))}

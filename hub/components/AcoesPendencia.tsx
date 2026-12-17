@@ -2,6 +2,7 @@
 
 // Os botões de qualquer pendência do Hub: Resolver (direto para onde se resolve), Feito e "Mais" (adiar, WhatsApp,
 // passar para a Claudia, abrir a loja). Iguais no planner da Camilla, no Meu dia da Claudia e nos lembretes.
+import { confirmar, avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { useEquipe } from "@/lib/hub";
@@ -26,7 +27,7 @@ export function AcoesPendencia({ p, mudou, escuro, semFeito, cobrar }: {
 
   const fazer = async (acao: () => Promise<void>, feito = false) => {
     setOcupado(true);
-    try { await acao(); mudou(feito); } catch (e) { alert((e as Error).message); }
+    try { await acao(); mudou(feito); } catch (e) { avisar((e as Error).message); }
     setOcupado(false);
   };
 
@@ -63,7 +64,7 @@ export function AcoesPendencia({ p, mudou, escuro, semFeito, cobrar }: {
             <button type="button" disabled={!data || ocupado} onClick={() => fazer(() => adiar(p, data), true)} style={{ font: "inherit", fontSize: 11, fontWeight: 700, background: "transparent", color: escuro ? neon : "var(--red)", border: 0, cursor: "pointer" }}>OK</button>
           </label>
           {!cobrar && p.whatsapp && <a style={itemMenu} href={linkZap(p.whatsapp, "")} target="_blank" rel="noopener">Abrir o WhatsApp da loja ↗</a>}
-          {podePassar && <button type="button" disabled={ocupado} style={itemMenu} onClick={() => { if (confirm("Passar esta pendência para a Claudia?")) fazer(() => passarParaClaudia(p, userId), true); }}>Passar para a Claudia</button>}
+          {podePassar && <button type="button" disabled={ocupado} style={itemMenu} onClick={async () => { if ((await confirmar("Passar esta pendência para a Claudia?"))) fazer(() => passarParaClaudia(p, userId), true); }}>Passar para a Claudia</button>}
           {p.portalId && <Link style={itemMenu} href={`/equipe/loja?id=${p.portalId}&aba=conversas`}>Abrir a ficha da loja</Link>}
           {semFeito && <button type="button" disabled={ocupado} style={itemMenu} onClick={() => fazer(() => marcarFeito(p), true)}>Marcar como feito</button>}
         </div>

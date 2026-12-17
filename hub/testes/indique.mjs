@@ -1,6 +1,6 @@
 // Teste de tela: Indique uma loja (/indique) e o selo "indicada por" nos leads. Rode com o `next dev` ligado: node testes/indique.mjs [porta]
 import { createRequire } from "node:module";
-import { lojaBase, simular } from "./simulado.mjs";
+import { lojaBase, simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
@@ -20,7 +20,7 @@ const rpc = {
 {
   const page = await browser.newPage();
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
-  page.on("dialog", (d) => d.accept());
+  await aceitarNaTela(page);
   const banco = await simular(page, { tabelas: { ...l.tabelas, hub_config: [] }, rpc });
   await page.goto(`${BASE}/indique/`);
   await page.getByRole("heading", { name: "Quem você quer indicar?" }).waitFor();

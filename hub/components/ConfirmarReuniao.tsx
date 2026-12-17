@@ -2,6 +2,7 @@
 
 // Os botões da pergunta da Assistente Magnética no Conversas: confirmar a reunião no horário, com uns minutos a mais
 // ou não mandar nada. Depois de confirmar, fica o botão do WhatsApp com a mesma mensagem que foi para o Hub da loja.
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { confirmarReuniao, type AcaoReuniao } from "@/lib/conversas";
 
@@ -32,7 +33,7 @@ export function ConfirmarReuniao({ id, acao, aoFeito }: { id: string; acao: Acao
         <button type="button" className="btn s peq" disabled={ocupado} onClick={() => responder(10)}>+10 min</button>
         <button type="button" className="btn s peq" disabled={ocupado} onClick={() => responder(15)}>+15 min</button>
         <button type="button" className="btn s peq" disabled={ocupado} onClick={() => responder(30)}>+30 min</button>
-        <button type="button" className="btn s peq" disabled={ocupado} onClick={() => { if (confirm("Não mandar a confirmação para a cliente?")) responder(null); }}>Não mandar</button>
+        <button type="button" className="btn s peq" disabled={ocupado} onClick={async () => { if ((await confirmar("Não mandar a confirmação para a cliente?"))) responder(null); }}>Não mandar</button>
       </div>
       {erro && <div className="aviso" style={{ marginTop: 6 }}>{erro}</div>}
     </div>

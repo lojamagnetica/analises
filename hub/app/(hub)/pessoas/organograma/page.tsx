@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { RascunhoComoLoja } from "@/components/RascunhoComoLoja";
 import { Titulo } from "@/components/Titulo";
@@ -44,7 +45,7 @@ function CaixaArea({ a, org, nivel, paraTime, mudar, tirar, criar }: {
             <input type="text" placeholder="Função" aria-label="Função" value={p.funcao} onChange={(e) => mudaPessoa(i, { funcao: e.target.value })} />
             <input type="text" placeholder="Horário" aria-label="Horário" value={p.horario ?? ""} onChange={(e) => mudaPessoa(i, { horario: e.target.value })} />
             <input type="text" placeholder="Salário e comissão" aria-label="Salário e comissão" value={p.salario ?? ""} onChange={(e) => mudaPessoa(i, { salario: e.target.value })} />
-            <button type="button" className="link-loja" style={{ color: "var(--red)", justifySelf: "start" }} onClick={() => { if (confirm(`Tirar ${p.nome || "esta pessoa"} desta área?`)) setR({ ...r, pessoas: r.pessoas.filter((_, j) => j !== i) }); }}>Tirar</button>
+            <button type="button" className="link-loja" style={{ color: "var(--red)", justifySelf: "start" }} onClick={async () => { if ((await confirmar(`Tirar ${p.nome || "esta pessoa"} desta área?`))) setR({ ...r, pessoas: r.pessoas.filter((_, j) => j !== i) }); }}>Tirar</button>
           </div>
         ))}
         <button type="button" className="link-loja" style={{ fontSize: 12.5 }} onClick={() => setR({ ...r, pessoas: [...r.pessoas, { nome: "", funcao: "" }] })}>+ pessoa</button>
@@ -60,8 +61,8 @@ function CaixaArea({ a, org, nivel, paraTime, mudar, tirar, criar }: {
             mudar({ ...r, nome: r.nome.trim(), pessoas, espera: r.espera?.trim() || undefined }); setEditando(false);
           }}>Salvar</button>
           {a.nome && <button type="button" className="btn s peq" onClick={() => { setR(a); setEditando(false); }}>Cancelar</button>}
-          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => {
-            if (confirm(filhas.length ? `Excluir "${a.nome || "esta área"}"? As áreas abaixo dela passam a responder à área de cima.` : `Excluir "${a.nome || "esta área"}"?`)) tirar(a.id);
+          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => {
+            if ((await confirmar(filhas.length ? `Excluir "${a.nome || "esta área"}"? As áreas abaixo dela passam a responder à área de cima.` : `Excluir "${a.nome || "esta área"}"?`))) tirar(a.id);
           }}>Excluir</button>
         </div>
       </div>
@@ -151,7 +152,7 @@ export default function OrganogramaPagina() {
           {liberado
             ? <>A loja já vê o organograma. <button type="button" className="link-loja" onClick={() => salvar(org, false)}>Voltar para rascunho</button></>
             : <>Rascunho: só a equipe vê. {!dados.salvo && !atual && "Este é um modelo de partida, montado com a equipe cadastrada. "}
-              {aprova ? <button type="button" className="btn p peq" style={{ marginLeft: 8 }} onClick={() => { if (confirm("Liberar o organograma para a loja?")) salvar(org, true); }}>Liberar para a loja</button> : <small className="mudo"> Só a Camilla libera para a loja.</small>}</>}
+              {aprova ? <button type="button" className="btn p peq" style={{ marginLeft: 8 }} onClick={async () => { if ((await confirmar("Liberar o organograma para a loja?"))) salvar(org, true); }}>Liberar para a loja</button> : <small className="mudo"> Só a Camilla libera para a loja.</small>}</>}
         </div>
       )}
       {erro && <div className="aviso mb">{erro}</div>}

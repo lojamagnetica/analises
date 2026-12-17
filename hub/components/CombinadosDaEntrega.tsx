@@ -2,6 +2,7 @@
 
 // Combinados da loja, registrados pela equipe no fim da reunião de entrega (ou de qualquer reunião individual).
 // "Liberar o acompanhamento" grava os combinados e passa a loja para o acompanhamento da CS.
+import { confirmar, avisar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
@@ -22,9 +23,9 @@ export function CombinadosDaEntrega({ portalId, loja }: { portalId: string; loja
   const mudar = (chave: string, parte: Partial<NovoCombinado>) => setItens((l) => l.map((i) => (i.chave === chave ? { ...i, ...parte } : i)));
   const acrescentar = () => { const t = livre.trim(); if (!t || marcado(t)) return; setItens((l) => [...l, { chave: t, texto: t, quem: "loja", prazo: null }]); setLivre(""); };
   const liberar = async () => {
-    if (!confirm(`Registrar ${itens.length} ${itens.length === 1 ? "combinado" : "combinados"} e passar ${loja} para o acompanhamento da CS?`)) return;
+    if (!(await confirmar(`Registrar ${itens.length} ${itens.length === 1 ? "combinado" : "combinados"} e passar ${loja} para o acompanhamento da CS?`))) return;
     setSalvando(true);
-    try { await liberarAcompanhamento(portalId, itens.map(({ texto, quem, prazo }) => ({ texto, quem, prazo })), nome?.split(" ")[0] ?? ""); setItens([]); recarregar(); } catch (e) { alert((e as Error).message); }
+    try { await liberarAcompanhamento(portalId, itens.map(({ texto, quem, prazo }) => ({ texto, quem, prazo })), nome?.split(" ")[0] ?? ""); setItens([]); recarregar(); } catch (e) { avisar((e as Error).message); }
     setSalvando(false);
   };
   return (
@@ -37,7 +38,7 @@ export function CombinadosDaEntrega({ portalId, loja }: { portalId: string; loja
           {dados.map((c) => (
             <div key={c.id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
               <span><span className={`selo ${c.status === "feito" ? "feito" : c.prazo && c.prazo < hoje() ? "alerta" : "espera"}`}>{c.status === "feito" ? "feito" : c.prazo ? `até ${dataCurta(c.prazo)}` : "sem prazo"}</span> {c.texto} <span className="mudo">· {QUEM.find((q) => q.v === c.quem)?.rotulo}</span></span>
-              <button type="button" className="btn s peq" onClick={async () => { if (confirm("Remover este combinado?")) { await excluirCombinado(c.id); recarregar(); } }}>Remover</button>
+              <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar("Remover este combinado?"))) { await excluirCombinado(c.id); recarregar(); } }}>Remover</button>
             </div>
           ))}
         </div>

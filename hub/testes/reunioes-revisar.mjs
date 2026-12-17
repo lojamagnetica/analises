@@ -1,14 +1,14 @@
 // Teste de tela: Reuniões para revisar (rascunhos do agente do Tactiq, aprovados pela Camilla).
 // Rode com o site servido: node testes/reunioes-revisar.mjs [porta]
 import { createRequire } from "node:module";
-import { simular } from "./simulado.mjs";
+import { simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
 const ok = (c, msg) => { if (!c) throw new Error("FALHOU: " + msg); console.log("✓", msg); };
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
 page.on("pageerror", (e) => console.log("erro na página:", e.message));
-page.on("dialog", (d) => d.accept());
+await aceitarNaTela(page);
 const banco = await simular(page, { usuario: { id: "u-cam", email: "c@c.com" }, tabelas: {
   perfis: [{ id: "u-cam", nome: "Camilla Ribeiro", email: "c@c.com", papel: "equipe", aprova: true, monta: true, conversas_equipe: true }, { id: "u-cs", nome: "Claudia CS", papel: "equipe", aprova: false, monta: true, conversas_equipe: true }],
   portais: [{ id: "A", loja: "Loja Alfa", tipo: "Mentoria", ativo: true, menu_oculto: [] }],
@@ -33,7 +33,7 @@ ok(/sem reunião no Hub nessa data/.test(t), "avisa quando não há reunião no 
 // Reunião interna (sem loja): aprovar cria só os lembretes da CS.
 {
   const page2 = await browser.newPage({ viewport: { width: 1100, height: 1400 } });
-  page2.on("dialog", (d) => d.accept());
+  await aceitarNaTela(page2);
   const banco2 = await simular(page2, { usuario: { id: "u-cam", email: "c@c.com" }, tabelas: {
     perfis: [{ id: "u-cam", nome: "Camilla Ribeiro", email: "c@c.com", papel: "equipe", aprova: true, monta: true, conversas_equipe: true }, { id: "u-cs", nome: "Claudia CS", papel: "equipe", aprova: false, monta: true, conversas_equipe: true }],
     portais: [{ id: "A", loja: "Loja Alfa", tipo: "Mentoria", ativo: true, menu_oculto: [] }],

@@ -2,6 +2,7 @@
 
 // Mural da loja: as folhas da parede (missão/visão/valores, versículo, cartaz de valores, metas da semana e calendário).
 // Cada folha tem Imprimir; cada texto tem Copiar. O texto de cada loja fica no banco.
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal, useLojaFoco } from "@/lib/hub";
@@ -391,8 +392,8 @@ function DiaDoConhecimento({ portalId, loja, varias, d, guardar }: { portalId: s
           <label style={{ display: "block" }}><b>Temas do mês, definidos pela gestão (um por linha)</b>
             <textarea rows={5} value={temas} onChange={(e) => setTemas(e.target.value)} onBlur={() => mudar({ ...atual, temas: listaTemas })} placeholder={"Ex.: Como apresentar o crediário\nOs tecidos da coleção nova\nComo fazer o pós-venda"} style={{ width: "100%" }} /></label>
           <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
-            <button type="button" className="btn p peq" disabled={!listaTemas.length || !time?.length} onClick={() => {
-              if (Object.values(atual.semanas).some((x) => x.tema || x.pessoa) && !confirm("Sortear de novo? O tema e o responsável de cada semana serão trocados.")) return;
+            <button type="button" className="btn p peq" disabled={!listaTemas.length || !time?.length} onClick={async () => {
+              if (Object.values(atual.semanas).some((x) => x.tema || x.pessoa) && !(await confirmar("Sortear de novo? O tema e o responsável de cada semana serão trocados."))) return;
               mudar({ temas: listaTemas, semanas: sortear(semanas, listaTemas, time ?? []) });
             }}>🎲 Sortear (1ª reunião do mês)</button>
             <small className="mudo">{time?.length ? `${time.length} pessoas no sorteio · ${semanas.length} semanas no mês` : "Cadastre o time em Minha equipe para sortear."}</small>
@@ -408,7 +409,7 @@ function DiaDoConhecimento({ portalId, loja, varias, d, guardar }: { portalId: s
                   <select value={x.pessoa} onChange={(e) => muda({ pessoa: e.target.value })} style={{ flex: 1, minWidth: 120 }}>
                     <option value="">Responsável</option>{(time ?? []).map((p) => <option key={p}>{p}</option>)}
                   </select>
-                  <button type="button" className="btn s peq" aria-label="Limpar a semana" onClick={() => { if (confirm("Limpar o tema e o responsável desta semana?")) muda({ tema: "", pessoa: "" }); }}>✕</button>
+                  <button type="button" className="btn s peq" aria-label="Limpar a semana" onClick={async () => { if ((await confirmar("Limpar o tema e o responsável desta semana?"))) muda({ tema: "", pessoa: "" }); }}>✕</button>
                 </div>
               );
             })}
@@ -460,7 +461,7 @@ function EscalaDoMes({ portalId, varias, d, guardar }: { portalId: string; loja:
   const nomes = pessoasDaEscala(time ?? [], doMes);
   const [nova, setNova] = useState("");
   const incluir = () => { const n = nova.trim(); if (!n) return; salvarMes({ ...doMes, extras: [...new Set([...(doMes.extras ?? []), n])], fora: (doMes.fora ?? []).filter((x) => x !== n) }); setNova(""); };
-  const tirar = (n: string) => { if (!confirm(`Tirar ${n.split(" ")[0]} da escala de ${nomeMes(mes).toLowerCase()}?`)) return; salvarMes({ ...doMes, extras: (doMes.extras ?? []).filter((x) => x !== n), fora: (time ?? []).includes(n) ? [...new Set([...(doMes.fora ?? []), n])] : doMes.fora ?? [] }); };
+  const tirar = async (n: string) => { if (!(await confirmar(`Tirar ${n.split(" ")[0]} da escala de ${nomeMes(mes).toLowerCase()}?`))) return; salvarMes({ ...doMes, extras: (doMes.extras ?? []).filter((x) => x !== n), fora: (time ?? []).includes(n) ? [...new Set([...(doMes.fora ?? []), n])] : doMes.fora ?? [] }); };
   const pessoa = (n: string): PessoaEscala => doMes.pessoas[n] ?? { ...pessoaVazia(), ...(anterior?.pessoas[n] ? { entrada: anterior.pessoas[n].entrada, saida: anterior.pessoas[n].saida, almoco: anterior.pessoas[n].almoco, almocoDe: anterior.pessoas[n].almocoDe, sabado: anterior.pessoas[n].sabado } : {}) };
   const salvarMes = (x: EscalaMes) => guardar({ ...d, escala: { ...(d.escala ?? {}), [mes]: x } });
   const mudar = (n: string, x: PessoaEscala) => salvarMes({ ...doMes, pessoas: { ...doMes.pessoas, [n]: x } });
@@ -619,8 +620,8 @@ function Calendario({ portalId, d, guardar }: { portalId: string; d: DadosMural;
     guardar({ ...d, eventos: { ...d.eventos, [dia]: [...(d.eventos[dia] ?? []), { t: txt.trim(), c: cor }] } });
     setTxt("");
   };
-  const tirar = (di: string, i: number) => {
-    if (!confirm("Tirar este evento?")) return;
+  const tirar = async (di: string, i: number) => {
+    if (!(await confirmar("Tirar este evento?"))) return;
     const l = (d.eventos[di] ?? []).filter((_, k) => k !== i);
     const ev = { ...d.eventos }; if (l.length) ev[di] = l; else delete ev[di];
     guardar({ ...d, eventos: ev });

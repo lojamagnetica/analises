@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import {
   acaoCriar, acaoEditar, acaoRemover, entregaCriar, entregaEditar, salvarEstrutura,
@@ -141,7 +142,7 @@ export function EditarAcao({ a, lojas, aoSalvar }: { a: Acao; lojas: string[]; a
         <Erro msg={erro} />
         <div className="linha mt" style={{ gap: 8 }}>
           <button className="btn p peq" type="submit">Salvar</button>
-          <button className="btn s peq" type="button" onClick={async () => { if (confirm(`Apagar a ação "${a.acao}"?`)) { await acaoRemover(a.id); aoSalvar(); } }}>Apagar</button>
+          <button className="btn s peq" type="button" onClick={async () => { if ((await confirmar(`Apagar a ação "${a.acao}"?`))) { await acaoRemover(a.id); aoSalvar(); } }}>Apagar</button>
         </div>
       </form>
     </details>

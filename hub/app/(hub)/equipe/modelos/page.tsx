@@ -1,6 +1,7 @@
 "use client";
 
 // Modelos de carrossel: o lote do mês por nicho, que aparece no Montador de carrossel das lojas. Só a Camilla libera.
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -133,7 +134,7 @@ function Datas() {
                   <div className="linha" style={{ gap: 10, marginTop: "auto", flexWrap: "wrap" }}>
                     <button type="button" className="link-loja" onClick={() => setEditando(m.id)}>Editar</button>
                     {aprova && <button type="button" className="link-loja" onClick={() => tentar(() => liberarData(m.id, !m.liberado))}>{m.liberado ? "Voltar para rascunho" : "Liberar"}</button>}
-                    <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir o modelo "${m.nome}"? As lojas deixam de ver.`)) tentar(() => excluirData(m.id), "Modelo excluído."); }}>Excluir</button>
+                    <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir o modelo "${m.nome}"? As lojas deixam de ver.`))) tentar(() => excluirData(m.id), "Modelo excluído."); }}>Excluir</button>
                   </div>
                 </div>
               ))}
@@ -200,7 +201,7 @@ function DoMes() {
                   <div className="linha" style={{ gap: 10, marginTop: "auto", flexWrap: "wrap" }}>
                     <button type="button" className="link-loja" onClick={() => setEditando(m.id)}>Editar</button>
                     {aprova && <button type="button" className="link-loja" onClick={() => tentar(() => liberarModelo(m.id, !m.liberado))}>{m.liberado ? "Voltar para rascunho" : "Liberar"}</button>}
-                    <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir o modelo "${m.nome}"? As lojas deixam de ver.`)) tentar(() => excluirModelo(m.id), "Modelo excluído."); }}>Excluir</button>
+                    <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir o modelo "${m.nome}"? As lojas deixam de ver.`))) tentar(() => excluirModelo(m.id), "Modelo excluído."); }}>Excluir</button>
                   </div>
                 </div>
               ))}

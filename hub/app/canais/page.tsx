@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Simbolo } from "@/components/Simbolo";
@@ -111,7 +112,7 @@ function Lancar() {
               <b>{l.canal}</b> · {l.tipo === "venda" ? `${moeda(Number(l.valor))} · ${l.pecas} ${l.pecas === 1 ? "peça" : "peças"}` : `tempo ${rotuloTempo(l.minutos)}`}
               {l.quem && <small className="mudo"> · {l.quem}</small>}
             </span>
-            {!fora && <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm("Apagar este lançamento?")) fazer(() => apagarLancamento(token, l.id), "Lançamento apagado."); }}>Apagar</button>}
+            {!fora && <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Apagar este lançamento?"))) fazer(() => apagarLancamento(token, l.id), "Lançamento apagado."); }}>Apagar</button>}
           </div>
         ))}
       </div>

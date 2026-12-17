@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar, avisar } from "@/components/Confirmar";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useHub, usePortal } from "@/lib/hub";
 import { planoApagar } from "@/lib/acoes";
@@ -25,7 +26,7 @@ export default function Plano() {
       {itens.filter((i) => i.mes === m).map((i) => (
         <div key={i.id} className="linha entre" style={{ gap: 6, flexWrap: "nowrap" }}>
           <small className="mudo">{i.texto}</small>
-          <button className="btn s peq" type="button" aria-label="Excluir tarefa" onClick={async () => { if (!confirm("Excluir esta tarefa do plano?")) return; try { await planoApagar(i.id); recarregar(); } catch (e) { alert((e as Error).message); } }}>✕</button>
+          <button className="btn s peq" type="button" aria-label="Excluir tarefa" onClick={async () => { if (!(await confirmar("Excluir esta tarefa do plano?"))) return; try { await planoApagar(i.id); recarregar(); } catch (e) { avisar((e as Error).message); } }}>✕</button>
         </div>
       ))}
       <NovaTarefaPlano portalId={portal.id} mes={m} rotuloMes={tituloMes(m, portal.plano_titulos)} aoIncluir={recarregar} />

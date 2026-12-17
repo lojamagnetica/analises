@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { dia, hoje } from "@/lib/formato";
 import type { Parcela } from "@/lib/loja-na-mao";
 
@@ -32,7 +33,7 @@ export function EditarParcelas({ parcelas, mudar }: { parcelas: Parcela[]; mudar
           <input type="text" inputMode="decimal" style={{ maxWidth: 120 }} defaultValue={String(p.valor).replace(".", ",")}
             onBlur={(e) => { const v = Number(e.target.value.replace(/[R$\s.]/g, "").replace(",", ".")); mudar(parcelas.map((x, j) => (j === i ? { ...x, valor: Number.isFinite(v) ? v : x.valor } : x))); }} />
           <input type="date" value={p.vence} onChange={(e) => mudar(parcelas.map((x, j) => (j === i ? { ...x, vence: e.target.value } : x)))} />
-          {parcelas.length > 1 && <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Tirar a ${i + 1}ª parcela?`)) mudar(parcelas.filter((_, j) => j !== i)); }}>tirar</button>}
+          {parcelas.length > 1 && <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Tirar a ${i + 1}ª parcela?`))) mudar(parcelas.filter((_, j) => j !== i)); }}>tirar</button>}
         </div>
       ))}
       <button type="button" className="btn s peq" onClick={() => {

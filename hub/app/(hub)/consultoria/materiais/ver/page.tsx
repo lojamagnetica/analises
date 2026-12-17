@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Texto } from "@/components/Texto";
@@ -69,7 +70,7 @@ function Editor({ m, meses, entregas, aoSalvar, aoCancelar }: {
             setSubindo(false);
           }} />
         </label>
-        {r.arquivo && <small>{nomeDoAnexo(r.arquivo)} <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm("Tirar o anexo deste material?")) setR({ ...r, arquivo: null }); }}>tirar</button></small>}
+        {r.arquivo && <small>{nomeDoAnexo(r.arquivo)} <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Tirar o anexo deste material?"))) setR({ ...r, arquivo: null }); }}>tirar</button></small>}
       </div>
       {erro && <div className="aviso mt">{erro}</div>}
       <div className="linha mt" style={{ gap: 8 }}>
@@ -120,7 +121,7 @@ function Ver() {
           </button>
           {" · "}<button type="button" className="link-loja" onClick={() => setEditando(true)}>Editar</button>
           {" · "}<button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => {
-            if (!confirm(`Excluir o material "${mat.titulo}"? Não dá para desfazer.`)) return;
+            if (!(await confirmar(`Excluir o material "${mat.titulo}"? Não dá para desfazer.`))) return;
             try { await excluirMaterial(mat); router.push(VOLTAR.href); } catch (x) { setErro((x as Error).message); }
           }}>Excluir</button>
         </div>

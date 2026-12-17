@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -41,7 +42,7 @@ function Avisos() {
             const { error } = await supabaseBrowser().rpc("novidade_teste");
             if (error) throw new Error("Não deu para mandar o teste.");
           }, "Aviso de teste enviado. Ele chega em alguns segundos.")}>Mandar um aviso de teste</button>
-          <button type="button" className="link-loja" disabled={ocupado} onClick={() => { if (confirm("Desligar os avisos neste celular?")) fazer(desativarAvisos, "Avisos desligados neste celular."); }}>Desligar</button>
+          <button type="button" className="link-loja" disabled={ocupado} onClick={async () => { if ((await confirmar("Desligar os avisos neste celular?"))) fazer(desativarAvisos, "Avisos desligados neste celular."); }}>Desligar</button>
         </>}
       </div>
       {msg && <p className="ajuda" style={{ marginBottom: 0 }}>{msg}</p>}
@@ -75,7 +76,7 @@ export default function Novidades() {
                   <div><small className="mudo" title={dataHora(n.created_at)}>{haQuanto(n.created_at)}</small>{nova && <span className="selo andamento" style={{ marginLeft: 8 }}>nova</span>}</div>
                 </div>
                 <button type="button" className="link-loja" style={{ fontSize: 12.5, color: "var(--red)", flexShrink: 0 }} onClick={async () => {
-                  if (!confirm("Tirar esta novidade da lista?")) return;
+                  if (!(await confirmar("Tirar esta novidade da lista?"))) return;
                   try { await excluirNovidade(n.id); recarregar(); } catch (e) { setErro((e as Error).message); }
                 }}>Tirar</button>
               </div>

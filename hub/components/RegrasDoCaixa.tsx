@@ -1,6 +1,7 @@
 "use client";
 
 // Regras do caixa da loja: a loja diz como cada forma de pagamento ou lançamento do sistema dela conta.
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { useDados } from "@/lib/hub";
 import { dataHora } from "@/lib/formato";
@@ -73,7 +74,7 @@ export function RegrasDoCaixa({ portalId, nome, abertoDeInicio = false }: { port
               </div>
             </>
           )}
-          {it.chave.startsWith("loja_") && <button type="button" className="link-loja" onClick={() => { if (confirm("Tirar esta situação?")) setItens(lista.filter((_, j) => j !== i)); }}>Excluir</button>}
+          {it.chave.startsWith("loja_") && <button type="button" className="link-loja" onClick={async () => { if ((await confirmar("Tirar esta situação?"))) setItens(lista.filter((_, j) => j !== i)); }}>Excluir</button>}
         </div>
       ))}
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>

@@ -145,8 +145,8 @@ Deno.serve(async (req) => {
       // A leitura das outras agendas segue normalmente; a tela mostra o que falta fazer.
       const bruto = (e as Error).message;
       const msg = (/not found|forbidden|insufficient|permission|403|404/i.test(bruto)
-        ? "Ainda não foi compartilhada com a conta de serviço do Hub. No Google Agenda dessa conta, compartilhe a agenda com a permissão \"Ver todos os detalhes do evento\"."
-        : bruto).slice(0, 300);
+        ? `Ainda não foi compartilhada com a conta de serviço do Hub. No Google Agenda dessa conta, compartilhe a agenda com a permissão "Ver todos os detalhes do evento". (Google: ${bruto})`
+        : bruto).slice(0, 400);
       await admin.from("agenda_calendarios").update({ erro: msg }).eq("id", cal.id);
       resultado.push({ nome: cal.nome, erro: msg });
     }

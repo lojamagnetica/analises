@@ -37,6 +37,10 @@ export type Demanda = {
   origem: "manual" | "conversa" | "lembrete" | "solicitacao" | "arquivo"; origem_id: string | null; link: string | null;
   criado_por: string | null; criado_em: string; atualizado_em: string; feito_em: string | null; feito_por: string | null;
   loja?: string | null;
+  /** Triagem automática: a sugestão (tipo, dono, prazo, motivo) ou "sugerido encerrar" (encerrar=true, com o motivo). */
+  sugestao?: { tipo?: TipoDemanda; dono?: Dono; prazo?: string; motivo?: string; encerrar?: boolean } | null;
+  /** Duplicada: o item que ficou (o histórico dela está nele). */
+  agrupada_em?: string | null;
 };
 
 export const nomeTipo = (t: string) => TIPOS.find((x) => x.id === t)?.nome ?? t;
@@ -197,6 +201,8 @@ export async function atualizarDemanda(d: Demanda, mudar: Partial<Pick<Demanda, 
   if (mudar.tipo && !d.roteiro && mudar.roteiro === undefined) extra.roteiro = roteiroDe(tipo, `${d.titulo} ${d.detalhe ?? ""}`);
   if (mudar.status === "feita") { extra.feito_em = new Date().toISOString(); extra.feito_por = por.id; }
   if (mudar.status && mudar.status !== "feita") { extra.feito_em = null; extra.feito_por = null; }
+  // Decidida (dono escolhido ou encerrada): a sugestão da triagem automática sai; o que ela dizia fica no histórico.
+  if (d.sugestao && (mudar.dono || mudar.status)) extra.sugestao = null;
   const texto = [partes.length ? partes.join(" · ") : "", nota ?? ""].filter(Boolean).join(". ");
   const novo = await umaLinha<Demanda>(sb().from("demandas").update({ ...mudar, ...extra, historico: texto ? [...(d.historico ?? []), reg(por.nome, texto)] : d.historico })
     .eq("id", d.id).select("*"));
@@ -207,6 +213,19 @@ export async function atualizarDemanda(d: Demanda, mudar: Partial<Pick<Demanda, 
   }
   return { ...novo, loja: d.loja } as Demanda;
 }
+
+/** "Sugerido encerrar": a Claudia mantém o item aberto (a sugestão sai, fica no histórico). */
+export async function manterDemanda(d: Demanda, por: { id: string; nome: string }) {
+  const novo = await umaLinha<Demanda>(sb().from("demandas").update({ sugestao: null, historico: [...(d.historico ?? []), reg(por.nome, "Mantida aberta: a sugestão de encerrar não vale.")] }).eq("id", d.id).select("*"));
+  return { ...novo, loja: d.loja } as Demanda;
+}
+/** Confirma em bloco o lote "sugerido encerrar": cada item fecha com o motivo no histórico. */
+export async function encerrarLote(lista: Demanda[], por: { id: string; nome: string }) {
+  const feitas: Demanda[] = [];
+  for (const d of lista) feitas.push(await atualizarDemanda(d, { status: "feita" }, por, `Encerrada no lote sugerido: ${d.sugestao?.motivo ?? "contexto superado"}`));
+  return feitas;
+}
+export const sugeridoEncerrar = (d: Pick<Demanda, "sugestao">) => !!d.sugestao?.encerrar;
 
 /** Marca (ou desmarca) um passo do roteiro. */
 export async function marcarPasso(d: Demanda, i: number, feito: boolean, por: { id: string; nome: string }) {

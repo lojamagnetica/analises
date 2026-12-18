@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { usePortal } from "@/lib/hub";
 import { tirarCapa, trocarCapa } from "@/lib/capa";
 
-/** No canto da foto do Início: a loja (ou a equipe) sobe a foto da loja ou volta para a seda bordô. */
+/** Embaixo da saudação do Início (link pequeno): a loja (ou a equipe) sobe a foto da loja ou volta para a seda bordô. */
 export function TrocarFotoDaLoja() {
   const { portal, recarregar } = usePortal();
   const campo = useRef<HTMLInputElement>(null);
@@ -21,7 +21,7 @@ export function TrocarFotoDaLoja() {
     try { await tirarCapa(portal.id, portal.foto_capa); setConfirmar(false); await recarregar(); } catch (e) { setErro((e as Error).message); } finally { setOcupado(false); }
   };
   return (
-    <div style={{ position: "absolute", right: 14, bottom: 12, display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
+    <div className="trocar-foto-linha">
       <input ref={campo} type="file" accept="image/*" hidden onChange={(e) => subir(e.target.files?.[0])} />
       {erro && <span className="trocar-foto" style={{ position: "static" }}>{erro}</span>}
       {confirmar ? (

@@ -359,7 +359,7 @@ function DiagnosticoDaLoja() {
   const linhas: LinhaDiagnostico[] = dados ?? [];
   const atual = linhas.find((l) => l.loja === escolhida) ?? linhas[0] ?? null;
   const chave = atual ? `${atual.loja}|${atual.updated_at}` : "";
-  const desde = (atual?.dados.performance?.meses ?? []).map((m) => m.mes).filter(Boolean).sort()[0] ?? "2026-01";
+  const desde = (atual?.dados?.performance?.meses ?? []).map((m) => m.mes).filter(Boolean).sort()[0] ?? "2026-01";
   const { dados: caixa } = useDados(() => (atual ? caixaPorMes(portal.id, atual.loja, desde) : Promise.resolve(new Map<string, number>())), [portal.id, atual?.loja, desde]);
 
   useEffect(() => { setD(atual ? completo(atual.dados) : null); setSalvo(true); setEd(false); }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps

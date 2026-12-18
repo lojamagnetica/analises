@@ -111,6 +111,7 @@ Detalhes em `.claude/skills/metodo-loja-magnetica/SKILL.md`. Valem para toda res
 
 ## Padrões do código
 - Cores do Hub = laranja neon que morre no vinho (escolhido pela Camilla em 19/12/2026), fixas nos tokens de `globals.css`: clara em `:root` (fundo `#FBF8F5`, cartão `#FFFDFB`, texto `#1C100C`/`#2B1B15`, secundário `#6E5A4E`, laranja `#D9481A`, borda `#DCC9B8`, barra lateral `#0A0807`) e escura em `:root[data-theme="dark"]` (botão da lua: fundo `#070707`, cartão `#0F0D0C`, laranja `#FF5A1F`). Degradê `--grad`: `#FF7A2A` → `#F0461C` → `#9A1E14` → `#5A0F0F`, com brilho neon nos botões principais, no item ativo do menu e no símbolo do Hub. Nada de bordô como cor principal, tom rosado, creme/bege como fundo dominante, branco puro ou cinza frio; não aproximar tom por conta própria.
+- Cabeçalhos com arte (faixa de saudação, Contrato de Foco, `.heroi` e parecidos), nos temas claro e escuro: o texto fica sempre sobre um véu escuro uniforme; o brilho e o traço da arte ficam só nas bordas do cartão, nunca cruzando a letra nem mudando de tom atrás dela.
 - Páginas client (`"use client"`), dados com `useDados` de `lib/hub.tsx`, `usePortal()` no portal e `useEquipe()` na equipe.
 - Classes prontas em `globals.css`: `card`, `card-borda` (com `--c`), `selo feito|andamento|espera|alerta|erro`,
   `btn p|s peq`, `chips/chip`, `aviso ok`, `ajuda`, `mudo`, `linha entre`, `secao`, `grade g3|g4`.

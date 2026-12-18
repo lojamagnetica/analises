@@ -28,7 +28,7 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
       ) : d.manual ? (
         <div className="frente-numero">{moeda(Number(d.manual.valor))}<small className="frente-sub"> à mão, semana de {d.manual.semana.split("-").reverse().join("/")}</small></div>
       ) : (
-        <p className="frente-frase">Para esta parte funcionar, falta o relatório de estoque. {FRENTES.find((f) => f.id === "estoque")?.ativar} <Link className="link-loja" href="/gestao/rotina">Enviar o relatório</Link></p>
+        <p className="frente-frase">Para esta parte funcionar, falta o relatório de estoque. {FRENTES.find((f) => f.id === "estoque")?.ativar} <Link className="link-loja" href="/envios">Enviar o relatório</Link></p>
       )}
       <div className="grade g2 mt">
         <div>

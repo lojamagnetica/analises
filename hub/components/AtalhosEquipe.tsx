@@ -8,7 +8,7 @@ import { Icone } from "@/components/Icone";
 import { useDados } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { buscarParaAprovar } from "@/lib/aprovar";
+import { buscarParaAprovar, meusCompromissos, paraRevisar } from "@/lib/aprovar";
 
 type Atalho = { href: string; rotulo: string; icone: string; n?: number | null; alerta?: string | null };
 
@@ -27,21 +27,28 @@ async function contar() {
   return {
     claudia: d.filter((x) => x.dono === "claudia"), triagem: d.filter((x) => x.dono === "a_definir").length,
     camilla: d.filter((x) => x.dono === "camilla"), suporte: d.filter((x) => x.dono === "claudia" && (x.tipo === "suporte" || x.tipo === "acesso")),
-    conversas, lojas, combCamilla: c.filter((x) => x.quem === "camilla"), combTodos: c, venc,
+    conversas, lojas, combLoja: c.filter((x) => x.quem === "loja"), combTodos: c, venc,
   };
 }
 
 export function AtalhosEquipe({ camilla, cobrancas }: { camilla: boolean; cobrancas: number | null }) {
   const { dados: n } = useDados(contar, []);
   // A fila de liberações só conta para quem libera (a busca é maior).
-  const { dados: fila } = useDados(async () => (camilla ? (await buscarParaAprovar()).itens.length : null), [camilla]);
+  // Revisar (assinatura) e compromissos (tarefa dela) são dois números, nunca somados.
+  const { dados: fila } = useDados(async () => {
+    if (!camilla) return null;
+    const { itens } = await buscarParaAprovar();
+    const comp = meusCompromissos(itens);
+    return { revisar: paraRevisar(itens).length, compromissos: comp.length, atrasados: comp.filter((i) => i.atrasado).length };
+  }, [camilla]);
   const vencidas = (l?: { prazo: string | null }[]) => (n && l ? l.filter(n.venc).length : 0);
   const atalhos: Atalho[] = camilla ? [
-    { href: "/equipe/aprovar", rotulo: "Liberações para revisar", icone: "check", n: fila },
+    { href: "/equipe/aprovar", rotulo: "Revisar e liberar", icone: "check", n: fila?.revisar },
+    { href: "/equipe/aprovar?aba=compromissos", rotulo: "Meus compromissos", icone: "note", n: fila?.compromissos, alerta: fila?.atrasados ? `${fila.atrasados} atrasado${fila.atrasados > 1 ? "s" : ""}` : null },
     { href: "/empresa/solicitacoes?ver=camilla", rotulo: "Decisões", icone: "target", n: n?.camilla.length, alerta: vencidas(n?.camilla) ? `${vencidas(n?.camilla)} vencida${vencidas(n?.camilla) > 1 ? "s" : ""}` : null },
     { href: "/equipe/conversas", rotulo: "Conversas da equipe", icone: "chat", n: n?.conversas },
     { href: "/equipe/lojas", rotulo: "Lojas", icone: "users", n: n?.lojas },
-    { href: "/empresa/combinados?quem=camilla", rotulo: "Combinados", icone: "note", n: n?.combCamilla.length, alerta: vencidas(n?.combCamilla) ? `${vencidas(n?.combCamilla)} vencido${vencidas(n?.combCamilla) > 1 ? "s" : ""}` : null },
+    { href: "/empresa/combinados?quem=loja", rotulo: "Combinados das lojas", icone: "users", n: n?.combLoja.length, alerta: vencidas(n?.combLoja) ? `${vencidas(n?.combLoja)} vencido${vencidas(n?.combLoja) > 1 ? "s" : ""}` : null },
   ] : [
     { href: "/empresa/solicitacoes?ver=minhas", rotulo: "Solicitações", icone: "inbox", n: n?.claudia.length, alerta: vencidas(n?.claudia) ? `${vencidas(n?.claudia)} vencida${vencidas(n?.claudia) > 1 ? "s" : ""}` : n?.triagem ? `${n.triagem} a definir` : null },
     { href: "/equipe/conversas", rotulo: "Conversas da equipe", icone: "chat", n: n?.conversas },

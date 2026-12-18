@@ -3,7 +3,7 @@
 // Tudo o que espera a Camilla aprovar para as lojas verem (e as reuniões gravadas para revisar), num lugar só.
 // Usado em "Esperando a Camilla" e na Caixa do dia.
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { dataCurta } from "@/lib/formato";
+import { dataCurta, hoje as hojeRecife } from "@/lib/formato";
 import { liberarDiagnostico } from "@/lib/diagnostico";
 import { liberarGestao, type Area } from "@/lib/gestao";
 import { analiseLiberar, extraLiberar } from "@/lib/instagram";
@@ -19,7 +19,14 @@ export type ItemAprovar = {
   liberar?: () => Promise<unknown>;
   /** Nome do botão de ação (padrão: Liberar). */
   acao?: string;
+  /** "compromisso": tarefa que a Camilla mesma ficou de fazer (Meus compromissos). Sem isso: revisar e liberar. */
+  fila?: "compromisso";
+  atrasado?: boolean;
 };
+
+/** As duas filas nunca somam num número só: revisar conteúdo (assinatura) é uma coisa, executar tarefa é outra. */
+export const paraRevisar = (itens: ItemAprovar[]) => itens.filter((i) => i.fila !== "compromisso");
+export const meusCompromissos = (itens: ItemAprovar[]) => itens.filter((i) => i.fila === "compromisso");
 
 export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativos: Map<string, string> }> {
   const sb = supabaseBrowser();
@@ -116,19 +123,28 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
       liberar: async () => { const { error } = await sb.from("loja_reunioes").update({ dados: { ...r.dados, validado: true } }).eq("id", r.id); if (error) throw new Error(error.message); },
     }));
   // Combinados: os que esperam revisão (rascunho, por loja) e o que a Camilla mesma ficou de fazer.
-  const { data: comb } = await sb.from("loja_combinados").select("id, portal_id, texto, prazo, quem, status, created_at").or("status.eq.rascunho,and(status.eq.aberto,quem.eq.camilla)");
-  const cs = (comb ?? []) as { id: string; portal_id: string; texto: string; prazo: string | null; quem: string; status: string; created_at: string }[];
+  const { data: comb } = await sb.from("loja_combinados").select("id, portal_id, texto, prazo, quem, status, created_at, impacta, excecao_camilla").or("status.eq.rascunho,and(status.eq.aberto,quem.eq.camilla)");
+  const cs = (comb ?? []) as { id: string; portal_id: string; texto: string; prazo: string | null; quem: string; status: string; created_at: string; impacta: boolean | null; excecao_camilla: boolean }[];
   const rasc = new Map<string, typeof cs>();
   cs.filter((c) => c.status === "rascunho" && daLoja(c.portal_id)).forEach((c) => rasc.set(c.portal_id, [...(rasc.get(c.portal_id) ?? []), c]));
   rasc.forEach((lista, pid) => itens.push({
     chave: `cbr${pid}`, portal: pid, tipo: "Combinados para revisar", titulo: `${lista.length} ${lista.length === 1 ? "combinado" : "combinados"} em rascunho: liberar ou excluir na ficha da loja`,
-    quando: lista[0].created_at, href: `/equipe/loja?id=${pid}`, acao: "Liberar todos",
-    liberar: async () => { const { error } = await sb.from("loja_combinados").update({ status: "aberto" }).in("id", lista.map((c) => c.id)); if (error) throw new Error(error.message); },
+    quando: lista[0].created_at, href: `/equipe/loja?id=${pid}`, acao: "Liberar os prontos",
+    // Só libera o que já tem dono executável e "impacta" respondido; o resto continua aqui até ser respondido na ficha.
+    liberar: async () => {
+      const prontos = lista.filter((c) => !(c.quem === "loja" && c.impacta == null) && !(c.quem === "camilla" && !c.excecao_camilla));
+      if (!prontos.length) throw new Error("Nenhum está pronto: responda na ficha se cada um impacta o resultado (e quem faz) antes de liberar.");
+      const { data, error } = await sb.from("loja_combinados").update({ status: "aberto" }).in("id", prontos.map((c) => c.id)).select("id, status");
+      if (error) throw new Error(error.message);
+      const ok = (data ?? []).filter((c) => c.status === "aberto").length;
+      if (ok < lista.length) throw new Error(`${ok} liberado${ok === 1 ? "" : "s"}. ${lista.length - ok} continua${lista.length - ok === 1 ? "" : "m"} em rascunho: falta responder na ficha se impacta o resultado ou quem faz.`);
+    },
   }));
-  cs.filter((c) => c.status === "aberto" && daLoja(c.portal_id)).forEach((c) => itens.push({
-    chave: `cbc${c.id}`, portal: c.portal_id, tipo: "Você ficou de fazer", titulo: `${c.texto}${c.prazo ? ` (até ${dataCurta(c.prazo)}${c.prazo < new Date().toISOString().slice(0, 10) ? ", atrasado" : ""})` : ""}`,
+  cs.filter((c) => c.status === "aberto" && c.quem === "camilla" && daLoja(c.portal_id)).forEach((c) => itens.push({
+    chave: `cbc${c.id}`, portal: c.portal_id, tipo: "Meu compromisso", fila: "compromisso", atrasado: !!c.prazo && c.prazo < hojeRecife(),
+    titulo: `${c.texto}${c.prazo ? ` (até ${dataCurta(c.prazo)}${c.prazo < hojeRecife() ? ", atrasado" : ""})` : ""}`,
     quando: c.prazo ?? c.created_at, href: `/equipe/loja?id=${c.portal_id}`, acao: "Feito",
-    liberar: async () => { const { error } = await sb.from("loja_combinados").update({ status: "feito", feito_em: new Date().toISOString() }).eq("id", c.id); if (error) throw new Error(error.message); },
+    liberar: async () => { const { data, error } = await sb.from("loja_combinados").update({ status: "feito", feito_em: new Date().toISOString() }).eq("id", c.id).select("id"); if (error) throw new Error(error.message); if (!data?.length) throw new Error("Não salvou: nada mudou no banco."); },
   }));
   // O que a CS passou para a Camilla ("Passar para a Camilla" no Meu dia).
   const { data: eu } = await sb.auth.getUser();

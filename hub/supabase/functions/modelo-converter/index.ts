@@ -27,13 +27,14 @@ type Elemento = {
   altura_linha: number; peso: number; italico: boolean; alinhamento: "left" | "center" | "right"; cor: string;
   papel: "texto" | "destaque" | "fundo" | "apoio" | "original"; fundo_liso: boolean; cor_fundo: string; familia: "serifa" | "sem_serifa" | "manuscrita";
 };
-type Leitura = { reproduzivel: boolean; motivo: string; elementos: Elemento[] };
+type Leitura = { reproduzivel: boolean; motivo: string; objetivo?: string; elementos: Elemento[] };
 
 const ESQUEMA = {
-  type: "object", additionalProperties: false, required: ["reproduzivel", "motivo", "elementos"],
+  type: "object", additionalProperties: false, required: ["reproduzivel", "motivo", "objetivo", "elementos"],
   properties: {
     reproduzivel: { type: "boolean" },
     motivo: { type: "string" },
+    objetivo: { type: "string", enum: ["vender", "desejo", "prova", "novidade"] },
     elementos: { type: "array", items: {
       type: "object", additionalProperties: false,
       required: ["tipo", "nome", "x", "y", "w", "h", "texto", "altura_linha", "peso", "italico", "alinhamento", "cor", "papel", "fundo_liso", "cor_fundo", "familia"],
@@ -64,6 +65,8 @@ Você NÃO redesenha nada. O design original continua sendo a base, idêntico. S
   OBRIGATÓRIO: todo cartão, painel ou faixa de cor lisa que fica POR CIMA de uma foto (ex.: um cartão claro sobre a foto de fundo,
   com textos e fotos menores dentro) é um elemento "cor" com a caixa exata do cartão inteiro (papel = fundo, cor_fundo = a cor dele).
   Sem isso, quando a loja troca a foto de fundo, o cartão some. Nunca deixe texto de fundo liso sobre uma foto sem o "cor" do cartão por baixo.
+objetivo = para que serve o post: "vender" (produto com preço, oferta, chamada para comprar), "desejo" (inspiração, look, estilo, bastidor),
+"prova" (depoimento, avaliação, cliente usando, antes e depois) ou "novidade" (chegou, lançamento, coleção nova, aviso).
 Use nome curto em português para cada elemento (ex.: "Título", "Preço", "Chamada", "Foto principal").
 FIDELIDADE: se algum TEXTO estiver sobre foto, degradê ou textura (fundo_liso = false), ou se houver efeito que o Hub não reproduz
 nos pontos trocáveis (texto curvo, contorno, texto recortado na foto, elemento 3D, foto em recorte irregular/silhueta), marque reproduzivel = false
@@ -220,7 +223,7 @@ async function converterUm(admin: SupabaseClient, p: { caminho: string; url: str
   const { html, campos } = montarHtml(p.url, p.largura, p.altura, p.nome, o.colecao, p.ordem, leitura.elementos);
   const { data, error } = await admin.from("modelos_design").insert({
     segmento: o.segmento, colecao: o.colecao, nome: p.nome, grupo: o.colecao, ordem: p.ordem, largura: p.largura, altura: p.altura,
-    campos, html, liberado: false, objetivo: o.objetivo, capa: p.url, origem: o.origem, original: p.caminho,
+    campos, html, liberado: false, objetivo: o.objetivo === "auto" ? (leitura.objetivo || "desejo") : o.objetivo, capa: p.url, origem: o.origem, original: p.caminho,
     situacao: reproduzivel ? "revisar" : "nao_reproduzivel", motivo: reproduzivel ? null : motivo, zonas: leitura.elementos,
   }).select("id").single();
   if (error) throw new Error(error.message);
@@ -230,11 +233,50 @@ async function converterUm(admin: SupabaseClient, p: { caminho: string; url: str
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
-    const usuario = createClient(URL_SB, ANON, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
-    const { data: equipe } = await usuario.rpc("is_equipe");
-    if (!equipe) return json({ erro: "Só a equipe sobe modelos." }, 403);
     const admin = createClient(URL_SB, SERVICO);
+    // Quem chama: a equipe (pela tela) ou o banco (fila em lote, com a chave x-aviso).
+    const { data: cfg } = await admin.rpc("push_config");
+    const doBanco = !!cfg?.aviso_chave && req.headers.get("x-aviso") === cfg.aviso_chave;
+    if (!doBanco) {
+      const usuario = createClient(URL_SB, ANON, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+      const { data: equipe } = await usuario.rpc("is_equipe");
+      if (!equipe) return json({ erro: "Só a equipe sobe modelos." }, 403);
+    }
     const b = await req.json();
+    // Fila: converte a próxima página pendente do lote.
+    if (b.fila) {
+      const { data: f } = await admin.rpc("modelos_fila_proxima");
+      if (!f?.id) return json({ fila: "vazia" });
+      try {
+        const r = await converterUm(admin, { caminho: f.original, url: f.url, largura: f.largura, altura: f.altura, nome: f.nome, ordem: f.ordem }, { segmento: f.segmento, objetivo: f.objetivo, colecao: f.colecao, origem: "print" });
+        await admin.from("modelos_fila").update({ situacao: "feito", modelo_id: r.id, erro: null, atualizado_em: new Date().toISOString() }).eq("id", f.id);
+        return json({ modelos: [r] });
+      } catch (e) {
+        await admin.from("modelos_fila").update({ situacao: "erro", erro: (e as Error).message, atualizado_em: new Date().toISOString() }).eq("id", f.id);
+        return json({ erro: (e as Error).message }, 500);
+      }
+    }
+    // Lote: baixa as páginas (links que expiram, como os do Canva) para o Hub e põe na fila. A conversão vem depois, pela fila.
+    if (Array.isArray(b.lote)) {
+      const lote = String(b.nome_lote || b.colecao || "Lote");
+      let n = 0; const falhas: string[] = [];
+      for (const it of b.lote as { url: string; nome: string; ordem: number }[]) {
+        try {
+          const img = await fetch(it.url); if (!img.ok) throw new Error(`erro ${img.status}`);
+          const buf = new Uint8Array(await img.arrayBuffer());
+          const d = dimensoes(buf); if (!d) throw new Error("não é PNG nem JPG");
+          const ext = buf[0] === 0x89 ? "png" : "jpg";
+          const caminho = `biblioteca/originais/${crypto.randomUUID()}.${ext}`;
+          const { error } = await admin.storage.from("conteudo").upload(caminho, buf, { contentType: ext === "png" ? "image/png" : "image/jpeg" });
+          if (error) throw new Error(error.message);
+          const url = admin.storage.from("conteudo").getPublicUrl(caminho).data.publicUrl;
+          const { error: e2 } = await admin.from("modelos_fila").insert({ lote, ordem: it.ordem, nome: it.nome, segmento: String(b.segmento || "Todos os nichos"), objetivo: String(b.objetivo || "auto"), colecao: String(b.colecao || lote), original: caminho, url, largura: d.w, altura: d.h });
+          if (e2) throw new Error(e2.message);
+          n++;
+        } catch (e) { falhas.push(`${it.nome}: ${(e as Error).message}`); }
+      }
+      return json({ na_fila: n, falhas });
+    }
     const o = { segmento: String(b.segmento || "Todos os nichos"), objetivo: String(b.objetivo || "desejo"), colecao: String(b.colecao || "Modelos da equipe"), origem: "print" as const };
     if (b.canva) {
       const paginas = await paginasDoCanva(admin, String(b.canva));

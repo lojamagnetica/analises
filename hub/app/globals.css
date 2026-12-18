@@ -960,3 +960,9 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 @media (max-width: 760px) { .dois-lados-grade { grid-template-columns: 1fr; } .demanda-corpo { padding-left: 16px; } .demanda-meta { display: none; } }
 .secao svg { width: 15px; height: 15px; vertical-align: -2px; margin-right: 2px; }
 .filtros-sol select { width: auto; min-width: 200px; max-width: 100%; }
+
+/* Atalhos do uso diário da equipe (Meu dia): número do que espera no canto. */
+.atalhos-equipe .atalho { position: relative; }
+.atalhos-equipe .atalho.novo::after { display: none; }
+.atalho .atalho-n { position: absolute; top: 6px; right: 8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--ink); color: var(--card); font-size: 12px; line-height: 22px; text-align: center; font-weight: 800; }
+.atalho.novo .atalho-n { background: var(--orange); color: #fff; }

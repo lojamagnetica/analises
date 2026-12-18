@@ -4,6 +4,7 @@ import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
+import { AtalhosEquipe } from "@/components/AtalhosEquipe";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataHora, haQuanto } from "@/lib/formato";
 import { linkZap, painelCs, type AlertaCs, type LojaCs, type Nivel } from "@/lib/cs";
@@ -139,6 +140,9 @@ export default function InicioCs() {
     <>
       <Titulo titulo={`Meu dia${nome ? ` · ${nome.split(" ")[0]}` : ""}`} sub="Tudo o que pede você hoje, de cima para baixo: lembretes, o que as lojas fizeram, os alertas com a mensagem pronta e as pendências. Em cada item, conte o que aconteceu: fica no histórico da loja." />
 
+      {/* Atalhos do uso diário, fixos no topo: tudo o que cada perfil usa todo dia, a um toque. */}
+      <AtalhosEquipe camilla={aprova && !comoCs} cobrancas={pd ? grupos.filter((g) => g.cor !== "verde").reduce((n, g) => n + g.lojas.length, 0) : null} />
+
       {aprova && !comoCs && <PlannerDoDia />}
       {aprova && !comoCs && <MeuMapa />}
       {((podeVerComoCs && !comoCs) || (aprova && !comoCs)) && (
@@ -177,6 +181,7 @@ export default function InicioCs() {
 
       <p className="mb" style={{ marginTop: 0 }}><Link className="btn p peq" href="/equipe/contatos#novo">+ Registrar contato</Link></p>
 
+      <div id="demandas" style={{ scrollMarginTop: 70 }} />
       <Recolhivel id="demandas" solto titulo={aprova ? "Demandas do dia da Claudia (alertas das lojas)" : "Demandas do dia (alertas das lojas)"}>
       <div className="chips mb">
         <button type="button" className={`chip${ver === "painel" ? " escolhido" : ""}`} onClick={() => setVer("painel")}>Painel do dia</button>

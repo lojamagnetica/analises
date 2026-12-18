@@ -52,6 +52,7 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
         { href: "/empresa/cs", rotulo: "Meu dia", icone: "target" },
         // Solicitações: todo pedido com tipo, loja, dono e prazo (só decisão é da Camilla).
         { href: "/empresa/solicitacoes", rotulo: "Solicitações", icone: "inbox" },
+        { href: "/empresa/combinados", rotulo: "Combinados", icone: "note" },
         ...(aprova ? [{ href: "/equipe/aprovar", rotulo: "Para revisar", icone: "check", soMentora: true }] : []),
         { href: "/equipe/agenda", rotulo: "Agenda", icone: "cal" },
       ],

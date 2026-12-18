@@ -84,9 +84,10 @@ export async function virarPendencia(m: Mensagem, por: string) {
   if (!m.portal_id) throw new Error("A pendência é de uma loja: escolha a loja da conversa.");
   await novaPendencia(m.portal_id, m.texto, "Loja", por);
 }
-export const virarCombinado = (m: Mensagem, prazo: string | null, por: string) => {
+export const virarCombinado = (m: Mensagem, prazo: string | null, por: string, impacta: boolean | null) => {
   if (!m.portal_id) throw new Error("O combinado é de uma loja: escolha a loja da conversa.");
-  return ok(sb().from("loja_combinados").insert({ portal_id: m.portal_id, texto: m.texto.trim(), quem: "loja", prazo: prazo || null, origem: "conversa", criado_por: por }));
+  if (impacta == null) throw new Error("Responda se esse passo impacta o resultado antes de salvar.");
+  return ok(sb().from("loja_combinados").insert({ portal_id: m.portal_id, texto: m.texto.trim(), quem: "loja", prazo: prazo || null, impacta, origem: "conversa", criado_por: por }));
 };
 export const virarContato = (m: Mensagem, por: string) => {
   if (!m.portal_id) throw new Error("O contato é de uma loja: escolha a loja da conversa.");

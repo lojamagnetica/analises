@@ -966,3 +966,14 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .atalhos-equipe .atalho.novo::after { display: none; }
 .atalho .atalho-n { position: absolute; top: 6px; right: 8px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: var(--ink); color: var(--card); font-size: 12px; line-height: 22px; text-align: center; font-weight: 800; }
 .atalho.novo .atalho-n { background: var(--orange); color: #fff; }
+
+/* Duas filas da Camilla (Revisar e liberar · Meus compromissos): contadores separados, nunca somados. */
+.filas-camilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.fila-camilla { display: flex; gap: 14px; align-items: center; text-align: left; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; cursor: pointer; font: inherit; color: var(--ink); box-shadow: var(--sombra); }
+.fila-camilla .quadrado { flex: none; width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--soft); color: var(--ink); }
+.fila-camilla > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fila-camilla b { font-size: 28px; line-height: 1.1; font-weight: 700; }
+.fila-camilla.ativa { border: 2px solid var(--red); }
+.fila-camilla.ativa .quadrado { background: var(--red); color: var(--sobre-red); }
+@media (max-width: 560px) { .filas-camilla { grid-template-columns: 1fr; } }
+.para-reuniao h3 svg { width: 20px; height: 20px; flex: none; color: var(--red); }

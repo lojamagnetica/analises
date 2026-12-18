@@ -17,6 +17,7 @@ export function AcoesDaMensagem({ m, pessoas, por, aoFeito }: { m: Mensagem; pes
   const [prazo, setPrazo] = useState(() => prazoPadrao(palpiteTipo(m.texto), m.tipo === "Urgente"));
   const [quando, setQuando] = useState("");
   const [quem, setQuem] = useState(m.para ?? "");
+  const [impacta, setImpacta] = useState<boolean | null>(null);
   const tenta = async (fn: () => Promise<void>, fechar = true) => { try { await fn(); if (fechar) setAberto(null); aoFeito(); } catch (e) { avisar((e as Error).message); } };
   return (
     <div style={{ marginTop: 6 }}>
@@ -39,12 +40,20 @@ export function AcoesDaMensagem({ m, pessoas, por, aoFeito }: { m: Mensagem; pes
       {aberto && aberto !== "solicitacao" && (
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap", alignItems: "end" }}>
           <div><label className="rotulo">{aberto === "lembrete" ? "Para quando" : "Prazo"}</label><input type="date" value={quando} min={hoje()} onChange={(e) => setQuando(e.target.value)} /></div>
+          {aberto === "combinado" && (
+            <div role="group" aria-label="Esse passo impacta o resultado?"><label className="rotulo">Impacta o resultado?</label>
+              <span className="chips" style={{ margin: 0 }}>
+                <button type="button" className={`chip${impacta === true ? " escolhido" : ""}`} aria-pressed={impacta === true} onClick={() => setImpacta(true)}>Sim · Claudia acompanha</button>
+                <button type="button" className={`chip${impacta === false ? " escolhido" : ""}`} aria-pressed={impacta === false} onClick={() => setImpacta(false)}>Rotina · o Hub lembra</button>
+              </span>
+            </div>
+          )}
           {aberto === "lembrete" && (
             <div><label className="rotulo">Quem lembra</label>
               <select value={quem} onChange={(e) => setQuem(e.target.value)}><option value="">As duas</option>{pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
             </div>
           )}
-          <button type="button" className="btn p peq" onClick={() => tenta(() => (aberto === "lembrete" ? criarLembrete(m, quando || null, quem || null, por).then(() => concluirMensagem(m.id, true)) : virarCombinado(m, quando || null, por).then(() => concluirMensagem(m.id, true))))}>Salvar</button>
+          <button type="button" className="btn p peq" disabled={aberto === "combinado" && impacta == null} title={aberto === "combinado" && impacta == null ? "Responda se impacta o resultado" : undefined} onClick={() => tenta(() => (aberto === "lembrete" ? criarLembrete(m, quando || null, quem || null, por).then(() => concluirMensagem(m.id, true)) : virarCombinado(m, quando || null, por, impacta).then(() => concluirMensagem(m.id, true))))}>Salvar</button>
         </div>
       )}
     </div>

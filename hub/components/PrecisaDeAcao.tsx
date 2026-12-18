@@ -52,7 +52,7 @@ export function PrecisaDeAcao() {
     <>
       <div className="secao">Precisa de ação · {total}</div>
       <p className="ajuda" style={{ marginTop: 0 }}>O que está parado esperando você ou a Claudia: aprovações, pedidos das lojas e fases da jornada. Fica aqui até ser resolvido, para nenhum mentorado ficar solto.</p>
-      <Grupo titulo="Esperando aprovação" itens={dados.aprovar} nome={nome} abrir={abrirPortal} aprova={aprova} recarregar={recarregar} vazio="Nada esperando aprovação. 🎉" />
+      <Grupo titulo="Esperando aprovação" itens={dados.aprovar} nome={nome} abrir={abrirPortal} aprova={aprova} recarregar={recarregar} vazio="Nada esperando aprovação." />
       <Grupo titulo="Pedidos das lojas (ajustes, dúvidas e avisos)" itens={dados.pedidos} nome={nome} abrir={abrirPortal} aprova={aprova} recarregar={recarregar} vazio="Nenhum pedido esperando resposta." />
       <Grupo titulo="Fases precisando de uma ação (Diagnóstico e Rota de 90 dias)" itens={dados.fases} nome={nome} abrir={abrirPortal} aprova={aprova} recarregar={recarregar} vazio="Nenhuma fase parada em uma ação da Camilla." />
     </>

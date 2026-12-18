@@ -3,7 +3,7 @@
 // Rode com: node --experimental-strip-types lib/vencidos-calculo.test.ts
 
 export type TipoVencido = "plano" | "combinado" | "reuniao";
-export type Vencido = { tipo: TipoVencido; id: string; texto: string; desde: string; detalhe?: string };
+export type Vencido = { tipo: TipoVencido; id: string; texto: string; desde: string; detalhe?: string; quem?: string };
 
 export type EntradaVencidos = {
   hoje: string; // "AAAA-MM-DD" no fuso da loja
@@ -13,7 +13,7 @@ export type EntradaVencidos = {
   reunioes: { id: string; titulo: string; data: string; selecionar: string; ata: string | null; rascunho: boolean }[];
 };
 
-const QUEM: Record<string, string> = { loja: "a loja", claudia: "a Claudia", camilla: "a Camilla" };
+const QUEM: Record<string, string> = { loja: "a loja", claudia: "a Claudia", camilla: "a Camilla", sistema: "o Hub" };
 
 export function calcularVencidos(e: EntradaVencidos): Vencido[] {
   const lista: Vencido[] = [];
@@ -23,7 +23,7 @@ export function calcularVencidos(e: EntradaVencidos): Vencido[] {
   }
   // Combinados liberados (rascunho ainda não vale) com prazo que já passou.
   for (const c of e.combinados) {
-    if (c.status === "aberto" && c.prazo && c.prazo < e.hoje) lista.push({ tipo: "combinado", id: c.id, texto: c.texto, desde: c.prazo, detalhe: `com ${QUEM[c.quem] ?? c.quem}` });
+    if (c.status === "aberto" && c.prazo && c.prazo < e.hoje) lista.push({ tipo: "combinado", id: c.id, texto: c.texto, desde: c.prazo, detalhe: `com ${QUEM[c.quem] ?? c.quem}`, quem: c.quem });
   }
   // Reuniões que já passaram (menos as adiadas) e ainda não têm o resumo liberado para a loja.
   for (const r of e.reunioes) {
@@ -46,8 +46,13 @@ export function resumoVencidos(v: Vencido[]): string {
   return `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}`;
 }
 
-/** A cor que a regra do termômetro pede pelos combinados atrasados (1 = Amarelo, 2 ou mais = Vermelho). */
+/** Combinados atrasados que são da loja (só esses contam contra ela). */
+export const atrasadosDaLoja = (v: Vencido[]) => v.filter((x) => x.tipo === "combinado" && x.quem === "loja");
+/** Combinados atrasados da equipe (Camilla, Claudia, Hub): pendência nossa, nunca sinal contra a loja. */
+export const atrasadosDaEquipe = (v: Vencido[]) => v.filter((x) => x.tipo === "combinado" && x.quem !== "loja");
+
+/** A cor que a regra do termômetro pede pelos combinados atrasados DA LOJA (1 = Amarelo, 2 ou mais = Vermelho). */
 export function termometroPelaRegra(v: Vencido[]): "Amarelo" | "Vermelho" | null {
-  const n = v.filter((x) => x.tipo === "combinado").length;
+  const n = atrasadosDaLoja(v).length;
   return n >= 2 ? "Vermelho" : n === 1 ? "Amarelo" : null;
 }

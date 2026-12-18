@@ -6,9 +6,10 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { salvarRascunho, liberarResumo } from "@/lib/reunioes";
 import { somarDias } from "@/lib/acoes-mes";
 import { hoje } from "@/lib/formato";
+import { faltaNoCombinado } from "@/lib/combinados";
 
 /** `impacta`: o agente sugere se o passo vira o resultado (a CS acompanha) ou é rotina (o Hub lembra a loja); null = não deu para saber. */
-export type CombinadoRascunho = { texto: string; quem: "loja" | "claudia" | "camilla"; prazo: string | null; impacta?: boolean | null };
+export type CombinadoRascunho = { texto: string; quem: "loja" | "claudia" | "camilla" | "sistema"; prazo: string | null; impacta?: boolean | null; excecao_camilla?: boolean };
 export type ParaClaudia = { texto: string; prazo: string | null };
 export type Gravada = {
   id: string; tactiq_id: string; tactiq_url: string | null; portal_id: string | null; titulo: string | null; data: string | null; duracao_min: number | null;
@@ -40,7 +41,10 @@ export async function aprovarGravada(g: Gravada, o: { por: string; liberarResumo
   await ok(sb().from("reunioes_gravadas").update({ status: "aprovada", para_claudia: cs, decidido_em: new Date().toISOString(), decidido_por: o.por }).eq("id", g.id));
   const comb = interna ? [] : g.combinados.filter((c) => c.texto.trim());
   if (comb.length) {
-    await ok(sb().from("loja_combinados").insert(comb.map((c) => ({ portal_id: g.portal_id, texto: c.texto.trim(), quem: c.quem, prazo: c.prazo || null, impacta: c.quem === "loja" ? c.impacta ?? null : null, origem: "reuniao", criado_por: o.por }))));
+    // Regra de origem: dono executável e "impacta" respondido (os da loja). A Camilla só com a exceção marcada.
+    const falta = comb.map((c) => faltaNoCombinado(c)).find(Boolean);
+    if (falta) throw new Error(`${falta} em todos os combinados antes de aprovar.`);
+    await ok(sb().from("loja_combinados").insert(comb.map((c) => ({ portal_id: g.portal_id, texto: c.texto.trim(), quem: c.quem, prazo: c.prazo || null, impacta: c.quem === "loja" ? c.impacta ?? null : null, excecao_camilla: c.quem === "camilla" && !!c.excecao_camilla, origem: "reuniao", criado_por: o.por }))));
     feitos.push(`${comb.length} ${comb.length === 1 ? "combinado" : "combinados"}`);
   }
   if (cs.length) {

@@ -55,8 +55,9 @@ export default function Guia() {
   const ent = equipe ? null : entrada;
   const passos = primeirosPassos(entrada, persFaltam);
   const lista = [
-    ...grupos(false, true, persFaltam, consultoria, false, false, portal.canais ?? []),
-    { id: "mais", rotulo: "Curso e indicação", icone: "play", itens: [{ href: "/cursos", rotulo: "Curso", icone: "play" }, { href: "/indique", rotulo: "Indique uma loja 🎁", icone: "gift" }] },
+    ...grupos(false, true, persFaltam, consultoria, false, false, portal.canais ?? [], false, false, false, false,
+      { extras: portal.menu_extra ?? [], areaCampanhas: !!portal.area_campanhas, vendaDiaria: !!portal.venda_diaria }),
+    { id: "mais", rotulo: "Indicação", icone: "gift", itens: [{ href: "/indique", rotulo: "Indique uma loja 🎁", icone: "gift" }] },
   ];
 
   const quando = (href: string) => {
@@ -90,7 +91,7 @@ export default function Guia() {
         if (!novos.length) return null;
         return (
           <div className="card mb" style={{ background: "var(--grad)", color: "var(--side-text)" }}>
-            <h2 style={{ marginTop: 0, color: "inherit" }}>✨ O que chegou de novo no Hub</h2>
+            <h2 style={{ marginTop: 0, color: "inherit" }}>O que chegou de novo no Hub</h2>
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
               {novos.map((i) => (
                 <Link key={i.href} href={i.href} style={{ color: "inherit", textDecoration: "none", background: "rgba(255,255,255,.08)", borderRadius: 12, padding: 12, display: "block" }}>

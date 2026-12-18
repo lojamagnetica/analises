@@ -36,9 +36,22 @@ const PERFIL: Arquivo[] = [
   { arq: "simulacao-perfil.png", rotulo: "Simulação do perfil", alto: true },
 ];
 
-const DESTAQUES = ["01-comece-aqui|Comece aqui", "02-clube|Clube", "03-loja-ao-vivo|Loja ao Vivo", "04-calendario-2027|Calendário 2027", "05-eventos|Eventos", "06-fundadoras|Fundadoras", "07-resultados|Resultados"];
+// Destaques definidos pela Mila (16/12/2026): capa (destaques/) + sequência de stories (stories/<pasta>/).
+const DESTAQUES: { pasta: string; nome: string; stories: number }[] = [
+  { pasta: "01-comece-aqui", nome: "Comece aqui", stories: 4 },
+  { pasta: "02-formacao", nome: "Formação", stories: 5 },
+  { pasta: "03-metodo", nome: "Método", stories: 4 },
+  { pasta: "04-conteudo", nome: "Conteúdo", stories: 3 },
+  { pasta: "05-eventos", nome: "Eventos", stories: 3 },
+  { pasta: "06-marcas", nome: "Marcas", stories: 4 },
+];
 const destaques = (tema: "claro" | "escuro"): Arquivo[] =>
-  DESTAQUES.map((d) => { const [arq, nome] = d.split("|"); return { arq: `destaque-${arq}-${tema}.png`, rotulo: nome, alto: true }; });
+  DESTAQUES.map((d) => ({ arq: `destaques/destaque-${d.pasta}-${tema}.png`, rotulo: d.nome, alto: true }));
+const storiesDe = (d: (typeof DESTAQUES)[number]): Arquivo[] =>
+  Array.from({ length: d.stories }, (_, i) => {
+    const n = String(i + 1).padStart(2, "0");
+    return { arq: `stories/${d.pasta}/${d.pasta}-${n}.png`, rotulo: `${d.nome} · ${n}`, alto: true };
+  });
 
 const ESTAMPAS: Arquivo[] = ["preta", "off-white", "grafite"].flatMap((c) => [
   { arq: `estampa-imas-${c}-feed.png`, rotulo: `Estampa ${c} · feed`, alto: true },
@@ -73,7 +86,7 @@ function Grade({ itens }: { itens: Arquivo[] }) {
             <img src={`${BASE}${PASTA}/${i.arq}`} alt={i.rotulo} loading="lazy" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
           </div>
           <span style={{ fontSize: 13, fontWeight: 600, overflowWrap: "anywhere" }}>{i.rotulo}</span>
-          <a className="btn s peq" href={`${BASE}${PASTA}/${i.arq}`} download={i.arq}>Baixar</a>
+          <a className="btn s peq" href={`${BASE}${PASTA}/${i.arq}`} download={i.arq.split("/").pop()}>Baixar</a>
         </div>
       ))}
     </div>
@@ -107,11 +120,22 @@ export function KitLojasMagneticas() {
 
       <div className="card mb">
         <h2>Destaques</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Capas 1080×1920, em duas versões. O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
+        <p className="mudo" style={{ fontSize: 14 }}>Comece aqui, Formação, Método, Conteúdo, Eventos e Marcas. Capas 1080×1920 em duas versões (a off-white é a da foto de perfil). O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
         <h3 style={{ margin: "8px 0" }}>Off-white</h3>
         <Grade itens={destaques("claro")} />
         <h3 style={{ margin: "16px 0 8px" }}>Preto</h3>
         <Grade itens={destaques("escuro")} />
+      </div>
+
+      <div className="card mb">
+        <h2>Stories dos destaques</h2>
+        <p className="mudo" style={{ fontSize: 14 }}>A sequência que explica cada destaque, na ordem de postar. Poste os stories e adicione cada um ao destaque com a capa acima.</p>
+        {DESTAQUES.map((d) => (
+          <div key={d.pasta}>
+            <h3 style={{ margin: "16px 0 8px" }}>{d.nome}</h3>
+            <Grade itens={storiesDe(d)} />
+          </div>
+        ))}
       </div>
 
       <div className="card mb">

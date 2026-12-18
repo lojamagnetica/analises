@@ -63,8 +63,8 @@ function Mes({ inicio, posts, datas, lancamentos, aoMudarMes, aoAbrirDia }: {
               <span className="mes-pontos">
                 {ps.map((p) => <span key={p.id} className="mes-ponto" title={`${p.objetivo} · ${p.status} · ${p.gancho || p.tema}`} style={{ ["--c" as string]: COR_OBJETIVO[p.objetivo] }}>{ICONE_STATUS[p.status]}</span>)}
               </span>
-              {comerciais.map((x) => <small key={x.titulo} className="mes-marca">📆 {x.titulo}</small>)}
-              {lanc.map((l) => <small key={l.titulo} className="mes-marca">🚀 {l.titulo}</small>)}
+              {comerciais.map((x) => <small key={x.titulo} className="mes-marca">{x.titulo}</small>)}
+              {lanc.map((l) => <small key={l.titulo} className="mes-marca">{l.titulo}</small>)}
             </button>
           );
         })}
@@ -74,6 +74,57 @@ function Mes({ inicio, posts, datas, lancamentos, aoMudarMes, aoAbrirDia }: {
   );
 }
 
+
+/** Arquivos prontos e nada para produzir: mostra "Pronto" no lugar de "Roteiro". */
+const prontoParaPostar = (p: Post) => p.status !== "Publicado" && (p.imagens?.length ?? 0) > 0 && !faltaNoPost(p) && !temPassoDaLoja(p);
+function SeloPost({ p }: { p: Post }) {
+  const pronto = prontoParaPostar(p);
+  return <span className={`selo ${p.status === "Publicado" || pronto ? "feito" : p.status === "Ideia" ? "espera" : "andamento"}`} style={{ fontSize: 11 }}>{pronto ? "Pronto" : p.status}</span>;
+}
+
+/** O que significa cada selo do post, em palavras da loja. */
+function oQueFazer(p: Post) {
+  if (p.status === "Publicado") return "Já foi postado.";
+  if (prontoParaPostar(p)) return "A arte já está pronta: abra, salve no celular e poste.";
+  if (faltaNoPost(p)) return `Quase pronto: ${faltaNoPost(p)}.`;
+  if (p.status === "Ideia") return "É uma ideia do Hub: abra e troque o que está entre [ ] pelas suas peças.";
+  return "Tem um passo para você (gravar, fotografar ou montar): abra para ver.";
+}
+
+const DIA_CHEIO = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
+
+/** Primeira coisa da página: o que postar hoje (ou o próximo post), sem precisar procurar na semana. */
+function PostsDeHoje({ posts }: { posts: Post[] }) {
+  const hj = hoje();
+  const deHoje = posts.filter((p) => p.data === hj);
+  const proximoDia = deHoje.length ? null : posts.filter((p) => p.data > hj && p.status !== "Publicado").map((p) => p.data).sort()[0];
+  const lista = deHoje.length ? deHoje : posts.filter((p) => p.data === proximoDia);
+  return (
+    <div className="card mb card-borda" style={{ ["--c" as string]: "var(--green, #3B4835)" }}>
+      <b>{deHoje.length ? `Para postar hoje · ${dia(hj).slice(0, 5)}` : proximoDia ? `Nada para hoje. O próximo post é ${DIA_CHEIO[diaDaSemana(proximoDia)]}, ${dia(proximoDia).slice(0, 5)}` : "Nada programado para hoje"}</b>
+      {lista.length > 0 && (
+        <div style={{ display: "grid", gap: 8, marginTop: 10 }}>
+          {[...lista].sort((x, y) => (x.hora ?? "").localeCompare(y.hora ?? "")).map((p) => (
+            <Link key={p.id} href={`/conteudo/post?id=${p.id}`} className="card" style={{ padding: 12, display: "grid", gap: 4, textDecoration: "none", color: "inherit", borderLeft: `4px solid ${COR_OBJETIVO[p.objetivo]}` }}>
+              <span className="linha entre" style={{ gap: 6 }}><small><b>{p.formato}</b>{p.hora ? ` · ${p.hora}` : ""}</small><SeloPost p={p} /></span>
+              <span style={{ fontWeight: 700 }}>{p.gancho || p.tema}</span>
+              <small className="mudo">{oQueFazer(p)}</small>
+              <span className="btn p peq" style={{ justifySelf: "start", marginTop: 4 }}>Abrir o post</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      <details style={{ marginTop: 10 }}>
+        <summary style={{ cursor: "pointer", fontSize: 13.5 }}>O que quer dizer cada selo?</summary>
+        <ul style={{ margin: "6px 0 0 18px", padding: 0, fontSize: 13.5, display: "grid", gap: 4 }}>
+          <li><span className="selo feito" style={{ fontSize: 11 }}>Pronto</span> a arte ou o vídeo já estão prontos. Abra, toque em “Salvar no celular” e poste.</li>
+          <li><span className="selo andamento" style={{ fontSize: 11 }}>Roteiro</span> tem um passo seu antes de postar: gravar, fotografar ou montar o card. O post diz o que fazer.</li>
+          <li><span className="selo espera" style={{ fontSize: 11 }}>Ideia</span> sugestão do Hub para você adaptar. O que está entre [ ] você troca pelas suas peças; o que está entre ( ) é dica de gravação e não vai no vídeo.</li>
+        </ul>
+      </details>
+    </div>
+  );
+}
 
 function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: () => void }) {
   const [aberto, setAberto] = useState(false);
@@ -91,11 +142,7 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
     <div className="card" style={{ padding: 12, borderLeft: `4px solid ${COR_OBJETIVO[p.objetivo]}`, opacity: p.status === "Publicado" ? 0.7 : 1 }}>
       <div className="linha entre" style={{ gap: 4 }}>
         <small><b>{p.formato}</b> · {p.hora ?? ""}</small>
-        {(() => {
-          // Arquivos prontos e nada para produzir: mostra "Pronto" no lugar de "Roteiro".
-          const pronto = p.status !== "Publicado" && (p.imagens?.length ?? 0) > 0 && !faltaNoPost(p) && !temPassoDaLoja(p);
-          return <span className={`selo ${p.status === "Publicado" || pronto ? "feito" : p.status === "Ideia" ? "espera" : "andamento"}`} style={{ fontSize: 11 }}>{pronto ? "Pronto" : p.status}</span>;
-        })()}
+        <SeloPost p={p} />
       </div>
       <div style={{ fontWeight: 700, margin: "6px 0 2px", fontSize: 14 }}>{p.gancho || p.tema}</div>
       <small className="mudo">{p.tema}</small>
@@ -195,6 +242,7 @@ export default function Semana() {
         ))}
       </div>
       {aviso && <div className="aviso ok mb">{aviso}</div>}
+      {vista === "semana" && <PostsDeHoje posts={posts} />}
 
       {vista === "mes" ? (
         <Mes inicio={mesInicio} posts={posts} datas={dados.datas} lancamentos={dados.lancamentos}
@@ -234,7 +282,7 @@ export default function Semana() {
       {semanaPlano?.foco?.trim() && plano && (
         <div className="card mb card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
           <div className="linha entre">
-            <b>🎯 Foco da semana · plano de {mesDoPlano(plano.mes).toLowerCase()}</b>
+            <b>Foco da semana · plano de {mesDoPlano(plano.mes).toLowerCase()}</b>
             <Link className="link-loja" style={{ fontSize: 13.5 }} href={`/planeje/mes?m=${plano.mes}`}>Abrir o plano →</Link>
           </div>
           <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{semanaPlano.foco}</div>

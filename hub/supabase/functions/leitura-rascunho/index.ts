@@ -247,9 +247,10 @@ async function rascunho(admin: SupabaseClient, portalId: string, todas = false, 
   ]);
   const instrucoes = (mem?.dados as { instrucoes: string })?.instrucoes ?? "";
   const conversas = await faleComCamilla(admin, portalId);
+  const contexto = await contextoDaLoja(admin, portalId).catch(() => "");
   const regras = await regrasDaLoja(admin, portalId).catch(() => "");
   const arquivos = CHAVE ? await arquivosDaSemana(admin, portalId, nums.semana_passada.de, nums.semana_passada.ate).catch(() => ({ blocos: [], nomes: [] })) : { blocos: [], nomes: [] };
-  const out = CHAVE ? await comAgente(instrucoes, exemplos ?? [], portal, nums, conversas, arquivos, regras) : porRegras(String(portal?.responsavel ?? "").split(" ")[0] || "Oi", nums, ((portal?.menu_oculto ?? []) as string[]).includes("gestao"));
+  const out = CHAVE ? await comAgente(instrucoes, exemplos ?? [], portal, nums, conversas, arquivos, regras, contexto) : porRegras(String(portal?.responsavel ?? "").split(" ")[0] || "Oi", nums, ((portal?.menu_oculto ?? []) as string[]).includes("gestao"));
   // A Camilla sempre vê os dias fechados com motivo antes de aprovar.
   const motivos = ((nums.semana_passada as { fechados_com_motivo?: { dia: string; motivo: string }[] }).fechados_com_motivo ?? [])
     .map((x) => `${x.dia.slice(8)}/${x.dia.slice(5, 7)}: ${x.motivo}`);
@@ -259,6 +260,37 @@ async function rascunho(admin: SupabaseClient, portalId: string, todas = false, 
   if (atual) await admin.from("loja_leituras").update(linha).eq("id", atual.id);
   else await admin.from("loja_leituras").insert({ ...linha, portal_id: portalId, semana, autor_nome: "", publicada: false });
   return { portal_id: portalId, ok: true, agente: !!CHAVE };
+}
+
+/** Quem a loja é, além dos números: time (ou a falta dele), foco do Diagnóstico, plano da semana, reuniões e combinados abertos.
+ *  Sem isso o agente manda "reúna o time" para quem vende sozinha (MILA, 14/12/2026). */
+async function contextoDaLoja(admin: SupabaseClient, portalId: string) {
+  const desde = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
+  const [{ data: p }, { data: ficha }, { data: equipe }, { data: plano }, { data: reunioes }, { data: combinados }] = await Promise.all([
+    admin.from("portais").select("responsavel, sem_equipe").eq("id", portalId).single(),
+    admin.from("fichas").select("foco_curto, resultado_n1, indicador, fundamentos_trabalhando, condicao_especial, observacoes").eq("portal_id", portalId).maybeSingle(),
+    admin.from("loja_equipe").select("nome, funcao").eq("portal_id", portalId).eq("ativo", true),
+    admin.from("loja_plano_mes").select("dados, status").eq("portal_id", portalId).eq("mes", hoje().slice(0, 7)).maybeSingle(),
+    admin.from("reunioes_gravadas").select("data, titulo, resumo_loja, interno").eq("portal_id", portalId).eq("status", "aprovada").gte("data", desde).order("data", { ascending: false }).limit(3),
+    admin.from("loja_combinados").select("texto, quem, prazo").eq("portal_id", portalId).eq("status", "aberto").order("prazo", { ascending: true, nullsFirst: false }).limit(15),
+  ]);
+  const pessoas = ((equipe ?? []) as { nome: string; funcao: string | null }[]);
+  const semTime = !!p?.sem_equipe;
+  const partes: string[] = [];
+  partes.push(semTime
+    ? `TIME: a loja NÃO tem time de vendas. Quem vende é a própria dona (${p?.responsavel ?? "a lojista"}). Pessoas cadastradas: ${pessoas.map((x) => `${x.nome} (${x.funcao ?? "sem função"})`).join(", ") || "nenhuma"}. Nunca sugira reunião com o time, conversa com vendedora, escala, missão do time ou comparação entre vendedoras. Escreva as ações para ela fazer, no tempo de quem atende, compra e posta sozinha. Quem só cuida de conteúdo ou marketing entra só nas ações de conteúdo.`
+    : `TIME: ${pessoas.map((x) => `${x.nome} (${x.funcao ?? "sem função"})`).join(", ")}. Use só essas pessoas, com essas funções.`);
+  if (ficha?.foco_curto || ficha?.resultado_n1) partes.push(`FOCO DO DIAGNÓSTICO (o contrato da loja; a leitura sempre puxa para ele): ${[ficha.foco_curto, ficha.resultado_n1, ficha.indicador ? `indicador ${ficha.indicador}` : "", (ficha.fundamentos_trabalhando ?? []).length ? `fundamentos que estamos trabalhando: ${(ficha.fundamentos_trabalhando as string[]).join(", ")}` : ""].filter(Boolean).join(" · ")}`);
+  if (ficha?.condicao_especial) partes.push(`Condição especial da loja: ${ficha.condicao_especial}`);
+  const d = (plano?.dados ?? {}) as { obs?: string; campanha?: string; semanas?: { foco?: string; conteudo?: string; exposicao?: string }[] };
+  const semanaDoMes = Math.min(4, Math.floor((Number(hoje().slice(8)) - 1) / 7));
+  const sem = d.semanas?.[semanaDoMes];
+  if (plano) partes.push(`PLANO DO MÊS (${plano.status === "ok" ? "aprovado" : "ainda em rascunho"}): ${[d.campanha ? `campanha: ${d.campanha}` : "", d.obs ? `por que o plano é assim: ${d.obs}` : "", sem ? `esta semana: ${[sem.foco, sem.conteudo ? `conteúdo: ${sem.conteudo}` : "", sem.exposicao ? `exposição: ${sem.exposicao}` : ""].filter(Boolean).join(" | ")}` : ""].filter(Boolean).join("\n")}. As ações da leitura seguem este plano: não invente campanha nem ação que contradiga o plano.`);
+  const rs = (reunioes ?? []) as { data: string; titulo: string; resumo_loja: string | null; interno: string | null }[];
+  if (rs.length) partes.push(`REUNIÕES RECENTES (o que já foi dito à loja; não repita como novidade, cobre o que ficou combinado):\n${rs.map((r) => `${r.data} · ${r.titulo}\n${(r.resumo_loja ?? "").slice(0, 1500)}${r.interno ? `\nSó para a equipe (use para entender a loja, nunca cite no texto): ${r.interno.slice(0, 600)}` : ""}`).join("\n\n")}`);
+  const cs = (combinados ?? []) as { texto: string; quem: string; prazo: string | null }[];
+  if (cs.length) partes.push(`COMBINADOS EM ABERTO (quem · prazo · o quê). Não crie ação repetida; se um combinado que vira resultado está atrasado, ele pode virar a ação da semana com o prazo novo:\n${cs.map((c) => `${c.quem} · ${c.prazo ?? "sem prazo"} · ${c.texto}`).join("\n")}`);
+  return partes.join("\n\n");
 }
 
 /** O Fale com a Camilla da loja nas últimas 2 semanas: o que a loja contou, pediu ou combinou. */
@@ -275,7 +307,7 @@ async function faleComCamilla(admin: SupabaseClient, portalId: string) {
   return linhas.map((x) => `${x.em.slice(8, 10)}/${x.em.slice(5, 7)} · ${x.quem}: ${x.t.replace(/\s+/g, " ").slice(0, 400)}`).join("\n").slice(-8000);
 }
 
-async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; final: unknown }[], portal: { loja?: string; responsavel?: string; tipo?: string } | null, nums: Nums, conversas = "", arquivos: { blocos: unknown[]; nomes: string[] } = { blocos: [], nomes: [] }, regras = ""): Promise<Saida> {
+async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; final: unknown }[], portal: { loja?: string; responsavel?: string; tipo?: string } | null, nums: Nums, conversas = "", arquivos: { blocos: unknown[]; nomes: string[] } = { blocos: [], nomes: [] }, regras = "", contexto = ""): Promise<Saida> {
   const client = new Anthropic({ apiKey: CHAVE });
   const r = await client.beta.messages.stream({
     model: MODELO, max_tokens: 32000,
@@ -293,6 +325,7 @@ async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; fina
         : "A loja ainda não respondeu as Regras do caixa no Hub. Se a diferença entre venda e recebido parecer vir de vale-presente, crédito da cliente, consórcio ou troca, diga isso em para_camilla e não trate como erro da loja.",
       exemplos.length ? `Exemplos de tom (rascunho do agente → versão final da Camilla; a estrutura agora é a dos pilares, use os exemplos só para o tom):\n${exemplos.map((e) => `RASCUNHO: ${JSON.stringify(e.rascunho)}\nFINAL: ${JSON.stringify(e.final)}`).join("\n\n")}` : "Ainda não há exemplos aprovados.",
       `Loja: ${portal?.loja} (${portal?.tipo}). Lojista: ${portal?.responsavel ?? "—"}.`,
+      contexto ? `QUEM É A LOJA (leia antes dos números; toda ação precisa caber nesta loja, com estas pessoas e neste momento):\n${contexto}` : "",
       `Números (R$; semana = segunda a domingo): ${JSON.stringify(nums)}`,
       conversas
         ? `Fale com a Camilla da loja (últimas 2 semanas, o que a loja contou, pediu ou combinou):\n${conversas}\n\nSe algum ponto dessas conversas fizer sentido para esta semana (uma dificuldade, um pedido, um combinado, uma ação que ela planejou), use-o nas ações sugeridas, com as palavras dela. Não repita pergunta que ela já respondeu ali. Em para_camilla, diga em uma frase qual ponto da conversa você usou (ou que nada dali entrou).`

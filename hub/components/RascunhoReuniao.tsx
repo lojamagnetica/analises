@@ -11,14 +11,18 @@ export function RascunhoReuniao({ reuniaoId, portalId, ataLiberada, aoMudar }: {
   const [interno, setInterno] = useState<string | null>(null);
   const [fonte, setFonte] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok?: string; erro?: string }>({});
+  // Confirmação na própria tela: a janela do navegador (confirm) pode vir bloqueada e o botão parecia não fazer nada.
+  const [pergunta, setPergunta] = useState<"liberar" | "recolher" | null>(null);
+  const [ocupado, setOcupado] = useState(false);
   if (dados === undefined) return <Carregando />;
   const r = resumo ?? dados?.resumo ?? (ataLiberada ? ataLiberada : MODELO_RESUMO);
   const i = interno ?? dados?.interno ?? "";
   const f = fonte ?? dados?.fonte ?? "";
   const igual = ataLiberada != null && ataLiberada.trim() === r.trim();
   const tenta = async (fn: () => Promise<void>, ok: string) => {
-    setMsg({});
-    try { await fn(); setMsg({ ok }); recarregar(); aoMudar(); } catch (e) { setMsg({ erro: (e as Error).message }); }
+    setMsg({}); setOcupado(true);
+    try { await fn(); setMsg({ ok }); setPergunta(null); recarregar(); aoMudar(); } catch (e) { setMsg({ erro: (e as Error).message }); }
+    setOcupado(false);
   };
 
   return (
@@ -36,17 +40,23 @@ export function RascunhoReuniao({ reuniaoId, portalId, ataLiberada, aoMudar }: {
       {msg.ok && <div className="aviso ok mt">{msg.ok}</div>}
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn s peq" onClick={() => tenta(() => salvarRascunho(reuniaoId, portalId, r, i, f), "Rascunho salvo.")}>Salvar rascunho</button>
-        <button type="button" className="btn p peq" onClick={async () => {
-          if (!confirm("Liberar este resumo para a loja ler?")) return;
-          await tenta(async () => { await salvarRascunho(reuniaoId, portalId, r, i, f); await liberarResumo(reuniaoId, r); }, "Resumo liberado: a loja já lê.");
-        }}>Liberar para a loja</button>
-        {ataLiberada && (
-          <button type="button" className="btn s peq" onClick={async () => {
-            if (!confirm("Tirar o resumo da loja? Ele volta a ser só rascunho.")) return;
-            await tenta(() => recolherResumo(reuniaoId), "Resumo recolhido: a loja não vê mais.");
-          }}>Recolher</button>
-        )}
+        <button type="button" className="btn p peq" disabled={ocupado} onClick={() => setPergunta("liberar")}>Liberar para a loja</button>
+        {ataLiberada && <button type="button" className="btn s peq" disabled={ocupado} onClick={() => setPergunta("recolher")}>Recolher</button>}
       </div>
+      {pergunta && (
+        <div className="aviso mt">
+          {pergunta === "liberar" ? "Liberar este resumo para a loja ler?" : "Tirar o resumo da loja? Ele volta a ser só rascunho (o texto fica salvo aqui)."}
+          <div className="linha mt" style={{ gap: 8 }}>
+            <button type="button" className="btn p peq" disabled={ocupado} onClick={() => pergunta === "liberar"
+              ? tenta(async () => { await salvarRascunho(reuniaoId, portalId, r, i, f); await liberarResumo(reuniaoId, r); }, "Resumo liberado: a loja já lê.")
+              // Guarda o texto no rascunho antes de tirar da loja, para não perder nada.
+              : tenta(async () => { await salvarRascunho(reuniaoId, portalId, r, i, f); await recolherResumo(reuniaoId); }, "Resumo recolhido: a loja não vê mais. O texto continua aqui como rascunho.")}>
+              {ocupado ? "Aguarde…" : pergunta === "liberar" ? "Sim, liberar" : "Sim, recolher"}
+            </button>
+            <button type="button" className="btn s peq" disabled={ocupado} onClick={() => setPergunta(null)}>Cancelar</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

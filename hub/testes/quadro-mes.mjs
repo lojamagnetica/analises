@@ -22,6 +22,11 @@ await simular(page, { tabelas: { ...l.tabelas, loja_equipe: [{ id: "e1", portal_
 await page.addInitScript((id) => { try { localStorage.setItem("lm_portal", id); } catch {} }, l.portal);
 await page.goto(`${BASE}/inicio/`);
 await page.getByText(/está aqui/).first().waitFor({ timeout: 15000 });
+// Nasce fechado: só o título com o triângulo.
+await page.waitForTimeout(800);
+ok(!/O que já foi feito/.test(await page.locator("main").innerText()), "o quadro nasce fechado");
+await page.screenshot({ path: process.env.PRINT_FECHADO ?? "/tmp/quadro-mes-fechado.png", fullPage: false });
+await page.locator("#mes button[aria-expanded]").click();
 const t = await page.locator("main").innerText();
 ok(/O que já foi feito/.test(t) && /O que acelerar/.test(t), "o quadro mostra o feito e o que acelerar");
 ok(!/Seus combinados com a Camilla/.test(t), "o bloco separado dos combinados sai do Início");
@@ -29,4 +34,12 @@ ok(/Tudo de /.test(t), "o atalho do mês aparece");
 ok(/Combinado novo do mês/.test(t) && !/substituído/.test(t), "o combinado entra no quadro e o substituído não aparece");
 ok(await page.locator("#mes input[type=checkbox]").count() === 1, "o combinado tem o quadradinho de feito dentro do quadro");
 await page.screenshot({ path: process.env.PRINT ?? "/tmp/quadro-mes.png", fullPage: false });
+// Ao voltar, nasce fechado de novo; pelo atalho (#mes) abre sozinho.
+await page.goto(`${BASE}/inicio/`);
+await page.getByText(/está aqui/).first().waitFor({ timeout: 15000 });
+await page.waitForTimeout(800);
+ok(await page.locator("#mes input[type=checkbox]").count() === 0, "ao voltar ao Início, o quadro está fechado de novo");
+await page.goto(`${BASE}/inicio/#mes`);
+await page.getByText(/O que já foi feito/).first().waitFor({ timeout: 15000 });
+ok(true, "pelo atalho (#mes) o quadro abre sozinho");
 await browser.close();

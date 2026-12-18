@@ -82,6 +82,7 @@ Valem para toda campanha nova, de qualquer loja. As ferramentas abaixo já exist
 - Divulgação para clientes pela lista de transmissão, com a mensagem pronta no post ("Aqui é a [seu nome], da {loja}"), no fim do roteiro depois da linha `MENSAGEM DA LISTA DE TRANSMISSÃO:` (vira um quadro com "Copiar a mensagem"). A legenda do story é o texto do story, nunca a mensagem. A mensagem fala do momento do post (ex.: no lançamento, "Hoje chegou…"). Grupo VIP só se a loja já tiver um ativo.
 - Arte em dúvida: subir 2 opções no mesmo post para a loja escolher ("Escolha uma das 2 opções…"); feed e stories do mesmo dia com a mesma arte.
 - Carrossel e card que a loja monta com as próprias fotos: o roteiro cita o nome exato do modelo da loja (`loja_modelos`), uma linha por slide, no formato `SLIDE 1 · <nome do modelo>: …` ou `SLIDES 2 a 4 · <nome do modelo>: …`. Assim o post mostra "Monte o carrossel aqui" com os slides numerados (1, 2, 3…), cada um abrindo o seu modelo, e os cards prontos entram em "Pronto para postar" na ordem. Card que não é carrossel mostra "Montar aqui no Hub". Card pronto que saiu de modelo leva `modelo_id`, para ter o botão "Editar o card".
+- Foto de exemplo nos carrosséis: todo carrossel leva no roteiro a linha "FOTO DE EXEMPLO: <link de um post do Instagram da própria loja>" com uma frase do jeito de foto de cada slide, para a cliente ver como vai ficar (o post mostra o exemplo em "Veja como vai ficar"; o "O que você precisa fazer" manda olhar a foto).
 - Vídeo de referência: quando o post se inspira num vídeo, o link vai no roteiro (linha "VÍDEO DE REFERÊNCIA: <link>", com uma frase do que observar) e o "O que você precisa fazer" manda assistir antes de gravar. As referências são buscadas e mandadas para a Camilla aprovar antes de subir.
 - Emoji das legendas: ✨. Linguagem da cliente: "look", nunca "composição".
 - Destaque de produto (traço com o nome no card, legenda, roteiro) fala do benefício para a cliente ("espaçosa", "confortável", "ajustável"), nunca da cor ou de detalhe sem uso: cor não faz ninguém comprar.
@@ -111,4 +112,7 @@ Detalhes em `.claude/skills/metodo-loja-magnetica/SKILL.md`. Valem para toda res
 - Classes prontas em `globals.css`: `card`, `card-borda` (com `--c`), `selo feito|andamento|espera|alerta|erro`,
   `btn p|s peq`, `chips/chip`, `aviso ok`, `ajuda`, `mudo`, `linha entre`, `secao`, `grade g3|g4`.
 - Comentários curtos em português, nomes em português.
+- Confirmação sempre na própria tela (aviso com "Sim, …" e "Cancelar"), nunca a janela do navegador (`confirm()`/`alert()`): ela pode vir bloqueada e o botão parece não fazer nada. Código novo ou mexido já segue isso (exemplo: `components/RascunhoReuniao.tsx`).
+- Recolher, despublicar ou tirar da loja nunca apaga texto: guardar antes no rascunho.
+- Gravação que precisa mudar uma linha confere o retorno (`.select()`): se nada mudou, mostrar erro, nunca sucesso silencioso.
 - Testes de tela: Playwright com Supabase simulado (Chromium já instalado; não rodar `playwright install`).

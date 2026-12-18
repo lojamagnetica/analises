@@ -2,6 +2,7 @@
 
 // O que a loja usa durante toda a mentoria (não é passo da jornada): fica sempre à mão.
 import Link from "next/link";
+import { useHub } from "@/lib/hub";
 
 const ITENS = [
   { href: "/cursos", titulo: "Ferramentas", texto: "O curso da metodologia completo, para consultar quando precisar." },
@@ -11,11 +12,14 @@ const ITENS = [
 ];
 
 export function SempreComVoce() {
+  // Áreas que a equipe tirou do menu desta loja somem também daqui.
+  const ocultos = useHub().portal?.menu_oculto ?? [];
+  const itens = ITENS.filter((i) => !ocultos.includes(i.href));
   return (
     <>
       <div className="secao">Sempre com você, em todos os passos</div>
       <div className="grade g4 mb">
-        {ITENS.map((i) => (
+        {itens.map((i) => (
           <Link key={i.href} href={i.href} className="card" style={{ textDecoration: "none", color: "inherit" }}>
             <b>{i.titulo}</b>
             <p className="mudo" style={{ margin: "4px 0 0", fontSize: 14 }}>{i.texto}</p>

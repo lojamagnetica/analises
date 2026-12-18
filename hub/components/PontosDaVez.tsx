@@ -45,7 +45,7 @@ export function PontosDaVez({ p, vibrar = false }: { p: PontosDaPessoa; vibrar?:
       </div>
       <small className="mudo">Faltam <b>{falta}</b> pontos para um voucher de R$ 500 em compras.</small>
       <div style={{ marginTop: 10, background: "var(--soft)", borderRadius: 12, padding: "8px 12px", fontSize: 14 }}>
-        <b>🏆 Destaque da loja:</b> você tem <b>{p.destaque.estrelas} ⭐</b> em {p.destaque.mes}.{" "}
+        <b>Destaque da loja:</b> você tem <b>{p.destaque.estrelas} ⭐</b> em {p.destaque.mes}.{" "}
         {p.destaque.lider_estrelas === 0 ? "Ninguém somou estrelas ainda. Dá para ser a primeira!"
           : p.destaque.posicao === 1 ? "Você está em 1º lugar! 🥇"
           : `${p.destaque.lider} lidera com ${p.destaque.lider_estrelas} ⭐.`}
@@ -58,7 +58,7 @@ export function PontosDaVez({ p, vibrar = false }: { p: PontosDaPessoa; vibrar?:
           <small className="mudo">Últimos pontos</small>
           {p.hist.slice(0, 4).map((h, i) => (
             <div key={i} className="linha entre" style={{ fontSize: 14, marginTop: 4, gap: 8 }}>
-              <span style={{ flex: 1 }}>{h.texto}</span><b style={{ color: h.pontos < 0 ? "var(--muted)" : "#2E9D57" }}>{h.pontos !== 0 ? `${h.pontos > 0 ? "+" : ""}${h.pontos}` : ""}{h.estrelas > 1 ? ` · +${h.estrelas} ⭐` : h.estrelas === 1 && h.pontos === 0 ? "+1 ⭐" : ""}</b>
+              <span style={{ flex: 1 }}>{h.texto}</span><b style={{ color: h.pontos < 0 ? "var(--muted)" : "var(--red)" }}>{h.pontos !== 0 ? `${h.pontos > 0 ? "+" : ""}${h.pontos}` : ""}{h.estrelas > 1 ? ` · +${h.estrelas} ⭐` : h.estrelas === 1 && h.pontos === 0 ? "+1 ⭐" : ""}</b>
             </div>
           ))}
         </div>

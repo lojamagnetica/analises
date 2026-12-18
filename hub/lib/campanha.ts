@@ -8,6 +8,8 @@ import { hoje } from "@/lib/formato";
 import type { Post } from "@/lib/instagram";
 
 export type PassoCampanha = { id: string; titulo: string; texto?: string; ate?: string; botao?: string; link?: string };
+/** Material de uma campanha (área Campanhas): arquivo para baixar (storage "relatorios") ou link para abrir. */
+export type MaterialCampanha = { id: string; titulo: string; texto?: string; tipo?: string; link?: string; arquivo?: string; capa?: string; botao?: string };
 export type DiaCampanha = { destaque?: string; itens?: PassoCampanha[] };
 export type Aba = "antes" | "semanas" | "resultado";
 export type Campanha = {
@@ -16,6 +18,7 @@ export type Campanha = {
   antes: PassoCampanha[]; dias: Record<string, DiaCampanha>; feitos: Record<string, string>;
   abas: Aba[]; status: "rascunho" | "liberada";
   visual?: Visual; foto?: string | null;
+  materiais?: MaterialCampanha[];
   loja?: string | null; // portal com mais de uma loja: a campanha de uma loja (vazio = das lojas juntas)
 };
 export type Cores = { fundo?: string; texto?: string; cor?: string };
@@ -67,6 +70,18 @@ export async function buscarCampanhaAtiva(portalId: string, dia = hoje(), loja =
 
 /** Filtro dos posts de uma loja: os dela e os das lojas juntas (collab). */
 const daLoja = <Q extends { or: (f: string) => Q }>(q: Q, loja?: string | null) => (loja ? q.or(`loja.is.null,loja.eq.${JSON.stringify(loja)}`) : q);
+
+/** Todas as campanhas da loja, em ordem de início (área Campanhas). A loja só recebe as liberadas (RLS). */
+export async function buscarCampanhas(portalId: string): Promise<Campanha[]> {
+  const { data } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId).order("inicio");
+  return (data ?? []) as Campanha[];
+}
+
+/** Link para baixar um arquivo de material (vale 1 hora). */
+export async function urlMaterial(path: string, nome?: string) {
+  const { data } = await sb().storage.from("relatorios").createSignedUrl(path, 3600, nome ? { download: nome } : undefined);
+  return data?.signedUrl ?? "";
+}
 
 export async function buscarCampanha(id: string): Promise<Campanha | null> {
   const { data } = await sb().from("loja_campanhas").select("*").eq("id", id).maybeSingle();
@@ -159,3 +174,6 @@ export async function buscarPostsDoDia(portalId: string, dia = hoje(), loja?: st
   const { data } = await daLoja(sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro").eq("portal_id", portalId).eq("data", dia), loja).order("hora");
   return (data ?? []) as (Pick<Post, "id" | "data" | "tema" | "formato" | "status" | "fazer" | "imagens"> & { hora?: string | null })[];
 }
+
+/** O texto que vai para a legenda ou para o grupo, sem as notas para a loja (Foto, Observação, Cole no grupo…). */
+export const semNotasCampanha = (t: string) => t.split(/\n\n/).filter((b) => !/^(Foto|Observação|Cole no grupo)/.test(b.trim())).join("\n\n").trim();

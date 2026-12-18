@@ -86,7 +86,20 @@ function Analise() {
             <div className="mt" style={{ position: "relative", paddingTop: "56.25%", borderRadius: 14, overflow: "hidden", background: "#000" }}>
               <iframe src={`https://www.youtube.com/embed/${yt}?rel=0`} title={`Análise do perfil · ${portal.loja}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} />
             </div>
-          ) : null}
+          ) : (
+            // Lugar do vídeo da Camilla: aparece já reservado; o link entra em Equipe › Análise (campo do vídeo).
+            <div className="mt" style={{ position: "relative", paddingTop: "56.25%", borderRadius: 14, overflow: "hidden", background: "var(--soft)", border: "1px dashed var(--line)" }}>
+              <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 16 }}>
+                <div>
+                  <div style={{ fontSize: 34 }} aria-hidden>▶</div>
+                  <b>O vídeo da Camilla explicando a sua análise entra aqui</b>
+                  {equipe
+                    ? <div className="mt"><Link className="btn s peq" href={`/equipe/analise?p=${portal.id}${extra ? `&x=${extra.id}` : ""}`}>Colar o link do vídeo (YouTube)</Link></div>
+                    : <p className="mudo" style={{ margin: "4px 0 0" }}>Assim que ele estiver pronto, você assiste aqui mesmo.</p>}
+                </div>
+              </div>
+            </div>
+          )}
           <div className="grade g4 mt" style={{ gap: 10 }}>
             {[[String(a.correcoes.length), "Correções no perfil"], [`${a.numeros.destaques_de ? `${a.numeros.destaques_de}→` : ""}${a.numeros.destaques_para}`, "Destaques"], [a.numeros.frequencia, "Frequência de posts"], [a.numeros.meta_views, "Meta de views por reels"]].map(([n, l]) => (
               <div key={l} className="kpi" style={{ textAlign: "center", padding: 12, background: "var(--soft)", borderRadius: 12 }}><div style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{n}</div><small className="mudo">{l}</small></div>

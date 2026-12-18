@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
-import { Carregando, primeiroNome, useDados, useLojaFoco, usePortal } from "@/lib/hub";
+import { ACESSO_GERENTE, Carregando, primeiroNome, useDados, useLojaFoco, usePortal, useHub } from "@/lib/hub";
 import { buscarContratoFoco } from "@/lib/foco";
+import { estiloCapa } from "@/lib/capa";
+import { TrocarFotoDaLoja } from "@/components/TrocarFotoDaLoja";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta, dataHora, dia, hoje, mesAtual, MESES_ABREV } from "@/lib/formato";
 import { buscarPlanos, mesDoPlano, mesesDoInicio, semanaDoDia } from "@/lib/plano-mes";
@@ -46,7 +48,7 @@ const ATALHOS = [
   // Conteúdo: abre direto a programação da semana (o Montador de carrossel vem logo depois, em todas as lojas).
   { href: "/conteudo/semana", rotulo: "Conteúdo da semana", icone: "insta", cor: "var(--blue)" },
   // O mural é atualizado toda semana (metas, dia do conhecimento, escala do mês e calendário).
-  { href: "/mural", rotulo: "Mural da semana", icone: "target", cor: "var(--orange)" },
+  { href: "/mural", rotulo: "Mural da loja", icone: "target", cor: "var(--orange)" },
 ];
 
 const PASSOS_ENTRADA = [
@@ -56,7 +58,9 @@ const PASSOS_ENTRADA = [
 ];
 
 export default function Inicio() {
-  const { portal, nome, pers, comoLoja, equipe, entrada, persFaltam } = usePortal();
+  const { portal, nome, pers, comoLoja, equipe, entrada, persFaltam, gerente } = usePortal();
+  // Quem está de fato logado: a equipe "vendo como a loja" continua sendo equipe e nunca tira o laranja.
+  const daEquipe = useHub().equipe;
   const consultoria = portal.tipo === "Consultoria";
   const mes = mesAtual();
   useEffect(() => { document.title = "Início · magnética.hub"; }, []);
@@ -69,9 +73,9 @@ export default function Inicio() {
   const [vistos, setVistos] = useState<Record<string, string>>({});
   // O que a lojista já tinha aberto só no aparelho dela sobe para o banco (a equipe passa a ver igual).
   useEffect(() => {
-    if (!podeMarcarVisto(equipe) || !vistosBanco || !novidades) return;
+    if (!podeMarcarVisto(daEquipe) || !vistosBanco || !novidades) return;
     subirVistosDoAparelho(portal.id, Object.keys(novidades), vistosBanco);
-  }, [portal.id, equipe, vistosBanco, novidades]);
+  }, [portal.id, daEquipe, vistosBanco, novidades]);
   // Análise do Instagram liberada e ainda não vista: entra nos atalhos até a loja marcar "Já vi" (MILA, 11/12/2026).
   const { dados: analiseNova } = useDados(() => analisePendente(portal.id).catch(() => false), [portal.id]);
   // O Kit da marca fica em "Nossa marca": com a área fechada e sem nenhum montador pronto, o Montador mostra o cadeado.
@@ -118,7 +122,8 @@ export default function Inicio() {
   const etapa2 = pers.get(2)?.respostas;
   // Loja com mais de uma responsável ("Fulana e Ciclana"): a boas-vindas fala com todas, no plural sem gênero (há sócios homens).
   const socias = !donoDaLoja && /\s+e\s+/.test(portal.responsavel ?? "") ? (portal.responsavel as string) : "";
-  const quem = donoDaLoja || socias || (typeof etapa2?.seu_nome === "string" && etapa2.seu_nome) || (comoLoja && portal.responsavel) || primeiroNome(nome);
+  // Link gerencial: o Início fala com o próprio gerente, não com o dono.
+  const quem = gerente ? primeiroNome(nome) : donoDaLoja || socias || (typeof etapa2?.seu_nome === "string" && etapa2.seu_nome) || (comoLoja && portal.responsavel) || primeiroNome(nome);
   const c = consult?.dados;
   const nMes = c ? mesDaConsultoria(c.inicio) : 0;
   const mesC = c ? c.meses[Math.min(Math.max(nMes, 1), c.meses.length) - 1] : null;
@@ -133,7 +138,11 @@ export default function Inicio() {
   const nomeQuadro = MESES[mesAtual()].toLowerCase();
   const atalhos = (quadro ? [{ href: "/inicio#mes", rotulo: `Tudo de ${nomeQuadro}`, icone: "target", cor: "var(--red)" }] : [])
     .concat(analiseNova ? [{ href: "/conteudo", rotulo: "Sua análise do Instagram", icone: "insta", cor: "var(--orange)" }] : [])
-    .concat(campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
+    // Área Campanhas (piloto): um atalho só para todas as campanhas e os materiais delas, no lugar do bloco no topo.
+    // Área Campanhas (piloto): a Análise do Instagram fica sempre ao lado das campanhas (MILA, 16/12/2026).
+    .concat(portal.area_campanhas && !analiseNova ? [{ href: "/conteudo", rotulo: "Análise do Instagram", icone: "insta", cor: "var(--orange)" }] : [])
+    .concat(portal.area_campanhas ? [{ href: "/campanhas", rotulo: "Campanhas", icone: "gift", cor: "var(--red)" }]
+      : campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
     .concat(ATALHOS)
     // A análise da semana e do mês fica à mão da gestão (consultoria).
     .concat(consultoria ? [{ href: "/consultoria/reunioes", rotulo: "Reuniões de gestão", icone: "users", cor: "var(--blue)" }] : [])
@@ -146,11 +155,15 @@ export default function Inicio() {
     .filter((a) => !((a.href === "/gestao/vez" || a.href === "/gestao/pontos" || a.href === "/gestao/conferencia") && portal.sem_equipe))
     // Gamificação oculta no Início até a data de liberação (lib/vez.ts).
     .filter((a) => a.href !== "/gestao/pontos" || gamificacaoLigada(hoje()))
-    .filter((a) => !escondido(a.href));
+    // PLANEJE escondido nesta loja: some também o atalho do planejamento do próximo mês.
+    .filter((a) => !escondido(a.href) && !(a.href.startsWith("/planeje") && escondido("/planeje")))
+    // Link gerencial: só os atalhos das páginas que ele abre, mais o Resultado e meta e o Fale com a Camilla (MILA, 16/12/2026).
+    .concat(gerente ? [{ href: "/gestao/resultado", rotulo: "Resultado e meta", icone: "chart", cor: "var(--purple)" }, { href: "/assistente", rotulo: "Fale com a Camilla", icone: "users", cor: "var(--blue)" }] : [])
+    .filter((a) => !gerente || ACESSO_GERENTE.some((p) => { const h = a.href.split(/[?#]/)[0]; return h === p || h.startsWith(p + "/"); }));
   const comNovidade = (href: string) => {
     const k = chaveDoAtalho(href);
     // A equipe ignora o que ficou guardado no aparelho dela: vale só quando a loja abriu.
-    const visto = maisRecente(vistos[k] ?? vistosBanco?.[k], equipe ? null : lerVisto(portal.id, href));
+    const visto = maisRecente(vistos[k] ?? vistosBanco?.[k], daEquipe ? null : lerVisto(portal.id, href));
     return !!novidades?.[k] && !trancado(href) && temNovidade(novidades[k], visto);
   };
   // A loja vê o cadeado nas áreas que ainda não abriram; a equipe vê tudo aberto.
@@ -177,6 +190,37 @@ export default function Inicio() {
   const datasCard = (datas ?? []).filter((d) => d.mes === mesCard);
   const diagnosticoNovo = !!ent?.diagnosticoEm && Date.now() - new Date(ent.diagnosticoEm).getTime() < 15 * 86_400_000;
 
+  // Seus atalhos: em algumas lojas (portais.menu_ordem com "inicio-atalhos-topo") vão logo depois do "Hoje na campanha".
+  const atalhosNoTopo = !!campanha && !!camp && (portal.menu_ordem ?? []).includes("inicio-atalhos-topo");
+  const blocoAtalhos = (<>
+      <div className="secao">Seus atalhos</div>
+      <div className="atalhos">
+        {/* Atalhos com cadeado (liberados em outra etapa) ficam no fim. */}
+        {[...atalhos.filter((a) => !trancado(a.href)), ...atalhos.filter((a) => trancado(a.href))].map((a) => (
+          <Link key={a.href} href={a.href} className={`atalho${comNovidade(a.href) || (analiseNova && a.href === "/conteudo") ? " novo" : ""}`} style={{ ["--c" as string]: a.cor }}
+            onClick={() => {
+              if (!podeMarcarVisto(daEquipe)) return;
+              const k = chaveDoAtalho(a.href); const em = marcarVisto(portal.id, a.href);
+              setVistos((v) => ({ ...v, [k]: em }));
+              gravarAtalhoVisto(portal.id, a.href, em).catch(() => undefined);
+            }}>
+            <span className="quadrado"><Icone nome={a.icone} /></span>
+            {a.rotulo}{trancado(a.href) ? " 🔒" : ""}
+            {(comNovidade(a.href) || (analiseNova && a.href === "/conteudo")) && <small className="novidade">tem novidade</small>}
+            {/* Lista da vez: os atendimentos de cada vendedora, hoje e no mês. */}
+            {/* PLANEJE do mês seguinte: o prazo de envio para a Camilla (dia 20) à vista, ou o enviado ✓. */}
+            {a.href.startsWith("/planeje/mes") && !trancado(a.href) && (
+              planoProx && planoProx.status !== "rascunho"
+                ? <small style={{ color: "var(--feito)", fontWeight: 700, fontSize: 11.5 }}>Enviado ✓</small>
+                : <small style={{ color: "var(--red)", fontWeight: 700, fontSize: 11.5, lineHeight: 1.25 }}>
+                    {Number(hoje().slice(8)) > 20 ? "Prazo passou: envie hoje" : `Planeje e envie para a Camilla até 20/${hoje().slice(5, 7)}`}
+                  </small>
+            )}
+          </Link>
+        ))}
+      </div>
+  </>);
+
   return (
     <>
       {portal.venda_diaria && (
@@ -188,7 +232,7 @@ export default function Inicio() {
           <Link className="btn s" href="/clientes">Minhas clientes</Link>
         </div>
       )}
-      <div className="heroi mt">
+      <div className="heroi mt" style={estiloCapa(portal.foto_capa)}>
         <div>
           <h1>{socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}</h1>
           <p>{portal.lojas?.length > 1
@@ -196,24 +240,26 @@ export default function Inicio() {
             : `Este é o Hub da ${portal.loja}. Tudo da sua loja em um lugar só.`}</p>
         </div>
         {/* O quadro "Próximo encontro no Meet" saiu do Início (pedido da Camilla, 22/11/2026). */}
-        {!onboarding && campanha && <CampanhaNoTopo c={campanha} />}
+        {!onboarding && campanha && !portal.area_campanhas && <CampanhaNoTopo c={campanha} />}
         {/* Contrato de Foco: faixa larga e baixa logo abaixo do nome (o resultado à esquerda, a meta e o de acordo à direita). */}
-        {!onboarding && foco?.resultado && (
+        {!onboarding && foco?.resultado && !gerente && (
           <Link href="/painel" className="meet foco" style={{ color: "inherit", textDecoration: "none" }}>
             <div className="foco-texto">
-              <small>🎯 Contrato de Foco · o resultado nº 1</small>
+              <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.78)" }}>Contrato de Foco · o resultado nº 1</small>
               {/* No Início vai a versão curta; o contrato completo fica no Diagnóstico. */}
-              <b style={{ display: "block", marginTop: 2, lineHeight: 1.35 }}>{foco.curto?.trim() || foco.resultado}</b>
+              <b style={{ display: "block", marginTop: 6, lineHeight: 1.2, fontFamily: "var(--font-marca)", fontSize: 24, fontWeight: 600 }}>{foco.curto?.trim() || foco.resultado}</b>
             </div>
             <div className="foco-linha">
               <span>{foco.de_acordo_em ? `✓ De acordo em ${dataCurta(foco.de_acordo_em.slice(0, 10))} · ver o contrato` : equipe ? "Esperando o de acordo da loja" : "Falta o seu de acordo · toque para ver"}</span>
             </div>
           </Link>
         )}
+        {!gerente && <TrocarFotoDaLoja />}
       </div>
 
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
       {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
+      {!onboarding && atalhosNoTopo && blocoAtalhos}
       {!equipe && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}
 
@@ -252,8 +298,8 @@ export default function Inicio() {
       )}
 
       {!trancado("/planeje") && focoSemana && (
-        <Link href={`/planeje/mes?m=${meses.atual}`} className="card card-borda mt" style={{ ["--c" as string]: "var(--purple)", display: "block", textDecoration: "none", color: "inherit" }}>
-          <small className="mudo">🎯 Foco desta semana · do seu plano de {mesDoPlano(meses.atual).toLowerCase()}</small>
+        <Link href={escondido("/planeje") ? "/plano" : `/planeje/mes?m=${meses.atual}`} className="card card-borda mt" style={{ ["--c" as string]: "var(--purple)", display: "block", textDecoration: "none", color: "inherit" }}>
+          <small className="mudo">Foco desta semana · do seu plano de {mesDoPlano(meses.atual).toLowerCase()}</small>
           <div style={{ whiteSpace: "pre-wrap", fontWeight: 600, marginTop: 4 }}>{focoSemana}</div>
         </Link>
       )}
@@ -278,44 +324,20 @@ export default function Inicio() {
       {!onboarding && !quadro && <SeusCombinados portalId={portal.id} />}
 
       {!onboarding && <>
-      <div className="secao">Seus atalhos</div>
-      <div className="atalhos">
-        {/* Atalhos com cadeado (liberados em outra etapa) ficam no fim. */}
-        {[...atalhos.filter((a) => !trancado(a.href)), ...atalhos.filter((a) => trancado(a.href))].map((a) => (
-          <Link key={a.href} href={a.href} className={`atalho${comNovidade(a.href) || (analiseNova && a.href === "/conteudo") ? " novo" : ""}`} style={{ ["--c" as string]: a.cor }}
-            onClick={() => {
-              if (!podeMarcarVisto(equipe)) return;
-              const k = chaveDoAtalho(a.href); const em = marcarVisto(portal.id, a.href);
-              setVistos((v) => ({ ...v, [k]: em }));
-              gravarAtalhoVisto(portal.id, a.href, em).catch(() => undefined);
-            }}>
-            <span className="quadrado"><Icone nome={a.icone} /></span>
-            {a.rotulo}{trancado(a.href) ? " 🔒" : ""}
-            {(comNovidade(a.href) || (analiseNova && a.href === "/conteudo")) && <small className="novidade">tem novidade</small>}
-            {/* Lista da vez: os atendimentos de cada vendedora, hoje e no mês. */}
-            {/* PLANEJE do mês seguinte: o prazo de envio para a Camilla (dia 20) à vista, ou o enviado ✓. */}
-            {a.href.startsWith("/planeje/mes") && !trancado(a.href) && (
-              planoProx && planoProx.status !== "rascunho"
-                ? <small style={{ color: "var(--feito)", fontWeight: 700, fontSize: 11.5 }}>Enviado ✓</small>
-                : <small style={{ color: "var(--red)", fontWeight: 700, fontSize: 11.5, lineHeight: 1.25 }}>
-                    {Number(hoje().slice(8)) > 20 ? "Prazo passou: envie hoje" : `Planeje e envie para a Camilla até 20/${hoje().slice(5, 7)}`}
-                  </small>
-            )}
-          </Link>
-        ))}
-      </div>
-
-      {/* Sua rotina de hoje logo abaixo dos atalhos. Os 7 passos saíram do Hub (MILA, 12/12/2026): o caminho da loja é o Placar dos 90 dias. */}
+      {/* Primeiro o que fazer hoje (Meu dia), depois os atalhos. Os 7 passos saíram do Hub (MILA, 12/12/2026): o caminho da loja é o Placar dos 90 dias. */}
       {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
-        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} /></div>
-      ) : !consultoria && <SempreComVoce />}
+        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} atalhos={!atalhosNoTopo ? blocoAtalhos : undefined} /></div>
+      ) : <>
+        {!consultoria && <SempreComVoce />}
+        {!atalhosNoTopo && blocoAtalhos}
+      </>}
       </>}
       {ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
         <p className="ajuda"><Link className="link-loja" href="/comece">▶ Rever o vídeo de boas-vindas e o passo a passo</Link></p>
       )}
 
       {/* No onboarding, o Início fica só com a boas-vindas e o passo a passo de envio. */}
-      {!onboarding && <>
+      {!onboarding && !gerente && <>
       <div className="grade g3 mt">
         {consultoria ? (
           <>
@@ -356,7 +378,7 @@ export default function Inicio() {
           <p className="mudo">
             {datasCard.map((d) => (d.dia ? `${d.titulo} (${d.dia}/${MESES_ABREV[mesCard]})` : d.titulo)).join(" · ") || "Sem datas cadastradas"}
           </p>
-          <Link className="btn s peq" href={`/planeje/mes?m=${mesCardIso}`}>Planejar {MESES[mesCard].toLowerCase()}</Link>
+          {!escondido("/planeje") && <Link className="btn s peq" href={`/planeje/mes?m=${mesCardIso}`}>Planejar {MESES[mesCard].toLowerCase()}</Link>}
         </div>
       </div>
       </>}

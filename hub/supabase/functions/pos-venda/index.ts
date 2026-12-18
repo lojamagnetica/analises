@@ -1,7 +1,10 @@
-// Pós-venda do dia: lê a lista de vendas de ontem que a loja anexou no caixa e deixa, na área de cada vendedora,
+// Pós-venda do dia: lê a lista de vendas que a loja anexou no caixa e deixa, na área de cada vendedora,
 // as clientes que compraram com ela, com a mensagem pronta (carimbo de conexão: sem oferecer nada, pedindo para salvar o número).
-// Depois completa as 10 clientes de resgate de cada vendedora (chamar_resgate_do_dia).
-// Pelo agendamento (chave x-aviso): { } = todas as lojas com vendedoras no link; { portal_id, dia } = uma loja e um dia.
+// Roda 3 vezes por dia (7h40, 13h e 23h30 de Recife) e olha os ÚLTIMOS 7 DIAS: o relatório mandado atrasado também vira pós-venda.
+// Cada dia lido fica em loja_pos_venda_lido com os arquivos que tinha; só relê se a loja trocar ou subir arquivo novo.
+// Dia com caixa e sem a lista de vendas (e sem "Quem comprou hoje") vira um lembrete para a equipe.
+// De manhã ({ resgate: true }) também completa as 10 clientes de resgate de cada vendedora (chamar_resgate_do_dia).
+// Pelo agendamento (chave x-aviso): { } = todas as lojas; { portal_id, dia } = uma loja e um dia (relê mesmo se já leu).
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
@@ -69,48 +72,107 @@ async function lerVendas(blocos: unknown[], dia: string): Promise<Venda[]> {
   return b && b.type === "text" ? ((JSON.parse(b.text) as { vendas: Venda[] }).vendas ?? []) : [];
 }
 
+const ddmm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
+const POR = "Pós-venda automático";
+
+/** Os arquivos do caixa de cada dia da janela, por loja: { dia: "nomes dos arquivos" }. */
+async function diasComArquivo(admin: SupabaseClient, portal: string, loja: string, de: string, ate: string) {
+  const base = `${portal}/gestao/${pastaDaLoja(loja)}`;
+  const { data: dias } = await admin.storage.from(BALDE).list(base, { limit: 1000 });
+  const r: Record<string, string> = {};
+  for (const d of (dias ?? []).map((x) => x.name).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= de && x <= ate)) {
+    const { data } = await admin.storage.from(BALDE).list(`${base}/${d}`);
+    const nomes = (data ?? []).filter((x) => x.id && x.name.startsWith("caixa_")).map((x) => x.name).sort();
+    if (nomes.length) r[d] = nomes.join("|");
+  }
+  return r;
+}
+
 /** Uma loja num dia: cria o pós-venda de cada cliente na área da vendedora (sem repetir). */
-async function posVenda(admin: SupabaseClient, portal: { id: string; loja: string; lojas: string[] | null }, dia: string) {
+async function posVendaDia(admin: SupabaseClient, portal: { id: string; loja: string }, loja: string, dia: string, equipe: { id: string; nome: string; loja: string | null }[]) {
+  const vendas = await lerVendas(await arquivos(admin, portal.id, loja, dia), dia);
+  const h = hoje();
+  // Aparece para a vendedora no dia seguinte à compra; se já passou (relatório atrasado), aparece hoje.
+  const mostrar = soma(dia, 1) > h ? soma(dia, 1) : h;
+  const deOntem = soma(dia, 1) >= h;
+  let feitos = 0;
+  for (const v of vendas) {
+    if (!v.cliente?.trim()) continue;
+    const doTime = equipe.filter((e) => !loja || !e.loja || e.loja === loja);
+    const pessoa = doTime.find((e) => mesma(e.nome, v.vendedora)) ?? equipe.find((e) => mesma(e.nome, v.vendedora));
+    if (!pessoa) { console.log("pós-venda sem vendedora no time", portal.id, dia, v.vendedora); continue; }
+    // O WhatsApp vem do cadastro de clientes (nome igual; ou nome e sobrenome iguais).
+    const { data: cads } = await admin.from("loja_clientes").select("nome, whatsapp").eq("portal_id", portal.id).ilike("nome", `${v.cliente.trim().split(/\s+/)[0]}%`).limit(50);
+    const alvo = sem(v.cliente);
+    const cad = (cads ?? []).find((c) => sem(c.nome) === alvo) ?? (cads ?? []).find((c) => { const a = sem(c.nome).split(" "), b = alvo.split(" "); return a[0] === b[0] && a.length > 1 && b.length > 1 && a[1] === b[1]; });
+    const nome = cap(v.cliente.trim().split(/\s+/).slice(0, 2).join(" "));
+    // A mesma compra não entra duas vezes (nem pelo caixa digitado com "Quem comprou hoje").
+    const { data: ja } = await admin.from("loja_chamar").select("id").eq("pessoa_id", pessoa.id).eq("tipo", "pos_venda").ilike("nome", nome)
+      .or(`dia.eq.${soma(dia, 1)},resumo.ilike.%${ddmm(dia)}%`).limit(1);
+    if ((ja ?? []).length) continue;
+    const marca = loja || portal.loja;
+    const mensagem = `Oi, ${nome.split(" ")[0]}! Aqui é a ${pessoa.nome.split(" ")[0]}, da ${marca}. Foi um prazer te receber ${deOntem ? "ontem" : "aqui na loja"}. Salva o meu número que eu te aviso das novidades e te ajudo no que precisar :)`;
+    const { error } = await admin.from("loja_chamar").insert({ portal_id: portal.id, pessoa_id: pessoa.id, nome, whatsapp: cad?.whatsapp ?? "", resumo: deOntem ? `Comprou ontem (${ddmm(dia)})` : `Comprou em ${ddmm(dia)}`, comprou: v.produtos ?? "", mensagem, ordem: feitos, tipo: "pos_venda", dia: mostrar });
+    if (error) { console.error("pós-venda", portal.id, nome, error.message); continue; }
+    feitos++;
+  }
+  return { vendas: vendas.length, feitos };
+}
+
+/** Uma loja: lê todo dia da janela com relatório novo e avisa a equipe do dia com caixa sem lista de vendas. */
+async function posVenda(admin: SupabaseClient, portal: { id: string; loja: string; lojas: string[] | null }, de: string, ate: string, forcar: string | null) {
   // Portal de uma loja só guarda os arquivos na pasta "geral" (como o caixa-arquivos).
   const lojas = (portal.lojas ?? []).length > 1 ? portal.lojas! : [""];
-  const { data: equipe } = await admin.from("loja_equipe").select("id, nome, loja, funcao").eq("portal_id", portal.id).eq("ativo", true).not("vez_token", "is", null);
+  const { data: equipe } = await admin.from("loja_equipe").select("id, nome, loja").eq("portal_id", portal.id).eq("ativo", true).not("vez_token", "is", null);
   if (!(equipe ?? []).length) return 0;
+  const { data: lidos } = await admin.from("loja_pos_venda_lido").select("loja, dia, assinatura").eq("portal_id", portal.id).gte("dia", de);
   let feitos = 0;
+  const semLista: string[] = [];
+  let temSistema = false;
   for (const loja of lojas) {
-    const vendas = await lerVendas(await arquivos(admin, portal.id, loja, dia), dia);
-    for (const v of vendas) {
-      if (!v.cliente?.trim()) continue;
-      const doTime = (equipe ?? []).filter((e) => !loja || !e.loja || e.loja === loja);
-      const pessoa = doTime.find((e) => mesma(e.nome, v.vendedora)) ?? (equipe ?? []).find((e) => mesma(e.nome, v.vendedora));
-      if (!pessoa) continue;
-      // O WhatsApp vem do cadastro de clientes (nome igual; ou nome e sobrenome iguais).
-      const { data: cads } = await admin.from("loja_clientes").select("nome, whatsapp").eq("portal_id", portal.id).ilike("nome", `${v.cliente.trim().split(/\s+/)[0]}%`).limit(50);
-      const alvo = sem(v.cliente);
-      const cad = (cads ?? []).find((c) => sem(c.nome) === alvo) ?? (cads ?? []).find((c) => { const a = sem(c.nome).split(" "), b = alvo.split(" "); return a[0] === b[0] && a.length > 1 && b.length > 1 && a[1] === b[1]; });
-      const nome = cap(v.cliente.trim().split(/\s+/).slice(0, 2).join(" "));
-      const { data: ja } = await admin.from("loja_chamar").select("id").eq("pessoa_id", pessoa.id).eq("tipo", "pos_venda").eq("dia", soma(dia, 1)).ilike("nome", nome).limit(1);
-      if ((ja ?? []).length) continue;
-      const marca = loja || portal.loja;
-      // venda de ontem: "ontem"; pós-venda atrasado (rodado depois): a data da compra
-      const ddmm = `${dia.slice(8)}/${dia.slice(5, 7)}`, deOntem = dia === soma(hoje(), -1);
-      const mensagem = `Oi, ${nome.split(" ")[0]}! Aqui é a ${pessoa.nome.split(" ")[0]}, da ${marca}. Foi um prazer te receber ${deOntem ? "ontem" : `aqui na loja no dia ${ddmm}`}. Salva o meu número que eu te aviso das novidades e te ajudo no que precisar :)`;
-      const { error } = await admin.from("loja_chamar").insert({ portal_id: portal.id, pessoa_id: pessoa.id, nome, whatsapp: cad?.whatsapp ?? "", resumo: deOntem ? `Comprou ontem (${ddmm})` : `Comprou em ${ddmm}`, comprou: v.produtos ?? "", mensagem, ordem: feitos, tipo: "pos_venda", dia: soma(dia, 1) });
-      if (error) { console.error("pós-venda", portal.id, nome, error.message); continue; }
-      feitos++;
+    const comArquivo = await diasComArquivo(admin, portal.id, loja, de, ate);
+    if (Object.keys(comArquivo).length) temSistema = true;
+    for (const [dia, assinatura] of Object.entries(comArquivo).sort()) {
+      if (forcar ? dia !== forcar : (lidos ?? []).some((l) => l.loja === pastaDaLoja(loja) && l.dia === dia && l.assinatura === assinatura)) continue;
+      try {
+        const r = await posVendaDia(admin, portal, loja, dia, equipe!);
+        feitos += r.feitos;
+        await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: r.vendas, criados: r.feitos, lido_em: new Date().toISOString() });
+      } catch (e) { console.error("pós-venda", portal.id, loja, dia, (e as Error).message); }
     }
+    // Dia com caixa lançado, com venda, sem relatório e sem "Quem comprou hoje": o pós-venda não tem de onde sair.
+    let q = admin.from("loja_caixa").select("dia, loja, vendas, vendedoras").eq("portal_id", portal.id).gte("dia", soma(hoje(), -3)).lte("dia", soma(hoje(), -1)).gt("vendas", 0);
+    if (loja) q = q.eq("loja", loja);
+    const { data: caixas } = await q;
+    // Pós-venda que já saiu daquele dia (ex.: a equipe lançou pelo relatório que a loja mandou por fora) também vale.
+    const { data: feitosJa } = await admin.from("loja_chamar").select("resumo").eq("portal_id", portal.id).eq("tipo", "pos_venda")
+      .gte("created_at", `${soma(hoje(), -10)}T00:00:00Z`).ilike("mensagem", `%da ${loja || portal.loja}.%`);
+    for (const c of caixas ?? []) {
+      const clientes = Array.isArray(c.vendedoras) && c.vendedoras.some((v: { clientes?: unknown[] }) => Array.isArray(v?.clientes) && v.clientes.length);
+      const saiu = (feitosJa ?? []).some((f) => (f.resumo ?? "").includes(ddmm(c.dia)));
+      if (!comArquivo[c.dia] && !clientes && !saiu) semLista.push(`${ddmm(c.dia)}${loja ? ` (${loja})` : ""}`);
+    }
+  }
+  // Lembrete para a equipe só de loja que manda relatório do sistema (quem digita o caixa à mão usa "Quem comprou hoje").
+  if (temSistema && semLista.length) {
+    const texto = `${portal.loja}: falta a lista de vendas do sistema no caixa de ${semLista.sort().join(", ")}. Sem ela, o pós-venda das vendedoras não sai.`;
+    const { data: aberto } = await admin.from("equipe_lembretes").select("id, texto").eq("portal_id", portal.id).eq("criado_por", POR).eq("feito", false).limit(1);
+    if (aberto?.[0]) { if (aberto[0].texto !== texto) await admin.from("equipe_lembretes").update({ texto, quando: hoje() }).eq("id", aberto[0].id); }
+    else await admin.from("equipe_lembretes").insert({ portal_id: portal.id, texto, quando: hoje(), criado_por: POR, link: "/gestao/caixa" });
   }
   return feitos;
 }
 
-async function rodada(admin: SupabaseClient, portalId?: string, dia?: string) {
-  const d = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : soma(hoje(), -1);
+async function rodada(admin: SupabaseClient, portalId?: string, dia?: string, resgate = false) {
+  const forcar = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : null;
+  const de = forcar ?? soma(hoje(), -7), ate = forcar ?? hoje();
   let q = admin.from("portais").select("id, loja, lojas").eq("ativo", true);
   if (portalId) q = q.eq("id", portalId);
   const { data: portais } = await q;
   let total = 0;
   for (const p of portais ?? []) {
-    try { total += await posVenda(admin, p as { id: string; loja: string; lojas: string[] | null }, d); } catch (e) { console.error(p.id, (e as Error).message); }
-    await admin.rpc("chamar_resgate_do_dia", { p_portal: p.id });
+    try { total += await posVenda(admin, p as { id: string; loja: string; lojas: string[] | null }, de, ate, forcar); } catch (e) { console.error(p.id, (e as Error).message); }
+    if (resgate) await admin.rpc("chamar_resgate_do_dia", { p_portal: p.id });
   }
   return total;
 }
@@ -122,6 +184,6 @@ Deno.serve(async (req) => {
   if (!cfg?.aviso_chave || req.headers.get("x-aviso") !== cfg.aviso_chave) return json({ erro: "Só o agendamento roda o pós-venda." }, 403);
   const corpo = await req.json().catch(() => ({}));
   // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
-  EdgeRuntime.waitUntil(rodada(admin, corpo?.portal_id, corpo?.dia).then((n) => console.log("pós-venda criados", n)).catch((e) => console.error(e)));
+  EdgeRuntime.waitUntil(rodada(admin, corpo?.portal_id, corpo?.dia, !!corpo?.resgate).then((n) => console.log("pós-venda criados", n)).catch((e) => console.error(e)));
   return json({ ok: true }, 202);
 });

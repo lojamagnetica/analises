@@ -80,7 +80,14 @@ function Editor({ loja, aoPublicar }: { loja: Loja; aoPublicar: () => void }) {
       <label className="rotulo">A sua visão e orientação</label>
       <textarea rows={tx.length > 600 ? 14 : 6} value={tx} onChange={(e) => setTexto(e.target.value)} placeholder="Como a loja foi na semana e o que ela precisa fazer agora." />
       <label className="rotulo">Ações da semana (até 5; a vazia não entra)</label>
-      {ac.map((a, i) => <input key={i} style={{ marginBottom: 6 }} value={a} placeholder={`Ação ${i + 1}`} onChange={(e) => setAcoes(ac.map((x, j) => (j === i ? e.target.value : x)))} />)}
+      {ac.map((a, i) => (
+        <div key={i} className="linha" style={{ gap: 10, alignItems: "flex-start", marginBottom: 8 }}>
+          <b style={{ minWidth: 22, paddingTop: 10 }}>{i + 1}.</b>
+          <textarea value={a} placeholder={`Ação ${i + 1}`} onChange={(e) => setAcoes(ac.map((x, j) => (j === i ? e.target.value : x)))}
+            rows={Math.max(1, a.split("\n").reduce((n, l) => n + Math.ceil((l.length || 1) / 95), 0))}
+            style={{ flex: 1, width: "100%", minHeight: 0, lineHeight: 1.45 }} />
+        </div>
+      ))}
       {msg && <div className="aviso mt">{msg}</div>}
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn p peq" disabled={ocupado || (!tx.trim() && !lista().length)}

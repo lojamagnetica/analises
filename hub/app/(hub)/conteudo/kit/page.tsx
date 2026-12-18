@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { KitMarcaCompleto } from "@/components/KitMarcaCompleto";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { buscarKit, coresDaLogo, logoEmPng, PALETAS, salvarKit } from "@/lib/kit";
@@ -32,6 +33,8 @@ function Previa({ id, foto }: { id: Identidade; foto: HTMLImageElement | null })
   );
 }
 
+/** Kit da marca (Nossa marca): a logo do Montador, logo abaixo o kit completo (todas as logos, manual, paleta, fontes, fotos)
+ *  e depois as cores, o nome e a letra dos carrosséis. */
 export default function KitDaMarca() {
   const { portal } = usePortal();
   const { dados } = useDados(() => buscarKit(portal.id), [portal.id]);
@@ -51,7 +54,7 @@ export default function KitDaMarca() {
 
   return (
     <>
-      <Titulo titulo="Kit da marca" sub="Cadastre as cores, a logo e as fotos da sua loja uma vez. Todos os carrosséis do Montador passam a sair com a cara da sua marca." />
+      <Titulo titulo="Kit da marca" sub="Tudo da sua marca num lugar só: a logo, as outras versões, as cores, as fontes, o manual e as fotos. Os carrosséis do Montador saem com a cara da sua marca." />
 
       <div className="card mb">
         <h3 style={{ marginTop: 0 }}>1. A sua logo</h3>
@@ -69,6 +72,11 @@ export default function KitDaMarca() {
         </div>
       </div>
 
+      <div className="secao">Kit de marca completo</div>
+      <p className="mudo" style={{ marginTop: -4 }}>Todas as versões da logo, o manual, a paleta, as fontes e as fotos. Para você, a equipe e quem cria para a loja acharem na hora.</p>
+      <KitMarcaCompleto portalId={portal.id} />
+
+      <div className="secao">Cores e letra dos carrosséis</div>
       <div className="card mb">
         <h3 style={{ marginTop: 0 }}>2. As cores da marca</h3>
         <p className="mudo" style={{ marginTop: 0 }}>Escolha uma paleta pronta ou ajuste cor por cor.</p>

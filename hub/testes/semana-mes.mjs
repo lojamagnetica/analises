@@ -28,7 +28,7 @@ ok(cor && cor !== "rgba(0, 0, 0, 0)", "ponto com a cor do objetivo");
 ok(await page.locator(`.mes-ponto[title^="Vender"]`).innerText() === "✅", "ícone do status");
 await page.screenshot({ path: process.env.SHOTS + "/semana-mes.png", fullPage: true });
 await page.locator(".mes-dia:not(.fora)", { hasText: /^20/ }).first().click();
-await page.getByText("Gancho c").waitFor();
+await page.getByText("Gancho c").last().waitFor(); // o 1º pode ser o "próximo post" do topo
 ok(await page.getByRole("tab", { name: "Semana" }).getAttribute("aria-selected") === "true", "clicar no dia abre a semana daquele dia");
 await browser.close();
 console.log("semana-mes: tudo certo");

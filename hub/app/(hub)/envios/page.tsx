@@ -100,8 +100,8 @@ export default function Envios() {
   const { dados } = useDados(async () => ({
     semana: await buscarCaixaPeriodo(portal.id, de, ate),
     mes: await buscarCaixaPeriodo(portal.id, `${mesFechado}-01`, fimDoMes(mesFechado)),
-    top: await maisVendidosDoPeriodo(portal.id, de, ate),
-  }), [portal.id, de, ate, mesFechado]);
+    top: await maisVendidosDoPeriodo(portal.id, de, ate, lojaTravada),
+  }), [portal.id, de, ate, mesFechado, lojaTravada]);
   if (!dados) return <Carregando />;
   const semana = dados.semana.filter((c) => daLoja(c, loja));
   const mes = dados.mes.filter((c) => daLoja(c, loja));

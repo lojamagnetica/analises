@@ -2,7 +2,6 @@
 
 // Programa Loja Magnética · Brasil: a Missão do Mês, como cada ação é comprovada e o placar entre as lojas.
 import { useEffect } from "react";
-import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
 import { RankingMentoria } from "@/components/RankingMentoria";
 import { CardsDaCampanha } from "@/components/CardsDaCampanha";
@@ -57,7 +56,6 @@ export default function ProgramaBrasil() {
 
       <RankingMentoria />
 
-      <p className="ajuda"><Link href="/gestao/pontos">Gamificação do time (pontos, lojinha e destaque)</Link></p>
     </>
   );
 }

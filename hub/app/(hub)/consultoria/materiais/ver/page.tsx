@@ -58,7 +58,7 @@ function Editor({ m, meses, entregas, aoSalvar, aoCancelar }: {
         </select>
       </div>
       <label className="ajuda" style={{ display: "block" }}>Texto: &quot;## &quot; título, &quot;### &quot; subtítulo, &quot;- &quot; lista, **negrito**, tabela com | e aviso com &gt;. Um bloco por parágrafo (linha em branco entre eles).
-        <textarea rows={22} value={r.conteudo} onChange={(e) => setR({ ...r, conteudo: e.target.value })} style={{ fontFamily: "monospace", fontSize: 13 }} />
+        <textarea rows={22} value={r.conteudo} onChange={(e) => setR({ ...r, conteudo: e.target.value })} style={{ fontFamily: "monospace", fontSize: "var(--fs-apoio)" }} />
       </label>
       <div className="linha" style={{ gap: 8, alignItems: "center" }}>
         <label className="btn s peq" style={{ cursor: "pointer" }}>

@@ -29,8 +29,8 @@ export function CustoDaCampanha() {
       <div className="secao">Custo da campanha em {c.mes}</div>
       <div className="card mb">
         <div className="linha entre" style={{ alignItems: "baseline", flexWrap: "wrap", gap: 8 }}>
-          <span><b style={{ fontSize: 26 }}>{brl(custo)}</b> <span className="mudo">de {brl(orcamento)} do orçamento do mês</span></span>
-          <span style={{ color: cor, fontWeight: 800 }}>{Math.round(pct * 100)}% usado</span>
+          <span><b style={{ fontSize: "var(--fs-numero)" }}>{brl(custo)}</b> <span className="mudo">de {brl(orcamento)} do orçamento do mês</span></span>
+          <span style={{ color: cor, fontWeight: 700 }}>{Math.round(pct * 100)}% usado</span>
         </div>
         <div style={{ position: "relative", height: 12, borderRadius: 6, background: "var(--line)", margin: "8px 0" }}>
           <div style={{ width: `${Math.min(100, pct * 100)}%`, height: "100%", borderRadius: 6, background: cor }} />
@@ -38,9 +38,9 @@ export function CustoDaCampanha() {
         </div>
         <p style={{ margin: "0 0 6px" }}>No ritmo de hoje, o mês fecha em <b style={{ color: cor }}>{brl(projecao)}</b> ({Math.round(pctProj * 100)}% do orçamento).{pctProj > 1 && " Acima do orçamento: revise os pontos do desafio ou o teto antes de continuar."}</p>
         <div className="grade g3" style={{ margin: "8px 0" }}>
-          <div><small className="mudo">Pontos dados no mês</small><div style={{ fontSize: 20, fontWeight: 800 }}>{c.emitidos.toLocaleString("pt-BR")}</div></div>
-          <div><small className="mudo">Pontos trocados</small><div style={{ fontSize: 20, fontWeight: 800 }}>{c.resgatados.toLocaleString("pt-BR")}</div></div>
-          <div><small className="mudo">Saldo ainda com o time</small><div style={{ fontSize: 20, fontWeight: 800 }}>{c.emAberto.toLocaleString("pt-BR")} <span className="mudo" style={{ fontSize: 13 }}>({brl(c.emAberto * custo_ponto)})</span></div></div>
+          <div><small className="mudo">Pontos dados no mês</small><div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{c.emitidos.toLocaleString("pt-BR")}</div></div>
+          <div><small className="mudo">Pontos trocados</small><div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{c.resgatados.toLocaleString("pt-BR")}</div></div>
+          <div><small className="mudo">Saldo ainda com o time</small><div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{c.emAberto.toLocaleString("pt-BR")} <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>({brl(c.emAberto * custo_ponto)})</span></div></div>
         </div>
         <p className="ajuda" style={{ margin: "0 0 8px" }}>
           Cabem <b>{Math.round(cabem).toLocaleString("pt-BR")} pontos</b> no orçamento, ou <b>{Math.round(porPessoaDia)} pontos por pessoa por dia</b>.
@@ -50,7 +50,7 @@ export function CustoDaCampanha() {
           <div style={{ marginTop: 6 }}>
             <small className="mudo">De onde vêm os pontos</small>
             {tipos.map(([t, v]) => (
-              <div key={t} className="linha" style={{ gap: 8, alignItems: "center", margin: "4px 0", fontSize: 13 }}>
+              <div key={t} className="linha" style={{ gap: 8, alignItems: "center", margin: "4px 0", fontSize: "var(--fs-apoio)" }}>
                 <span style={{ flex: "0 0 130px" }}>{ROTULO[t] ?? t}</span>
                 <div style={{ flex: 1, height: 10, borderRadius: 5, background: "var(--line)" }}><div style={{ width: `${(v / maior) * 100}%`, height: "100%", borderRadius: 5, background: "var(--orange)" }} /></div>
                 <b style={{ flex: "0 0 auto" }}>{v.toLocaleString("pt-BR")}</b>

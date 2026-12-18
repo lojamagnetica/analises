@@ -39,9 +39,9 @@ export function PlanoResumo({ linha }: { linha: LinhaPlano }) {
         {semanas.map((s, i) => (
           <div key={s.n} style={{ background: "var(--soft)", borderRadius: 12, padding: 10 }}>
             <b>Semana {s.n} · {s.de} a {s.ate}</b>
-            <div style={{ whiteSpace: "pre-wrap", fontSize: 14 }}><small className="mudo">Foco</small><br />{d.semanas[i].foco || "—"}</div>
-            <div style={{ whiteSpace: "pre-wrap", fontSize: 14 }}><small className="mudo">Conteúdo</small><br />{d.semanas[i].conteudo || "—"}</div>
-            <div style={{ whiteSpace: "pre-wrap", fontSize: 14 }}><small className="mudo">Exposição</small><br />{d.semanas[i].exposicao || "—"}</div>
+            <div style={{ whiteSpace: "pre-wrap", fontSize: "var(--fs-texto-p)" }}><small className="mudo">Foco</small><br />{d.semanas[i].foco || "—"}</div>
+            <div style={{ whiteSpace: "pre-wrap", fontSize: "var(--fs-texto-p)" }}><small className="mudo">Conteúdo</small><br />{d.semanas[i].conteudo || "—"}</div>
+            <div style={{ whiteSpace: "pre-wrap", fontSize: "var(--fs-texto-p)" }}><small className="mudo">Exposição</small><br />{d.semanas[i].exposicao || "—"}</div>
           </div>
         ))}
       </div>

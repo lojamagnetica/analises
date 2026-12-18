@@ -53,7 +53,7 @@ export default function AcoesAtacado() {
             const ultimo = dados.contatos.find((k) => k.cliente_id === c.id);
             return (
               <div key={c.id} className="linha entre" style={{ borderTop: "1px solid var(--line)", padding: "6px 0", gap: 8, flexWrap: "wrap" }}>
-                <span>{a.id === "melhores" && <b className="mudo" style={{ marginRight: 6 }}>{i + 1}º</b>}<b>{c.nome}</b> <span className="selo espera" style={{ fontSize: 11 }}>{curva.get(c.id)}</span>
+                <span>{a.id === "melhores" && <b className="mudo" style={{ marginRight: 6 }}>{i + 1}º</b>}<b>{c.nome}</b> <span className="selo espera" style={{ fontSize: "var(--fs-legenda)" }}>{curva.get(c.id)}</span>
                   <br /><small className="mudo">{[c.cidade, c.uf].filter(Boolean).join("/")} · {c.vendedora || "sem vendedora"} · {diasSemPedido(c) != null ? `último pedido há ${diasSemPedido(c)} dias` : "sem pedido"}{ultimo ? ` · contato ${dia(ultimo.dia)}: ${ultimo.resultado}` : ""}</small></span>
                 <span className="linha" style={{ gap: 10 }}>
                   <b>{moeda(Number(c.total_ano))}</b>

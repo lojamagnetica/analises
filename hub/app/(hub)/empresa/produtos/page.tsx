@@ -43,10 +43,10 @@ export default function Produtos() {
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
               {lista.map((p) => (
                 <Link key={p.id} href={`/empresa/produtos/produto?id=${p.id}`} className="card card-borda" style={{ ["--c" as string]: s.v === "ativo" ? "var(--green)" : s.v === "pausado" ? "var(--line)" : "var(--orange)", color: "inherit", textDecoration: "none" }}>
-                  <div className="linha entre" style={{ gap: 8 }}><b style={{ fontSize: 16 }}>{p.nome}</b><span className={`selo ${s.selo}`}>{s.rotulo}</span></div>
+                  <div className="linha entre" style={{ gap: 8 }}><b style={{ fontSize: "var(--fs-texto)" }}>{p.nome}</b><span className={`selo ${s.selo}`}>{s.rotulo}</span></div>
                   <small className="mudo">{p.categoria} · {p.tipo}{p.ficha?.duracao ? ` · ${p.ficha.duracao}` : ""}</small>
-                  <div style={{ fontSize: 20, fontWeight: 800, margin: "6px 0" }}>{p.preco ? moeda(p.preco) : "Sob consulta"}</div>
-                  {p.resumo && <p className="mudo" style={{ margin: 0, fontSize: 14 }}>{p.resumo}</p>}
+                  <div style={{ fontSize: "var(--fs-secao)", fontWeight: 700, margin: "6px 0" }}>{p.preco ? moeda(p.preco) : "Sob consulta"}</div>
+                  {p.resumo && <p className="mudo" style={{ margin: 0, fontSize: "var(--fs-texto-p)" }}>{p.resumo}</p>}
                   <small className="mudo">{p.materiais?.length ?? 0} materiais · {(p.projetos ?? []).filter((x) => x.status !== "feito").length} projetos em aberto</small>
                 </Link>
               ))}

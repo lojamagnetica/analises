@@ -9,6 +9,7 @@ import { PERIODOS, type Periodo } from "@/lib/gestao-clientes";
 import { dataCurta, moeda } from "@/lib/formato";
 import { normalizar } from "@/lib/agenda-regras";
 import { ValoresNegociacao } from "@/components/ValoresNegociacao";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Aba = "quadro" | "funil";
 const COR_ETAPA: Record<string, string> = { Novo: "var(--blue)", Conversando: "var(--orange)", Proposta: "var(--purple)", Fechou: "var(--green)" };
@@ -64,8 +65,8 @@ export default function LeadsEPipeline() {
     const edicao = aberto?.id === l.id ? aberto.modo : null;
     return (
       <div className="card" style={{ padding: 12, marginBottom: 10 }}>
-        <div><b>{l.nome}</b>{l.loja && <span className="mudo"> · {l.loja}</span>}</div>
-        <div className="mudo" style={{ fontSize: 13 }}>
+        <div><b>{l.nome}</b>{l.loja && <span className="mudo"> · {exibirLoja(l.loja)}</span>}</div>
+        <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>
           {zap ? <a href={zap} target="_blank" rel="noopener noreferrer">{l.whatsapp}</a> : (l.whatsapp ?? "")}
           {l.origem && <> · {l.origem}</>}{l.valor_estimado ? <> · {moeda(Number(l.valor_estimado))}</> : null}
         </div>
@@ -75,7 +76,7 @@ export default function LeadsEPipeline() {
           {l.proximo_contato && <span className={`selo ${atrasado(l) ? "erro" : "andamento"}`}>{atrasado(l) ? "atrasado" : "contato"} {dataCurta(l.proximo_contato)}</span>}
           {l.etapa === "Perdido" && l.motivo_perda && <span className="selo alerta">{l.motivo_perda}</span>}
         </div>
-        {l.obs && edicao !== "editar" && <div className="mudo" style={{ fontSize: 13, whiteSpace: "pre-wrap" }}>{l.obs}</div>}
+        {l.obs && edicao !== "editar" && <div className="mudo" style={{ fontSize: "var(--fs-apoio)", whiteSpace: "pre-wrap" }}>{l.obs}</div>}
         <div className="linha" style={{ flexWrap: "wrap", gap: 6, marginTop: 8 }}>
           {i > 0 && <button type="button" className="btn s peq" onClick={() => mover(l, ETAPAS_LEAD[i - 1])} aria-label="Voltar etapa">◀</button>}
           {i >= 0 && i < ETAPAS_LEAD.length - 1 && <button type="button" className="btn p peq" onClick={() => mover(l, ETAPAS_LEAD[i + 1])}>{ETAPAS_LEAD[i + 1]} ▶</button>}
@@ -146,9 +147,9 @@ export default function LeadsEPipeline() {
                 return (
                   <div key={e}>
                     <div className="card card-borda" style={{ ["--c" as string]: COR_ETAPA[e], padding: 12, marginBottom: 10 }}>
-                      <b>{e}</b> <span className="mudo">· {da.length}</span>{valor > 0 && <div className="mudo" style={{ fontSize: 13 }}>{moeda(valor)}</div>}
+                      <b>{e}</b> <span className="mudo">· {da.length}</span>{valor > 0 && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{moeda(valor)}</div>}
                     </div>
-                    {da.length === 0 && <p className="mudo" style={{ fontSize: 13 }}>Ninguém aqui.</p>}
+                    {da.length === 0 && <p className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Ninguém aqui.</p>}
                     {da.map((l) => <Cartao key={l.id} l={l} />)}
                   </div>
                 );

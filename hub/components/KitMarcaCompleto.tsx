@@ -24,7 +24,7 @@ function Arquivo({ a, link, recarregar, extra }: { a: ArquivoMarca; link?: strin
       <button type="button" onClick={() => abrirArquivoMarca(a)} aria-label={`Abrir ${a.nome}`}
         style={{ height: 120, borderRadius: 8, border: "1px solid var(--line)", background: link ? xadrez : "var(--soft)", display: "grid", placeItems: "center", cursor: "pointer", padding: foto ? 0 : 8, overflow: "hidden" }}>
         {link ? <img src={link} alt="" style={foto ? { width: "100%", height: "100%", objectFit: "cover" } : { maxWidth: "100%", maxHeight: 104, objectFit: "contain" }} />
-          : <span style={{ fontFamily: "var(--font-marca, inherit)", fontWeight: 600, fontSize: 18, letterSpacing: 1, color: "var(--muted, #8C8A84)" }}>{extensao(a.arquivo)}</span>}
+          : <span style={{ fontFamily: "var(--font-marca, inherit)", fontWeight: 600, fontSize: "var(--fs-cartao)", letterSpacing: 1, color: "var(--muted, #8C8A84)" }}>{extensao(a.arquivo)}</span>}
       </button>
       {editando ? (
         <div className="linha" style={{ gap: 6 }}>
@@ -32,10 +32,10 @@ function Arquivo({ a, link, recarregar, extra }: { a: ArquivoMarca; link?: strin
           <button type="button" className="btn p peq" onClick={async () => { await renomearArquivoMarca(a.id, nome.trim() || a.nome); setEditando(false); recarregar(); }}>Salvar</button>
         </div>
       ) : (
-        <div style={{ fontWeight: 600, fontSize: 14, lineHeight: 1.3, wordBreak: "break-word" }}>{a.nome}</div>
+        <div style={{ fontWeight: 600, fontSize: "var(--fs-texto-p)", lineHeight: 1.3, wordBreak: "break-word" }}>{a.nome}</div>
       )}
-      <div className="mudo" style={{ fontSize: 12 }}>{extensao(a.arquivo)} · {tamanhoLegivel(a.tamanho)}</div>
-      <div className="linha" style={{ gap: 10, flexWrap: "wrap", fontSize: 13.5 }}>
+      <div className="mudo" style={{ fontSize: "var(--fs-legenda)" }}>{extensao(a.arquivo)} · {tamanhoLegivel(a.tamanho)}</div>
+      <div className="linha" style={{ gap: 10, flexWrap: "wrap", fontSize: "var(--fs-apoio)" }}>
         <button type="button" className="link-loja" onClick={() => baixarArquivoMarca(a)}>Baixar</button>
         {!editando && <button type="button" className="link-loja" onClick={() => setEditando(true)}>Editar nome</button>}
         {link && !foto && <button type="button" className="link-loja" onClick={() => setEscuro(!escuro)}>{escuro ? "Fundo claro" : "Fundo escuro"}</button>}
@@ -82,7 +82,7 @@ export function KitMarcaCompleto({ portalId }: { portalId: string }) {
     return (
       <div key={t.tipo} className="card mb">
         <div className="linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
-          <h3 style={{ margin: 0 }}>{t.titulo} {lista.length > 0 && <span className="mudo" style={{ fontWeight: 400, fontSize: 14 }}>· {lista.length}</span>}</h3>
+          <h3 style={{ margin: 0 }}>{t.titulo} {lista.length > 0 && <span className="mudo" style={{ fontWeight: 400, fontSize: "var(--fs-texto-p)" }}>· {lista.length}</span>}</h3>
           <label className="btn s peq" style={{ cursor: "pointer" }}>
             {subindo === t.tipo ? "Subindo…" : lista.length ? "Adicionar mais" : "Subir arquivos"}
             <input type="file" multiple accept={t.aceita} hidden aria-label={`Subir ${t.titulo.toLowerCase()}`} disabled={subindo !== null}
@@ -123,7 +123,7 @@ export function KitMarcaCompleto({ portalId }: { portalId: string }) {
                 <div className="linha entre">
                   <input type="text" value={c.hex} aria-label="Código da cor" style={{ width: 96, fontFamily: "monospace" }}
                     onChange={(e) => mudar({ cores: kit.cores.map((x, j) => j === i ? { ...x, hex: e.target.value } : x) })} />
-                  <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => { if ((await confirmar("Tirar esta cor da paleta?"))) mudar({ cores: kit.cores.filter((_, j) => j !== i) }); }}>Remover</button>
+                  <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: "var(--fs-apoio)" }} onClick={async () => { if ((await confirmar("Tirar esta cor da paleta?"))) mudar({ cores: kit.cores.filter((_, j) => j !== i) }); }}>Remover</button>
                 </div>
               </div>
             </div>
@@ -141,7 +141,7 @@ export function KitMarcaCompleto({ portalId }: { portalId: string }) {
               onChange={(e) => mudar({ fontes: kit.fontes.map((x, j) => j === i ? { ...x, nome: e.target.value } : x) })} />
             <input type="text" value={f.uso} placeholder="Onde usa (ex.: títulos)" aria-label="Onde usa a fonte" style={{ flex: "1 1 180px" }}
               onChange={(e) => mudar({ fontes: kit.fontes.map((x, j) => j === i ? { ...x, uso: e.target.value } : x) })} />
-            <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => { if ((await confirmar("Tirar esta fonte do kit?"))) mudar({ fontes: kit.fontes.filter((_, j) => j !== i) }); }}>Remover</button>
+            <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: "var(--fs-apoio)" }} onClick={async () => { if ((await confirmar("Tirar esta fonte do kit?"))) mudar({ fontes: kit.fontes.filter((_, j) => j !== i) }); }}>Remover</button>
           </div>
         ))}
         <button type="button" className="btn s peq" onClick={() => mudar({ fontes: [...kit.fontes, { nome: "", uso: "" }] })}>+ Adicionar fonte</button>

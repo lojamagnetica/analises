@@ -10,12 +10,13 @@ import {
   EX_VALOR, PERGUNTAS, TOTAL_PERGUNTAS, VALORES, abrirRascunho, chaveGuardada, guardarChave, salvarRascunho, subirFoto,
   type Rascunho, type Respostas, type Valor,
 } from "@/lib/historia";
+import { exibirLoja } from "@/lib/nome-loja";
 
 // A história da loja pelo link único do grupo, sem login. Uma pergunta por tela; salva a cada passo.
 const PASSOS = ["inicio", ...PERGUNTAS.slice(0, -1).map((p) => p.id), "valores", "futuro", "fotos", "fim"] as const;
 type Passo = (typeof PASSOS)[number];
 const vazio: Rascunho = { loja: "", nome: "", whatsapp: "", respostas: {}, fotos: [], enviado: false };
-const EX = { color: "var(--muted)", fontSize: 13.5, fontStyle: "italic", margin: "6px 0 10px" } as const;
+const EX = { color: "var(--muted)", fontSize: "var(--fs-apoio)", fontStyle: "italic", margin: "6px 0 10px" } as const;
 
 function Formulario() {
   const doLink = useSearchParams().get("t") ?? "";
@@ -59,7 +60,7 @@ function Formulario() {
       <div className="card" style={{ textAlign: "center", padding: 32 }}>
         <div style={{ color: "var(--red)" }}><Icone nome="heart" tamanho={40} /></div>
         <h2 style={{ margin: "8px 0" }}>Obrigada{r.nome.trim() ? `, ${r.nome.trim().split(" ")[0]}` : ""}!</h2>
-        <p className="mudo" style={{ margin: 0 }}>A história da {r.loja || "sua loja"} chegou para a Camilla. Se lembrar de mais alguma coisa ou quiser trocar uma foto, é só abrir este mesmo link de novo neste celular.</p>
+        <p className="mudo" style={{ margin: 0 }}>A história da {exibirLoja(r.loja) || "sua loja"} chegou para a Camilla. Se lembrar de mais alguma coisa ou quiser trocar uma foto, é só abrir este mesmo link de novo neste celular.</p>
       </div>
     );
   }
@@ -155,7 +156,7 @@ function Formulario() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <input type="text" inputMode="numeric" placeholder="Ano (ex.: 2012)" value={f.ano} onChange={(e) => mudarFoto(f.caminho, { ano: e.target.value.slice(0, 10) })} style={{ marginTop: 0 }} />
                 <input type="text" placeholder="Uma frase sobre a foto" value={f.legenda} onChange={(e) => mudarFoto(f.caminho, { legenda: e.target.value.slice(0, 200) })} />
-                <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => {
+                <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: "var(--fs-apoio)" }} onClick={async () => {
                   if ((await confirmar("Tirar esta foto da sua história?"))) { const novo = { ...r, fotos: r.fotos.filter((x) => x.caminho !== f.caminho) }; setR(novo); salvar(false, novo); }
                 }}>Tirar foto</button>
               </div>

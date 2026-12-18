@@ -6,6 +6,7 @@ import { Simbolo } from "@/components/Simbolo";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { pontuar, respostasVazias, somaTempo, type Conduz, type Conteudo, type Papel, type Respostas } from "@/lib/lojista";
 import { NomeHub } from "@/components/NomeHub";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Aberto = { nome: string; papel: Papel; loja: string; respondido: boolean; conteudo: Conteudo | null };
 
@@ -105,7 +106,7 @@ function Teste() {
     return (
       <div className="card">
         <h1 style={{ margin: "0 0 6px" }}>Oi, {t.nome}!</h1>
-        <p>Este teste ajuda a gente a entender como você conduz a {t.loja} e como podemos te apoiar melhor. Leva uns 25 minutos e dá para fazer no celular. No fim, você recebe o seu retrato.</p>
+        <p>Este teste ajuda a gente a entender como você conduz a {exibirLoja(t.loja)} e como podemos te apoiar melhor. Leva uns 25 minutos e dá para fazer no celular. No fim, você recebe o seu retrato.</p>
         <p className="mudo">{c.aviso}</p>
         <button className="btn p" type="button" onClick={() => setPasso(1)}>Começar</button>
       </div>
@@ -242,7 +243,7 @@ export default function Pagina() {
         <div className="linha mb" style={{ gap: 10 }}>
           <div className="logo"><Simbolo /></div>
           <NomeHub tamanho={20} />
-          <span className="mudo" style={{ marginLeft: "auto", fontSize: 13 }}>Teste do lojista</span>
+          <span className="mudo" style={{ marginLeft: "auto", fontSize: "var(--fs-apoio)" }}>Teste do lojista</span>
         </div>
         <Suspense fallback={<div className="carregando">Carregando…</div>}><Teste /></Suspense>
       </div>

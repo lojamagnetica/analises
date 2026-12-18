@@ -10,6 +10,7 @@ import { dataCurta, hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buscarParaAprovar, paraRevisar } from "@/lib/aprovar";
 import { buscarProntas } from "@/lib/pronta";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Devo = { id: string; portal_id: string; texto: string; prazo: string | null; loja: string };
 type Reuniao = { portal_id: string | null; titulo: string | null; data: string; loja: string | null };
@@ -51,7 +52,7 @@ export function MeuMapa() {
   };
   const linha = (c: Devo) => (
     <div key={c.id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-      <span><Link href={`/equipe/loja?id=${c.portal_id}`} style={{ fontWeight: 700, color: "inherit" }}>{c.loja}</Link> · {c.texto}
+      <span><Link href={`/equipe/loja?id=${c.portal_id}`} style={{ fontWeight: 700, color: "inherit" }}>{exibirLoja(c.loja)}</Link> · {c.texto}
         {c.prazo && <small style={{ marginLeft: 6, color: c.prazo < dia ? "var(--red)" : "var(--muted)" }}>{c.prazo < dia ? `atrasado (era ${dataCurta(c.prazo)})` : c.prazo === dia ? "vence hoje" : `até ${dataCurta(c.prazo)}`}</small>}</span>
       <button type="button" className="btn s peq" onClick={() => feito(c.id)}>Feito</button>
     </div>
@@ -66,7 +67,7 @@ export function MeuMapa() {
           const deve = dados.devo.filter((c) => c.portal_id === r.portal_id);
           return (
             <div key={i} style={{ padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-              <b>{hora(r.data)}</b> · {r.portal_id ? <Link href={`/equipe/loja?id=${r.portal_id}`} style={{ fontWeight: 700, color: "inherit" }}>{r.loja}</Link> : (r.titulo || "Reunião")}
+              <b>{hora(r.data)}</b> · {r.portal_id ? <Link href={`/equipe/loja?id=${r.portal_id}`} style={{ fontWeight: 700, color: "inherit" }}>{exibirLoja(r.loja)}</Link> : (r.titulo || "Reunião")}
               {r.portal_id && <small className="mudo"> · {deve.length ? `você deve ${deve.length} ${deve.length === 1 ? "coisa" : "coisas"} a ela: ${deve.map((d) => d.texto).join(" · ")}` : "nada pendente seu com ela"}</small>}
             </div>
           );
@@ -82,9 +83,9 @@ export function MeuMapa() {
       </Recolhivel>
 
       <div className="grade g3 mb">
-        <Link href="/equipe/aprovar" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>3 · Revisar e liberar</small><b style={{ display: "block", fontSize: 24 }}>{dados.revisar}</b><small className="mudo">liberar, validar, responder a Claudia</small></Link>
-        <Link href="/equipe/lojas" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>A caminho da Claudia</small><b style={{ display: "block", fontSize: 24 }}>{dados.aCaminho}</b><small className="mudo">lojas que ainda estão com você</small></Link>
-        <Link href="/equipe/lojas" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>Com a Claudia, mas incompletas</small><b style={{ display: "block", fontSize: 24, color: dados.incompletas ? "var(--orange)" : undefined }}>{dados.incompletas}</b><small className="mudo">veja o que falta em Minhas lojas</small></Link>
+        <Link href="/equipe/aprovar" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>3 · Revisar e liberar</small><b style={{ display: "block", fontSize: "var(--fs-numero-p)" }}>{dados.revisar}</b><small className="mudo">liberar, validar, responder a Claudia</small></Link>
+        <Link href="/equipe/lojas" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>A caminho da Claudia</small><b style={{ display: "block", fontSize: "var(--fs-numero-p)" }}>{dados.aCaminho}</b><small className="mudo">lojas que ainda estão com você</small></Link>
+        <Link href="/equipe/lojas" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>Com a Claudia, mas incompletas</small><b style={{ display: "block", fontSize: "var(--fs-numero-p)", color: dados.incompletas ? "var(--orange)" : undefined }}>{dados.incompletas}</b><small className="mudo">veja o que falta em Minhas lojas</small></Link>
       </div>
       <div className="secao">O dia das lojas (o que a Claudia vê)</div>
     </>

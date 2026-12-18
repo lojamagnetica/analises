@@ -83,8 +83,8 @@ export function LojinhaGestao() {
         {dados.premios.map((p) => (
           <div key={p.id} className="card" style={{ padding: 10, opacity: p.ativo ? 1 : 0.55 }}>
             {fotoDoPremio(p.foto) ? <img src={fotoDoPremio(p.foto)!} alt={p.nome} style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", borderRadius: 10 }} /> : <div style={{ aspectRatio: "1 / 1", background: "var(--soft)", borderRadius: 10, display: "grid", placeItems: "center", color: "var(--muted)" }}><Icone nome="gift" tamanho={30} /></div>}
-            <b style={{ display: "block", marginTop: 6, fontSize: 14 }}>{p.nome}</b>
-            <div style={{ color: "var(--orange)", fontWeight: 800 }}>{p.pontos} pontos{p.ativo ? "" : " · escondido"}</div>
+            <b style={{ display: "block", marginTop: 6, fontSize: "var(--fs-texto-p)" }}>{p.nome}</b>
+            <div style={{ color: "var(--orange)", fontWeight: 700 }}>{p.pontos} pontos{p.ativo ? "" : " · escondido"}</div>
             <div className="linha" style={{ gap: 6, marginTop: 6 }}>
               <button type="button" className="btn s peq" onClick={() => setEditando(p)}>Editar</button>
               <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Excluir "${p.nome}" da lojinha?`))) { await premioExcluir(p); recarregar(); } }}>Excluir</button>

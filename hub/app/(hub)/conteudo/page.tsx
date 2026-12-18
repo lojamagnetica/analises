@@ -10,6 +10,7 @@ import { Trancado } from "@/components/Trancado";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
 import { analiseMarcarVista, buscarExtras, caracteresBio, carregarConteudo, completar, conteudoSalvar, type LojaConteudo } from "@/lib/instagram";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const idYoutube = (url: string) => url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1] ?? null;
 
@@ -77,22 +78,22 @@ function Analise() {
         <div style={{ height: 6, background: "var(--grad)" }} />
         <div style={{ padding: "22px 22px 18px" }}>
           <span className="selo andamento">Método Loja Magnética · Diagnóstico de Perfil</span>
-          <h1 style={{ margin: "12px 0 4px", fontSize: 30 }}>Análise do Perfil</h1>
-          <div style={{ fontSize: 18, fontWeight: 700 }}>{portal.loja}{a.cidade ? ` · ${a.cidade}` : ""}</div>
+          <h1 style={{ margin: "12px 0 4px", fontSize: "var(--fs-numero)" }}>Análise do Perfil</h1>
+          <div style={{ fontSize: "var(--fs-cartao)", fontWeight: 700 }}>{exibirLoja(portal.loja)}{a.cidade ? ` · ${a.cidade}` : ""}</div>
           {a.lede && <p style={{ marginBottom: 0 }}>{a.lede}</p>}
           <div className="chips mt">
             <span className="chip">{dia(a.data)}</span><span className="chip">Análise com Camilla Ribeiro</span>{a.nicho && <span className="chip">{a.nicho}</span>}{a.instagram && <span className="chip">{a.instagram}</span>}
           </div>
           {yt ? (
             <div className="mt" style={{ position: "relative", paddingTop: "56.25%", borderRadius: 14, overflow: "hidden", background: "#000" }}>
-              <iframe src={`https://www.youtube.com/embed/${yt}?rel=0`} title={`Análise do perfil · ${portal.loja}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} />
+              <iframe src={`https://www.youtube.com/embed/${yt}?rel=0`} title={`Análise do perfil · ${exibirLoja(portal.loja)}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} />
             </div>
           ) : (
             // Lugar do vídeo da Camilla: aparece já reservado; o link entra em Equipe › Análise (campo do vídeo).
             <div className="mt" style={{ position: "relative", paddingTop: "56.25%", borderRadius: 14, overflow: "hidden", background: "var(--soft)", border: "1px dashed var(--line)" }}>
               <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 16 }}>
                 <div>
-                  <div style={{ fontSize: 34 }} aria-hidden>▶</div>
+                  <div style={{ fontSize: "var(--fs-numero-g)" }} aria-hidden>▶</div>
                   <b>O vídeo da Camilla explicando a sua análise entra aqui</b>
                   {equipe
                     ? <div className="mt"><Link className="btn s peq" href={`/equipe/analise?p=${portal.id}${extra ? `&x=${extra.id}` : ""}`}>Colar o link do vídeo (YouTube)</Link></div>
@@ -103,7 +104,7 @@ function Analise() {
           )}
           <div className="grade g4 mt" style={{ gap: 10 }}>
             {[[String(a.correcoes.length), "Correções no perfil"], [`${a.numeros.destaques_de ? `${a.numeros.destaques_de}→` : ""}${a.numeros.destaques_para}`, "Destaques"], [a.numeros.frequencia, "Frequência de posts"], [a.numeros.meta_views, "Meta de views por reels"]].map(([n, l]) => (
-              <div key={l} className="kpi" style={{ textAlign: "center", padding: 12, background: "var(--soft)", borderRadius: 12 }}><div style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{n}</div><small className="mudo">{l}</small></div>
+              <div key={l} className="kpi" style={{ textAlign: "center", padding: 12, background: "var(--soft)", borderRadius: 12 }}><div style={{ fontSize: "var(--fs-numero-p)", fontWeight: 700, color: "var(--accent)" }}>{n}</div><small className="mudo">{l}</small></div>
             ))}
           </div>
         </div>
@@ -135,7 +136,7 @@ function Analise() {
       {a.bio && (
         <div className="card mt card-borda" style={{ ["--c" as string]: "var(--accent)" }}>
           <div className="linha entre"><b>Bio pronta para colar</b><Copiar texto={a.bio} rotulo="Copiar bio" /></div>
-          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 15, background: "var(--soft)", padding: 14, borderRadius: 12 }}>{a.bio}</pre>
+          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-texto)", background: "var(--soft)", padding: 14, borderRadius: 12 }}>{a.bio}</pre>
           <small className="mudo">{caracteresBio(a.bio)} de {m.bio.limite} caracteres · a primeira linha é o campo de nome do perfil.</small>
         </div>
       )}
@@ -145,7 +146,7 @@ function Analise() {
           <div className="linha mt" style={{ gap: 10 }}>
             {a.destaques.map((d, i) => (
               <div key={d} style={{ textAlign: "center", width: 74 }}>
-                <div style={{ width: 52, height: 52, borderRadius: 99, margin: "0 auto 4px", display: "grid", placeItems: "center", background: "var(--grad)", color: "#fff", fontWeight: 800 }}>{String(i + 1).padStart(2, "0")}</div>
+                <div style={{ width: 52, height: 52, borderRadius: 99, margin: "0 auto 4px", display: "grid", placeItems: "center", background: "var(--grad)", color: "#fff", fontWeight: 700 }}>{String(i + 1).padStart(2, "0")}</div>
                 <small>{d}</small>
               </div>
             ))}
@@ -159,13 +160,13 @@ function Analise() {
           <div className="card">
             {a.reels.map((r, i) => (
               <div key={i} style={{ margin: "0 0 8px" }}>
-                <div className="linha entre" style={{ fontSize: 13.5 }}><span>{r.nome}</span><b>{r.views.toLocaleString("pt-BR")}</b></div>
+                <div className="linha entre" style={{ fontSize: "var(--fs-apoio)" }}><span>{r.nome}</span><b>{r.views.toLocaleString("pt-BR")}</b></div>
                 <div style={{ height: 8, borderRadius: 99, background: "var(--soft)" }}><div style={{ height: 8, borderRadius: 99, width: `${(r.views / maior) * 100}%`, background: r.rosto ? "var(--accent)" : "var(--muted)" }} /></div>
               </div>
             ))}
             {rosto.length > 0 && produto.length > 0 && <div className="grade g2 mt" style={{ gap: 10 }}>
-              <div className="card" style={{ background: "var(--accent-soft)" }}><div style={{ fontSize: 26, fontWeight: 800, color: "var(--accent)" }}>{med(rosto).toLocaleString("pt-BR")}</div><small>média de views com você no vídeo</small></div>
-              <div className="card" style={{ background: "var(--soft)" }}><div style={{ fontSize: 26, fontWeight: 800 }}>{med(produto).toLocaleString("pt-BR")}</div><small>média de views só com produto ou loja</small></div>
+              <div className="card" style={{ background: "var(--accent-soft)" }}><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700, color: "var(--accent)" }}>{med(rosto).toLocaleString("pt-BR")}</div><small>média de views com você no vídeo</small></div>
+              <div className="card" style={{ background: "var(--soft)" }}><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{med(produto).toLocaleString("pt-BR")}</div><small>média de views só com produto ou loja</small></div>
             </div>}
             <p style={{ margin: a.reels.length ? undefined : 0 }}>{a.conclusao || m.textos.rosto_conclusao}</p>
           </div>
@@ -194,17 +195,17 @@ function Analise() {
       </div>
 
       <Cabecalho icone="compass" titulo="Estratégia de conteúdo" sub="As regras de ouro para cada post daqui pra frente" />
-      <div className="grade g3">{a.estrategia.map((r) => <div key={r.titulo} className="card"><div style={{ fontSize: 26 }}>{r.emoji}</div><b>{r.titulo}</b><p style={{ margin: "4px 0 0" }}>{r.texto}</p></div>)}</div>
+      <div className="grade g3">{a.estrategia.map((r) => <div key={r.titulo} className="card"><div style={{ fontSize: "var(--fs-numero)" }}>{r.emoji}</div><b>{r.titulo}</b><p style={{ margin: "4px 0 0" }}>{r.texto}</p></div>)}</div>
 
       <Cabecalho icone="chart" titulo="O que o algoritmo precisa ver" sub="Valem para todo post, sem exceção" />
-      <div className="grade g3">{m.algoritmo.map((r) => <div key={r.titulo} className="card"><div style={{ fontSize: 26 }}>{r.emoji}</div><b>{r.titulo}</b><p style={{ margin: "4px 0 0" }}>{r.texto}</p></div>)}</div>
+      <div className="grade g3">{m.algoritmo.map((r) => <div key={r.titulo} className="card"><div style={{ fontSize: "var(--fs-numero)" }}>{r.emoji}</div><b>{r.titulo}</b><p style={{ margin: "4px 0 0" }}>{r.texto}</p></div>)}</div>
 
       <Cabecalho icone="note" titulo="Roteiros-modelo prontos" sub="Use como base para os seus vídeos · até 30 segundos" />
       <div className="grade g3">
         {a.roteiros.map((r) => (
           <div key={r.id} className="card">
-            <b>{r.nome}</b>{r.quando && <p className="mudo" style={{ margin: "2px 0 8px", fontSize: 13.5 }}>{r.quando}</p>}
-            {r.linhas.map((l) => <p key={l.rotulo} style={{ margin: "0 0 6px", fontSize: 14 }}><b style={{ color: "var(--accent)" }}>{l.rotulo}:</b> {l.fala}</p>)}
+            <b>{r.nome}</b>{r.quando && <p className="mudo" style={{ margin: "2px 0 8px", fontSize: "var(--fs-apoio)" }}>{r.quando}</p>}
+            {r.linhas.map((l) => <p key={l.rotulo} style={{ margin: "0 0 6px", fontSize: "var(--fs-texto-p)" }}><b style={{ color: "var(--accent)" }}>{l.rotulo}:</b> {l.fala}</p>)}
           </div>
         ))}
       </div>
@@ -219,7 +220,7 @@ function Analise() {
       <div className="grade g3">{a.ideias.map((x) => <div key={x.titulo} className="card"><span className="selo espera">{x.formato}</span><b style={{ display: "block", marginTop: 6 }}>{x.titulo}</b><p style={{ margin: "4px 0 0" }}>{x.texto}</p></div>)}</div>
 
       <Cabecalho icone="chat" titulo="Guia de CTAs por situação" sub="O que falar no final de cada tipo de post" />
-      <div className="grade g3">{a.ctas.map((c, i) => <div key={i} className="card"><small className="mudo">{c.situacao}</small><blockquote style={{ margin: "6px 0", fontWeight: 700 }}>“{c.fala}”</blockquote><p style={{ margin: 0, fontSize: 13.5 }}>{c.porque}</p></div>)}</div>
+      <div className="grade g3">{a.ctas.map((c, i) => <div key={i} className="card"><small className="mudo">{c.situacao}</small><blockquote style={{ margin: "6px 0", fontWeight: 700 }}>“{c.fala}”</blockquote><p style={{ margin: 0, fontSize: "var(--fs-apoio)" }}>{c.porque}</p></div>)}</div>
 
       <div className="card mt card-borda" style={{ ["--c" as string]: "var(--accent)" }}>
         <b>Como vender sem parecer catálogo: {m.vender_sem_catalogo.titulo.toLowerCase()}</b>
@@ -254,7 +255,7 @@ function Analise() {
           </label>
         ))}
       </div>
-      <p className="mudo mt" style={{ fontSize: 12.5, textAlign: "center" }}>Análise do perfil · Método Loja Magnética com Camilla Ribeiro</p>
+      <p className="mudo mt" style={{ fontSize: "var(--fs-apoio)", textAlign: "center" }}>Análise do perfil · Método Loja Magnética com Camilla Ribeiro</p>
     </>
   );
 }

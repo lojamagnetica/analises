@@ -45,8 +45,8 @@ export default function Planeje() {
                 {i === 0 ? <span className="selo andamento">próximo mês</span> : <span />}
                 {p ? <span className={`selo ${STATUS_PLANO[p.status].classe}`}>{STATUS_PLANO[p.status].texto}</span> : <span className="selo espera">a planejar</span>}
               </div>
-              <h3 style={{ fontSize: 18 }}>{nomeMes(mes)}</h3>
-              <p className="mudo" style={{ fontSize: 13.5 }}>{dados.datas.filter((d) => d.mes === nMes).map((d) => d.titulo).join(" · ")}</p>
+              <h3 style={{ fontSize: "var(--fs-cartao)" }}>{nomeMes(mes)}</h3>
+              <p className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.datas.filter((d) => d.mes === nMes).map((d) => d.titulo).join(" · ")}</p>
               {meta && <div style={{ fontVariantNumeric: "tabular-nums" }}>Meta: <b>{moeda(meta)}</b></div>}
               {(!p || p.status === "rascunho") && (
                 <small style={{ color: atrasado ? "var(--red)" : undefined }}>{atrasado ? `Prazo era ${dia(prazo)}` : `Mandar até ${dia(prazo)}`}</small>

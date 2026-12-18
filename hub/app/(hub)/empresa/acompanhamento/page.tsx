@@ -10,6 +10,7 @@ import { diaDeLoja } from "@/lib/feriados";
 import { somarDias } from "@/lib/acoes-mes";
 import { mesesDoInicio } from "@/lib/plano-mes";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Alerta = { txt: string; grave: boolean };
 
@@ -89,9 +90,9 @@ export default function Acompanhamento() {
     <>
       <Titulo titulo="Lojas que precisam de atenção" sub="Quem está ficando para trás, antes de virar uma desistência: acesso, números da semana, a leitura da semana, a próxima reunião e o plano do mês. A CS resolve; a leitura da semana a CS revisa e encaminha, e a Camilla publica." />
       <div className="grade g3 mb">
-        <div className="kpi"><small>Lojas com algum alerta</small><b style={{ fontSize: 26, color: "var(--red)" }}>{linhas.filter((l) => l.graves).length}</b></div>
-        <div className="kpi"><small>Sem leitura publicada na semana de {dia(dados.semana)}</small><b style={{ fontSize: 26 }}>{semLeitura}</b></div>
-        <div className="kpi"><small>Sem reunião individual marcada (planos com reunião)</small><b style={{ fontSize: 26 }}>{linhas.filter((l) => !l.prox && l.individual).length}</b></div>
+        <div className="kpi"><small>Lojas com algum alerta</small><b style={{ fontSize: "var(--fs-numero)", color: "var(--red)" }}>{linhas.filter((l) => l.graves).length}</b></div>
+        <div className="kpi"><small>Sem leitura publicada na semana de {dia(dados.semana)}</small><b style={{ fontSize: "var(--fs-numero)" }}>{semLeitura}</b></div>
+        <div className="kpi"><small>Sem reunião individual marcada (planos com reunião)</small><b style={{ fontSize: "var(--fs-numero)" }}>{linhas.filter((l) => !l.prox && l.individual).length}</b></div>
       </div>
       <div className="card mb linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
         <span><b>Segunda à tarde: as devolutivas.</b> <span className="mudo">Toda segunda às 12h o Hub monta o rascunho da leitura de cada loja com os números. A CS revisa no Início de cada uma e encaminha; a Camilla publica.</span></span>
@@ -110,9 +111,9 @@ export default function Acompanhamento() {
       <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
         {mostrar.map(({ p, ultimo, prox, al, graves, plano, individual }) => (
           <div key={p.id} className="card card-borda" style={{ ["--c" as string]: graves ? "var(--red)" : "var(--line)" }}>
-            <div className="linha entre" style={{ gap: 8 }}><b style={{ fontSize: 16 }}>{p.loja}</b><small className="mudo">{plano || p.tipo}</small></div>
+            <div className="linha entre" style={{ gap: 8 }}><b style={{ fontSize: "var(--fs-texto)" }}>{exibirLoja(p.loja)}</b><small className="mudo">{plano || p.tipo}</small></div>
             <small className="mudo">Último acesso: {ultimo ? haQuanto(ultimo) : "nunca"} · {individual ? `Próxima reunião: ${prox ? dataHora(prox.data) : "nenhuma"}` : "Encontros em grupo"}</small>
-            <ul style={{ margin: "8px 0", paddingLeft: 18, fontSize: 14 }}>
+            <ul style={{ margin: "8px 0", paddingLeft: 18, fontSize: "var(--fs-texto-p)" }}>
               {al.map((a) => <li key={a.txt} style={{ color: a.grave ? "var(--red)" : "var(--muted)" }}>{a.txt}</li>)}
               {!al.length && <li className="mudo">Tudo em dia ✓</li>}
             </ul>

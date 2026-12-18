@@ -30,7 +30,7 @@ export default function AcoesDoMes() {
           {minha ? <span className="selo feito">{minha.concluida ? "concluída" : "ativada"}</span> : <span className="selo alerta">ainda não ativada</span>}
         </div>
         <h2 style={{ margin: "10px 0 4px" }}>{a.titulo}</h2>
-        <div className="mudo" style={{ fontSize: 13.5 }}>Preparação a partir de {dia(a.inicio)} · venda {dia(a.venda_inicio ?? a.data_acao)} a {dia(a.fim)}</div>
+        <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Preparação a partir de {dia(a.inicio)} · venda {dia(a.venda_inicio ?? a.data_acao)} a {dia(a.fim)}</div>
         <p style={{ marginBottom: 0 }}>{a.resumo.split(". ").slice(0, 2).join(". ")}{a.resumo.split(". ").length > 2 ? "." : ""}</p>
       </Link>
     );

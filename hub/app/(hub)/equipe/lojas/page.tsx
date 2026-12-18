@@ -9,6 +9,7 @@ import { Carregando, useDados } from "@/lib/hub";
 import { dataHora, haQuanto } from "@/lib/formato";
 import { ETAPAS } from "@/lib/jornada";
 import { buscarMinhasLojas, type LinhaLoja } from "@/lib/minhas-lojas";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const FILTROS = [
   { id: "todas", rotulo: "Todas", f: () => true },
@@ -30,7 +31,7 @@ function Situacao({ l }: { l: LinhaLoja }) {
         <span className="selo erro">{l.graves} {l.graves === 1 ? "urgente" : "urgentes"}</span>
         <small className="mudo" style={{ display: "block", marginTop: 4, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{l.motivos[0]}{l.motivos.length > 1 ? ` · e mais ${l.motivos.length - 1}` : ""}</small>
       </summary>
-      <ul style={{ margin: "6px 0 0", paddingLeft: 16, fontSize: 12, maxHeight: 220, overflowY: "auto" }}>{l.motivos.map((m, i) => <li key={i} className="mudo">{m}</li>)}</ul>
+      <ul style={{ margin: "6px 0 0", paddingLeft: 16, fontSize: "var(--fs-legenda)", maxHeight: 220, overflowY: "auto" }}>{l.motivos.map((m, i) => <li key={i} className="mudo">{m}</li>)}</ul>
     </details>
   );
   if (l.atrasoJornada) return <span className="selo alerta">jornada atrasada</span>;
@@ -66,14 +67,14 @@ export default function MinhasLojas() {
 
       {modo === "tabela" ? (
         <div className="card" style={{ overflowX: "auto", padding: 0 }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--fs-texto-p)" }}>
             <thead><tr style={{ textAlign: "left" }}>
               {["Loja", "Situação", "Etapa", "Termômetro", "Última conversa", "Entrou no Hub", "Pronta para a Claudia", "Caixa da semana", "Próxima reunião"].map((h) => <th key={h} style={{ padding: "10px 12px", borderBottom: "1px solid var(--line)", whiteSpace: "nowrap" }}>{h}</th>)}
             </tr></thead>
             <tbody>
               {lista.map((l) => (
                 <tr key={l.id} style={{ borderBottom: "1px solid var(--line)" }}>
-                  <td style={{ padding: "8px 12px" }}><Link href={`/equipe/loja?id=${l.id}`} style={{ fontWeight: 700, color: "inherit" }}>{l.loja}</Link>{l.responsavel && <div><small className="mudo">{l.responsavel}</small></div>}</td>
+                  <td style={{ padding: "8px 12px" }}><Link href={`/equipe/loja?id=${l.id}`} style={{ fontWeight: 700, color: "inherit" }}>{exibirLoja(l.loja)}</Link>{l.responsavel && <div><small className="mudo">{l.responsavel}</small></div>}</td>
                   <td style={{ padding: "8px 12px" }}><Situacao l={l} /></td>
                   <td style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>{nomeEtapa(l.etapa)}{l.dia != null && <div><small className="mudo">dia {l.dia}</small></div>}</td>
                   <td style={{ padding: "8px 12px" }}><Termometro valor={l.termometro} /></td>
@@ -96,7 +97,7 @@ export default function MinhasLojas() {
               <div style={{ display: "grid", gap: 8 }}>
                 {lista.filter((l) => l.etapa === e).map((l) => (
                   <Link key={l.id} href={`/equipe/loja?id=${l.id}`} className="card" style={{ padding: 10, textDecoration: "none", color: "inherit" }}>
-                    <div className="linha entre" style={{ gap: 6 }}><b>{l.loja}</b><Termometro valor={l.termometro} /></div>
+                    <div className="linha entre" style={{ gap: 6 }}><b>{exibirLoja(l.loja)}</b><Termometro valor={l.termometro} /></div>
                     <div className="mt"><Situacao l={l} /></div>
                     {l.proximoPasso && <small className="mudo" style={{ display: "block", marginTop: 4 }}>Próximo: {l.proximoPasso}</small>}
                   </Link>
@@ -108,7 +109,7 @@ export default function MinhasLojas() {
       )}
 
       <p className="mt"><button type="button" className="link-loja" onClick={() => setVerEx(!verEx)}>{verEx ? "Esconder" : "Ver"} as ex-mentoradas · {dados.ex.length}</button></p>
-      {verEx && <div className="card">{dados.ex.map((l) => <div key={l.id} style={{ padding: "4px 0" }}><Link href={`/equipe/loja?id=${l.id}`}>{l.loja}</Link></div>)}</div>}
+      {verEx && <div className="card">{dados.ex.map((l) => <div key={l.id} style={{ padding: "4px 0" }}><Link href={`/equipe/loja?id=${l.id}`}>{exibirLoja(l.loja)}</Link></div>)}</div>}
       <p className="ajuda mt">Para mudar a fase, o status ou a etapa de várias lojas de uma vez: <Link href="/equipe">Painel dos portais</Link> · <Link href="/equipe/central">Jornada (checklist das etapas)</Link> · <Link href="/empresa/carteira">Contratos e números (Gestão de Clientes)</Link>.</p>
     </>
   );

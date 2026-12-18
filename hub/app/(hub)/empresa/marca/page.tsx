@@ -61,7 +61,7 @@ function Grade({ itens }: { itens: Arquivo[] }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${BASE}/marca/${i.arq}`} alt={i.rotulo} loading="lazy" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
           </div>
-          <span style={{ fontSize: 13, fontWeight: 600, overflowWrap: "anywhere" }}>{i.rotulo}</span>
+          <span style={{ fontSize: "var(--fs-apoio)", fontWeight: 600, overflowWrap: "anywhere" }}>{i.rotulo}</span>
           <a className="btn s peq" href={`${BASE}/marca/${i.arq}`} download={i.arq}>Baixar</a>
         </div>
       ))}
@@ -80,8 +80,8 @@ export default function Marca() {
 
       <div className="card mb">
         <h2>Crachá de boas-vindas</h2>
-        <div className="aviso mb" style={{ fontSize: 14 }}><b>Cliente nova?</b> Faça o post de entrada pela <Link href="/equipe/central">Central do Cliente</Link> (ficha da cliente › Post de entrada): ele já vem com o nome, a foto e o plano dela e marca o passo no checklist.</div>
-        <p className="mudo" style={{ fontSize: 14 }}>Aqui fica o crachá para a casa: as fundadoras (Camilla e Claudia), convidadas, turma e bastidores. Escolha o plano, coloque o nome e a foto e baixe o story.</p>
+        <div className="aviso mb" style={{ fontSize: "var(--fs-texto-p)" }}><b>Cliente nova?</b> Faça o post de entrada pela <Link href="/equipe/central">Central do Cliente</Link> (ficha da cliente › Post de entrada): ele já vem com o nome, a foto e o plano dela e marca o passo no checklist.</div>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Aqui fica o crachá para a casa: as fundadoras (Camilla e Claudia), convidadas, turma e bastidores. Escolha o plano, coloque o nome e a foto e baixe o story.</p>
         <GeradorCracha />
       </div>
 
@@ -91,13 +91,13 @@ export default function Marca() {
         <>
       <div className="card mb">
         <h2>Logos</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Arquivos com fundo transparente. Use o black sobre fundo claro e o off-white sobre fundo escuro. O laranja é para detalhe. O símbolo é sempre de uma cor só.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Arquivos com fundo transparente. Use o black sobre fundo claro e o off-white sobre fundo escuro. O laranja é para detalhe. O símbolo é sempre de uma cor só.</p>
         <Grade itens={LOGOS} />
       </div>
 
       <div className="card mb">
         <h2>Instagram</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Foto de perfil (1080×1080) e capas dos destaques (1080×1920). O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Foto de perfil (1080×1080) e capas dos destaques (1080×1920). O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
         <Grade itens={INSTAGRAM} />
         <label className="rotulo" htmlFor="bio" style={{ marginTop: 16 }}>Bio do @magnetica.hub</label>
         <textarea id="bio" readOnly rows={4} value={BIO} />
@@ -111,8 +111,8 @@ export default function Marca() {
             {CORES.map((c) => (
               <div key={c.hex} style={{ background: c.hex, color: c.texto, borderRadius: 12, padding: 12, border: "1px solid var(--line)", display: "flex", flexDirection: "column", gap: 4 }}>
                 <strong>{c.nome}</strong>
-                <span style={{ fontSize: 13 }}>{c.hex}</span>
-                <span style={{ fontSize: 12, opacity: 0.85 }}>{c.papel}</span>
+                <span style={{ fontSize: "var(--fs-apoio)" }}>{c.hex}</span>
+                <span style={{ fontSize: "var(--fs-legenda)", opacity: 0.85 }}>{c.papel}</span>
               </div>
             ))}
           </div>
@@ -120,7 +120,7 @@ export default function Marca() {
         </div>
         <div className="card">
           <h2>Regras rápidas</h2>
-          <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+          <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: "var(--fs-texto-p)" }}>
             <li>A marca é <strong>magnética</strong>, em minúsculas. O @ é <strong>@magnetica.hub</strong>.</li>
             <li>Mostre a casa: as fundadoras (Camilla e Claudia), convidadas, turma e bastidores, cada uma com o crachá.</li>
             <li>Black e off-white dominam o feed; o laranja aparece pouco, só para destacar.</li>

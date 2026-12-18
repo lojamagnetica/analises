@@ -7,6 +7,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta, dataHora, moeda } from "@/lib/formato";
 import { buscarComercial } from "@/lib/comercial";
+import { exibirLoja } from "@/lib/nome-loja";
 
 function Comercial() {
   useEquipe();
@@ -36,7 +37,7 @@ function Comercial() {
           <tbody>
             {dados.oportunidades.length === 0 && <tr><td colSpan={4} className="mudo">Nenhum contrato terminando nos próximos 30 dias.</td></tr>}
             {dados.oportunidades.map((o) => (
-              <tr key={o.portal_id + o.data}><td><b>{o.loja}</b></td><td>{plano(o.plano)}</td><td>{o.motivo}</td><td style={{ whiteSpace: "nowrap" }}>{dataCurta(o.data)}</td></tr>
+              <tr key={o.portal_id + o.data}><td><b>{exibirLoja(o.loja)}</b></td><td>{plano(o.plano)}</td><td>{o.motivo}</td><td style={{ whiteSpace: "nowrap" }}>{dataCurta(o.data)}</td></tr>
             ))}
           </tbody>
         </table>
@@ -50,7 +51,7 @@ function Comercial() {
             {dados.vendas.length === 0 && <tr><td colSpan={6} className="mudo">Nenhuma venda registrada no Hub ainda.</td></tr>}
             {dados.vendas.map((v) => (
               <tr key={v.portal_id}>
-                <td><b>{v.loja}</b></td><td>{plano(v.plano_id)}</td><td>{v.valor ? moeda(Number(v.valor)) : "—"}</td>
+                <td><b>{exibirLoja(v.loja)}</b></td><td>{plano(v.plano_id)}</td><td>{v.valor ? moeda(Number(v.valor)) : "—"}</td>
                 <td>{v.pagamento_em ? dataCurta(v.pagamento_em) : "—"}</td><td>{v.vendido_por ?? "—"}</td>
                 <td>{v.recebida_em ? <span className="selo feito">recebida por {v.recebida_por} · {dataHora(v.recebida_em)}</span> : <span className="selo alerta">esperando a CS</span>}</td>
               </tr>

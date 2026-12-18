@@ -7,6 +7,7 @@ import { Copiar } from "@/components/Copiar";
 import { Carregando, useDados } from "@/lib/hub";
 import { dataHora } from "@/lib/formato";
 import { PERGUNTAS, STATUS, buscarSessoes, excluirSessao, linkSessao, salvarSessao, whatsSessao, type Sessao, type Status } from "@/lib/webinar-sessao";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** A oferta do webinar: o link e o QR code do formulário e a lista de quem pediu a Sessão Estratégica. */
 export function Sessoes({ setMsg }: { setMsg: (s: string) => void }) {
@@ -40,10 +41,10 @@ export function Sessoes({ setMsg }: { setMsg: (s: string) => void }) {
       </div>
 
       <div className="grade g4 mb">
-        <div className="card"><small className="mudo">Pedidos</small><div style={{ fontSize: 26, fontWeight: 700 }}>{dados.length}</div></div>
-        <div className="card"><small className="mudo">Querem o acompanhamento</small><div style={{ fontSize: 26, fontWeight: 700 }}>{quentes}</div></div>
-        <div className="card"><small className="mudo">Agendados</small><div style={{ fontSize: 26, fontWeight: 700 }}>{dados.filter((s) => s.status === "agendado").length}</div></div>
-        <div className="card"><small className="mudo">Sessões feitas</small><div style={{ fontSize: 26, fontWeight: 700 }}>{dados.filter((s) => s.status === "feito").length}</div></div>
+        <div className="card"><small className="mudo">Pedidos</small><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{dados.length}</div></div>
+        <div className="card"><small className="mudo">Querem o acompanhamento</small><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{quentes}</div></div>
+        <div className="card"><small className="mudo">Agendados</small><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{dados.filter((s) => s.status === "agendado").length}</div></div>
+        <div className="card"><small className="mudo">Sessões feitas</small><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{dados.filter((s) => s.status === "feito").length}</div></div>
       </div>
 
       <div className="chips mb" role="group" aria-label="Filtrar pela situação">
@@ -58,7 +59,7 @@ export function Sessoes({ setMsg }: { setMsg: (s: string) => void }) {
           <div key={s.id} className="card mb">
             <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
               <div>
-                <b>{s.nome}</b> · {s.loja || "—"} <small className="mudo">({s.cidade || "—"})</small>
+                <b>{s.nome}</b> · {exibirLoja(s.loja) || "—"} <small className="mudo">({s.cidade || "—"})</small>
                 {s.interesse === "Sim" && <span className="selo feito" style={{ marginLeft: 6 }}>quer o acompanhamento</span>}
                 <br /><small className="mudo">{dataHora(s.created_at)} · {s.faturamento || "—"} · desafio: {s.desafio || "—"}{s.origem !== "webinar" ? ` · origem: ${s.origem}` : ""}</small>
               </div>

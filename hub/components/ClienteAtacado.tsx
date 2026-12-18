@@ -27,11 +27,11 @@ export function LinhaLojista({ c, contatos, portalId, recarregar, reativacao, cu
     <div style={{ borderTop: "1px solid var(--line)", padding: "8px 0" }}>
       <div className="linha entre" style={{ gap: 8, alignItems: "flex-start", cursor: "pointer" }} onClick={() => setAberto(!aberto)}>
         <div style={{ minWidth: 0 }}>
-          <b>{c.nome}</b>{curva && <span className="selo espera" style={{ marginLeft: 6, fontSize: 11 }}>{curva}</span>}{c.exclusivo && <span className="selo andamento" style={{ marginLeft: 6, fontSize: 11 }}>exclusivo</span>}
+          <b>{c.nome}</b>{curva && <span className="selo espera" style={{ marginLeft: 6, fontSize: "var(--fs-legenda)" }}>{curva}</span>}{c.exclusivo && <span className="selo andamento" style={{ marginLeft: 6, fontSize: "var(--fs-legenda)" }}>exclusivo</span>}
           <div><small className="mudo">{[c.cidade, c.uf].filter(Boolean).join("/") || "sem praça"} · {c.canal || "sem canal"} · {c.vendedora || "sem vendedora"}{dias !== null ? ` · último pedido há ${dias} dias` : ""}{meus[0] ? ` · contato ${dia(meus[0].dia)}: ${meus[0].resultado}` : ""}</small></div>
         </div>
         <div style={{ textAlign: "right", flexShrink: 0 }}>
-          <b>{moeda(Number(c.total_ano))}</b><br /><span className={`selo ${SITUACOES[s].classe}`} style={{ fontSize: 11 }}>{SITUACOES[s].nome}</span>
+          <b>{moeda(Number(c.total_ano))}</b><br /><span className={`selo ${SITUACOES[s].classe}`} style={{ fontSize: "var(--fs-legenda)" }}>{SITUACOES[s].nome}</span>
         </div>
       </div>
       {reativacao && (
@@ -46,7 +46,7 @@ export function LinhaLojista({ c, contatos, portalId, recarregar, reativacao, cu
       )}
       {aberto && (
         <div style={{ background: "var(--soft)", borderRadius: 12, padding: 10, marginTop: 6 }}>
-          <b style={{ fontSize: 13.5 }}>Registrar contato</b>
+          <b style={{ fontSize: "var(--fs-apoio)" }}>Registrar contato</b>
           <div className="linha" style={{ gap: 6, flexWrap: "wrap", marginTop: 4 }}>
             <select value={res} onChange={(e) => setRes(e.target.value)} style={{ width: "auto", margin: 0 }}>{RESULTADOS.map((x) => <option key={x}>{x}</option>)}</select>
             <input type="text" placeholder="Observação (opcional)" value={obs} onChange={(e) => setObs(e.target.value)} style={{ flex: 1, minWidth: 160, margin: 0 }} />
@@ -54,8 +54,8 @@ export function LinhaLojista({ c, contatos, portalId, recarregar, reativacao, cu
               setErro(""); try { await registrarContato(portalId, c.id, c.vendedora, res, obs.trim()); setObs(""); recarregar(); } catch (e) { setErro((e as Error).message); }
             }}>Registrar</button>
           </div>
-          {meus.length > 0 && <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13 }}>{meus.slice(0, 5).map((k) => <li key={k.id}>{dia(k.dia)} · {k.vendedora || "—"} · {k.resultado}{k.obs ? ` · ${k.obs}` : ""}</li>)}</ul>}
-          {c.telefone && <a className="link-loja" style={{ fontSize: 13 }} href={`https://wa.me/55${c.telefone.replace(/\D/g, "").replace(/^55/, "")}`} target="_blank" rel="noopener">Abrir o WhatsApp</a>}
+          {meus.length > 0 && <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: "var(--fs-apoio)" }}>{meus.slice(0, 5).map((k) => <li key={k.id}>{dia(k.dia)} · {k.vendedora || "—"} · {k.resultado}{k.obs ? ` · ${k.obs}` : ""}</li>)}</ul>}
+          {c.telefone && <a className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} href={`https://wa.me/55${c.telefone.replace(/\D/g, "").replace(/^55/, "")}`} target="_blank" rel="noopener">Abrir o WhatsApp</a>}
           {!editando ? (
             <div className="linha mt" style={{ gap: 12 }}>
               <button type="button" className="link-loja" onClick={() => setEditando(true)}>Editar dados</button>
@@ -70,7 +70,7 @@ export function LinhaLojista({ c, contatos, portalId, recarregar, reativacao, cu
                 <label className="ajuda" style={{ display: "block" }}>Último pedido<input type="date" value={r.ultimo_pedido ?? ""} onChange={(e) => setR({ ...r, ultimo_pedido: e.target.value || null })} /></label>
                 <label className="ajuda" style={{ display: "block" }}>Total no ano (R$)<input type="number" value={r.total_ano} onChange={(e) => setR({ ...r, total_ano: Number(e.target.value) })} /></label>
               </div>
-              <label className="linha" style={{ gap: 6, fontSize: 14, cursor: "pointer" }}><input type="checkbox" checked={!!r.exclusivo} onChange={(e) => setR({ ...r, exclusivo: e.target.checked })} style={{ width: "auto", margin: 0 }} /> Tem exclusividade na praça (pela política)</label>
+              <label className="linha" style={{ gap: 6, fontSize: "var(--fs-texto-p)", cursor: "pointer" }}><input type="checkbox" checked={!!r.exclusivo} onChange={(e) => setR({ ...r, exclusivo: e.target.checked })} style={{ width: "auto", margin: 0 }} /> Tem exclusividade na praça (pela política)</label>
               <label className="ajuda" style={{ display: "block" }}>Observação<textarea rows={2} value={r.obs} onChange={(e) => setR({ ...r, obs: e.target.value })} /></label>
               <div className="linha" style={{ gap: 8 }}>
                 <button type="button" className="btn p peq" onClick={async () => { const { id: _i, portal_id: _p, ...d } = r; await salvar({ ...d, uf: d.uf.toUpperCase().slice(0, 2) }); setEditando(false); }}>Salvar</button>

@@ -55,10 +55,10 @@ export function Login({ erroInicial }: { erroInicial?: string }) {
       <div className="linha mt">
         <button className="btn p" disabled={enviando || !senha} type="submit">Entrar</button>
       </div>
-      <p className="mudo" style={{ fontSize: 14, marginTop: 14 }}>
+      <p className="mudo" style={{ fontSize: "var(--fs-texto-p)", marginTop: 14 }}>
         Esqueceu a senha ou é o seu primeiro acesso? Chame a equipe Magnética no WhatsApp: a gente te manda uma senha nova na hora.
       </p>
-      <button className="link-loja" disabled={enviando} type="button" onClick={receberLink} style={{ fontSize: 13 }}>
+      <button className="link-loja" disabled={enviando} type="button" onClick={receberLink} style={{ fontSize: "var(--fs-apoio)" }}>
         Prefiro receber um link no meu e-mail
       </button>
     </form>

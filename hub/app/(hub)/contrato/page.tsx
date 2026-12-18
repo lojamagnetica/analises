@@ -36,7 +36,7 @@ function AceiteDoContrato({ c, equipe, aoAceitar }: { c: ContratoAceite; equipe:
     <div className="card card-borda mb" style={{ ["--c" as string]: "var(--orange)", maxWidth: 760 }}>
       <h2 style={{ marginTop: 0 }}>Seu contrato para aceitar</h2>
       <p className="mudo" style={{ marginTop: 0 }}>Leia com calma. Ao aceitar aqui, o seu contrato fica assinado: não precisa imprimir nem assinar em outro lugar.</p>
-      <div style={{ whiteSpace: "pre-wrap", maxHeight: 420, overflowY: "auto", border: "1px solid var(--line)", borderRadius: 10, padding: 14, fontSize: 14.5, lineHeight: 1.55 }}>{c.texto}</div>
+      <div style={{ whiteSpace: "pre-wrap", maxHeight: 420, overflowY: "auto", border: "1px solid var(--line)", borderRadius: 10, padding: 14, fontSize: "var(--fs-texto-p)", lineHeight: 1.55 }}>{c.texto}</div>
       <div className="linha mt" style={{ gap: 8 }}>
         <button type="button" className="btn s peq" onClick={() => baixarPdf("Contrato Loja Magnética", c.texto).catch(() => {})}>Baixar em PDF para ler</button>
       </div>
@@ -102,14 +102,14 @@ export default function Contrato() {
             <Situacao c={atual} />
           </div>
           <div className="grade g3 mt">
-            <div className="kpi"><small>Começou em</small><b style={{ fontSize: 22 }}>{dia(atual.inicio)}</b></div>
-            <div className="kpi"><small>Termina em</small><b style={{ fontSize: 22 }}>{dia(atual.fim)}</b></div>
-            <div className="kpi"><small>Faltam</small><b style={{ fontSize: 22 }}>{t ? `${t.faltam} dia${t.faltam === 1 ? "" : "s"}` : "—"}</b></div>
+            <div className="kpi"><small>Começou em</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{dia(atual.inicio)}</b></div>
+            <div className="kpi"><small>Termina em</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{dia(atual.fim)}</b></div>
+            <div className="kpi"><small>Faltam</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t ? `${t.faltam} dia${t.faltam === 1 ? "" : "s"}` : "—"}</b></div>
           </div>
           {atual.arquivo && <div className="mt"><button className="btn p peq" type="button" onClick={() => abrirContratoAssinado(atual.arquivo!)}>Abrir meu contrato assinado</button></div>}
           {t && (
             <div className="mt">
-              <div className="linha entre" style={{ fontSize: 14, marginBottom: 6 }}>
+              <div className="linha entre" style={{ fontSize: "var(--fs-texto-p)", marginBottom: 6 }}>
                 <b>Mês {t.mes} de {t.total}</b>
                 <span className="mudo">{t.acabou ? "terminou" : `faltam ${t.faltam} dia${t.faltam === 1 ? "" : "s"}`}</span>
               </div>

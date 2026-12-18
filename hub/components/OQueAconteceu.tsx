@@ -7,6 +7,7 @@ import { CANAIS } from "@/lib/contatos";
 import { useEquipe } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
+import { exibirLoja } from "@/lib/nome-loja";
 
 export function OQueAconteceu({ registro, feito, inicial, comCanal = false, rotulo = "O que aconteceu?" }: {
   registro: Registro; feito: (resultado: Resultado, retomar: string | null) => void; inicial?: Resultado; comCanal?: boolean; rotulo?: string;
@@ -72,7 +73,7 @@ export function OQueAconteceu({ registro, feito, inicial, comCanal = false, rotu
         <button type="button" className="btn p peq" disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar"}</button>
         <button type="button" className="btn s peq" onClick={() => setAberto(false)}>Cancelar</button>
       </div>
-      <small className="mudo">Fica no histórico da loja{registro.loja ? ` (${registro.loja})` : ""}.</small>
+      <small className="mudo">Fica no histórico da loja{registro.loja ? ` (${exibirLoja(registro.loja)})` : ""}.</small>
     </div>
   );
 }

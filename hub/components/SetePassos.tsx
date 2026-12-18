@@ -18,7 +18,7 @@ export function SetePassos({ passos, atual }: { passos: Passo[]; atual: number }
           <div key={p.numero} className="card card-borda etapa" style={{ ["--c" as string]: cor }}>
             <span className={`selo ${feito ? "feito" : agora ? "andamento" : "espera"}`}>{feito ? "feito" : agora ? "agora" : "a seguir"}</span>
             <span className="quadrado" style={{ ["--c" as string]: cor }}>
-              {feito ? <Icone nome="check" /> : <b style={{ fontSize: 18 }}>{p.numero}</b>}
+              {feito ? <Icone nome="check" /> : <b style={{ fontSize: "var(--fs-cartao)" }}>{p.numero}</b>}
             </span>
             <h3>{p.titulo}</h3>
             <p>{p.descricao}</p>

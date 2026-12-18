@@ -40,14 +40,14 @@ export function AcessosDaLoja({ portalId, loja, aoMudar }: { portalId: string; l
   return (
     <div className="acessos-loja">
       <div className="linha entre" style={{ gap: 8 }}>
-        <b className="titulo-serif" style={{ fontSize: 20 }}>Acessos da loja</b>
+        <b className="titulo-serif" style={{ fontSize: "var(--fs-secao)" }}>Acessos da loja</b>
         <small className="mudo">{dados.pessoas.length} {dados.pessoas.length === 1 ? "pessoa" : "pessoas"}</small>
       </div>
       {erro && <div className="aviso mt" style={{ color: "var(--red)" }}>{erro}</div>}
       {res && (
         <div className="aviso ok mt">
           <b>{res.linkFixo ? `Link fixo de ${res.pessoa.nome}` : `Acesso de ${res.pessoa.nome}`}</b>
-          <div style={{ whiteSpace: "pre-wrap", fontSize: 14, margin: "6px 0" }}>{res.mensagem}</div>
+          <div style={{ whiteSpace: "pre-wrap", fontSize: "var(--fs-texto-p)", margin: "6px 0" }}>{res.mensagem}</div>
           <div className="linha" style={{ gap: 8 }}><Copiar texto={res.mensagem} rotulo="Copiar a mensagem" /><button type="button" className="btn s peq" onClick={() => setRes(null)}>Fechar</button></div>
         </div>
       )}
@@ -59,7 +59,7 @@ export function AcessosDaLoja({ portalId, loja, aoMudar }: { portalId: string; l
           <div key={p.id} className="acesso-pessoa">
             <div style={{ minWidth: 0 }}>
               <b>{p.nome || "Sem nome"}</b> <span className="selo andamento">{TIPOS_ACESSO.find((t) => t.id === tipo)?.nome}</span>
-              <div className="mudo" style={{ fontSize: 13 }}>{semEmail(p.email) ? "entra pelo link fixo" : p.email} · {p.ultimo_acesso ? `último acesso ${haQuanto(p.ultimo_acesso)}` : "nunca entrou"}</div>
+              <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{semEmail(p.email) ? "entra pelo link fixo" : p.email} · {p.ultimo_acesso ? `último acesso ${haQuanto(p.ultimo_acesso)}` : "nunca entrou"}</div>
             </div>
             <div className="linha" style={{ gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
               <select aria-label={`Tipo de acesso de ${p.nome ?? "pessoa"}`} value={tipo} disabled={!!ocupado}
@@ -98,8 +98,8 @@ export function AcessosDaLoja({ portalId, loja, aoMudar }: { portalId: string; l
 
       {dados.registros.length > 0 && (
         <details className="mt">
-          <summary className="mudo" style={{ cursor: "pointer", fontSize: 13 }}>Quem mexeu nos acessos ({dados.registros.length})</summary>
-          <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13 }}>
+          <summary className="mudo" style={{ cursor: "pointer", fontSize: "var(--fs-apoio)" }}>Quem mexeu nos acessos ({dados.registros.length})</summary>
+          <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: "var(--fs-apoio)" }}>
             {dados.registros.map((r) => <li key={r.id}>{dataHora(r.em)} · <b>{r.por_nome ?? "Equipe"}</b> {r.acao}{r.alvo_nome ? ` · ${r.alvo_nome}` : ""}{r.detalhe ? ` · ${r.detalhe}` : ""}</li>)}
           </ul>
         </details>

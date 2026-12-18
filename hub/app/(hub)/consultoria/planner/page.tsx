@@ -15,6 +15,7 @@ import {
   COR_FRENTE, DIAS_SEMANA, ativa, mesCurto, FREQS, FRENTES, SITUACAO_ROTULO, buscarPlanner, cumprimento, deHoje, frentesDa, modeloMentoria, modeloPlanner, novoBloco, salvarPlanner,
   type Bloco, type Freq, type Frente, type Planner,
 } from "@/lib/planner";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const passos = (como: string) => como.split("\n").map((x) => x.trim()).filter(Boolean);
 
@@ -37,11 +38,11 @@ function EscolherDia({ b, mudar }: { b: Bloco; mudar: (b: Bloco) => void }) {
 function QuemFaz({ b, mudar }: { b: Bloco; mudar: (b: Bloco) => void }) {
   const [v, setV] = useState(b.quem);
   return (
-    <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 13 }}>
+    <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: "var(--fs-apoio)" }}>
       <Icone nome="users" tamanho={16} />
       <input type="text" placeholder="Quem faz?" value={v} onChange={(e) => setV(e.target.value)}
         onBlur={() => { if (v.trim() !== b.quem) mudar({ ...b, quem: v.trim() }); }}
-        style={{ margin: 0, padding: "6px 8px", fontSize: 13, borderColor: b.quem ? undefined : "var(--red)" }} />
+        style={{ margin: 0, padding: "6px 8px", fontSize: "var(--fs-apoio)", borderColor: b.quem ? undefined : "var(--red)" }} />
     </label>
   );
 }
@@ -84,14 +85,14 @@ function Cartao({ b, mudar, tirar, frentes }: { b: Bloco; mudar: (b: Bloco) => v
           {/* A situação de hoje, do formulário da rotina: o que a loja já faz vira manutenção; o resto, prioridade. */}
           {b.situacao && <span className={`selo ${b.situacao === "certo" ? "feito" : b.situacao === "sem_constancia" ? "andamento" : "espera"}`} style={{ marginLeft: 6 }}>{SITUACAO_ROTULO[b.situacao]}</span>}
         </small>
-        <button type="button" className="link-loja" style={{ fontSize: 12.5 }} onClick={() => setEditando(true)}>Editar</button>
+        <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} onClick={() => setEditando(true)}>Editar</button>
       </div>
-      <div style={{ fontWeight: 700, fontSize: 14.5 }}>{b.titulo}</div>
+      <div style={{ fontWeight: 700, fontSize: "var(--fs-texto-p)" }}>{b.titulo}</div>
       {b.detalhe && <small className="mudo">{b.detalhe}</small>}
       {lista.length > 0 && (
         <details style={{ marginTop: 6 }}>
-          <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 600 }}>Como fazer</summary>
-          <ol style={{ margin: "6px 0 0", paddingLeft: 20, fontSize: 13.5 }}>{lista.map((x, i) => <li key={i} style={{ marginBottom: 3 }}>{x}</li>)}</ol>
+          <summary style={{ cursor: "pointer", fontSize: "var(--fs-apoio)", fontWeight: 600 }}>Como fazer</summary>
+          <ol style={{ margin: "6px 0 0", paddingLeft: 20, fontSize: "var(--fs-apoio)" }}>{lista.map((x, i) => <li key={i} style={{ marginBottom: 3 }}>{x}</li>)}</ol>
         </details>
       )}
       {/* A conversa individual e o feedback do meio do mês levam ao Feedback do time (uma conversa por pessoa, separada da análise da semana). */}
@@ -156,7 +157,7 @@ export default function PlannerGestao() {
 
   return (
     <>
-      <Titulo titulo={`Planner de gestão${(portal.lojas?.length ?? 0) > 1 ? ` · ${loja}` : ""}`} sub="Todas as demandas da sua gestão, separadas em diárias, semanais e mensais, com o passo a passo de cada uma. Comece pelo foco de hoje e marque o que fizer." />
+      <Titulo titulo={`Planner de gestão${(portal.lojas?.length ?? 0) > 1 ? ` · ${exibirLoja(loja)}` : ""}`} sub="Todas as demandas da sua gestão, separadas em diárias, semanais e mensais, com o passo a passo de cada uma. Comece pelo foco de hoje e marque o que fizer." />
 
       {/* A rotina da gestão (caixa, relatórios, reuniões e 1:1) fica aqui, no topo do Planner. */}
       {portal.tipo === "Consultoria" && <RotinaDaGestao />}
@@ -214,9 +215,9 @@ export default function PlannerGestao() {
           <div key={dia} style={{ background: dia === hojeDow ? "var(--accent-soft)" : "var(--soft)", borderRadius: 12, padding: 10 }}>
             <b>{DIAS_SEMANA[dia]}</b>
             {semanais.filter((b) => b.dia === dia).sort((a, b) => ordem(a) - ordem(b)).map((b) => (
-              <div key={b.id} style={{ fontSize: 12.5, marginTop: 6, paddingLeft: 6, borderLeft: `3px solid ${COR_FRENTE[b.frente]}` }}>{b.titulo}</div>
+              <div key={b.id} style={{ fontSize: "var(--fs-apoio)", marginTop: 6, paddingLeft: 6, borderLeft: `3px solid ${COR_FRENTE[b.frente]}` }}>{b.titulo}</div>
             ))}
-            {!semanais.some((b) => b.dia === dia) && <div className="mudo" style={{ fontSize: 12.5, marginTop: 6 }}>Livre</div>}
+            {!semanais.some((b) => b.dia === dia) && <div className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 6 }}>Livre</div>}
           </div>
         ))}
       </div>
@@ -235,7 +236,7 @@ export default function PlannerGestao() {
         return (
           <div key={fq.id} className="mb">
             <div className="secao">{fq.titulo} · {itens.length}</div>
-            <p className="mudo" style={{ margin: "-4px 0 10px", fontSize: 13.5 }}>{fq.sub}</p>
+            <p className="mudo" style={{ margin: "-4px 0 10px", fontSize: "var(--fs-apoio)" }}>{fq.sub}</p>
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
               {itens.map((b) => <Cartao key={b.id} b={b} mudar={mudar} tirar={() => tirar(b.id)} frentes={frentes} />)}
               <button type="button" className="btn s peq" style={{ alignSelf: "start" }} onClick={() => salvar({ ...atual, blocos: [...atual.blocos, novoBloco(fq.id, filtro ?? "Gestão")] })}>+ demanda</button>
@@ -246,7 +247,7 @@ export default function PlannerGestao() {
       {depois.length > 0 && (
         <div className="mb">
           <div className="secao">Começam depois · {depois.length}</div>
-          <p className="mudo" style={{ margin: "-4px 0 10px", fontSize: 13.5 }}>Demandas que só entram no planner a partir do mês marcado. Até lá, ficam fora do Hoje e da semana.</p>
+          <p className="mudo" style={{ margin: "-4px 0 10px", fontSize: "var(--fs-apoio)" }}>Demandas que só entram no planner a partir do mês marcado. Até lá, ficam fora do Hoje e da semana.</p>
           <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 12 }}>
             {depois.map((b) => <Cartao key={b.id} b={b} mudar={mudar} tirar={() => tirar(b.id)} frentes={frentes} />)}
           </div>

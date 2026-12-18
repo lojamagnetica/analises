@@ -85,7 +85,7 @@ function Grade({ itens }: { itens: Arquivo[] }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${BASE}${PASTA}/${i.arq}`} alt={i.rotulo} loading="lazy" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
           </div>
-          <span style={{ fontSize: 13, fontWeight: 600, overflowWrap: "anywhere" }}>{i.rotulo}</span>
+          <span style={{ fontSize: "var(--fs-apoio)", fontWeight: 600, overflowWrap: "anywhere" }}>{i.rotulo}</span>
           <a className="btn s peq" href={`${BASE}${PASTA}/${i.arq}`} download={i.arq.split("/").pop()}>Baixar</a>
         </div>
       ))}
@@ -99,19 +99,19 @@ export function KitLojasMagneticas() {
 
       <div className="card mb">
         <h2>Logos</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Fundo transparente. Preto sobre fundo claro, off-white sobre fundo escuro. O nome é sempre em minúsculas, &quot;lojas&quot; e &quot;magnéticas&quot; do mesmo tamanho e alinhados à esquerda.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Fundo transparente. Preto sobre fundo claro, off-white sobre fundo escuro. O nome é sempre em minúsculas, &quot;lojas&quot; e &quot;magnéticas&quot; do mesmo tamanho e alinhados à esquerda.</p>
         <Grade itens={LOGOS} />
       </div>
 
       <div className="card mb">
         <h2>Símbolos e assinaturas</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>O ímã sozinho, sem nome, é a assinatura dos posts e a marca d&apos;água. Monograma e selo entram em destaques, materiais e brindes.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>O ímã sozinho, sem nome, é a assinatura dos posts e a marca d&apos;água. Monograma e selo entram em destaques, materiais e brindes.</p>
         <Grade itens={SIMBOLOS} />
       </div>
 
       <div className="card mb">
         <h2>Perfil e bio</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Foto de perfil 1080×1080: a oficial é o nome escrito sobre off-white.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Foto de perfil 1080×1080: a oficial é o nome escrito sobre off-white.</p>
         <Grade itens={PERFIL} />
         <label className="rotulo" htmlFor="bio" style={{ marginTop: 16 }}>Bio do @lojasmagneticas</label>
         <textarea id="bio" readOnly rows={4} value={BIO} />
@@ -120,7 +120,7 @@ export function KitLojasMagneticas() {
 
       <div className="card mb">
         <h2>Destaques</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Comece aqui, Formação, Método, Conteúdo, Eventos e Marcas. Capas 1080×1920 em duas versões (a off-white é a da foto de perfil). O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Comece aqui, Formação, Método, Conteúdo, Eventos e Marcas. Capas 1080×1920 em duas versões (a off-white é a da foto de perfil). O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
         <h3 style={{ margin: "8px 0" }}>Off-white</h3>
         <Grade itens={destaques("claro")} />
         <h3 style={{ margin: "16px 0 8px" }}>Preto</h3>
@@ -129,7 +129,7 @@ export function KitLojasMagneticas() {
 
       <div className="card mb">
         <h2>Stories dos destaques</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>A sequência que explica cada destaque, na ordem de postar. Poste os stories e adicione cada um ao destaque com a capa acima.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>A sequência que explica cada destaque, na ordem de postar. Poste os stories e adicione cada um ao destaque com a capa acima.</p>
         {DESTAQUES.map((d) => (
           <div key={d.pasta}>
             <h3 style={{ margin: "16px 0 8px" }}>{d.nome}</h3>
@@ -140,7 +140,7 @@ export function KitLojasMagneticas() {
 
       <div className="card mb">
         <h2>Estampa de ímãs</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Fundo de stories, capas, telão de evento e embalagens.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Fundo de stories, capas, telão de evento e embalagens.</p>
         <Grade itens={ESTAMPAS} />
       </div>
 
@@ -156,8 +156,8 @@ export function KitLojasMagneticas() {
             {CORES.map((c) => (
               <div key={c.hex} style={{ background: c.hex, color: c.texto, borderRadius: 12, padding: 12, border: "1px solid var(--line)", display: "flex", flexDirection: "column", gap: 4 }}>
                 <strong>{c.nome}</strong>
-                <span style={{ fontSize: 13 }}>{c.hex}</span>
-                <span style={{ fontSize: 12, opacity: 0.85 }}>{c.papel}</span>
+                <span style={{ fontSize: "var(--fs-apoio)" }}>{c.hex}</span>
+                <span style={{ fontSize: "var(--fs-legenda)", opacity: 0.85 }}>{c.papel}</span>
               </div>
             ))}
           </div>
@@ -165,7 +165,7 @@ export function KitLojasMagneticas() {
         </div>
         <div className="card">
           <h2>Regras rápidas</h2>
-          <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: 14 }}>
+          <ul style={{ margin: 0, paddingLeft: 18, display: "flex", flexDirection: "column", gap: 6, fontSize: "var(--fs-texto-p)" }}>
             <li>O perfil é da empresa: fala &quot;nós&quot;, e cada fundadora assina o tema dela.</li>
             <li>Preto e off-white dominam o feed. A cor fica por conta das fotos das lojas e das marcas.</li>
             <li>O símbolo é sempre de uma cor só.</li>

@@ -6,7 +6,7 @@ import { Icone } from "@/components/Icone";
 /** As regras dos pontos, as mesmas para a equipe (link pessoal) e para a gestora. */
 export function RegrasDosPontos() {
   return (
-    <div style={{ fontSize: 15 }}>
+    <div style={{ fontSize: "var(--fs-texto)" }}>
       <p style={{ margin: "0 0 6px" }}><b>Todo mundo pode ganhar.</b> Quem usa certo e cumpre as missões em dia vai somando pontos.</p>
       <ul style={{ margin: 0, paddingLeft: 20 }}>
         <li><b>Cada missão do dia vale 10 pontos</b>, em média. Marque no mesmo dia.</li>
@@ -34,31 +34,31 @@ export function PontosDaVez({ p, vibrar = false }: { p: PontosDaPessoa; vibrar?:
   return (
     <div className="card mb">
       <div className="linha entre" style={{ alignItems: "baseline" }}>
-        <b style={{ fontSize: 18 }}>Meus pontos</b>
-        <span title="Estrelas" style={{ fontSize: 16, fontWeight: 700 }}><Icone nome="star" className="tranca" /> {p.estrelas}{p.estrela_hoje ? " · hoje ✓" : ""}</span>
+        <b style={{ fontSize: "var(--fs-cartao)" }}>Meus pontos</b>
+        <span title="Estrelas" style={{ fontSize: "var(--fs-texto)", fontWeight: 700 }}><Icone nome="star" className="tranca" /> {p.estrelas}{p.estrela_hoje ? " · hoje ✓" : ""}</span>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 6 }}>
-        <span className={vibrar ? "vez-vibra" : undefined} style={{ fontSize: 34, fontWeight: 800, lineHeight: 1 }}>{p.saldo}</span><span className="mudo">pontos</span>
+        <span className={vibrar ? "vez-vibra" : undefined} style={{ fontSize: "var(--fs-numero-g)", fontWeight: 700, lineHeight: 1 }}>{p.saldo}</span><span className="mudo">pontos</span>
         {p.vouchers > 0 && <span className="selo feito" style={{ marginLeft: "auto" }}>{p.vouchers} {p.vouchers === 1 ? "voucher" : "vouchers"} de R$ 500</span>}
       </div>
       <div style={{ height: 12, borderRadius: 6, background: "var(--line)", marginTop: 10, overflow: "hidden" }}>
         <div style={{ width: `${pct}%`, height: "100%", background: "var(--orange)", transition: "width .6s" }} />
       </div>
       <small className="mudo">Faltam <b>{falta}</b> pontos para um voucher de R$ 500 em compras.</small>
-      <div style={{ marginTop: 10, background: "var(--soft)", borderRadius: 12, padding: "8px 12px", fontSize: 14 }}>
+      <div style={{ marginTop: 10, background: "var(--soft)", borderRadius: 12, padding: "8px 12px", fontSize: "var(--fs-texto-p)" }}>
         <b>Destaque da loja:</b> você tem <b>{p.destaque.estrelas} <Icone nome="star" tamanho={14} /></b> em {p.destaque.mes}.{" "}
         {p.destaque.lider_estrelas === 0 ? "Ninguém somou estrelas ainda. Dá para ser a primeira!"
           : p.destaque.posicao === 1 ? "Você está em 1º lugar!"
           : `${p.destaque.lider} lidera com ${p.destaque.lider_estrelas} estrelas.`}
       </div>
-      <p style={{ margin: "10px 0 0", fontSize: 14 }}>
+      <p style={{ margin: "10px 0 0", fontSize: "var(--fs-texto-p)" }}>
         Esta semana: {p.semana.atend === 0 ? "nenhum atendimento registrado ainda." : <>{p.semana.feitos} de {p.semana.atend} atendimentos com resultado ({sem}%). {p.semana.bonus ? "Bônus de 5 estrelas garantido!" : "Com 80% ou mais, são 5 estrelas."}</>}
       </p>
       {p.hist.length > 0 && (
         <div style={{ marginTop: 10, borderTop: "1px solid var(--line)", paddingTop: 6 }}>
           <small className="mudo">Últimos pontos</small>
           {p.hist.slice(0, 4).map((h, i) => (
-            <div key={i} className="linha entre" style={{ fontSize: 14, marginTop: 4, gap: 8 }}>
+            <div key={i} className="linha entre" style={{ fontSize: "var(--fs-texto-p)", marginTop: 4, gap: 8 }}>
               <span style={{ flex: 1 }}>{h.texto}</span><b style={{ color: h.pontos < 0 ? "var(--muted)" : "var(--red)" }}>{h.pontos !== 0 ? `${h.pontos > 0 ? "+" : ""}${h.pontos}` : ""}{h.estrelas > 1 ? ` · +${h.estrelas} estrelas` : h.estrelas === 1 && h.pontos === 0 ? "+1 estrela" : ""}</b>
             </div>
           ))}

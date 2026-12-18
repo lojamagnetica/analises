@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
 import { QUEM_OPCOES as QUEM, SUGESTOES, VINCULOS, buscarCombinados, excluirCombinado, faltaNoCombinado, liberarAcompanhamento, type NovoCombinado, type Quem } from "@/lib/combinados";
+import { exibirLoja } from "@/lib/nome-loja";
 
 export function CombinadosDaEntrega({ portalId, loja }: { portalId: string; loja: string }) {
   const { nome } = useEquipe();
@@ -21,7 +22,7 @@ export function CombinadosDaEntrega({ portalId, loja }: { portalId: string; loja
   const mudar = (chave: string, parte: Partial<NovoCombinado>) => setItens((l) => l.map((i) => (i.chave === chave ? { ...i, ...parte } : i)));
   const acrescentar = () => { const t = livre.trim(); if (!t || marcado(t)) return; setItens((l) => [...l, { chave: t, texto: t, quem: "loja", prazo: null }]); setLivre(""); };
   const liberar = async () => {
-    if (!(await confirmar(`Registrar ${itens.length} ${itens.length === 1 ? "combinado" : "combinados"} e passar ${loja} para o acompanhamento da CS?`))) return;
+    if (!(await confirmar(`Registrar ${itens.length} ${itens.length === 1 ? "combinado" : "combinados"} e passar ${exibirLoja(loja)} para o acompanhamento da CS?`))) return;
     setSalvando(true);
     try { await liberarAcompanhamento(portalId, itens.map(({ chave: _c, ...i }) => i), nome?.split(" ")[0] ?? ""); setItens([]); recarregar(); } catch (e) { avisar((e as Error).message); }
     setSalvando(false);
@@ -29,7 +30,7 @@ export function CombinadosDaEntrega({ portalId, loja }: { portalId: string; loja
   return (
     <div className="card card-borda mb" style={{ ["--c" as string]: "var(--red)" }}>
       <h3 style={{ marginTop: 0 }}>Combinados da loja</h3>
-      <p className="mudo" style={{ marginTop: 0 }}>O que {loja} vai começar a fazer. A loja vê no Início dela e a Claudia acompanha cada prazo. Os combinados saem da loja, não de nós.</p>
+      <p className="mudo" style={{ marginTop: 0 }}>O que {exibirLoja(loja)} vai começar a fazer. A loja vê no Início dela e a Claudia acompanha cada prazo. Os combinados saem da loja, não de nós.</p>
 
       {dados.length > 0 && (
         <div className="mb">

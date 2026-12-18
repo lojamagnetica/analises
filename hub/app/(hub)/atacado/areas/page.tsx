@@ -59,7 +59,7 @@ export default function Areas() {
         {lista.map((a) => (
           <div key={a.id} style={{ borderTop: "1px solid var(--line)", padding: "8px 0" }}>
             <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-              <span><b>{a.cidade}{a.uf ? `/${a.uf}` : ""}</b> <span className={`selo ${POTENCIAIS[a.potencial]?.classe ?? "espera"}`} style={{ fontSize: 11 }}>potencial {POTENCIAIS[a.potencial]?.nome.toLowerCase()}</span> <small className="mudo">· {STATUS_AREA[a.status] ?? a.status} · {a.responsavel || "sem responsável"} · {prospectsEm(a)} em prospecção</small></span>
+              <span><b>{a.cidade}{a.uf ? `/${a.uf}` : ""}</b> <span className={`selo ${POTENCIAIS[a.potencial]?.classe ?? "espera"}`} style={{ fontSize: "var(--fs-legenda)" }}>potencial {POTENCIAIS[a.potencial]?.nome.toLowerCase()}</span> <small className="mudo">· {STATUS_AREA[a.status] ?? a.status} · {a.responsavel || "sem responsável"} · {prospectsEm(a)} em prospecção</small></span>
               <span className="linha" style={{ gap: 12 }}>
                 <button type="button" className="link-loja" onClick={async () => {
                   const nome = (await perguntar(`Nome da loja para prospectar em ${a.cidade}:`)); if (!nome?.trim()) return;

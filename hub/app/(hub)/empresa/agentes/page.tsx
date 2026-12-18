@@ -31,7 +31,7 @@ function Cartao({ a, dados, recarregar, extra }: { a: Agente; dados: Record<stri
       {aberto && (
         <div className="mt">
           <p className="ajuda" style={{ marginTop: 0 }}>Escreva como se fosse explicar para uma pessoa nova da equipe: o que fazer, o que nunca fazer, o tom e a ordem. Se um texto dele saiu errado, acrescente a regra aqui.</p>
-          <textarea rows={18} value={texto} onChange={(e) => setTexto(e.target.value)} style={{ fontSize: 14, lineHeight: 1.5 }} />
+          <textarea rows={18} value={texto} onChange={(e) => setTexto(e.target.value)} style={{ fontSize: "var(--fs-texto-p)", lineHeight: 1.5 }} />
           <div className="linha mt" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
             <button type="button" className="btn p peq" disabled={!mudou || !texto.trim()} onClick={() => salvar(texto)}>Salvar</button>
             {mudou && <button type="button" className="btn s peq" onClick={() => setTexto(atual)}>Descartar</button>}
@@ -67,8 +67,8 @@ export default function Agentes() {
       {!dados.exemplos.length && <p className="mudo">Ainda nenhum: aparecem aqui a partir da primeira leitura que você publicar.</p>}
       {dados.exemplos.map((e, i) => (
         <div key={i} className="grade g2 mt" style={{ gap: 10 }}>
-          <div style={{ background: "var(--soft)", borderRadius: 10, padding: 10 }}><small className="mudo">Rascunho do agente · semana de {dia(e.semana)}</small><p style={{ margin: "4px 0", fontSize: 14 }}>{e.rascunho?.texto}</p></div>
-          <div style={{ background: "var(--soft)", borderRadius: 10, padding: 10 }}><small className="mudo">A sua versão publicada</small><p style={{ margin: "4px 0", fontSize: 14 }}>{e.final?.texto}</p></div>
+          <div style={{ background: "var(--soft)", borderRadius: 10, padding: 10 }}><small className="mudo">Rascunho do agente · semana de {dia(e.semana)}</small><p style={{ margin: "4px 0", fontSize: "var(--fs-texto-p)" }}>{e.rascunho?.texto}</p></div>
+          <div style={{ background: "var(--soft)", borderRadius: 10, padding: 10 }}><small className="mudo">A sua versão publicada</small><p style={{ margin: "4px 0", fontSize: "var(--fs-texto-p)" }}>{e.final?.texto}</p></div>
         </div>
       ))}
     </details>

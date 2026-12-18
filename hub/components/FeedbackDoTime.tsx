@@ -11,22 +11,22 @@ function CartaoPessoa({ p }: { p: PessoaFeedback }) {
   return (
     <div className="card" style={{ padding: 16 }}>
       <div className="linha" style={{ alignItems: "center", gap: 10, marginBottom: 10 }}>
-        <span aria-hidden style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--red)", color: "#fff", display: "grid", placeItems: "center", fontWeight: 800, flex: "none" }}>{iniciais(p.nome)}</span>
-        <div><b style={{ fontSize: 17 }}>{p.nome || "Sem nome"}</b>{p.funcao && <div className="mudo" style={{ fontSize: 13 }}>{p.funcao}</div>}</div>
+        <span aria-hidden style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--red)", color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, flex: "none" }}>{iniciais(p.nome)}</span>
+        <div><b style={{ fontSize: "var(--fs-cartao)" }}>{p.nome || "Sem nome"}</b>{p.funcao && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{p.funcao}</div>}</div>
       </div>
       {PASSOS_FEEDBACK.filter((x) => p[x.chave]?.trim()).map((x) => (
         <div key={x.chave} style={{ display: "flex", gap: 10, margin: "10px 0" }}>
-          <span aria-hidden style={{ width: 24, height: 24, borderRadius: "50%", background: x.cor, color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 13, flex: "none", marginTop: 1 }}>{x.n}</span>
+          <span aria-hidden style={{ width: 24, height: 24, borderRadius: "50%", background: x.cor, color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, fontSize: "var(--fs-apoio)", flex: "none", marginTop: 1 }}>{x.n}</span>
           <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 700, fontSize: 13, color: x.cor, textTransform: "uppercase", letterSpacing: ".04em" }}>{x.titulo}</div>
-            <div style={{ whiteSpace: "pre-line", fontSize: 14.5 }}>{p[x.chave]}</div>
+            <div style={{ fontWeight: 700, fontSize: "var(--fs-apoio)", color: x.cor, textTransform: "uppercase", letterSpacing: ".04em" }}>{x.titulo}</div>
+            <div style={{ whiteSpace: "pre-line", fontSize: "var(--fs-texto-p)" }}>{p[x.chave]}</div>
           </div>
         </div>
       ))}
       <div style={{ display: "flex", gap: 10, margin: "12px 0 0" }}>
-        <span aria-hidden style={{ width: 24, height: 24, borderRadius: "50%", background: "var(--ink)", color: "var(--bg)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 13, flex: "none", marginTop: 1 }}>5</span>
+        <span aria-hidden style={{ width: 24, height: 24, borderRadius: "50%", background: "var(--ink)", color: "var(--bg)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: "var(--fs-apoio)", flex: "none", marginTop: 1 }}>5</span>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: 13, textTransform: "uppercase", letterSpacing: ".04em" }}>O combinado, que sai dela</div>
+          <div style={{ fontWeight: 700, fontSize: "var(--fs-apoio)", textTransform: "uppercase", letterSpacing: ".04em" }}>O combinado, que sai dela</div>
           {temCombinado ? (
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: 8, marginTop: 6 }}>
               {[["O quê", p.oque], ["Quanto", p.quanto], ["Até quando", p.ate]].map(([t, v]) => (
@@ -35,7 +35,7 @@ function CartaoPessoa({ p }: { p: PessoaFeedback }) {
                 </div>
               ))}
             </div>
-          ) : <div className="mudo" style={{ border: "1.5px dashed var(--line)", borderRadius: 10, padding: "8px 10px", marginTop: 6, fontSize: 14 }}>A combinar com ela na conversa: o quê, quanto e até quando.</div>}
+          ) : <div className="mudo" style={{ border: "1.5px dashed var(--line)", borderRadius: 10, padding: "8px 10px", marginTop: 6, fontSize: "var(--fs-texto-p)" }}>A combinar com ela na conversa: o quê, quanto e até quando.</div>}
           {p.link && <a className="btn p peq" style={{ marginTop: 10 }} href={p.link} target="_blank" rel="noopener">{p.linkRotulo || "Abrir o material de apoio"} →</a>}
         </div>
       </div>

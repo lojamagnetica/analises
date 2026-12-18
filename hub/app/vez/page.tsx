@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Simbolo } from "@/components/Simbolo";
 import { VezPainel } from "@/components/VezPainel";
 import { vezAcesso, vezCriarSenha, vezEntrarSenha, type AcessoVez } from "@/lib/vez";
+import { exibirLoja } from "@/lib/nome-loja";
 
 function Vez() {
   const link = useSearchParams().get("t") ?? "";
@@ -45,19 +46,19 @@ function Vez() {
   };
   return (
     <div className="card" style={{ maxWidth: 420 }}>
-      <h1 style={{ margin: "0 0 6px", fontSize: 24 }}>Oi, {acesso.nome}!</h1>
+      <h1 style={{ margin: "0 0 6px", fontSize: "var(--fs-numero-p)" }}>Oi, {acesso.nome}!</h1>
       {criar
-        ? <p style={{ marginTop: 0 }}>Este é o seu acesso ao Hub{acesso.loja ? `, da ${acesso.loja}` : ""}: os seus números, o objetivo do dia e a Lista da vez. <b>Crie a sua senha</b> para entrar. Depois, neste celular, você não precisa digitar de novo.</p>
+        ? <p style={{ marginTop: 0 }}>Este é o seu acesso ao Hub{acesso.loja ? `, da ${exibirLoja(acesso.loja)}` : ""}: os seus números, o objetivo do dia e a Lista da vez. <b>Crie a sua senha</b> para entrar. Depois, neste celular, você não precisa digitar de novo.</p>
         : <p style={{ marginTop: 0 }}>Digite a sua senha para entrar neste celular. Depois ele fica conectado.</p>}
       <form onSubmit={(e) => { e.preventDefault(); enviar(); }}>
         <label className="rotulo">{criar ? "Crie a sua senha (pelo menos 4 números ou letras)" : "Sua senha"}</label>
-        <input type="password" inputMode="text" autoComplete={criar ? "new-password" : "current-password"} value={senha} onChange={(e) => setSenha(e.target.value)} style={{ width: "100%", fontSize: 18 }} autoFocus />
+        <input type="password" inputMode="text" autoComplete={criar ? "new-password" : "current-password"} value={senha} onChange={(e) => setSenha(e.target.value)} style={{ width: "100%", fontSize: "var(--fs-cartao)" }} autoFocus />
         {criar && <>
           <label className="rotulo">Repita a senha</label>
-          <input type="password" autoComplete="new-password" value={senha2} onChange={(e) => setSenha2(e.target.value)} style={{ width: "100%", fontSize: 18 }} />
+          <input type="password" autoComplete="new-password" value={senha2} onChange={(e) => setSenha2(e.target.value)} style={{ width: "100%", fontSize: "var(--fs-cartao)" }} />
         </>}
         {erro && <div className="aviso mt">{erro}</div>}
-        <button className="btn p mt" type="submit" disabled={enviando} style={{ width: "100%", fontSize: 17, padding: 14 }}>{enviando ? "Entrando…" : criar ? "Criar senha e entrar" : "Entrar"}</button>
+        <button className="btn p mt" type="submit" disabled={enviando} style={{ width: "100%", fontSize: "var(--fs-cartao)", padding: 14 }}>{enviando ? "Entrando…" : criar ? "Criar senha e entrar" : "Entrar"}</button>
       </form>
       {!criar && <p className="ajuda" style={{ marginBottom: 0 }}>Esqueceu a senha? Peça para a gestora zerar: você cria outra no próximo acesso.</p>}
     </div>

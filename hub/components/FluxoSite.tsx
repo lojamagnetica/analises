@@ -46,11 +46,11 @@ export function FluxoSite({ fluxo, etapas, resumo }: {
       <div style={{ background: "var(--card)", border: `1px solid ${atras ? "var(--red)" : "var(--line)"}`, borderRadius: 12, padding: 10, marginBottom: 8 }}>
         <div className="linha entre" style={{ gap: 6 }}><b>{i.numero ? `#${i.numero} · ` : ""}{i.nome || "Sem nome"}</b>{Number(i.valor) > 0 && <small>{moeda(Number(i.valor))}</small>}</div>
         <small className="mudo">{[i.responsavel, i.prazo ? `${atras ? "atrasado · era" : "até"} ${dia(i.prazo)}` : "", ...fluxo.campos.filter((c) => !COLUNAS.includes(c.k) && c.tipo !== "longo" && i.info?.[c.k]).map((c) => String(i.info[c.k]))].filter(Boolean).join(" · ")}</small>
-        {typeof i.info?.itens === "string" && i.info.itens && <div style={{ fontSize: 13, whiteSpace: "pre-wrap" }}>{i.info.itens}</div>}
+        {typeof i.info?.itens === "string" && i.info.itens && <div style={{ fontSize: "var(--fs-apoio)", whiteSpace: "pre-wrap" }}>{i.info.itens}</div>}
         {check && (
           <div style={{ marginTop: 6 }}>
             {check.map((c, k) => (
-              <label key={c} className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", alignItems: "flex-start", flexWrap: "nowrap" }}>
+              <label key={c} className="linha" style={{ gap: 6, fontSize: "var(--fs-apoio)", cursor: "pointer", alignItems: "flex-start", flexWrap: "nowrap" }}>
                 <input type="checkbox" style={{ width: "auto", margin: "2px 0 0" }} checked={feitos.includes(k)}
                   onChange={(e) => tenta(() => salvarItemFluxo(portal.id, i.id, { info: { ...i.info, check: e.target.checked ? [...feitos, k] : feitos.filter((x) => x !== k) } }))} />
                 <span style={{ textDecoration: feitos.includes(k) ? "line-through" : undefined }}>{c}</span>
@@ -78,7 +78,7 @@ export function FluxoSite({ fluxo, etapas, resumo }: {
 
   return (
     <>
-      {nums && <div className="grade g4 mb">{nums.map((n) => <div key={n.rotulo} className="kpi"><small>{n.rotulo}</small><b style={{ fontSize: 24, color: n.alerta ? "var(--red)" : undefined }}>{n.valor}</b></div>)}</div>}
+      {nums && <div className="grade g4 mb">{nums.map((n) => <div key={n.rotulo} className="kpi"><small>{n.rotulo}</small><b style={{ fontSize: "var(--fs-numero-p)", color: n.alerta ? "var(--red)" : undefined }}>{n.valor}</b></div>)}</div>}
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn p peq" onClick={() => setEd(novo())}>+ Novo {fluxo.item}</button>
         <div className="chips">
@@ -113,7 +113,7 @@ export function FluxoSite({ fluxo, etapas, resumo }: {
             const nela = l.filter((i) => i.etapa === e);
             return (
               <div key={e} style={{ background: "var(--soft)", borderRadius: 14, padding: 10, minWidth: 240 }}>
-                <div className="linha entre" style={{ marginBottom: 8 }}><b style={{ fontSize: 14 }}>{e}</b><small className="mudo">{nela.length}</small></div>
+                <div className="linha entre" style={{ marginBottom: 8 }}><b style={{ fontSize: "var(--fs-texto-p)" }}>{e}</b><small className="mudo">{nela.length}</small></div>
                 {nela.map((i) => <Cartao key={i.id} i={i} />)}
               </div>
             );

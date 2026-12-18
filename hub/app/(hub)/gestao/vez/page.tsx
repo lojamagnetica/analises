@@ -15,6 +15,7 @@ import { hoje } from "@/lib/formato";
 import { quemVende } from "@/lib/pessoas";
 import { DIAS_FLUXO, MOTIVOS, filaDeEspera, fluxoSemanal, horaMin, ordenarFila, resumoDoDia, textoDoResumo } from "@/lib/vez-calculo";
 import { atendEditar, atendExcluir, buscarFluxo, buscarVezDoDia, linkDaVez, missaoAdicionar, missaoExcluir, novoLinkDaPessoa, tirarDaFila, vezSenhas, vezZerarSenha, type AtendGestao } from "@/lib/vez";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const somaDias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const pct = (n: number | null) => (n === null ? "—" : `${Math.round(n * 100)}%`);
@@ -23,9 +24,9 @@ const pct = (n: number | null) => (n === null ? "—" : `${Math.round(n * 100)}%
 function Linha({ rotulo, valor, max, cor, extra }: { rotulo: string; valor: number; max: number; cor?: string; extra?: string }) {
   return (
     <div className="linha" style={{ gap: 10, alignItems: "center", margin: "5px 0" }}>
-      <span style={{ flex: "0 0 92px", fontSize: 13 }}>{rotulo}</span>
+      <span style={{ flex: "0 0 92px", fontSize: "var(--fs-apoio)" }}>{rotulo}</span>
       <div style={{ flex: 1, height: 14, borderRadius: 7, background: "var(--line)" }}><div style={{ width: `${max ? (valor / max) * 100 : 0}%`, height: "100%", borderRadius: 7, background: cor ?? "var(--red)" }} /></div>
-      <b style={{ flex: "0 0 auto", fontSize: 13 }}>{valor}{extra}</b>
+      <b style={{ flex: "0 0 auto", fontSize: "var(--fs-apoio)" }}>{valor}{extra}</b>
     </div>
   );
 }
@@ -74,7 +75,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
       {erro && <div className="aviso mb">{erro}</div>}
       <div className="grade g4 mb">
         {[["Atendimentos", String(resumo.total)], ["Vendas", String(resumo.vendeu)], ["Conversão", pct(resumo.conversao)], ["Tempo médio", resumo.tempoMedioMin === null ? "—" : `${Math.round(resumo.tempoMedioMin)} min`]].map(([r, v]) => (
-          <div key={r} className="card" style={{ textAlign: "center" }}><div style={{ fontSize: 28, fontWeight: 800 }}>{v}</div><small className="mudo">{r}</small></div>
+          <div key={r} className="card" style={{ textAlign: "center" }}><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{v}</div><small className="mudo">{r}</small></div>
         ))}
       </div>
 
@@ -151,7 +152,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
           if (!f.total) return <p className="mudo" style={{ margin: 0 }}>O mapa aparece quando houver atendimentos registrados.</p>;
           return (
             <>
-              <table style={{ borderCollapse: "separate", borderSpacing: 3, fontSize: 12, minWidth: 320 }}>
+              <table style={{ borderCollapse: "separate", borderSpacing: 3, fontSize: "var(--fs-legenda)", minWidth: 320 }}>
                 <thead><tr><th />{f.horas.map((h) => <th key={h} style={{ fontWeight: 600 }}>{h}h</th>)}</tr></thead>
                 <tbody>
                   {[1, 2, 3, 4, 5, 6].map((dow) => (
@@ -201,7 +202,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
         <p className="mudo" style={{ marginTop: 0 }}>Cada pessoa tem o seu link com a lista da vez, a meta e a missão do dia. No primeiro acesso ela cria a senha; depois o celular fica conectado. Esqueceu a senha? Toque em “Zerar senha” e ela cria outra.</p>
         {comLink.length ? comLink.map((p) => (
           <div key={p.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-            <span><b>{p.nome.split(" ")[0]}</b>{p.loja ? <span className="mudo"> · {p.loja}</span> : null}{" "}
+            <span><b>{p.nome.split(" ")[0]}</b>{p.loja ? <span className="mudo"> · {exibirLoja(p.loja)}</span> : null}{" "}
               {senhas?.some((x) => x.pessoa_id === p.id) ? <span className="selo feito">senha criada</span> : <span className="selo espera">ainda não entrou</span>}</span>
             <span className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
               <Copiar texto={`Oi, ${p.nome.split(" ")[0]}! Este é o seu link da lista da vez, da meta e da missão do dia. Abre direto no celular: ${linkDaVez(origem, p.vez_token)}\n\nAntes de usar, veja o vídeo de 2 minutos que explica tudo: ${linkAula(aulaPorId("lista-da-vez"))}`} rotulo="Copiar para o WhatsApp" />

@@ -32,11 +32,11 @@ function MensagemDaCampanha({ m }: { m: MensagemDoDia }) {
   const copiar = async () => { try { await navigator.clipboard.writeText(texto); setCopiada(true); setTimeout(() => setCopiada(false), 1500); } catch { /* ela seleciona o texto */ } };
   return (
     <div className="card mb">
-      <b className="titulo-serif" style={{ fontSize: 21 }}>Mensagem de hoje para a sua lista de transmissão</b>
-      {m.tema && <div className="mudo" style={{ fontSize: 13.5 }}>{m.tema}{m.hora ? ` · depois do post das ${m.hora}` : ""}</div>}
+      <b className="titulo-serif" style={{ fontSize: "var(--fs-secao)" }}>Mensagem de hoje para a sua lista de transmissão</b>
+      {m.tema && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{m.tema}{m.hora ? ` · depois do post das ${m.hora}` : ""}</div>}
       {editando
-        ? <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={6} style={{ width: "100%", marginTop: 8, fontSize: 16, fontFamily: "inherit" }} />
-        : <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: 14.5, marginTop: 8, whiteSpace: "pre-wrap" }}>{texto}</div>}
+        ? <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={6} style={{ width: "100%", marginTop: 8, fontSize: "var(--fs-campo)", fontFamily: "inherit" }} />
+        : <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: "var(--fs-texto-p)", marginTop: 8, whiteSpace: "pre-wrap" }}>{texto}</div>}
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn p peq" onClick={copiar}>{copiada ? "Copiada ✓" : "Copiar a mensagem"}</button>
         <button type="button" className="btn s peq" onClick={() => setEditando(!editando)}>{editando ? "Pronto" : "Personalizar"}</button>
@@ -82,15 +82,15 @@ function ListaChamar({ titulo, ajuda, lista, marcar, hoje = 0 }: { titulo: strin
         const zap = num.length >= 12 ? `https://wa.me/${num}?text=${encodeURIComponent(msg(c))}` : "";
         return (
           <div key={c.id} style={{ borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 12, opacity: c.feito ? 0.55 : 1 }}>
-            <b style={{ fontSize: 17 }}>{c.nome}</b>
-            {c.resumo && <div className="mudo" style={{ fontSize: 13.5 }}>{c.resumo}</div>}
-            {c.comprou && <p style={{ margin: "6px 0", fontSize: 14.5 }}><b>Levou:</b> {c.comprou}</p>}
+            <b style={{ fontSize: "var(--fs-cartao)" }}>{c.nome}</b>
+            {c.resumo && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{c.resumo}</div>}
+            {c.comprou && <p style={{ margin: "6px 0", fontSize: "var(--fs-texto-p)" }}><b>Levou:</b> {c.comprou}</p>}
             {!c.feito && (
               <>
                 {editando === c.id
-                  ? <textarea value={msg(c)} onChange={(e) => editar(c.id, e.target.value)} rows={5} style={{ width: "100%", marginTop: 6, fontSize: 16, fontFamily: "inherit" }} />
-                  : <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: 14.5, marginTop: 6, whiteSpace: "pre-wrap" }}>{msg(c)}</div>}
-                <button type="button" className="link-loja" style={{ fontSize: 13.5, marginTop: 4 }} onClick={() => setEditando(editando === c.id ? "" : c.id)}>{editando === c.id ? "Pronto" : "Personalizar a mensagem"}</button>
+                  ? <textarea value={msg(c)} onChange={(e) => editar(c.id, e.target.value)} rows={5} style={{ width: "100%", marginTop: 6, fontSize: "var(--fs-campo)", fontFamily: "inherit" }} />
+                  : <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: "var(--fs-texto-p)", marginTop: 6, whiteSpace: "pre-wrap" }}>{msg(c)}</div>}
+                <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)", marginTop: 4 }} onClick={() => setEditando(editando === c.id ? "" : c.id)}>{editando === c.id ? "Pronto" : "Personalizar a mensagem"}</button>
                 {!c.whatsapp && <p className="ajuda" style={{ margin: "6px 0 0" }}>Sem número na ficha. Procure o nome no seu WhatsApp e salve o contato.</p>}
               </>
             )}

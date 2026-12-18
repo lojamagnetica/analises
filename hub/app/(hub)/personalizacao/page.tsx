@@ -21,7 +21,7 @@ function Personalizacao() {
     <>
       <Titulo titulo="Dados da loja" sub={`${ETAPAS.length} etapas para a gente conhecer a fundo como está a gestão e os resultados da sua loja. Com elas a equipe monta o seu Diagnóstico e define o foco da mentoria.`} />
       <div className="heroi mb" style={{ background: "var(--red)" }}>
-        <div style={{ fontSize: 34, fontWeight: 800 }}>{feitas}/{ETAPAS.length}</div>
+        <div style={{ fontSize: "var(--fs-numero-g)", fontWeight: 700 }}>{feitas}/{ETAPAS.length}</div>
         <div style={{ flex: 1, minWidth: 200 }}>
           <b>{proxima ? `Próxima: ${proxima.titulo}` : "Dados da loja completos"}</b>
           <div className="barra mt" style={{ background: "rgba(255,255,255,.3)" }}><i style={{ width: `${(feitas / ETAPAS.length) * 100}%`, background: "#fff" }} /></div>
@@ -43,7 +43,7 @@ function Personalizacao() {
             <div key={e.numero} className="card card-borda etapa" style={{ ["--c" as string]: cor }}>
               <span className={`selo ${feita ? "feito" : comeco ? "espera" : "andamento"}`}>{feita ? "feito" : fechada ? "a seguir" : comeco ? (faltam ? `falta${faltam > 1 ? "m" : ""} ${faltam}` : "conferir e concluir") : "pendente"}</span>
               <span className="quadrado" style={{ ["--c" as string]: cor }}>
-                {feita ? <Icone nome="check" /> : <b style={{ fontSize: 18 }}>{i + 1}</b>}
+                {feita ? <Icone nome="check" /> : <b style={{ fontSize: "var(--fs-cartao)" }}>{i + 1}</b>}
               </span>
               <h3>{e.titulo}</h3>
               <p>{e.descricao}</p>

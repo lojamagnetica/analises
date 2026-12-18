@@ -30,7 +30,7 @@ function Formulario() {
   return (
     <>
       <div className="card mb">
-        <h1 style={{ margin: "0 0 8px", fontSize: 24 }}>Sessão Estratégica de Fim de Ano</h1>
+        <h1 style={{ margin: "0 0 8px", fontSize: "var(--fs-numero-p)" }}>Sessão Estratégica de Fim de Ano</h1>
         <p style={{ margin: 0 }}>Que bom que você quer bater o recorde da sua loja neste fim de ano! Responda em 2 minutos para o meu time preparar a sua sessão de 45 minutos. Depois, a gente te chama no WhatsApp para marcar o horário.</p>
       </div>
       <div className="card">
@@ -42,7 +42,7 @@ function Formulario() {
               <div style={{ display: "grid", gap: 6 }}>
                 {p.opcoes!.map((o) => (
                   <button key={o} type="button" className={`chip${r[p.id] === o ? " escolhido" : ""}`} aria-pressed={r[p.id] === o}
-                    style={{ textAlign: "left", padding: "10px 14px", fontSize: 15 }} onClick={() => muda(p.id, o)}>{o}</button>
+                    style={{ textAlign: "left", padding: "10px 14px", fontSize: "var(--fs-texto)" }} onClick={() => muda(p.id, o)}>{o}</button>
                 ))}
               </div>
             ) : (
@@ -69,7 +69,7 @@ export default function Pagina() {
       <div style={{ maxWidth: 640, margin: "0 auto", padding: "24px max(16px, env(safe-area-inset-left, 0px)) 48px" }}>
         <div className="linha mb" style={{ gap: 10 }}>
           <Simbolo tamanho={28} />
-          <b style={{ fontSize: 18 }}>Loja Magnética</b>
+          <b style={{ fontSize: "var(--fs-cartao)" }}>Loja Magnética</b>
         </div>
         <Suspense fallback={<div className="carregando">Carregando…</div>}><Formulario /></Suspense>
       </div>

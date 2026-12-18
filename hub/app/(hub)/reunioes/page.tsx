@@ -53,7 +53,7 @@ export default function Reunioes() {
             </span>
             {link
               ? <a className="btn p peq" href={link} target="_blank" rel="noopener noreferrer">Entrar no Google Meet</a>
-              : <span className="mudo" style={{ fontSize: 13 }}>O link chega aqui antes da reunião.</span>}
+              : <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>O link chega aqui antes da reunião.</span>}
           </div>
         );
       })}
@@ -71,8 +71,8 @@ export default function Reunioes() {
                   <td>
                     <b>{r.titulo}</b>
                     {r.ata
-                      ? <details className="mt"><summary style={{ cursor: "pointer" }}>Ver o resumo</summary><div style={{ whiteSpace: "pre-wrap", fontSize: 14, marginTop: 6 }}>{r.ata}</div></details>
-                      : r.selecionar !== "Adiado" && <div className="mudo" style={{ fontSize: 13 }}>O resumo aparece aqui assim que a equipe publicar.</div>}
+                      ? <details className="mt"><summary style={{ cursor: "pointer" }}>Ver o resumo</summary><div style={{ whiteSpace: "pre-wrap", fontSize: "var(--fs-texto-p)", marginTop: 6 }}>{r.ata}</div></details>
+                      : r.selecionar !== "Adiado" && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>O resumo aparece aqui assim que a equipe publicar.</div>}
                     {/* A equipe revisa o rascunho e libera aqui mesmo (a loja só vê o resumo liberado). */}
                     {equipe && r.selecionar !== "Adiado" && (
                       <details className="mt" open={!r.ata}>

@@ -49,7 +49,7 @@ function Reunioes() {
       <div className="card card-borda mb" style={{ ["--c" as string]: "var(--orange)" }}>
         <div className="linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
           <div>
-            <h2 style={{ margin: 0 }}>{m.nome} <span className="mudo" style={{ fontSize: 16 }}>· {m.duracao}</span></h2>
+            <h2 style={{ margin: 0 }}>{m.nome} <span className="mudo" style={{ fontSize: "var(--fs-texto)" }}>· {m.duracao}</span></h2>
             <small className="mudo">{m.quando}</small>
           </div>
           <div className="linha" style={{ gap: 8 }}>
@@ -80,7 +80,7 @@ function Reunioes() {
               const r = roteiroIndividual(v);
               return (
                 <div key={v.id} className="card">
-                  <b style={{ fontSize: 16 }}>{v.nome}</b>
+                  <b style={{ fontSize: "var(--fs-texto)" }}>{v.nome}</b>
                   <p style={{ margin: "6px 0" }}><small className="mudo">Para abrir</small><br />{r.abrir}</p>
                   <p style={{ margin: "6px 0" }}><small className="mudo">Os números</small><br />{r.numeros}</p>
                   <p style={{ margin: "6px 0" }}><small className="mudo">O que está acontecendo</small><br />{r.situacao}</p>

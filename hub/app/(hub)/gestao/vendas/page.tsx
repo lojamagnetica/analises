@@ -217,9 +217,9 @@ export default function VendasDoDia() {
               <button type="button" className="btn s peq" disabled={diaVer >= hoje()} onClick={() => setDiaVer(passarDia(diaVer, 1))}>›</button>
             </div>
             <div className="grade g3 mt" style={{ gap: 10, textAlign: "center" }}>
-              <div><div style={{ fontSize: 24, fontWeight: 800 }}>{moeda(total)}</div><div className="mudo">vendido</div></div>
-              <div><div style={{ fontSize: 24, fontWeight: 800 }}>{vendas.length}</div><div className="mudo">{vendas.length === 1 ? "venda" : "vendas"} · {pecas} {pecas === 1 ? "peça" : "peças"}</div></div>
-              <div><div style={{ fontSize: 24, fontWeight: 800 }}>{vendas.length ? moeda(total / vendas.length) : "—"}</div><div className="mudo">por venda</div></div>
+              <div><div style={{ fontSize: "var(--fs-numero-p)", fontWeight: 700 }}>{moeda(total)}</div><div className="mudo">vendido</div></div>
+              <div><div style={{ fontSize: "var(--fs-numero-p)", fontWeight: 700 }}>{vendas.length}</div><div className="mudo">{vendas.length === 1 ? "venda" : "vendas"} · {pecas} {pecas === 1 ? "peça" : "peças"}</div></div>
+              <div><div style={{ fontSize: "var(--fs-numero-p)", fontWeight: 700 }}>{vendas.length ? moeda(total / vendas.length) : "—"}</div><div className="mudo">por venda</div></div>
             </div>
             {formas.length > 0 && <p className="ajuda">{formas.map((x) => `${x.nome} ${moeda(x.v)}`).join(" · ")}</p>}
             <p className="ajuda" style={{ marginBottom: 0 }}>No mês: <b>{moeda(totalMes)}</b> em {mes.length} {mes.length === 1 ? "venda" : "vendas"}.</p>
@@ -232,7 +232,7 @@ export default function VendasDoDia() {
                 <div key={v.id} className="linha entre" style={{ padding: "10px 0", borderBottom: "1px solid var(--line)", gap: 10 }}>
                   <div>
                     <b>{moeda(v.valor)}</b> · {descreverItens(v.itens)}
-                    <div className="mudo" style={{ fontSize: 13 }}>{nomeForma(v.forma)}{v.maleta ? " · maleta" : ""}{c ? ` · ${c.nome}` : ""}</div>
+                    <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{nomeForma(v.forma)}{v.maleta ? " · maleta" : ""}{c ? ` · ${c.nome}` : ""}</div>
                   </div>
                   <div className="linha" style={{ gap: 10 }}>
                     {c && v.forma === "crediario" && <button type="button" className="link-loja" onClick={() => { montarResumo({ dia: v.dia, itens: v.itens, valor: v.valor, venda_id: v.id }, c, null); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Registro</button>}
@@ -255,7 +255,7 @@ function ResumoCompra({ r, fechar }: { r: { texto: string; nome: string; whatsap
   return (
     <div className="card card-borda mt" style={{ ["--c" as string]: "var(--green)" }}>
       <div className="linha entre"><b>Registro do crediário{r.nome ? ` · ${r.nome}` : ""}</b><button type="button" className="link-loja" onClick={fechar}>fechar</button></div>
-      <div className="card mt" style={{ whiteSpace: "pre-wrap", background: "var(--soft)", fontSize: 14.5 }}>{r.texto}</div>
+      <div className="card mt" style={{ whiteSpace: "pre-wrap", background: "var(--soft)", fontSize: "var(--fs-texto-p)" }}>{r.texto}</div>
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
         <Copiar texto={r.texto} rotulo="Copiar o registro" />
         {link

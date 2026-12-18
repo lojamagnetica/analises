@@ -61,7 +61,7 @@ export default function CaixaDoDia() {
           <div className="linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
             <div>
               <b>{i.contato}</b>{i.mentorado && i.mentorado !== i.contato ? <span className="mudo"> · {i.mentorado}</span> : null}
-              <div className="mudo" style={{ fontSize: 13 }}>{[i.origem, i.prioridade, i.delegar_para ? `com a ${i.delegar_para}` : null, i.tempo_min ? `${i.tempo_min} min` : null].filter(Boolean).join(" · ")}</div>
+              <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{[i.origem, i.prioridade, i.delegar_para ? `com a ${i.delegar_para}` : null, i.tempo_min ? `${i.tempo_min} min` : null].filter(Boolean).join(" · ")}</div>
             </div>
             <span className="linha" style={{ gap: 6 }}>{!feito(i) && atrasoDias(i) > 0 && <span className="selo alerta">de {dia(i.data)} · há {atrasoDias(i)} {atrasoDias(i) === 1 ? "dia" : "dias"}</span>}<span className={`selo ${feito(i) ? "feito" : i.delegar_para ? "espera" : "andamento"}`}>{feito(i) ? "Realizado" : i.status}</span></span>
           </div>
@@ -69,7 +69,7 @@ export default function CaixaDoDia() {
           {i.resposta_sugerida && (
             <details open={!feito(i) && !i.delegar_para}>
               <summary style={{ cursor: "pointer" }}><b>{i.delegar_para ? "O que a Claudia acompanha" : "Texto pronto"}</b></summary>
-              <div className="card mt" style={{ whiteSpace: "pre-wrap", background: "var(--soft)", fontSize: 14.5 }}>{i.resposta_sugerida}</div>
+              <div className="card mt" style={{ whiteSpace: "pre-wrap", background: "var(--soft)", fontSize: "var(--fs-texto-p)" }}>{i.resposta_sugerida}</div>
             </details>
           )}
           <div className="linha mt" style={{ gap: 10, flexWrap: "wrap" }}>

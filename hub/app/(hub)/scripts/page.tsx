@@ -5,6 +5,7 @@ import { Icone } from "@/components/Icone";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { exibirLoja } from "@/lib/nome-loja";
 
 export default function Scripts() {
   const { portal, pers } = usePortal();
@@ -24,7 +25,7 @@ export default function Scripts() {
     <>
       <Titulo
         titulo="Scripts de venda"
-        sub={<>Mensagens prontas para a {portal.loja}{typeof tom === "string" && tom ? `, no seu tom de voz (${tom.toLowerCase()})` : ""}. Os dados da loja entram sozinhos.</>}
+        sub={<>Mensagens prontas para a {exibirLoja(portal.loja)}{typeof tom === "string" && tom ? `, no seu tom de voz (${tom.toLowerCase()})` : ""}. Os dados da loja entram sozinhos.</>}
       />
       <div className="grade g3">
         {dados.cats.map((c) => (

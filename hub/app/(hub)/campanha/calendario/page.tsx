@@ -67,7 +67,7 @@ export default function CalendarioMagnetico() {
           <div role="img" aria-label="Mistura de tipos de campanha no ano" style={{ display: "flex", height: 12, borderRadius: 3, overflow: "hidden", background: "var(--soft)", margin: "12px 0 8px" }}>
             {TIPOS_CAMPANHA.map((t) => { const n = feitos.filter((m) => m.tipo === t.id).length; return n ? <span key={t.id} style={{ width: `${(n / 12) * 100}%`, background: t.cor }} /> : null; })}
           </div>
-          <div className="linha" style={{ gap: "4px 14px", flexWrap: "wrap", fontSize: 13.5 }}>
+          <div className="linha" style={{ gap: "4px 14px", flexWrap: "wrap", fontSize: "var(--fs-apoio)" }}>
             {TIPOS_CAMPANHA.map((t) => <span key={t.id} className="linha" style={{ gap: 6 }}><i style={{ width: 10, height: 10, background: t.cor, display: "inline-block", borderRadius: 2 }} />{t.nome} {feitos.filter((m) => m.tipo === t.id).length}</span>)}
           </div>
           {avisosDoAno(c).map((a) => <div key={a.texto} className={a.bom ? "aviso ok mt" : "ajuda mt"}>{a.texto}</div>)}
@@ -83,13 +83,13 @@ export default function CalendarioMagnetico() {
             <article key={i} className="card" style={{ padding: 0, overflow: "hidden" }}>
               <div className="linha entre" style={{ padding: "10px 14px", background: tipo ? `color-mix(in srgb, ${tipo.cor} 18%, white)` : "var(--soft)" }}>
                 <h3 style={{ margin: 0 }}>{MESES_ANO[i]}</h3>
-                <label className="linha" style={{ gap: 6, fontSize: 12.5 }}><input type="checkbox" checked={m.ancora} onChange={(e) => mudarMes(i, { ancora: e.target.checked })} />Data forte</label>
+                <label className="linha" style={{ gap: 6, fontSize: "var(--fs-apoio)" }}><input type="checkbox" checked={m.ancora} onChange={(e) => mudarMes(i, { ancora: e.target.checked })} />Data forte</label>
               </div>
               <div style={{ padding: 14, display: "grid", gap: 10 }}>
                 <div className="grade" role="group" aria-label={`Tipo de campanha de ${MESES_ANO[i]}`} style={{ gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                   {TIPOS_CAMPANHA.map((t) => (
                     <button key={t.id} type="button" title={t.ajuda} aria-pressed={m.tipo === t.id} onClick={() => mudarMes(i, { tipo: m.tipo === t.id ? "" : t.id })}
-                      style={{ border: `1px solid ${m.tipo === t.id ? t.cor : "var(--line)"}`, background: m.tipo === t.id ? t.cor : "transparent", color: m.tipo === t.id ? "#fff" : "inherit", borderRadius: 6, padding: "7px 8px", fontSize: 13, fontWeight: 600, cursor: "pointer", textAlign: "left" }}>
+                      style={{ border: `1px solid ${m.tipo === t.id ? t.cor : "var(--line)"}`, background: m.tipo === t.id ? t.cor : "transparent", color: m.tipo === t.id ? "#fff" : "inherit", borderRadius: 6, padding: "7px 8px", fontSize: "var(--fs-apoio)", fontWeight: 600, cursor: "pointer", textAlign: "left" }}>
                       {t.nome}
                     </button>
                   ))}
@@ -100,12 +100,12 @@ export default function CalendarioMagnetico() {
                   <datalist id={`ideias-${i}`}>{[...DATAS_DO_MES[i], ...minhas].map((d) => <option key={d} value={d} />)}</datalist>
                 </div>
                 <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-                  <legend className="linha entre" style={{ width: "100%", fontSize: 12, fontWeight: 600, color: "var(--muted)" }}>
-                    <span>FILTRO DA MARCA</span><span className={`selo ${sim === 4 ? "feito" : "espera"}`} style={{ fontSize: 11 }}>{sim === 4 ? "Passou" : `${sim}/4`}</span>
+                  <legend className="linha entre" style={{ width: "100%", fontSize: "var(--fs-legenda)", fontWeight: 600, color: "var(--muted)" }}>
+                    <span>FILTRO DA MARCA</span><span className={`selo ${sim === 4 ? "feito" : "espera"}`} style={{ fontSize: "var(--fs-legenda)" }}>{sim === 4 ? "Passou" : `${sim}/4`}</span>
                   </legend>
                   <div className="grade" style={{ gridTemplateColumns: "1fr 1fr", gap: "4px 10px", marginTop: 6 }}>
                     {FILTRO.map((f, k) => (
-                      <label key={f} className="linha" style={{ gap: 6, fontSize: 13, alignItems: "flex-start" }}>
+                      <label key={f} className="linha" style={{ gap: 6, fontSize: "var(--fs-apoio)", alignItems: "flex-start" }}>
                         <input type="checkbox" checked={m.filtro[k]} onChange={(e) => mudarMes(i, { filtro: m.filtro.map((v, j) => (j === k ? e.target.checked : v)) })} />{f}
                       </label>
                     ))}
@@ -119,7 +119,7 @@ export default function CalendarioMagnetico() {
           );
         })}
       </div>
-      <p className="mudo mt" style={{ fontSize: 13.5 }}>Lançamento: coleção ou novidade. Posicionamento: mostra quem a loja é, sem falar de preço. Mini ativação: data diferente e curta, só se passar nas 4 perguntas do filtro. Desconto: giro do estoque parado; evite em meses seguidos.</p>
+      <p className="mudo mt" style={{ fontSize: "var(--fs-apoio)" }}>Lançamento: coleção ou novidade. Posicionamento: mostra quem a loja é, sem falar de preço. Mini ativação: data diferente e curta, só se passar nas 4 perguntas do filtro. Desconto: giro do estoque parado; evite em meses seguidos.</p>
     </>
   );
 }

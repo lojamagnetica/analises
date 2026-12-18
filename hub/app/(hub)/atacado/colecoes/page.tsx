@@ -51,20 +51,20 @@ export default function Colecoes() {
         return (
           <div key={col.id} className="card card-borda mb" style={{ ["--c" as string]: vigente ? "var(--red)" : "var(--line)" }}>
             <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-              <span><b style={{ fontSize: 16 }}>{col.nome}</b> {vigente && <span className="selo andamento">vendendo agora</span>}<br /><small className="mudo">{dia(col.inicio)} a {dia(col.fim)}</small></span>
+              <span><b style={{ fontSize: "var(--fs-texto)" }}>{col.nome}</b> {vigente && <span className="selo andamento">vendendo agora</span>}<br /><small className="mudo">{dia(col.inicio)} a {dia(col.fim)}</small></span>
               <span className="linha" style={{ gap: 12 }}>
                 <button type="button" className="link-loja" onClick={() => setEd(col)}>Editar</button>
                 <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir a coleção ${col.nome}?`))) { await excluirColecao(col.id); recarregar(); } }}>Excluir</button>
               </span>
             </div>
             <div className="grade g3 mt">
-              <div className="kpi"><small>Lojistas novos</small><b style={{ fontSize: 26 }}>{abertos.length}{col.meta_aberturas ? ` / ${col.meta_aberturas}` : ""}</b></div>
+              <div className="kpi"><small>Lojistas novos</small><b style={{ fontSize: "var(--fs-numero)" }}>{abertos.length}{col.meta_aberturas ? ` / ${col.meta_aberturas}` : ""}</b></div>
               <div className="kpi"><small>Valor dos novos</small><b>{moeda(valor)}</b><small className="mudo">{col.meta_valor ? `meta ${moeda(Number(col.meta_valor))}` : ""}</small></div>
-              <div className="kpi"><small>Em prospecção agora</small><b style={{ fontSize: 26 }}>{dados.prospects.filter((p) => p.etapa !== "Perdido").length}</b></div>
+              <div className="kpi"><small>Em prospecção agora</small><b style={{ fontSize: "var(--fs-numero)" }}>{dados.prospects.filter((p) => p.etapa !== "Perdido").length}</b></div>
             </div>
             {col.meta_aberturas > 0 && <div style={{ height: 8, background: "var(--soft)", borderRadius: 6, margin: "10px 0" }}><div style={{ width: `${pct}%`, height: "100%", background: "var(--red)", borderRadius: 6 }} /></div>}
             {porVend.length > 0 && <small className="mudo">Por vendedora: {porVend.map((x) => `${x.v} (${x.n})`).join(" · ")}</small>}
-            {abertos.length > 0 && <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 14 }}>{abertos.map((c) => <li key={c.id}>{c.nome} · {[c.cidade, c.uf].filter(Boolean).join("/")} · aberto em {dia(c.aberto_em)}</li>)}</ul>}
+            {abertos.length > 0 && <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: "var(--fs-texto-p)" }}>{abertos.map((c) => <li key={c.id}>{c.nome} · {[c.cidade, c.uf].filter(Boolean).join("/")} · aberto em {dia(c.aberto_em)}</li>)}</ul>}
             {col.obs && <p className="mudo" style={{ marginBottom: 0 }}>{col.obs}</p>}
           </div>
         );

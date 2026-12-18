@@ -160,9 +160,9 @@ function Plano({ mes }: { mes: string }) {
         )}
         {meta && (
           <div className="grade g3 mt" style={NUM}>
-            <div className="kpi"><small>{canais.length ? "Meta do mês da loja (Meta 1)" : "Meta do mês"}</small><b style={{ fontSize: 24 }}>{moeda(meta)}</b></div>
-            <div className="kpi"><small>Por semana</small><b style={{ fontSize: 24 }}>{moeda(meta / 4)}</b></div>
-            <div className="kpi"><small>Por dia ({diasNoMes} dias, sem domingos)</small><b style={{ fontSize: 24 }}>{moeda(meta / diasNoMes)}</b></div>
+            <div className="kpi"><small>{canais.length ? "Meta do mês da loja (Meta 1)" : "Meta do mês"}</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(meta)}</b></div>
+            <div className="kpi"><small>Por semana</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(meta / 4)}</b></div>
+            <div className="kpi"><small>Por dia ({diasNoMes} dias, sem domingos)</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(meta / diasNoMes)}</b></div>
           </div>
         )}
         {meta && time.length > 0 && (
@@ -186,7 +186,7 @@ function Plano({ mes }: { mes: string }) {
           </div>
         )}
         {meta && !portal.sem_equipe && (
-          <label className="ajuda mt" style={{ display: "block" }}><b style={{ color: "var(--ink)", fontSize: 15 }}>Premiação</b><br />
+          <label className="ajuda mt" style={{ display: "block" }}><b style={{ color: "var(--ink)", fontSize: "var(--fs-texto)" }}>Premiação</b><br />
             O que o time ganha ao bater a meta: o prêmio, de quem é (cada vendedor ou o time todo) e a regra.
             <textarea rows={4} value={d.premiacao ?? ""} onChange={(e) => muda({ premiacao: e.target.value })}
               placeholder={"Ex.: Bateu a meta individual: R$ 300 de bônus.\nA loja bateu a meta do mês: almoço com o time todo."} />

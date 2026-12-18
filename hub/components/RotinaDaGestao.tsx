@@ -7,6 +7,7 @@ import { fimDoMes, mesDeHoje, nomeMes, somarMes, buscarCaixa } from "@/lib/caixa
 import { buscarPessoas } from "@/lib/pessoas";
 import { buscarPlanner } from "@/lib/planner";
 import { RELATORIOS_MES, RELATORIOS_SEMANA, listarEnvios, proximoUmAUm, segundaDa } from "@/lib/rotina";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const ddmm = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
 
@@ -51,7 +52,7 @@ export function RotinaDaGestao() {
           const lancado = caixa.some((c) => c.dia === h && (c.loja ?? "") === l);
           return (
             <div key={l || "loja"} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0" }}>
-              <span>{l || "Caixa de hoje"}</span>
+              <span>{l ? exibirLoja(l) : "Caixa de hoje"}</span>
               <span className={`selo ${lancado ? "feito" : "espera"}`}>{lancado ? "caixa lançado" : "falta lançar"}</span>
             </div>
           );
@@ -92,7 +93,7 @@ export function RotinaDaGestao() {
           const feita = fez("analise_semana", (d) => (d.loja ?? "") === l && d.semana === seg);
           return (
             <div key={l || "loja"} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0" }}>
-              <span><b>Análise da semana</b> <span className="mudo">· {l ? `${l} · ` : ""}semana de {ddmm(seg)}</span></span>
+              <span><b>Análise da semana</b> <span className="mudo">· {l ? `${exibirLoja(l)} · ` : ""}semana de {ddmm(seg)}</span></span>
               <span className={`selo ${feita ? "feito" : "espera"}`}>{feita ? "feita" : "a fazer"}</span>
             </div>
           );

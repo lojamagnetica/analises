@@ -18,7 +18,7 @@ function Mudancas({ antes, depois }: { antes: VersaoModelo; depois: VersaoModelo
   const perto = new Set<number>();
   linhas.forEach((l, i) => { if (l.tipo !== "igual") for (let k = i - 1; k <= i + 1; k++) perto.add(k); });
   return (
-    <div className="mt" style={{ fontSize: 13, lineHeight: 1.5, background: "var(--bg)", padding: 10, borderRadius: 8, whiteSpace: "pre-wrap" }}>
+    <div className="mt" style={{ fontSize: "var(--fs-apoio)", lineHeight: 1.5, background: "var(--bg)", padding: 10, borderRadius: 8, whiteSpace: "pre-wrap" }}>
       {antes.titulo !== depois.titulo && <p style={{ margin: "0 0 8px" }}><b>Título:</b> <s>{antes.titulo}</s> → {depois.titulo}</p>}
       {antes.aprovado !== depois.aprovado && <p style={{ margin: "0 0 8px" }}><b>Aprovação:</b> {depois.aprovado ? "passou a aprovado" : "deixou de estar aprovado"}</p>}
       {!linhas.some((l) => l.tipo !== "igual") && <p className="mudo" style={{ margin: 0 }}>O texto não mudou.</p>}
@@ -101,7 +101,7 @@ export default function ModelosContrato() {
           <label className="rotulo" style={{ marginTop: 0 }}>Título</label>
           <input value={titulo} onChange={(e) => setTitulo(e.target.value)} placeholder="Ex.: Contrato Mentoria Loja Magnética · Plano Premium" />
           <label className="rotulo">Texto do contrato</label>
-          <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={30} style={{ fontSize: 13.5, lineHeight: 1.5 }} />
+          <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={30} style={{ fontSize: "var(--fs-apoio)", lineHeight: 1.5 }} />
           <details className="mt">
             <summary style={{ cursor: "pointer" }}><b>Campos que o Hub preenche sozinho</b></summary>
             <p className="ajuda">Escreva no texto exatamente assim, com chaves duplas: {CAMPOS.map((k) => `{{${k}}}`).join(" · ")}</p>

@@ -96,8 +96,8 @@ export default function PautasDaEquipe() {
               <span className={`selo ${p.liberada ? "feito" : "alerta"}`}>{p.liberada ? "Liberada" : "Rascunho"}</span>
             </span>
           </div>
-          {p.porque && <p className="mudo" style={{ margin: "6px 0 0", fontSize: 14 }}><b>Por que agora:</b> {p.porque}</p>}
-          {p.angulo && <p style={{ margin: "6px 0 0", fontSize: 14 }}><b>Ângulo:</b> {p.angulo}</p>}
+          {p.porque && <p className="mudo" style={{ margin: "6px 0 0", fontSize: "var(--fs-texto-p)" }}><b>Por que agora:</b> {p.porque}</p>}
+          {p.angulo && <p style={{ margin: "6px 0 0", fontSize: "var(--fs-texto-p)" }}><b>Ângulo:</b> {p.angulo}</p>}
           <small className="mudo">{p.segmentos?.length ? p.segmentos.join(", ") : "Todas as lojas"}</small>
           <div className="linha mt" style={{ gap: 8 }}>
             <button type="button" className={`btn ${p.liberada ? "s" : "p"} peq`} onClick={() => acao(() => salvarPauta({ id: p.id, semana, liberada: !p.liberada }))}>{p.liberada ? "Voltar para rascunho" : "Liberar para as lojas"}</button>

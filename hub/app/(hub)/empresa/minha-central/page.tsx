@@ -8,6 +8,7 @@ import { dataHora, dia, hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { semanaDe } from "@/lib/leitura";
 import { ETAPAS, atrasado, buscarJornada, marcarCheck, prazoDoItem, type Check, type ClienteJornada } from "@/lib/jornada";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** Os itens da jornada que são da Camilla (a CS cuida do resto). */
 const MEUS = new Set(["gargalo", "raiox", "reuniao_diag", "foco", "rota_revisao", "mes3", "revisao_90", "foco_2", "encerramento"]);
@@ -80,7 +81,7 @@ export default function MinhaCentral() {
         {!paraAprovar && <p className="mudo">Nada esperando por você agora.</p>}
         {dados.historias.map((h) => (
           <div key={h.id} className="linha entre marcar" style={{ cursor: "default" }}>
-            <span><b>{h.loja}</b> · storytelling da Nossa história, encaminhado pela equipe</span>
+            <span><b>{exibirLoja(h.loja)}</b> · storytelling da Nossa história, encaminhado pela equipe</span>
             <Link className="btn p peq" href="/empresa/historias">Revisar</Link>
           </div>
         ))}
@@ -104,7 +105,7 @@ export default function MinhaCentral() {
         {!pendentes.length && <p className="mudo">Nenhuma etapa sua em aberto.</p>}
         {pendentes.map(({ c, k, etapa, prazo, atraso }) => (
           <div key={c.id + k.chave} className="linha entre marcar" style={{ cursor: "default", gap: 8, flexWrap: "wrap" }}>
-            <span><b>{c.loja}</b> <small className="mudo">· {etapa}{c.dia != null ? ` · dia ${c.dia}` : ""}</small><br />{k.texto}</span>
+            <span><b>{exibirLoja(c.loja)}</b> <small className="mudo">· {etapa}{c.dia != null ? ` · dia ${c.dia}` : ""}</small><br />{k.texto}</span>
             <span className="linha" style={{ gap: 8 }}>
               {prazo && <span className={`selo ${atraso ? "erro" : "espera"}`}>{atraso ? "atrasado · " : "até "}{dia(prazo)}</span>}
               {c.etapa === 2 && <Link className="btn s peq" href={`/empresa/minha-central/diagnostico?p=${c.id}`}>Preparar com o agente</Link>}

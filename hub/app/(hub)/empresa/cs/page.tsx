@@ -23,6 +23,7 @@ import { SolicitacoesDaCs } from "@/components/SolicitacoesDaCs";
 import { lembretesNasSolicitacoes } from "@/lib/demandas";
 import { buscarLembretes, marcarLembrete, lembreteDepois } from "@/lib/conversas";
 import { hoje } from "@/lib/formato";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const COR: Record<Nivel, string> = { vermelho: "var(--red)", amarelo: "var(--orange)", verde: "var(--feito)" };
 const ROTULO: Record<Nivel, string> = { vermelho: "Precisa de você hoje", amarelo: "Atenção", verde: "Em dia" };
@@ -52,7 +53,7 @@ function CartaoLoja({ l, nome, abrir, recarregar, aprov }: { l: LojaCs; nome: st
   return (
     <div className="card card-borda mb" style={{ ["--c" as string]: COR[l.nivel] }}>
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-        <span className="linha" style={{ alignItems: "center" }}><Ponto nivel={l.nivel} /><Link href={`/equipe/loja?id=${l.id}`} style={{ fontSize: 16, fontWeight: 700, color: "inherit" }}>{l.loja}</Link></span>
+        <span className="linha" style={{ alignItems: "center" }}><Ponto nivel={l.nivel} /><Link href={`/equipe/loja?id=${l.id}`} style={{ fontSize: "var(--fs-texto)", fontWeight: 700, color: "inherit" }}>{exibirLoja(l.loja)}</Link></span>
         <small className="mudo">{l.ultimo ? `acesso ${haQuanto(l.ultimo)}` : "nunca entrou"}{l.contato ? ` · conversamos ${haQuanto(l.contato.feito_em)}` : ""}{l.contato?.precisa_ajuda ? " · pediu ajuda" : ""}</small>
       </div>
       {l.contato?.resumo && <small className="mudo" style={{ display: "block", marginTop: 2 }}>Última conversa: {l.contato.resumo}</small>}
@@ -86,14 +87,14 @@ function CartaoAssunto({ g, nome, recarregar, aprov }: { g: GrupoAlerta; nome: s
   return (
     <div className="card card-borda mb" style={{ ["--c" as string]: COR_GRUPO[g.cor] }}>
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-        <b style={{ fontSize: 16 }}>{g.lojas.length} {g.lojas.length === 1 ? "loja" : "lojas"} · {g.titulo}</b>
+        <b style={{ fontSize: "var(--fs-texto)" }}>{g.lojas.length} {g.lojas.length === 1 ? "loja" : "lojas"} · {g.titulo}</b>
         <BotaoAprovar a={aprov} />
         <span className={`selo ${verde ? "feito" : g.cor === "vermelho" ? "erro" : "alerta"}`}>{verde ? `${g.ok} de ${g.total} fizeram` : `${g.ok} de ${g.total} em dia`}</span>
       </div>
       <p className="mudo" style={{ margin: "4px 0 8px" }}>{g.detalhe}</p>
       {g.lojas.map((l) => (
         <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-          <Link href={`/equipe/loja?id=${l.id}`} style={{ fontWeight: 700, color: "inherit" }}>{l.loja}</Link>
+          <Link href={`/equipe/loja?id=${l.id}`} style={{ fontWeight: 700, color: "inherit" }}>{exibirLoja(l.loja)}</Link>
           <span className="linha" style={{ gap: 6 }}>
             <a className="btn p peq" href={linkZap(l.whatsapp, l.msg)} target="_blank" rel="noopener">Mandar no WhatsApp</a>
             <button type="button" className="btn s peq" onClick={() => copiar(`${g.chave}-${l.id}`, l.msg)}>{copiada === `${g.chave}-${l.id}` ? "Copiada ✓" : "Copiar"}</button>
@@ -153,10 +154,10 @@ export default function InicioCs() {
         </p>
       )}
       <div className="grade g4 mb">
-        <div className="kpi"><small>Precisam de você hoje</small><b style={{ fontSize: 28, color: vermelhas.length ? "var(--red)" : "var(--feito)" }}>{vermelhas.length}</b><small className="mudo">de {lojas.length} lojas</small></div>
-        <div className="kpi"><small>Em atenção</small><b style={{ fontSize: 28 }}>{amarelas.length}</b></div>
-        <div className="kpi"><small>Caixa da semana completo</small><b style={{ fontSize: 28 }}>{caixaOk}<span className="mudo" style={{ fontSize: 16 }}> de {comCaixa.length}</span></b></div>
-        <div className="kpi"><small>Reuniões nos próximos 7 dias</small><b style={{ fontSize: 28 }}>{reunioes.length}</b></div>
+        <div className="kpi"><small>Precisam de você hoje</small><b style={{ fontSize: "var(--fs-numero)", color: vermelhas.length ? "var(--red)" : "var(--feito)" }}>{vermelhas.length}</b><small className="mudo">de {lojas.length} lojas</small></div>
+        <div className="kpi"><small>Em atenção</small><b style={{ fontSize: "var(--fs-numero)" }}>{amarelas.length}</b></div>
+        <div className="kpi"><small>Caixa da semana completo</small><b style={{ fontSize: "var(--fs-numero)" }}>{caixaOk}<span className="mudo" style={{ fontSize: "var(--fs-texto)" }}> de {comCaixa.length}</span></b></div>
+        <div className="kpi"><small>Reuniões nos próximos 7 dias</small><b style={{ fontSize: "var(--fs-numero)" }}>{reunioes.length}</b></div>
       </div>
 
       <SolicitacoesDaCs lojas={lojas} />
@@ -165,7 +166,7 @@ export default function InicioCs() {
         <Recolhivel id="lembretes" cor="var(--purple)" titulo={`Lembretes de hoje · ${lembretes.length}`}>
           {lembretes.map((l) => (
             <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-              <span>{l.loja && <b>{l.loja} · </b>}{l.texto}{l.quando && l.quando < hoje() ? <span className="selo alerta" style={{ marginLeft: 6 }}>atrasado</span> : null}</span>
+              <span>{l.loja && <b>{exibirLoja(l.loja)} · </b>}{l.texto}{l.quando && l.quando < hoje() ? <span className="selo alerta" style={{ marginLeft: 6 }}>atrasado</span> : null}</span>
               <span className="linha" style={{ gap: 6 }}>
                 <button type="button" className="btn s peq" onClick={async () => { await marcarLembrete(l.id, true); recarregarLembretes(); }}>Feito</button>
                 {l.portal_id && <OQueAconteceu registro={{ portalId: l.portal_id, tipo: "lembrete", ref: l.id, loja: l.loja ?? undefined }} feito={async (_r, retomar) => { await lembreteDepois(l.id, retomar); recarregarLembretes(); }} />}
@@ -206,7 +207,7 @@ export default function InicioCs() {
                 <p className="ajuda">Só você vê. Libere a loja quando o time dela já estiver usando o Hub: a partir daí a Claudia passa a acompanhar se a mensagem foi marcada.</p>
                 {pd.direcao.map((d) => (
                   <div key={d.id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-                    <span>{d.loja} {d.ligada ? <span className="selo feito">liberada</span> : <span className="selo espera">desligada</span>}</span>
+                    <span>{exibirLoja(d.loja)} {d.ligada ? <span className="selo feito">liberada</span> : <span className="selo espera">desligada</span>}</span>
                     <button type="button" className={`btn ${d.ligada ? "s" : "p"} peq`} onClick={async () => { try { await liberarDirecao(d.id, !d.ligada); recarregarPd(); } catch (e) { avisar((e as Error).message); } }}>{d.ligada ? "Desligar" : "Liberar"}</button>
                   </div>
                 ))}
@@ -236,7 +237,7 @@ export default function InicioCs() {
           <Recolhivel id="reunioes-semana" titulo={`Reuniões desta semana · ${reunioes.length}`}>
             {reunioes.map((r, i) => (
               <div key={i} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: i ? "1px solid var(--line)" : 0 }}>
-                <span><b>{r.loja}</b> <span className="mudo">· {r.titulo || "Reunião"}</span></span>
+                <span><b>{exibirLoja(r.loja)}</b> <span className="mudo">· {r.titulo || "Reunião"}</span></span>
                 <span style={{ textTransform: "capitalize" }}>{dataHora(r.data)}</span>
               </div>
             ))}
@@ -259,9 +260,9 @@ function Lojas({ lojas, abrir }: { lojas: LojaCs[]; abrir: (id: string, destino?
     <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 12 }}>
       {lojas.map((l) => (
         <div key={l.id} className="card card-borda" style={{ ["--c" as string]: COR[l.nivel] }}>
-          <div className="linha" style={{ alignItems: "center" }}><Ponto nivel={l.nivel} /><b style={{ fontSize: 16 }}>{l.loja}</b></div>
+          <div className="linha" style={{ alignItems: "center" }}><Ponto nivel={l.nivel} /><b style={{ fontSize: "var(--fs-texto)" }}>{exibirLoja(l.loja)}</b></div>
           <small className="mudo">{ROTULO[l.nivel]} · {l.ultimo ? `acesso ${haQuanto(l.ultimo)}` : "nunca entrou"}{l.proxReuniao ? ` · reunião ${dataHora(l.proxReuniao)}` : ""}</small>
-          <ul style={{ margin: "8px 0", paddingLeft: 18, fontSize: 14 }}>
+          <ul style={{ margin: "8px 0", paddingLeft: 18, fontSize: "var(--fs-texto-p)" }}>
             {l.alertas.map((a) => <li key={a.chave} style={{ color: a.grave ? "var(--red)" : "var(--muted)" }}>{a.txt}</li>)}
             {!l.alertas.length && <li className="mudo">Sem alerta da loja agora</li>}
           </ul>

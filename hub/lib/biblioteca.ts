@@ -103,7 +103,7 @@ async function mensagemDoErro(e: unknown): Promise<string> {
 }
 
 export async function listarParaRevisar(): Promise<Design[]> {
-  const { data, error } = await sb().from("modelos_design").select("id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,revisado_por,revisado_em")
+  const { data, error } = await sb().from("modelos_design").select("id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,revisado_por,revisado_em,zonas")
     .in("situacao", ["revisar", "nao_reproduzivel", "devolvido"]).order("criado_em", { ascending: true }).order("ordem");
   if (error) throw new Error(error.message);
   return (data ?? []) as Design[];

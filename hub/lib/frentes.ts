@@ -76,7 +76,7 @@ export async function buscarFrentes(portalId: string): Promise<Card[]> {
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: "manual", manual: true,
       numero: moeda(Number(ult.valor)), frase: `Número dado à mão na semana de ${ult.semana.split("-").reverse().join("/")}${venda.media ? ` = ${meses(Number(ult.valor) / venda.media)} meses de venda` : ""}.`,
     } : {
-      frente: "estoque", titulo: "Estoque", link: "/gestao/rotina", fonte: fontes.estoque, estado: fontes.estoque.estado === "automatico" ? "sem_fonte" : fontes.estoque.estado,
+      frente: "estoque", titulo: "Estoque", link: "/envios", fonte: fontes.estoque, estado: fontes.estoque.estado === "automatico" ? "sem_fonte" : fontes.estoque.estado,
       numero: null, frase: "Para esta frente funcionar, falta o relatório de estoque da semana (ou o valor total do estoque, à mão).",
     });
   }
@@ -95,7 +95,7 @@ export async function buscarFrentes(portalId: string): Promise<Card[]> {
       frente: "crediario", titulo: "Crediário", link: "/clientes", fonte: fontes.crediario, estado: "manual", manual: true,
       numero: moeda(Number(ult.valor)), frase: `A receber, dado à mão na semana de ${ult.semana.split("-").reverse().join("/")}.${regra}`,
     } : {
-      frente: "crediario", titulo: "Crediário", link: "/gestao/rotina", fonte: fontes.crediario, estado: fontes.crediario.estado === "automatico" ? "sem_fonte" : fontes.crediario.estado,
+      frente: "crediario", titulo: "Crediário", link: "/envios", fonte: fontes.crediario, estado: fontes.crediario.estado === "automatico" ? "sem_fonte" : fontes.crediario.estado,
       numero: null, frase: `Para esta frente funcionar, falta o relatório de contas a receber da semana (ou o total a receber, à mão).${regra}`,
     });
   }

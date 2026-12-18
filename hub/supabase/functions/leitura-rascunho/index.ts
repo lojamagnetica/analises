@@ -388,11 +388,11 @@ async function conferir(out: Saida, nums: Nums, agente: boolean, extras: { credi
     try { div.push(...await conferirComAgente(out, nums, extras, relatorios, cadastro, contexto, conversas, regrasExtra)); }
     catch (e) { div.push({ tipo: "conferencia", trecho: "", motivo: `A conferência automática não rodou (${(e as Error).message}): confira antes de publicar.` }); }
   }
-  const NOME: Record<string, string> = { nao_terminado: "Não terminado", degenerado: "Texto degenerado", meta: "Meta", tempo_de_casa: "Tempo de casa", pessoa: "Pessoa", numero_orfao: "Número sem origem",
-    numero_divergente: "Número divergente", produto_sem_relatorio: "Produto sem relatório", acao_pede_dado: "Ação pede dado", conferencia: "Conferência" };
-  const motivos = div.map((x) => `${NOME[x.tipo] ?? x.tipo}: ${x.motivo}${x.trecho ? ` («${x.trecho.slice(0, 140)}»)` : ""}`);
-  return { ok: !div.length, motivos, divergencias: div, em: new Date().toISOString() };
+  return { ok: !div.length, motivos: motivosDe(div), divergencias: div, em: new Date().toISOString() };
 }
+const NOME_DIV: Record<string, string> = { nao_terminado: "Não terminado", degenerado: "Texto degenerado", meta: "Meta", tempo_de_casa: "Tempo de casa", pessoa: "Pessoa", numero_orfao: "Número sem origem",
+  numero_divergente: "Número divergente", produto_sem_relatorio: "Produto sem relatório", acao_pede_dado: "Ação pede dado", conferencia: "Conferência" };
+const motivosDe = (div: Divergencia[]) => div.map((x) => `${NOME_DIV[x.tipo] ?? x.tipo}: ${x.motivo}${x.trecho ? ` («${x.trecho.slice(0, 140)}»)` : ""}`);
 
 /** encaminhar: é o agendamento de domingo. A Leitura entra na janela de veto (publica segunda às 8h) ou fica retida com o motivo.
  *  teste: devolve o resultado sem gravar. semanaFixa: a segunda da Leitura (refazer uma semana passada). regra: outra chave do metodo. */
@@ -419,23 +419,68 @@ async function rascunho(admin: SupabaseClient, portalId: string, o: { todas?: bo
   const motivos = ((nums.semana_passada as { fechados_com_motivo?: { dia: string; motivo: string }[] }).fechados_com_motivo ?? [])
     .map((x) => `${x.dia.slice(8)}/${x.dia.slice(5, 7)}: ${x.motivo}`);
   if (motivos.length) out.para_camilla = [out.para_camilla, `Caixa fechado com motivo (${motivos.length} ${motivos.length === 1 ? "dia" : "dias"}): ${motivos.join(" · ")}`].filter(Boolean).join("\n");
-  const cadastro = (nums.equipe_tempo_de_casa as { nome: string; funcao: string | null }[]).map((p) => `${p.nome} (${p.funcao ?? "sem função"})`).join(", ");
-  // Regras extras da conferência que a Camilla pode ajustar sem mexer no código (metodo.leitura_conferencia.instrucoes).
-  const { data: rc } = await admin.from("metodo").select("dados").eq("chave", "leitura_conferencia").maybeSingle();
-  const conf = await conferir(out, nums, !!CHAVE, extras, arquivos.nomes, cadastro, contexto, conversas, String((rc?.dados as { instrucoes?: string } | null)?.instrucoes ?? ""));
-  if (o.teste) return { portal_id: portalId, loja: portal?.loja, semana, teste: true, saida: out, conferencia: conf, relatorios: arquivos.nomes, extras };
+  const cadastro = cadastroDe(nums);
+  if (o.teste) {
+    const conf = await conferir(out, nums, !!CHAVE, extras, arquivos.nomes, cadastro, contexto, conversas, await regrasDaConferencia(admin));
+    return { portal_id: portalId, loja: portal?.loja, semana, teste: true, saida: out, conferencia: conf, relatorios: arquivos.nomes, extras };
+  }
   const acoes = out.acoes.slice(0, 5).map((t) => ({ t, feita: false }));
-  const retida = conf.ok ? null : conf.motivos.join("\n");
+  // A conferência roda numa segunda chamada (o tempo de uma chamada não dá para o agente e a conferência juntos nas lojas com muitos
+  // relatórios). Até ela terminar, a Leitura fica RETIDA: se a conferência não rodar, nada chega à loja sem conferir.
+  const regrasAntes = CHAVE ? conferirRegras(out, nums, true) : conferirRegras(out, nums, false);
   const linha = {
-    tipo: "leitura", falta: null, texto: out.texto, acoes, perguntas: out.perguntas.map((p) => ({ p, r: "" })), retida, conferencia: conf, vetada: false,
+    tipo: "leitura", falta: null, texto: out.texto, acoes, perguntas: out.perguntas.map((p) => ({ p, r: "" })), vetada: false,
+    retida: [EM_CONFERENCIA, ...motivosDe(regrasAntes)].join("\n"), conferencia: null,
     // Domingo: entra na janela de veto e publica na segunda às 8h (Recife), se passou na conferência.
     publicar_em: o.encaminhar ? `${semana}T11:00:00Z` : null,
     rascunho: { texto: out.texto, acoes: out.acoes.slice(0, 5), perguntas: out.perguntas, para_camilla: out.para_camilla, missao: out.missao ?? null, agente: !!CHAVE, relatorios: arquivos.nomes, numeros: nums },
     pronta: !!o.encaminhar, updated_at: new Date().toISOString(),
   };
-  if (atual) await admin.from("loja_leituras").update(linha).eq("id", atual.id);
-  else await admin.from("loja_leituras").insert({ ...linha, portal_id: portalId, semana, autor_nome: "", publicada: false });
-  return { portal_id: portalId, ok: true, agente: !!CHAVE, retida };
+  let id = atual?.id as string | undefined;
+  if (id) await admin.from("loja_leituras").update(linha).eq("id", id);
+  else { const { data: nova } = await admin.from("loja_leituras").insert({ ...linha, portal_id: portalId, semana, autor_nome: "", publicada: false }).select("id").single(); id = nova?.id; }
+  if (id) await pedirConferencia(admin, id);
+  return { portal_id: portalId, ok: true, agente: !!CHAVE, conferencia: "pedida" };
+}
+
+const EM_CONFERENCIA = "Em conferência: a conferência automática ainda não terminou (ou não rodou). Monte de novo ou confira à mão antes de liberar.";
+const cadastroDe = (nums: Nums) => (nums.equipe_tempo_de_casa as { nome: string; funcao: string | null }[]).map((p) => `${p.nome} (${p.funcao ?? "sem função"})`).join(", ");
+/** Regras extras da conferência que a Camilla pode ajustar sem mexer no código (metodo.leitura_conferencia.instrucoes). */
+async function regrasDaConferencia(admin: SupabaseClient) {
+  const { data: rc } = await admin.from("metodo").select("dados").eq("chave", "leitura_conferencia").maybeSingle();
+  return String((rc?.dados as { instrucoes?: string } | null)?.instrucoes ?? "");
+}
+
+/** Dispara a conferência numa chamada nova da própria função (com a chave do agendamento). */
+async function pedirConferencia(admin: SupabaseClient, id: string) {
+  const { data: cfg } = await admin.rpc("push_config");
+  if (!cfg?.aviso_chave) return;
+  const pedido = fetch(`${URL}/functions/v1/leitura-rascunho`, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${ANON}`, "x-aviso": cfg.aviso_chave }, body: JSON.stringify({ conferir: id }),
+  }).then((r) => r.text()).catch((e) => console.error("conferência não pedida", id, (e as Error).message));
+  // Espera só o aceite (202): a conferência roda na outra chamada.
+  await Promise.race([pedido, new Promise((r) => setTimeout(r, 8000))]);
+}
+
+/** A conferência de uma Leitura já gravada: refaz o contexto a partir do que o agente leu e grava o resultado. */
+async function conferirLinha(admin: SupabaseClient, id: string) {
+  const { data: l } = await admin.from("loja_leituras").select("id, portal_id, publicada, tipo, texto, acoes, perguntas, rascunho").eq("id", id).maybeSingle();
+  if (!l || l.publicada || l.tipo === "aviso" || !l.rascunho) return { pulou: true };
+  const r = l.rascunho as { numeros: Nums; relatorios?: string[]; missao?: Missao | null; para_camilla?: string; agente?: boolean };
+  const nums = r.numeros;
+  const out: Saida = { texto: String(l.texto ?? ""), acoes: ((l.acoes ?? []) as { t: string }[]).map((a) => a.t), perguntas: ((l.perguntas ?? []) as { p: string }[]).map((p) => p.p),
+    para_camilla: r.para_camilla ?? "", missao: r.missao ?? undefined };
+  const [extras, contexto, conversas, regrasExtra] = await Promise.all([
+    crediarioEConteudo(admin, l.portal_id, nums.semana_passada.de, nums.semana_passada.ate).catch(() => ({ crediario: null, conteudo: null })),
+    contextoDaLoja(admin, l.portal_id, nums.hoje).catch(() => ""),
+    faleComCamilla(admin, l.portal_id).catch(() => ""),
+    regrasDaConferencia(admin),
+  ]);
+  const conf = await conferir(out, nums, !!r.agente && !!CHAVE, extras, r.relatorios ?? [], cadastroDe(nums), contexto, conversas, regrasExtra);
+  // Só grava se ninguém mexeu no texto enquanto conferia.
+  await admin.from("loja_leituras").update({ retida: conf.ok ? null : conf.motivos.join("\n"), conferencia: conf, updated_at: new Date().toISOString() })
+    .eq("id", id).eq("publicada", false).eq("texto", l.texto);
+  return { ok: conf.ok };
 }
 
 /** Quem a loja é, além dos números: time (ou a falta dele), foco do Diagnóstico, plano da semana, reuniões e combinados abertos.
@@ -540,6 +585,12 @@ Deno.serve(async (req) => {
 
   const semanaFixa = typeof corpo?.semana === "string" && /^\d{4}-\d{2}-\d{2}$/.test(corpo.semana) ? segunda(corpo.semana) : undefined;
   const regra = typeof corpo?.regra === "string" && /^leitura_agente[a-z0-9_]*$/.test(corpo.regra) ? corpo.regra : undefined;
+  // A segunda chamada: conferir uma Leitura já gravada (só pelo agendamento/chave).
+  if (corpo?.conferir && peloAgendamento) {
+    // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
+    EdgeRuntime.waitUntil(conferirLinha(admin, String(corpo.conferir)).catch((e) => console.error("conferência", corpo.conferir, (e as Error).message)));
+    return json({ ok: true, conferir: corpo.conferir }, 202);
+  }
   if (corpo?.portal_id) {
     const o = { encaminhar: peloAgendamento && !corpo?.teste, teste: !!corpo?.teste, semanaFixa, regra };
     // Teste: roda em segundo plano e guarda o resultado em leitura_testes (nada muda para a loja).

@@ -81,7 +81,7 @@ export default function Guia() {
             <span className={`selo ${SELO[p.estado].classe}`} style={{ minWidth: 34, textAlign: "center" }}>{p.estado === "feito" ? "✓" : i + 1}</span>
             <div style={{ flex: 1, minWidth: 0 }}>
               <b>{p.titulo}</b>
-              <div className="mudo" style={{ fontSize: 13 }}>{SELO[p.estado].rotulo} · {p.nota}</div>
+              <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{SELO[p.estado].rotulo} · {p.nota}</div>
             </div>
             {p.estado === "aberto" && <Link className="btn p peq" href={p.href}>Fazer agora →</Link>}
           </div>
@@ -121,17 +121,17 @@ export default function Guia() {
               return (
                 <div key={i.href} className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <div className="linha entre" style={{ gap: 6 }}>
-                    <b className="linha" style={{ gap: 8 }}><Icone nome={i.icone} tamanho={18} /> {i.rotulo}{t?.novo && <span className="selo alerta" style={{ fontSize: 10.5 }}>Novo</span>}</b>
-                    <span className={`selo ${q.aberta ? "feito" : "espera"}`} style={{ fontSize: 11 }}>{q.aberta ? q.texto : "fechada"}</span>
+                    <b className="linha" style={{ gap: 8 }}><Icone nome={i.icone} tamanho={18} /> {i.rotulo}{t?.novo && <span className="selo alerta" style={{ fontSize: "var(--fs-legenda)" }}>Novo</span>}</b>
+                    <span className={`selo ${q.aberta ? "feito" : "espera"}`} style={{ fontSize: "var(--fs-legenda)" }}>{q.aberta ? q.texto : "fechada"}</span>
                   </div>
-                  {t && <p style={{ margin: 0, fontSize: 14 }}>{t.oque}</p>}
+                  {t && <p style={{ margin: 0, fontSize: "var(--fs-texto-p)" }}>{t.oque}</p>}
                   {t && t.passos.length > 0 && (
-                    <ol style={{ margin: 0, paddingLeft: 20, fontSize: 13.5 }} className="mudo">
+                    <ol style={{ margin: 0, paddingLeft: 20, fontSize: "var(--fs-apoio)" }} className="mudo">
                       {t.passos.map((p) => <li key={p}>{p}</li>)}
                     </ol>
                   )}
                   {!q.aberta && <small className="mudo">{q.texto}.</small>}
-                  <Link href={i.href} style={{ marginTop: "auto", fontWeight: 700, fontSize: 14 }}>abrir →</Link>
+                  <Link href={i.href} style={{ marginTop: "auto", fontWeight: 700, fontSize: "var(--fs-texto-p)" }}>abrir →</Link>
                 </div>
               );
             })}

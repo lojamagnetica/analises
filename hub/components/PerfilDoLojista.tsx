@@ -64,7 +64,7 @@ function Resposta({ t, c, nome }: { t: Teste; c: Conteudo; nome: string }) {
             <div key={h.nome} style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
               <div><b>{h.pilar}:</b> {h.nome}</div>
               <div className="linha" style={{ gap: 6, flexWrap: "wrap", marginTop: 4 }}>
-                <span className="mudo" style={{ fontSize: 13 }}>Ela se deu {self || "—"}</span>
+                <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Ela se deu {self || "—"}</span>
                 {minha.map((o) => <span key={o.por} className="selo espera">{o.por}: {o.nota} · {o.em.split("-").reverse().join("/")}</span>)}
                 <select aria-label={`Sua nota para ${h.nome}`} value={meu?.nota ?? 0} style={{ width: "auto" }}
                   onChange={async (e) => {

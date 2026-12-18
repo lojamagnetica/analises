@@ -39,11 +39,11 @@ export function FotosDoTopo() {
         {SEGMENTOS.map((s) => (
           <div key={s.id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
             <div className="heroi compacto" style={{ ...estiloCapa(fotoDoSegmento(fotos, s.id)), margin: 0, minHeight: 84 }}>
-              <div className="heroi-saudacao"><b style={{ fontFamily: "var(--font-marca)", fontSize: 20 }}>{s.nome}</b></div>
+              <div className="heroi-saudacao"><b style={{ fontFamily: "var(--font-marca)", fontSize: "var(--fs-secao)" }}>{s.nome}</b></div>
             </div>
             {tirar === s.id ? (
               <div className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
-                <span className="mudo" style={{ fontSize: 13 }}>Tirar a foto de {s.nome.toLowerCase()}?</span>
+                <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Tirar a foto de {s.nome.toLowerCase()}?</span>
                 <button type="button" className="btn p peq" disabled={ocupado === s.id} onClick={() => confirmarTirar(s.id)}>Sim, tirar</button>
                 <button type="button" className="btn s peq" onClick={() => setTirar(null)}>Cancelar</button>
               </div>
@@ -53,7 +53,7 @@ export function FotosDoTopo() {
                   {ocupado === s.id ? "Subindo…" : fotos[s.id] ? "Trocar a foto" : "Pôr a foto"}
                 </button>
                 {fotos[s.id] && <button type="button" className="btn s peq" disabled={!!ocupado} onClick={() => setTirar(s.id)}>Tirar</button>}
-                {!fotos[s.id] && <span className="mudo" style={{ fontSize: 12.5 }}>foto padrão do Hub</span>}
+                {!fotos[s.id] && <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>foto padrão do Hub</span>}
               </div>
             )}
           </div>

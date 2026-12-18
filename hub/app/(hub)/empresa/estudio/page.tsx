@@ -85,7 +85,7 @@ export default function Estudio() {
           <section key={p} className="card mb">
             <div className="linha entre" style={{ marginBottom: 6 }}>
               <h2 style={{ margin: 0 }}>{p}</h2>
-              <span className="mudo" style={{ fontSize: 13 }}>{prontos} de {itens.length} prontos ou gravados</span>
+              <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{prontos} de {itens.length} prontos ou gravados</span>
             </div>
             <div className="barra" style={{ height: 6, marginBottom: 8 }}><i style={{ width: `${(prontos / Math.max(itens.length, 1)) * 100}%` }} /></div>
             {itens.map((d) => (

@@ -9,6 +9,7 @@ import { liberarGestao, type Area } from "@/lib/gestao";
 import { analiseLiberar, extraLiberar } from "@/lib/instagram";
 import { nomeMes } from "@/lib/plano-mes";
 import { semanaDe } from "@/lib/leitura";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const AREAS: Record<string, string> = { estoque: "Estoque", compras: "Compras", linhas: "Linhas", fornecedores: "Fornecedores" };
 
@@ -72,11 +73,11 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
       liberar: async () => { const { error } = await sb.from("loja_campanhas").update({ status: "liberada", aprovada_em: new Date().toISOString().slice(0, 10) }).eq("id", x.id); if (error) throw new Error(error.message); },
     })),
     ...(diag.data ?? []).filter((d) => daLoja(d.portal_id)).map((d) => ({
-      chave: `d${d.portal_id}${d.loja}`, portal: d.portal_id, tipo: "Diagnóstico", titulo: d.loja ? `Diagnóstico · ${d.loja}` : "Diagnóstico",
+      chave: `d${d.portal_id}${d.loja}`, portal: d.portal_id, tipo: "Diagnóstico", titulo: d.loja ? `Diagnóstico · ${exibirLoja(d.loja)}` : "Diagnóstico",
       quando: d.updated_at, destino: "/painel", liberar: () => liberarDiagnostico(d.portal_id, d.loja, true),
     })),
     ...(gestao.data ?? []).filter((g) => daLoja(g.portal_id)).map((g) => ({
-      chave: `g${g.portal_id}${g.area}${g.loja}`, portal: g.portal_id, tipo: "Gestão estratégica", titulo: `${AREAS[g.area] ?? g.area}${g.loja ? ` · ${g.loja}` : ""}`,
+      chave: `g${g.portal_id}${g.area}${g.loja}`, portal: g.portal_id, tipo: "Gestão estratégica", titulo: `${AREAS[g.area] ?? g.area}${g.loja ? ` · ${exibirLoja(g.loja)}` : ""}`,
       quando: g.updated_at, destino: "/estoque", liberar: () => liberarGestao(g.portal_id, g.area as Area, g.loja, true),
     })),
     ...(analise.data ?? []).filter((a) => daLoja(a.portal_id)).map((a) => ({
@@ -92,7 +93,7 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
       quando: p.enviado_em, href: "/equipe/planos",
     })),
     ...(historias.data ?? []).filter((h) => h.portal_id && daLoja(h.portal_id)).map((h) => ({
-      chave: `h${h.id}`, portal: h.portal_id as string, tipo: "Nossa história", titulo: `Storytelling · ${h.loja}`,
+      chave: `h${h.id}`, portal: h.portal_id as string, tipo: "Nossa história", titulo: `Storytelling · ${exibirLoja(h.loja)}`,
       quando: h.updated_at as string, href: "/empresa/historias",
     })),
     ...(leituras.data ?? []).filter((x) => daLoja(x.portal_id)).map((x) => ({

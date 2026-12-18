@@ -38,7 +38,7 @@ export function SeusCombinados({ portalId }: { portalId: string }) {
         {pendentes.map(item)}
         {feitos.length > 0 && (
           <details style={{ marginTop: 6 }}>
-            <summary className="mudo" style={{ cursor: "pointer", fontSize: 12 }}>Feitos ({feitos.length}) · ver ou desmarcar</summary>
+            <summary className="mudo" style={{ cursor: "pointer", fontSize: "var(--fs-legenda)" }}>Feitos ({feitos.length}) · ver ou desmarcar</summary>
             {feitos.map(item)}
           </details>
         )}

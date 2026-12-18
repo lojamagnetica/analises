@@ -48,7 +48,7 @@ function CaixaArea({ a, org, nivel, paraTime, mudar, tirar, criar }: {
             <button type="button" className="link-loja" style={{ color: "var(--red)", justifySelf: "start" }} onClick={async () => { if ((await confirmar(`Tirar ${p.nome || "esta pessoa"} desta área?`))) setR({ ...r, pessoas: r.pessoas.filter((_, j) => j !== i) }); }}>Tirar</button>
           </div>
         ))}
-        <button type="button" className="link-loja" style={{ fontSize: 12.5 }} onClick={() => setR({ ...r, pessoas: [...r.pessoas, { nome: "", funcao: "" }] })}>+ pessoa</button>
+        <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} onClick={() => setR({ ...r, pessoas: [...r.pessoas, { nome: "", funcao: "" }] })}>+ pessoa</button>
         <label className="ajuda" style={{ display: "block" }}>O que essa área faz: uma responsabilidade por linha
           <textarea rows={4} value={r.responsabilidades} onChange={(e) => setR({ ...r, responsabilidades: e.target.value })} />
         </label>
@@ -75,28 +75,28 @@ function CaixaArea({ a, org, nivel, paraTime, mudar, tirar, criar }: {
       <div className="card" style={{ borderTop: `4px solid ${cor}`, padding: 14 }}>
         <div className="linha entre" style={{ alignItems: "flex-start" }}>
           <h3 style={{ margin: 0, color: cor }}>{a.nome}</h3>
-          <button type="button" className="link-loja" style={{ fontSize: 12.5 }} onClick={() => setEditando(true)}>Editar</button>
+          <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} onClick={() => setEditando(true)}>Editar</button>
         </div>
-        <div style={{ fontSize: 13.5, margin: "4px 0 8px" }}>Responsável: <b style={{ color: a.lider ? undefined : "var(--red)" }}>{a.lider || "a definir"}</b></div>
+        <div style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 8px" }}>Responsável: <b style={{ color: a.lider ? undefined : "var(--red)" }}>{a.lider || "a definir"}</b></div>
         {a.pessoas.map((p, i) => (
-          <div key={i} style={{ fontSize: 13.5, padding: "4px 0", borderTop: "1px solid var(--line)" }}>
+          <div key={i} style={{ fontSize: "var(--fs-apoio)", padding: "4px 0", borderTop: "1px solid var(--line)" }}>
             <b>{p.nome}</b>{p.funcao && <span className="mudo"> · {p.funcao}</span>}
-            {!paraTime && (p.horario || p.salario) && <div className="mudo" style={{ fontSize: 12.5 }}>{[p.horario, p.salario].filter(Boolean).join(" · ")}</div>}
+            {!paraTime && (p.horario || p.salario) && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{[p.horario, p.salario].filter(Boolean).join(" · ")}</div>}
           </div>
         ))}
         {resp.length > 0 && (
           <details style={{ marginTop: 8 }}>
-            <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 600 }}>O que essa área faz</summary>
-            <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13.5 }}>{resp.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            <summary style={{ cursor: "pointer", fontSize: "var(--fs-apoio)", fontWeight: 600 }}>O que essa área faz</summary>
+            <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: "var(--fs-apoio)" }}>{resp.map((x, i) => <li key={i}>{x}</li>)}</ul>
           </details>
         )}
         {!paraTime && a.espera && (
           <details style={{ marginTop: 8 }}>
-            <summary style={{ cursor: "pointer", fontSize: 13, fontWeight: 600 }}>O que a direção espera</summary>
-            <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 13.5 }}>{linhas(a.espera).map((x, i) => <li key={i}>{x}</li>)}</ul>
+            <summary style={{ cursor: "pointer", fontSize: "var(--fs-apoio)", fontWeight: 600 }}>O que a direção espera</summary>
+            <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: "var(--fs-apoio)" }}>{linhas(a.espera).map((x, i) => <li key={i}>{x}</li>)}</ul>
           </details>
         )}
-        <button type="button" className="link-loja" style={{ fontSize: 12.5, marginTop: 8 }} onClick={() => criar(a.id)}>+ área abaixo</button>
+        <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)", marginTop: 8 }} onClick={() => criar(a.id)}>+ área abaixo</button>
       </div>
       {filhas.length > 0 && (
         <div style={{ display: "grid", gap: 10, paddingLeft: 14, borderLeft: "2px solid var(--line)", marginLeft: 10 }}>
@@ -166,7 +166,7 @@ export default function OrganogramaPagina() {
         <small className="mudo" style={{ fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>{org.topo.cargo || "Direção"}</small>
         <h2 style={{ margin: "2px 0 0" }}>{org.topo.nome || "Direção"}</h2>
         <details style={{ marginTop: 6 }}>
-          <summary className="link-loja" style={{ cursor: "pointer", fontSize: 12.5, listStyle: "none" }}>Editar</summary>
+          <summary className="link-loja" style={{ cursor: "pointer", fontSize: "var(--fs-apoio)", listStyle: "none" }}>Editar</summary>
           <div className="linha mt" style={{ gap: 8 }}>
             <input type="text" defaultValue={org.topo.nome} placeholder="Nome" aria-label="Nome da direção" onBlur={(e) => e.target.value.trim() !== org.topo.nome && salvar({ ...org, topo: { ...org.topo, nome: e.target.value.trim() } })} style={{ flex: 1 }} />
             <input type="text" defaultValue={org.topo.cargo} placeholder="Cargo" aria-label="Cargo da direção" onBlur={(e) => e.target.value.trim() !== org.topo.cargo && salvar({ ...org, topo: { ...org.topo, cargo: e.target.value.trim() } })} style={{ flex: 1 }} />

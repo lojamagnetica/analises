@@ -20,7 +20,7 @@ function CartaoGincana({ g, indicador, aoRodar }: { g: Gincana; indicador: strin
       <h2 style={{ margin: "6px 0" }}>{g.nome}</h2>
       <p style={{ marginTop: 0 }}>{g.objetivo}</p>
       <div className="linha" style={{ gap: 6 }}>{g.indicadores.map((i) => <span key={i} className="selo espera">{i}</span>)}</div>
-      {g.duracao && <p className="mudo" style={{ fontSize: 13.5 }}>Duração: {g.duracao}</p>}
+      {g.duracao && <p className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Duração: {g.duracao}</p>}
       <details>
         <summary style={{ cursor: "pointer" }}><b>Como funciona</b></summary>
         <ol style={{ paddingLeft: 18 }}>{g.como_funciona.map((x) => <li key={x} style={{ marginBottom: 4 }}>{x}</li>)}</ol>
@@ -102,7 +102,7 @@ function Gincanas() {
                 <b>{nome(m.gincana_id)}</b> · {dia(m.inicio)}{m.fim ? ` a ${dia(m.fim)}` : ""}{m.indicador ? ` · ${m.indicador}` : ""}{m.premio ? ` · prêmio: ${m.premio}` : ""}
                 {" "}<Excluir pergunta="Excluir esta gincana da sua loja?" fazer={() => gincanaExcluir(m.id)} aoFim={recarregar} />
                 {m.resultado ? (
-                  <div className="mudo" style={{ fontSize: 13.5 }}>Quem venceu: {m.vencedor ?? "—"} · {m.resultado}</div>
+                  <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Quem venceu: {m.vencedor ?? "—"} · {m.resultado}</div>
                 ) : (
                   <div className="grade g2 mt" style={{ gap: 8 }}>
                     <input type="text" placeholder="Quem venceu" value={fechar[m.id]?.vencedor ?? ""} onChange={(e) => setFechar({ ...fechar, [m.id]: { vencedor: e.target.value, resultado: fechar[m.id]?.resultado ?? "" } })} />

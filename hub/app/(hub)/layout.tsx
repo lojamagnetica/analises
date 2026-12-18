@@ -18,6 +18,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { AREAS_COM_NOVIDADE } from "@/lib/novidades-atalhos";
 import { marcarVisto } from "@/lib/atalho-novo";
 import { gravarAtalhoVisto } from "@/lib/atalho-visto";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** Páginas que abrem mesmo antes do vídeo de boas-vindas. */
 const ANTES_DO_VIDEO = ["/comece", "/guia", "/conta", "/sem-portal"];
@@ -89,14 +90,14 @@ function Casca({ children }: { children: React.ReactNode }) {
     return (
       <div className="main" style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div className="linha entre mb" style={{ paddingTop: 12 }}>
-          <span><b>magnética.hub</b> <span className="mudo">· {hub.portal?.loja ?? ""} · {hub.nome}</span></span>
+          <span><b>magnética.hub</b> <span className="mudo">· {(hub.portal?.loja ? exibirLoja(hub.portal?.loja) : "")} · {hub.nome}</span></span>
           <button type="button" className="btn s peq" onClick={() => supabaseBrowser().auth.signOut().then(() => router.replace("/login"))}>Sair</button>
         </div>
         {hub.equipe && (
           <div className="faixa equipe">
-            {hub.gerente ? <>Você está vendo o link gerencial de {hub.portal?.loja}: Início, Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.</>
+            {hub.gerente ? <>Você está vendo o link gerencial de {exibirLoja(hub.portal?.loja)}: Início, Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.</>
               : hub.vendedora ? <>Você está vendo o login pessoal de uma vendedora da {hub.lojaTravada}: Meu dia (meta, objetivo, lista da vez e clientes para chamar) e Fale com a Camilla.</>
-              : <>Você está vendo como o acesso de envios{hub.veConteudo ? " com Conteúdo" : ""} de {hub.portal?.loja}. É o que a pessoa vê, sem o resto do portal.</>}
+              : <>Você está vendo como o acesso de envios{hub.veConteudo ? " com Conteúdo" : ""} de {exibirLoja(hub.portal?.loja)}. É o que a pessoa vê, sem o resto do portal.</>}
             {!hub.vendedora && !hub.gerente && <button type="button" onClick={() => hub.verComoEnvios(hub.veConteudo ? "1" : "c")}>{hub.veConteudo ? "Ver sem o Conteúdo" : "Ver com o Conteúdo"}</button>}
             {(hub.portal?.lojas?.length ? hub.portal.lojas : [hub.portal?.loja ?? ""]).filter((l) => l && l !== hub.lojaTravada).map((l) => (
               <button key={l} type="button" onClick={() => { hub.verComoEnvios(`v:${l}`); router.push("/meu-dia"); }}>Ver como vendedora{(hub.portal?.lojas?.length ?? 0) > 1 ? ` da ${l}` : ""}</button>
@@ -121,7 +122,7 @@ function Casca({ children }: { children: React.ReactNode }) {
   return (
     <div className="app">
       <Menu canais={hub.portal?.canais ?? []} trancados={equipe ? [] : hub.portal?.menu_trancado ?? []} cursoFechado={cursoFechado && hub.portal?.tipo !== "Curso"} ocultos={[...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"])]} equipe={equipe} temPortal={!!hub.portal} consultoria={hub.portal?.tipo === "Consultoria"} estudio={hub.estudio} aprova={hub.aprova} monta={hub.monta} conversas={hub.conversas} calendario={!!hub.perfilConteudo} soCurso={hub.portal?.tipo === "Curso"} persFaltam={hub.persFaltam} trava={trava} semComece={completa && !!ent} soEnvio={onboarding} semEquipe={!!hub.portal?.sem_equipe} apoioConteudo={hub.portal?.apoio_conteudo} vendaDiaria={!!hub.portal?.venda_diaria} extras={hub.portal?.menu_extra ?? []} areaCampanhas={!!hub.portal?.area_campanhas}
-        nome={hub.apresentacao ? (hub.portal?.responsavel || hub.portal?.loja || "") : hub.nome} email={hub.apresentacao ? "" : hub.email} foto={hub.apresentacao ? null : hub.foto} />
+        nome={hub.apresentacao ? (hub.portal?.responsavel || exibirLoja(hub.portal?.loja) || "") : hub.nome} email={hub.apresentacao ? "" : hub.email} foto={hub.apresentacao ? null : hub.foto} />
       <div className="main">
         {hub.comoCs && (
           <div className="faixa equipe">
@@ -133,14 +134,14 @@ function Casca({ children }: { children: React.ReactNode }) {
           <button type="button" className="sair-apresentacao" onClick={() => hub.modoApresentacao(false)} title="Sair do modo apresentação (Esc)">✕</button>
         ) : hub.comoLoja && hub.portal ? (
           <div className="faixa equipe">
-            Você está vendo exatamente o que {hub.portal.loja} vê. O que você marcar aqui fica na conta da loja.
+            Você está vendo exatamente o que {exibirLoja(hub.portal.loja)} vê. O que você marcar aqui fica na conta da loja.
             <button type="button" onClick={() => hub.modoApresentacao(true)}>Modo apresentação</button>
             <button type="button" onClick={() => hub.verComoEnvios("1")}>Ver como acesso de envios</button>
             <button type="button" onClick={() => hub.verComoLoja(false)}>Voltar para a visão da equipe</button>
           </div>
         ) : hub.equipe && hub.portal ? (
           <div className="faixa equipe">
-            Você está no portal de {hub.portal.loja} como equipe
+            Você está no portal de {exibirLoja(hub.portal.loja)} como equipe
             <button type="button" onClick={() => hub.verComoLoja(true)}>Ver 100% como a loja</button>
             <Link href="/empresa/carteira">Trocar portal</Link>
             <button type="button" onClick={() => hub.abrirPortal(null)}>Voltar para a empresa</button>

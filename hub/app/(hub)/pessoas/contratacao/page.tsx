@@ -33,7 +33,7 @@ export default function Contratacao() {
     const cs = dados.candidatos.filter((c) => c.vaga_id === v.id);
     return (
       <Link key={v.id} href={`/pessoas/contratacao/vaga?id=${v.id}`} className="card" style={{ textDecoration: "none", color: "inherit" }}>
-        <div className="linha entre" style={{ gap: 8 }}><b style={{ fontSize: 16 }}>{v.titulo}</b>{v.situacao !== "aberta" && <span className="selo espera">{v.situacao === "fechada" ? "fechada" : "pausada"}</span>}</div>
+        <div className="linha entre" style={{ gap: 8 }}><b style={{ fontSize: "var(--fs-texto)" }}>{v.titulo}</b>{v.situacao !== "aberta" && <span className="selo espera">{v.situacao === "fechada" ? "fechada" : "pausada"}</span>}</div>
         <small className="mudo">{cs.length} candidato{cs.length === 1 ? "" : "s"} · {cs.filter((c) => c.teste).length} com teste · aberta em {dia(v.created_at)}</small>
       </Link>
     );
@@ -69,7 +69,7 @@ export default function Contratacao() {
           const feitos = Object.values(o.feitos ?? {}).filter(Boolean).length;
           return (
             <Link key={o.id} href={`/pessoas/contratacao/onboarding?id=${o.id}`} className="card" style={{ textDecoration: "none", color: "inherit" }}>
-              <b style={{ fontSize: 16 }}>{nomeDe(o.pessoa_id)}</b>
+              <b style={{ fontSize: "var(--fs-texto)" }}>{nomeDe(o.pessoa_id)}</b>
               <div style={{ height: 6, background: "var(--line)", borderRadius: 3, margin: "8px 0" }}><div style={{ width: `${(feitos / totalItensOnb) * 100}%`, height: 6, background: "var(--red)", borderRadius: 3 }} /></div>
               <small className="mudo">{feitos} de {totalItensOnb} passos · começou em {dia(o.inicio)}</small>
             </Link>

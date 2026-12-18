@@ -19,9 +19,9 @@ export function Termometro({ valor, desde, semSelo }: { valor: string | null | u
       {desde && valor ? <small className="mudo"> desde {desde}</small> : null}
       <button type="button" className="link-loja" aria-expanded={aberta} title="Ver a regra do termômetro"
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); setAberta(!aberta); }}
-        style={{ marginLeft: 6, fontSize: 13, textDecoration: "none" }}>{aberta ? "▾" : "▸"}{semSelo ? " regra do termômetro" : ""}</button>
+        style={{ marginLeft: 6, fontSize: "var(--fs-apoio)", textDecoration: "none" }}>{aberta ? "▾" : "▸"}{semSelo ? " regra do termômetro" : ""}</button>
       {aberta && (
-        <span className="card" style={{ display: "block", marginTop: 6, padding: "10px 12px", fontSize: 13, maxWidth: 380, whiteSpace: "normal", textAlign: "left" }}>
+        <span className="card" style={{ display: "block", marginTop: 6, padding: "10px 12px", fontSize: "var(--fs-apoio)", maxWidth: 380, whiteSpace: "normal", textAlign: "left" }}>
           {REGRA_TERMOMETRO.map((r) => (
             <span key={r.cor} style={{ display: "block", marginBottom: 6, opacity: valor && valor !== r.cor ? 0.6 : 1, fontWeight: valor === r.cor ? 600 : 400 }}>
               <span className={`selo ${corTermometro(r.cor)}`}>{r.cor}</span> {r.quando} <b>O que fazer:</b> {r.fazer}

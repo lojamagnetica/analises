@@ -6,6 +6,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { buscarAnalises } from "@/lib/instagram";
+import { exibirLoja } from "@/lib/nome-loja";
 
 export default function Analises() {
   useEquipe();
@@ -34,7 +35,7 @@ export default function Analises() {
                 const a = de(p.id);
                 return (
                   <tr key={p.id}>
-                    <td><b>{p.loja}</b>{p.responsavel ? <div className="mudo" style={{ fontSize: 13 }}>{p.responsavel}</div> : null}</td>
+                    <td><b>{exibirLoja(p.loja)}</b>{p.responsavel ? <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{p.responsavel}</div> : null}</td>
                     <td>{p.tipo}</td>
                     <td>{!a ? <span className="selo espera">sem análise</span> : a.status === "liberada" ? <span className="selo feito">liberada · {dataCurta(a.liberada_em)}</span> : <span className="selo alerta">rascunho · {dataCurta(a.updated_at)}</span>}</td>
                     <td style={{ textAlign: "right" }}><Link className="btn s peq" href={`/equipe/analise?p=${p.id}`}>{a ? "Abrir" : "Montar análise"}</Link></td>

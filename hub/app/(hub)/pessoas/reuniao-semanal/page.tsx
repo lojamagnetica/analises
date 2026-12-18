@@ -142,7 +142,7 @@ export default function ReuniaoSemanal() {
         </div>
         <div className="card card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
           <h2>A pauta</h2>
-          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14, lineHeight: 1.55, margin: 0 }}>{pauta}</pre>
+          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-texto-p)", lineHeight: 1.55, margin: 0 }}>{pauta}</pre>
           <div className="linha mt">
             <Copiar texto={pauta} rotulo="Copiar pauta" />
             <button className="btn s peq" type="button" disabled={salvo || !ativos.length} onClick={async () => {
@@ -161,7 +161,7 @@ export default function ReuniaoSemanal() {
             {anteriores.map((r) => (
               <details key={r.id} className="marcar" style={{ display: "block" }}>
                 <summary style={{ cursor: "pointer" }}>{dia(r.data)}</summary>
-                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 13.5 }}>{r.pauta}</pre>
+                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-apoio)" }}>{r.pauta}</pre>
                 <Excluir pergunta="Excluir o registro desta reunião?" fazer={() => reuniaoTimeExcluir(r.id)} aoFim={recarregar} />
               </details>
             ))}

@@ -63,7 +63,7 @@ export default function Bussola() {
       <span style={{ display: "flex", gap: 12 }}>
         {t.link && <Link className="link-loja" href={t.link}>Abrir</Link>}
         {t.tipo === "extra" && (
-          <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }}
+          <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: "var(--fs-apoio)" }}
             onClick={async () => { if ((await confirmar(`Tirar “${t.titulo}” de hoje?`))) mudarReg({ extras: reg.extras.filter((x) => x.id !== t.chave) }); }}>Remover</button>
         )}
       </span>

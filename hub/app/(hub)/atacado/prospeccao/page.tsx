@@ -32,7 +32,7 @@ export default function Prospeccao() {
         <b>{c.nome}</b>
         <div><small className="mudo">{[c.cidade, c.uf].filter(Boolean).join("/") || "sem praça"} · {c.vendedora || "sem vendedora"}</small></div>
         {ultimo && <small className="mudo">Último contato {dia(ultimo.dia)}: {ultimo.resultado}</small>}
-        {c.obs && <div style={{ fontSize: 13 }}>{c.obs}</div>}
+        {c.obs && <div style={{ fontSize: "var(--fs-apoio)" }}>{c.obs}</div>}
         <div className="linha" style={{ gap: 8, flexWrap: "wrap", marginTop: 6 }}>
           {i > 0 && <button type="button" className="link-loja" onClick={() => tenta(() => salvarCliente(portal.id, c.id, { etapa: ETAPAS_PROSPECCAO[i - 1] }))}>← voltar</button>}
           {i < ETAPAS_PROSPECCAO.length - 2 && <button type="button" className="link-loja" onClick={() => tenta(async () => { await salvarCliente(portal.id, c.id, { etapa: ETAPAS_PROSPECCAO[i + 1] }); await registrarContato(portal.id, c.id, c.vendedora, ETAPAS_PROSPECCAO[i + 1]); })}>avançar →</button>}
@@ -80,7 +80,7 @@ export default function Prospeccao() {
       <div style={{ display: "grid", gridTemplateColumns: `repeat(${ETAPAS_PROSPECCAO.length}, minmax(220px, 1fr))`, gap: 10, overflowX: "auto", paddingBottom: 8 }}>
         {ETAPAS_PROSPECCAO.map((e) => (
           <div key={e} style={{ background: "var(--soft)", borderRadius: 14, padding: 10, minWidth: 220 }}>
-            <div className="linha entre" style={{ marginBottom: 8 }}><b style={{ fontSize: 14 }}>{e}</b><small className="mudo">{naEtapa(e).length}</small></div>
+            <div className="linha entre" style={{ marginBottom: 8 }}><b style={{ fontSize: "var(--fs-texto-p)" }}>{e}</b><small className="mudo">{naEtapa(e).length}</small></div>
             {naEtapa(e).map((c) => <Cartao key={c.id} c={c} />)}
           </div>
         ))}

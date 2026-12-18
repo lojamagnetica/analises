@@ -117,8 +117,8 @@ function Desenvolvimento() {
                 <span className={`selo ${f.status === "Concluído" ? "feito" : "andamento"}`}>{f.status}</span>
               </div>
               <div style={{ marginTop: 6 }}><b>{f.competencia}</b> · {f.estagio}</div>
-              <div className="mudo" style={{ fontSize: 13.5 }}>Treino: {f.acoes}</div>
-              <div className="mudo" style={{ fontSize: 13.5 }}>Medida: {f.objetivo}{f.prazo ? ` · revisar até ${dia(f.prazo)}` : ""}</div>
+              <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Treino: {f.acoes}</div>
+              <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Medida: {f.objetivo}{f.prazo ? ` · revisar até ${dia(f.prazo)}` : ""}</div>
             </summary>
             <div className="mt">
               <FormFicha m={m} f={f} pessoas={ativos} aoSalvar={async (form) => { await fichaSalvar(portal.id, f.id, form); recarregar(); }} />

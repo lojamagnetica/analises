@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ListaPendencias } from "@/components/Pendencias";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { aberta, buscarPendencias } from "@/lib/pendencias";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** O controle de pendências por cliente: o que falta pedir a cada loja e o que falta a equipe fazer. Vive dentro do Faça agora. */
 export function PendenciasPorCliente() {
@@ -38,7 +39,7 @@ export function PendenciasPorCliente() {
         <details key={p.id} className="card mb pend-loja">
           <summary>
             <span className="linha entre" style={{ width: "100%" }}>
-              <span><b>{p.loja}</b> <small className="mudo">· {p.tipo}{p.responsavel ? ` · ${p.responsavel}` : ""}</small></span>
+              <span><b>{exibirLoja(p.loja)}</b> <small className="mudo">· {p.tipo}{p.responsavel ? ` · ${p.responsavel}` : ""}</small></span>
               <span className={`selo ${abertas ? "alerta" : "feito"}`}>{abertas ? `${abertas} em aberto` : "em dia"}</span>
             </span>
           </summary>

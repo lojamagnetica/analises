@@ -98,7 +98,7 @@ export default function ReuniaoMensal() {
         </div>
         <div className="card card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
           <h2>A reunião do mês</h2>
-          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14, lineHeight: 1.55, margin: 0 }}>{pauta}</pre>
+          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-texto-p)", lineHeight: 1.55, margin: 0 }}>{pauta}</pre>
           <div className="linha mt">
             <Copiar texto={pauta} rotulo="Copiar roteiro" />
             <button className="btn s peq" type="button" disabled={salvo || !ativos.length} onClick={async () => {
@@ -115,7 +115,7 @@ export default function ReuniaoMensal() {
             {anteriores.map((r) => (
               <details key={r.id} className="marcar" style={{ display: "block" }}>
                 <summary style={{ cursor: "pointer" }}>{dia(r.data).slice(3)}</summary>
-                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 13.5 }}>{r.pauta}</pre>
+                <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-apoio)" }}>{r.pauta}</pre>
                 <Excluir pergunta="Excluir o registro desta reunião?" fazer={() => reuniaoTimeExcluir(r.id)} aoFim={recarregar} />
               </details>
             ))}

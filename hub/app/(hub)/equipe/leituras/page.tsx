@@ -11,6 +11,7 @@ import { diaDeLoja } from "@/lib/feriados";
 import { somarDias } from "@/lib/acoes-mes";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buscarLeitura, encaminharLeitura, montarRascunho, numerosDaLoja, publicarLeitura, semanaDe, semanaPassada, type Leitura } from "@/lib/leitura";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Loja = { id: string; loja: string; tipo: string; whatsapp: string | null; responsavel: string | null };
 
@@ -64,7 +65,7 @@ function Editor({ loja, aoPublicar }: { loja: Loja; aoPublicar: () => void }) {
   return (
     <div className="card" style={{ flex: 1, minWidth: 0 }}>
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0 }}>{loja.loja}</h2>
+        <h2 style={{ margin: 0 }}>{exibirLoja(loja.loja)}</h2>
         <span className={`selo ${publicada ? "feito" : "espera"}`}>{publicada ? `publicada por ${publicada.autor_nome}` : dados.rascunho ? "rascunho" : "ainda sem rascunho"}</span>
       </div>
       {n && (
@@ -140,7 +141,7 @@ export default function Leituras() {
               return (
                 <button key={l.id} type="button" onClick={() => setEscolhida(l.id)} className="linha entre"
                   style={{ width: "100%", gap: 8, padding: "10px 12px", borderRadius: 10, border: 0, textAlign: "left", cursor: "pointer", background: atual?.id === l.id ? "var(--line)" : "transparent", fontWeight: atual?.id === l.id ? 700 : 400, color: "inherit", font: "inherit" }}>
-                  <span>{l.loja}</span><span className={`selo ${s.cls}`} style={{ whiteSpace: "nowrap" }}>{s.txt}</span>
+                  <span>{exibirLoja(l.loja)}</span><span className={`selo ${s.cls}`} style={{ whiteSpace: "nowrap" }}>{s.txt}</span>
                 </button>
               );
             })}

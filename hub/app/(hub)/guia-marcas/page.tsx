@@ -13,7 +13,7 @@ function Editor({ m, portalId, aoSalvar, aoCancelar }: { m: Partial<Marca>; port
   const [subindo, setSubindo] = useState(false);
   return (
     <div className="card mb">
-      <input type="text" placeholder="Nome da marca ou da linha de produto" value={r.nome ?? ""} onChange={(e) => setR({ ...r, nome: e.target.value })} style={{ fontWeight: 700, fontSize: 16 }} />
+      <input type="text" placeholder="Nome da marca ou da linha de produto" value={r.nome ?? ""} onChange={(e) => setR({ ...r, nome: e.target.value })} style={{ fontWeight: 700, fontSize: "var(--fs-campo)" }} />
       <div className="linha mb" style={{ gap: 10, alignItems: "center" }}>
         {r.foto && <img src={urlFotoMarca(r.foto)} alt="" style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 10 }} />}
         <label className="btn s peq" style={{ cursor: "pointer" }}>
@@ -61,13 +61,13 @@ function Ficha({ m, editar, excluir }: { m: Marca; editar: () => void; excluir: 
         {m.foto && <img src={urlFotoMarca(m.foto)} alt="" style={{ width: 84, height: 84, objectFit: "cover", borderRadius: 12, flexShrink: 0 }} />}
         <div style={{ minWidth: 0, flex: 1 }}>
           <h3 style={{ margin: "0 0 4px" }}>{m.nome}</h3>
-          {m.oque && <p style={{ margin: "0 0 6px", fontSize: 14 }}>{m.oque}</p>}
+          {m.oque && <p style={{ margin: "0 0 6px", fontSize: "var(--fs-texto-p)" }}>{m.oque}</p>}
           <small className="mudo">{preenchidos.length} de {CAMPOS_MARCA.length} campos preenchidos</small>
         </div>
       </div>
       <details style={{ marginTop: 8 }}>
         <summary className="link-loja" style={{ cursor: "pointer" }}>Ver a ficha</summary>
-        {preenchidos.map((c) => <p key={c.id} style={{ margin: "6px 0", fontSize: 14, whiteSpace: "pre-wrap" }}><b>{c.rotulo}:</b> {m[c.id]}</p>)}
+        {preenchidos.map((c) => <p key={c.id} style={{ margin: "6px 0", fontSize: "var(--fs-texto-p)", whiteSpace: "pre-wrap" }}><b>{c.rotulo}:</b> {m[c.id]}</p>)}
       </details>
       <div className="linha mt" style={{ gap: 12 }}>
         <button type="button" className="link-loja" onClick={editar}>Editar</button>

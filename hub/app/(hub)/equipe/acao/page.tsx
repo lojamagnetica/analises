@@ -12,6 +12,7 @@ import {
   TIPOS_MATERIAL, acaoPublicar, acaoSalvar, buscarAcao, dataDaEtapa, etapaApagar, etapaSalvar, materialApagar, materialSalvar,
   resultadosDaAcao, type Etapa, type Material,
 } from "@/lib/acoes-mes";
+import { exibirLoja } from "@/lib/nome-loja";
 
 function CamposEtapa({ e }: { e?: Etapa }) {
   return (
@@ -78,9 +79,9 @@ function EditarAcao() {
             <tbody>
               {dados.resultados.sort((x, y) => (y.placar.pct ?? 0) - (x.placar.pct ?? 0)).map((r) => (
                 <tr key={r.id}>
-                  <td><b>{r.loja}</b>{r.concluida && <div><span className="selo feito">concluída</span></div>}</td>
-                  <td style={{ fontSize: 13 }}>{Object.values(r.plano).join(" · ") || "—"}</td>
-                  <td>{moeda(r.placar.total)}{r.meta ? <div className="mudo" style={{ fontSize: 12.5 }}>{r.placar.pct}% de {moeda(Number(r.meta))}</div> : null}</td>
+                  <td><b>{exibirLoja(r.loja)}</b>{r.concluida && <div><span className="selo feito">concluída</span></div>}</td>
+                  <td style={{ fontSize: "var(--fs-apoio)" }}>{Object.values(r.plano).join(" · ") || "—"}</td>
+                  <td>{moeda(r.placar.total)}{r.meta ? <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{r.placar.pct}% de {moeda(Number(r.meta))}</div> : null}</td>
                   <td>{r.placar.pa != null ? r.placar.pa.toLocaleString("pt-BR", { maximumFractionDigits: 2 }) : "—"}{r.meta_pa ? <span className="mudo"> / {Number(r.meta_pa)}</span> : null}</td>
                   <td>{r.placar.cadastros}{r.meta_cadastros ? <span className="mudo"> / {r.meta_cadastros}</span> : null}</td>
                   <td>{r.feitas.length}/{dados.etapas.reduce((n, e) => n + e.tarefas.length, 0)}</td>

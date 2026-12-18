@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { MESES } from "@/lib/conteudo";
 import { buscarCaixa } from "@/lib/caixa";
 import { somarDias } from "@/lib/acoes-mes";
+import { exibirLoja } from "@/lib/nome-loja";
 
 export type TipoGestao = "analise" | "planejamento" | "analise_semana" | "feedback_time";
 /** Reuniões que são de uma loja e de uma semana (a análise da semana e o feedback do time). */
@@ -102,7 +103,7 @@ export async function buscarReunioesGestao(portalId: string) {
 export function textoDaReuniao(tipo: TipoGestao, d: DadosGestao) {
   const campos = tipo === "analise" ? CAMPOS_ANALISE : tipo === "planejamento" ? CAMPOS_PLANO : tipo === "feedback_time" ? CAMPOS_FEEDBACK : CAMPOS_SEMANA;
   const l = [porLojaESemana(tipo)
-    ? `${tipo === "feedback_time" ? "Feedback do time" : "Análise da semana"}${d.loja ? ` · ${d.loja}` : ""} · semana de ${d.semana ? `${d.semana.slice(8)}/${d.semana.slice(5, 7)}` : ""}`
+    ? `${tipo === "feedback_time" ? "Feedback do time" : "Análise da semana"}${d.loja ? ` · ${exibirLoja(d.loja)}` : ""} · semana de ${d.semana ? `${d.semana.slice(8)}/${d.semana.slice(5, 7)}` : ""}`
     : `${tipo === "analise" ? "Análise" : "Planejamento"} · ${nomeMes(d.mes)}`];
   if (tipo === "planejamento" && d.meta) l.push(`Meta: ${d.meta}`);
   for (const c of campos) if (d.campos[c.chave]?.trim()) l.push("", c.titulo, d.campos[c.chave].trim());

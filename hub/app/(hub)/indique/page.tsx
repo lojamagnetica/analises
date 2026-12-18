@@ -7,6 +7,7 @@ import { Carregando, primeiroNome, useDados, usePortal } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { Excluir } from "@/components/Excluir";
 import { SELO_SITUACAO, buscarIndique, editarIndicacao, indicarLoja, mensagemIndicacao, retirarIndicacao, salvarPremio, type Indicacao } from "@/lib/indique";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** Uma indicação da lista: enquanto está como Recebida, dá para corrigir ou retirar. */
 function Linha({ i, portalId, aoMudar }: { i: Indicacao; portalId: string; aoMudar: () => void }) {
@@ -16,12 +17,12 @@ function Linha({ i, portalId, aoMudar }: { i: Indicacao; portalId: string; aoMud
   return (
     <div className="marcar" style={{ cursor: "default", display: "block" }}>
       <div className="linha entre">
-        <span><b>{i.nome}</b>{i.loja && <span className="mudo"> · {i.loja}</span>}<br /><small className="mudo">indicada em {dataCurta(i.criada_em)}</small></span>
+        <span><b>{i.nome}</b>{i.loja && <span className="mudo"> · {exibirLoja(i.loja)}</span>}<br /><small className="mudo">indicada em {dataCurta(i.criada_em)}</small></span>
         <span className={`selo ${SELO_SITUACAO[i.situacao] ?? "espera"}`}>{i.situacao}</span>
       </div>
       {mexe && !editando && (
         <div className="linha" style={{ gap: 12, marginTop: 6 }}>
-          <button type="button" className="link-loja" style={{ fontSize: 13.5 }} onClick={() => setEditando(true)}>Editar</button>
+          <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} onClick={() => setEditando(true)}>Editar</button>
           <Excluir rotulo="Retirar" pergunta={`Retirar a indicação de ${i.nome}? A equipe não vai chamar ela.`} fazer={() => retirarIndicacao(portalId, i.id)} aoFim={aoMudar} />
         </div>
       )}
@@ -114,7 +115,7 @@ export default function Indique() {
           <div className="card mb">
             <h3 style={{ marginTop: 0 }}>Antes de indicar, avise a pessoa</h3>
             <p className="mudo" style={{ marginTop: 0 }}>Copie a mensagem, mande no WhatsApp dela e só depois preencha a indicação.</p>
-            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14, background: "var(--soft)", borderRadius: 12, padding: 12 }}>{mensagemIndicacao(primeiroNome(nome))}</pre>
+            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-texto-p)", background: "var(--soft)", borderRadius: 12, padding: 12 }}>{mensagemIndicacao(primeiroNome(nome))}</pre>
             <Copiar texto={mensagemIndicacao(primeiroNome(nome))} rotulo="Copiar mensagem pronta" />
           </div>
           <div className="card">

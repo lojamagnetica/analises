@@ -9,6 +9,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta } from "@/lib/formato";
 import { faltaNoCombinado } from "@/lib/combinados";
 import { aprovarGravada, buscarGravadas, descartarGravada, salvarGravada, type CombinadoRascunho, type Gravada } from "@/lib/gravadas";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Loja = { id: string; loja: string };
 const QUEM = [["loja", "A loja"], ["claudia", "A Claudia"], ["sistema", "O Hub"], ["camilla", "A Camilla (exceção)"]] as const;
@@ -34,7 +35,7 @@ function Cartao({ g0, lojas, csId, recarregar, aoResultado }: { g0: Gravada; loj
           <div className="linha mt" style={{ gap: 8, flexWrap: "wrap", alignItems: "end" }}>
             <div><label className="rotulo">Loja</label>
               <select value={g.portal_id ?? ""} disabled={decidida} onChange={(e) => setG({ ...g, portal_id: e.target.value || null })}>
-                <option value="">Sem loja (reunião interna)</option>{lojas.map((l) => <option key={l.id} value={l.id}>{l.loja}</option>)}
+                <option value="">Sem loja (reunião interna)</option>{lojas.map((l) => <option key={l.id} value={l.id}>{exibirLoja(l.loja)}</option>)}
               </select></div>
             {g.tactiq_url && <a className="btn s peq" href={g.tactiq_url} target="_blank" rel="noopener">Abrir no Tactiq</a>}
           </div>

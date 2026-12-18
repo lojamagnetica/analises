@@ -24,6 +24,7 @@ import { ArquivosDaLoja } from "@/components/ArquivosDaLoja";
 import { QuatroFrentes } from "@/components/QuatroFrentes";
 import { MapaDeFontes } from "@/components/MapaDeFontes";
 import { atrasadosDaEquipe, atrasadosDaLoja, termometroPelaRegra } from "@/lib/vencidos-calculo";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const ABAS = [
   { id: "resumo", rotulo: "Resumo" },
@@ -53,7 +54,7 @@ function Escolher() {
       <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
         {lista.map((l) => (
           <Link key={l.id} href={`/equipe/loja?id=${l.id}`} className="card" style={{ padding: 12, textDecoration: "none", color: "inherit" }}>
-            <b>{l.loja}</b>{l.acompanhada && <span className="selo andamento" style={{ marginLeft: 6 }}>acompanhada</span>}
+            <b>{exibirLoja(l.loja)}</b>{l.acompanhada && <span className="selo andamento" style={{ marginLeft: 6 }}>acompanhada</span>}
           </Link>
         ))}
       </div>
@@ -108,7 +109,7 @@ function Ficha({ id }: { id: string }) {
   return (
     <>
       <p className="mb" style={{ marginTop: 0 }}><Link href="/equipe/loja">← Todas as lojas</Link></p>
-      <Titulo titulo={p.loja} sub={[p.responsavel, p.tipo, f.ficha?.foco_curto].filter(Boolean).join(" · ")} />
+      <Titulo titulo={exibirLoja(p.loja)} sub={[p.responsavel, p.tipo, f.ficha?.foco_curto].filter(Boolean).join(" · ")} />
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
         {termo && <span className="selo" style={{ background: COR_TERM[termo] ?? "var(--soft)", color: "#fff" }} title="Termômetro marcado à mão pela equipe">{termo}</span>}
         {termo && <small className="mudo">termômetro marcado à mão{f.ficha?.termometro_em ? ` em ${dataCurta(f.ficha.termometro_em)}` : ""}</small>}
@@ -143,9 +144,9 @@ function Ficha({ id }: { id: string }) {
           <div className="secao">Como a loja está</div>
           <div className="mb"><QuatroFrentes portalId={id} /></div>
           <div className="grade g3 mb">
-            <div className="kpi"><small>Vendas · peças</small><b style={{ fontSize: 22 }}>{f.mes.vendas} · {f.mes.pecas}</b><small className="mudo">{f.mes.dias} dias de caixa lançados</small></div>
-            <div className="kpi"><small>Próxima reunião</small><b style={{ fontSize: 16 }}>{f.proxima ? dataHora(f.proxima.data) : "nenhuma marcada"}</b><small className="mudo">{f.proxima?.titulo ?? ""}</small></div>
-            <div className="kpi"><small>Leitura da semana</small><b style={{ fontSize: 16 }}>{f.leitura ? (f.leitura.publicada ? "publicada" : "em rascunho") : "nenhuma"}</b><small className="mudo">{f.leitura ? `semana de ${dataCurta(f.leitura.semana)}` : ""}</small></div>
+            <div className="kpi"><small>Vendas · peças</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{f.mes.vendas} · {f.mes.pecas}</b><small className="mudo">{f.mes.dias} dias de caixa lançados</small></div>
+            <div className="kpi"><small>Próxima reunião</small><b style={{ fontSize: "var(--fs-texto)" }}>{f.proxima ? dataHora(f.proxima.data) : "nenhuma marcada"}</b><small className="mudo">{f.proxima?.titulo ?? ""}</small></div>
+            <div className="kpi"><small>Leitura da semana</small><b style={{ fontSize: "var(--fs-texto)" }}>{f.leitura ? (f.leitura.publicada ? "publicada" : "em rascunho") : "nenhuma"}</b><small className="mudo">{f.leitura ? `semana de ${dataCurta(f.leitura.semana)}` : ""}</small></div>
           </div>
           {f.ficha?.resultado_n1 && <div className="card mb"><small className="mudo">Resultado nº 1 (Contrato de Foco)</small><div>{f.ficha.resultado_n1}</div>{f.ficha.indicador && <small className="mudo">{f.ficha.indicador}</small>}</div>}
           <div className="card mb">

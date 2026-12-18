@@ -12,14 +12,15 @@ import { dataCurta } from "@/lib/formato";
 import { hora as horaDe } from "@/lib/agenda";
 import { AcoesPendencia } from "@/components/AcoesPendencia";
 import { buscarPlanner, concluirItem, fecharDia, registrarCobranca, salvarRegistro, type ClientePlanner, type ItemFila, type Nivel, type Prioridade } from "@/lib/planner-dia";
+import { exibirLoja } from "@/lib/nome-loja";
 
 // Cores do tema do Hub (claro e escuro acompanham o tema). "bg" é o fundo dos blocos internos; "sobre" é o texto em cima do bordô.
 const C = { bg: "var(--soft)", sobre: "var(--sobre-red)", card: "var(--card)", line: "var(--line)", line2: "var(--line)", txt: "var(--ink)", mudo: "var(--muted)", apagado: "var(--muted)", terra: "var(--orange)", neon: "var(--red)" };
 const FONTE = "var(--font)";
-const rotulo: CSSProperties = { fontSize: 11, letterSpacing: "0.14em", fontWeight: 700, color: C.mudo, textTransform: "uppercase" };
+const rotulo: CSSProperties = { fontSize: "var(--fs-legenda)", letterSpacing: "0.14em", fontWeight: 700, color: C.mudo, textTransform: "uppercase" };
 const cartao: CSSProperties = { background: C.card, border: `1px solid ${C.line}`, borderRadius: "var(--radius)", padding: 20, boxShadow: "var(--sombra)" };
-const h2: CSSProperties = { margin: 0, fontSize: 16, fontWeight: 700, color: C.txt };
-const pilula = (on: boolean): CSSProperties => ({ minHeight: 36, padding: "0 14px", borderRadius: 999, fontFamily: FONTE, fontSize: 13, fontWeight: 600, cursor: "pointer", background: on ? C.neon : C.card, color: on ? C.sobre : C.txt, border: `1px solid ${on ? C.neon : C.line}` });
+const h2: CSSProperties = { margin: 0, fontSize: "var(--fs-texto)", fontWeight: 700, color: C.txt };
+const pilula = (on: boolean): CSSProperties => ({ minHeight: 36, padding: "0 14px", borderRadius: 999, fontFamily: FONTE, fontSize: "var(--fs-apoio)", fontWeight: 600, cursor: "pointer", background: on ? C.neon : C.card, color: on ? C.sobre : C.txt, border: `1px solid ${on ? C.neon : C.line}` });
 
 const ABAS: { id: Prioridade; rotulo: string; desc: string }[] = [
   { id: "p1", rotulo: "P1 · Agora", desc: "Vence hoje ou destrava uma reunião de hoje. Não passa para amanhã." },
@@ -153,12 +154,12 @@ export function PlannerDoDia() {
         <div style={{ flex: "1 1 280px", minWidth: 0 }}>
           <label style={{ ...rotulo, color: C.neon, display: "block" }} htmlFor="foco-dia">Foco de hoje · {semana.toLowerCase()}, {diaMes.toLowerCase()}</label>
           <input id="foco-dia" type="text" value={foco} onChange={(e) => setFoco(e.target.value)} onBlur={salvarFoco} placeholder="Escreva o único foco de hoje"
-            style={{ marginTop: 8, width: "100%", fontSize: 17, fontWeight: 600 }} />
+            style={{ marginTop: 8, width: "100%", fontSize: "var(--fs-cartao)", fontWeight: 600 }} />
         </div>
         <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
-          <div><div style={rotulo}>Entregues</div><div style={{ fontSize: 28, fontWeight: 700, color: C.neon, lineHeight: 1.1 }}>{entregues}<span style={{ fontWeight: 400, color: C.mudo, fontSize: 18 }}> / {totalDia}</span></div></div>
-          <div><div style={rotulo}>Atrasadas</div><div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.1, color: atrasadas ? C.neon : C.txt }}>{atrasadas}</div></div>
-          <div><div style={rotulo}>Vencem hoje</div><div style={{ fontSize: 28, fontWeight: 700, lineHeight: 1.1 }}>{venceHoje}</div></div>
+          <div><div style={rotulo}>Entregues</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700, color: C.neon, lineHeight: 1.1 }}>{entregues}<span style={{ fontWeight: 400, color: C.mudo, fontSize: "var(--fs-cartao)" }}> / {totalDia}</span></div></div>
+          <div><div style={rotulo}>Atrasadas</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700, lineHeight: 1.1, color: atrasadas ? C.neon : C.txt }}>{atrasadas}</div></div>
+          <div><div style={rotulo}>Vencem hoje</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700, lineHeight: 1.1 }}>{venceHoje}</div></div>
         </div>
         <div style={{ flex: "1 1 100%", height: 4, background: C.bg, borderRadius: 2, position: "relative" }}>
           <div style={{ position: "absolute", left: 0, top: 0, height: 4, borderRadius: 2, background: C.neon, width: `${pct}%`, transition: "width .3s" }} />
@@ -177,10 +178,10 @@ export function PlannerDoDia() {
             <div key={i} style={{ background: C.card, borderRadius: 14, padding: "14px 16px", border: `1px solid ${a.nivel === "critico" ? C.neon : a.nivel === "hoje" ? C.terra : C.line2}` }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, color: a.nivel === "info" ? C.mudo : C.neon }}>
                 <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
-                <span style={{ fontSize: 11, letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase" }}>{a.tag}</span>
+                <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase" }}>{a.tag}</span>
               </div>
-              <div style={{ marginTop: 8, fontSize: 14, fontWeight: 700, lineHeight: 1.4 }}>{a.titulo}</div>
-              {a.acao && <div style={{ marginTop: 4, fontSize: 12, color: C.mudo, lineHeight: 1.45 }}>{a.acao}</div>}
+              <div style={{ marginTop: 8, fontSize: "var(--fs-texto-p)", fontWeight: 700, lineHeight: 1.4 }}>{a.titulo}</div>
+              {a.acao && <div style={{ marginTop: 4, fontSize: "var(--fs-legenda)", color: C.mudo, lineHeight: 1.45 }}>{a.acao}</div>}
             </div>
           ))}
         </div>
@@ -196,8 +197,8 @@ export function PlannerDoDia() {
           <div role="tablist" style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
             {ABAS.map((a) => <button key={a.id} type="button" role="tab" aria-selected={aba === a.id} onClick={() => setAba(a.id)} style={pilula(aba === a.id)}>{a.rotulo} <span style={{ fontWeight: 300 }}>{conta[a.id]}</span></button>)}
           </div>
-          <p style={{ fontSize: 12, color: C.mudo, margin: "12px 0 4px", lineHeight: 1.5 }}>{ABAS.find((a) => a.id === aba)?.desc}</p>
-          {lista.length === 0 && <div style={{ padding: "36px 0", textAlign: "center" }}><div style={{ fontSize: 22, fontWeight: 700, color: C.neon }}>Zerado.</div><div style={{ fontSize: 12, color: C.mudo, marginTop: 4 }}>Nada pendente nesta aba.</div></div>}
+          <p style={{ fontSize: "var(--fs-legenda)", color: C.mudo, margin: "12px 0 4px", lineHeight: 1.5 }}>{ABAS.find((a) => a.id === aba)?.desc}</p>
+          {lista.length === 0 && <div style={{ padding: "36px 0", textAlign: "center" }}><div style={{ fontSize: "var(--fs-numero-p)", fontWeight: 700, color: C.neon }}>Zerado.</div><div style={{ fontSize: "var(--fs-legenda)", color: C.mudo, marginTop: 4 }}>Nada pendente nesta aba.</div></div>}
           {lista.map((i) => (
             <div key={i.id} style={{ display: "flex", gap: 14, alignItems: "flex-start", padding: "14px 0", borderBottom: `1px solid ${C.line}` }}>
               <button type="button" disabled={ocupado === i.id} onClick={() => concluir(i)} aria-label={i.prioridade === "cobrar" ? "Marcar como cobrado" : "Marcar como entregue"}
@@ -206,17 +207,17 @@ export function PlannerDoDia() {
               </button>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  {i.portalId ? <Link href={`/equipe/loja?id=${i.portalId}`} style={{ fontSize: 10, letterSpacing: "0.22em", fontWeight: 800, color: C.txt, textTransform: "uppercase", textDecoration: "none" }}>{nm(i.loja)}</Link>
-                    : <span style={{ fontSize: 10, letterSpacing: "0.22em", fontWeight: 800, textTransform: "uppercase" }}>{i.loja}</span>}
-                  <span style={{ fontSize: 9, letterSpacing: "0.2em", fontWeight: 800, padding: "4px 8px", borderRadius: 999, textTransform: "uppercase", ...(i.atraso > 0 ? { background: C.neon, color: C.sobre } : i.atraso === 0 ? { border: `1px solid ${C.neon}`, color: C.neon } : { border: `1px solid ${C.line2}`, color: C.mudo }) }}>{prazoTexto(i)}</span>
-                  {i.nota && <span style={{ fontSize: 9, letterSpacing: "0.2em", fontWeight: 700, color: C.mudo, textTransform: "uppercase" }}>{i.nota}</span>}
-                  {i.quem && <span style={{ fontSize: 9, letterSpacing: "0.2em", fontWeight: 700, color: C.terra, textTransform: "uppercase" }}>{i.quem === "loja" ? "A loja" : "Claudia"}</span>}
+                  {i.portalId ? <Link href={`/equipe/loja?id=${i.portalId}`} style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.22em", fontWeight: 700, color: C.txt, textTransform: "uppercase", textDecoration: "none" }}>{nm(i.loja)}</Link>
+                    : <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.22em", fontWeight: 700, textTransform: "uppercase" }}>{exibirLoja(i.loja)}</span>}
+                  <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, padding: "4px 8px", borderRadius: 999, textTransform: "uppercase", ...(i.atraso > 0 ? { background: C.neon, color: C.sobre } : i.atraso === 0 ? { border: `1px solid ${C.neon}`, color: C.neon } : { border: `1px solid ${C.line2}`, color: C.mudo }) }}>{prazoTexto(i)}</span>
+                  {i.nota && <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, color: C.mudo, textTransform: "uppercase" }}>{i.nota}</span>}
+                  {i.quem && <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, color: C.terra, textTransform: "uppercase" }}>{i.quem === "loja" ? "A loja" : "Claudia"}</span>}
                 </div>
-                <div style={{ marginTop: 6, fontSize: 14, lineHeight: 1.45, fontWeight: 600 }}>{esconder(i.texto)}</div>
+                <div style={{ marginTop: 6, fontSize: "var(--fs-texto-p)", lineHeight: 1.45, fontWeight: 600 }}>{esconder(i.texto)}</div>
                 <AcoesPendencia semFeito cobrar={i.prioridade === "cobrar"} mudou={() => recarregar()}
                   p={{ id: i.id, origem: i.origem, texto: i.texto, link: i.link, portalId: i.portalId, whatsapp: i.whatsapp }} />
               </div>
-              {i.prioridade === "cobrar" && <button type="button" disabled={ocupado === i.id} onClick={() => concluir(i)} style={{ ...pilula(false), minHeight: 36, padding: "0 12px", fontSize: 9 }}>Cobrei</button>}
+              {i.prioridade === "cobrar" && <button type="button" disabled={ocupado === i.id} onClick={() => concluir(i)} style={{ ...pilula(false), minHeight: 36, padding: "0 12px", fontSize: "var(--fs-legenda)" }}>Cobrei</button>}
             </div>
           ))}
         </div>
@@ -227,19 +228,19 @@ export function PlannerDoDia() {
             <Link href="/equipe/agenda" style={{ ...rotulo, color: C.neon, textDecoration: "none" }}>Abrir agenda →</Link>
           </div>
           {diaTodo.map((e) => (
-            <div key={e.gcal_id} style={{ padding: "10px 12px", border: `1px dashed ${C.line2}`, borderRadius: 4, marginBottom: 8, fontSize: 13, fontWeight: 700 }}><span style={{ ...rotulo, marginRight: 8 }}>Dia todo</span>{esconder(e.titulo)}
+            <div key={e.gcal_id} style={{ padding: "10px 12px", border: `1px dashed ${C.line2}`, borderRadius: 4, marginBottom: 8, fontSize: "var(--fs-apoio)", fontWeight: 700 }}><span style={{ ...rotulo, marginRight: 8 }}>Dia todo</span>{esconder(e.titulo)}
               {(e.reuniaoUrl || e.portal_id) && <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                {e.reuniaoUrl && <a href={e.reuniaoUrl} target="_blank" rel="noopener" style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: 9, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Link da reunião ↗</a>}
-                {e.portal_id && <Link href={`/equipe/loja?id=${e.portal_id}`} style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: 9, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Abrir a loja</Link>}
+                {e.reuniaoUrl && <a href={e.reuniaoUrl} target="_blank" rel="noopener" style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: "var(--fs-legenda)", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Link da reunião ↗</a>}
+                {e.portal_id && <Link href={`/equipe/loja?id=${e.portal_id}`} style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: "var(--fs-legenda)", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Abrir a loja</Link>}
               </div>}
             </div>
           ))}
-          {!linhas.length && !diaTodo.length && <p style={{ color: C.mudo, fontSize: 13 }}>Nada na agenda hoje.</p>}
+          {!linhas.length && !diaTodo.length && <p style={{ color: C.mudo, fontSize: "var(--fs-apoio)" }}>Nada na agenda hoje.</p>}
           {linhas.map((l, i) => {
             const on = i === agoraIdx; const passou = i < agoraIdx;
             return (
               <div key={i} style={{ display: "grid", gridTemplateColumns: "50px 14px minmax(0, 1fr)", gap: 10, opacity: passou ? 0.5 : 1 }}>
-                <div style={{ fontSize: 12, fontWeight: 700, paddingTop: 12 }}>{l.hora}</div>
+                <div style={{ fontSize: "var(--fs-legenda)", fontWeight: 700, paddingTop: 12 }}>{l.hora}</div>
                 <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
                   <div style={{ width: 1, flex: "0 0 14px", background: C.line }} />
                   <div style={on ? { width: 11, height: 11, borderRadius: "50%", background: C.neon, boxShadow: "0 0 0 4px var(--red-soft)" } : l.evento ? { width: 9, height: 9, borderRadius: "50%", background: C.txt } : { width: 9, height: 9, borderRadius: "50%", border: `1px solid ${C.mudo}`, boxSizing: "border-box" }} />
@@ -248,15 +249,15 @@ export function PlannerDoDia() {
                 <div style={{ padding: "6px 0" }}>
                   <div style={{ padding: "10px 12px", borderRadius: 4, border: `1px solid ${on ? C.neon : C.line}`, background: on ? C.bg : "transparent" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                      <span style={{ fontSize: 13, fontWeight: 700 }}>{l.titulo}</span>
-                      <span style={{ fontSize: 9, letterSpacing: "0.2em", fontWeight: 700, color: C.mudo, textTransform: "uppercase" }}>{l.tipo}</span>
+                      <span style={{ fontSize: "var(--fs-apoio)", fontWeight: 700 }}>{l.titulo}</span>
+                      <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, color: C.mudo, textTransform: "uppercase" }}>{l.tipo}</span>
                     </div>
-                    {on && <div style={{ marginTop: 4, fontSize: 9, letterSpacing: "0.3em", fontWeight: 800, color: C.neon }}>AGORA</div>}
+                    {on && <div style={{ marginTop: 4, fontSize: "var(--fs-legenda)", letterSpacing: "0.3em", fontWeight: 700, color: C.neon }}>AGORA</div>}
                     {(l.link || l.portalId || l.postId) && (
                       <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 8 }}>
-                        {l.link && <a href={l.link} target="_blank" rel="noopener" style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: 9, background: C.neon, borderColor: C.neon, color: C.sobre, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Entrar na reunião ↗</a>}
-                        {l.portalId && <Link href={`/equipe/loja?id=${l.portalId}&aba=reunioes`} style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: 9, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Abrir a loja</Link>}
-                        {l.postId && <Link href={`/empresa/conteudo/post?id=${l.postId}`} style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: 9, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Abrir o post →</Link>}
+                        {l.link && <a href={l.link} target="_blank" rel="noopener" style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: "var(--fs-legenda)", background: C.neon, borderColor: C.neon, color: C.sobre, display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Entrar na reunião ↗</a>}
+                        {l.portalId && <Link href={`/equipe/loja?id=${l.portalId}&aba=reunioes`} style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: "var(--fs-legenda)", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Abrir a loja</Link>}
+                        {l.postId && <Link href={`/empresa/conteudo/post?id=${l.postId}`} style={{ ...pilula(false), minHeight: 32, padding: "0 10px", fontSize: "var(--fs-legenda)", display: "inline-flex", alignItems: "center", textDecoration: "none" }}>Abrir o post →</Link>}
                       </div>
                     )}
                   </div>
@@ -284,7 +285,7 @@ export function PlannerDoDia() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(270px, 1fr))", gap: 10 }}>
           {clientes.map((c) => <CartaoCliente key={c.id} c={c} nome={nm(c.loja)} passo={esconder(c.passo)} />)}
         </div>
-        {!clientes.length && <p style={{ color: C.mudo, fontSize: 13 }}>Nenhuma loja aqui.</p>}
+        {!clientes.length && <p style={{ color: C.mudo, fontSize: "var(--fs-apoio)" }}>Nenhuma loja aqui.</p>}
       </div>
 
       {/* Posts + Fechamento */}
@@ -294,27 +295,27 @@ export function PlannerDoDia() {
             <h2 style={h2}>Conteúdo <span style={{ fontWeight: 300 }}>de hoje</span></h2>
             <Link href="/empresa/conteudo" style={{ ...rotulo, color: C.neon, textDecoration: "none" }}>Calendário →</Link>
           </div>
-          {!dados.posts.length && <p style={{ color: C.mudo, fontSize: 13 }}>Nenhum post para hoje.</p>}
+          {!dados.posts.length && <p style={{ color: C.mudo, fontSize: "var(--fs-apoio)" }}>Nenhum post para hoje.</p>}
           {dados.posts.map((p) => (
             <div key={p.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.line}` }}>
-              <span style={{ flex: "0 0 38px", fontSize: 11, fontWeight: 800 }}>{p.horario}</span>
-              <Link href={`/empresa/conteudo/post?id=${p.id}`} style={{ flex: 1, minWidth: 0, fontSize: 12, fontWeight: 600, lineHeight: 1.4, color: C.txt, textDecoration: "none" }}>{p.titulo} <span style={{ color: C.neon }}>→</span><span style={{ display: "block", ...rotulo, fontSize: 8, marginTop: 2 }}>{p.formato}</span></Link>
-              <span style={{ flex: "none", fontSize: 8, letterSpacing: "0.2em", fontWeight: 800, padding: "4px 8px", borderRadius: 999, textTransform: "uppercase", ...(p.status === "Postado" || p.status === "Gravado ou arte pronta" ? { background: C.txt, color: C.card } : p.status === "Roteiro pronto" ? { border: `1px solid ${C.neon}`, color: C.neon } : { border: `1px solid ${C.line2}`, color: C.mudo }) }}>{p.status === "Gravado ou arte pronta" ? "Pronto" : p.status}</span>
+              <span style={{ flex: "0 0 38px", fontSize: "var(--fs-legenda)", fontWeight: 700 }}>{p.horario}</span>
+              <Link href={`/empresa/conteudo/post?id=${p.id}`} style={{ flex: 1, minWidth: 0, fontSize: "var(--fs-legenda)", fontWeight: 600, lineHeight: 1.4, color: C.txt, textDecoration: "none" }}>{p.titulo} <span style={{ color: C.neon }}>→</span><span style={{ display: "block", ...rotulo, fontSize: "var(--fs-legenda)", marginTop: 2 }}>{p.formato}</span></Link>
+              <span style={{ flex: "none", fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, padding: "4px 8px", borderRadius: 999, textTransform: "uppercase", ...(p.status === "Postado" || p.status === "Gravado ou arte pronta" ? { background: C.txt, color: C.card } : p.status === "Roteiro pronto" ? { border: `1px solid ${C.neon}`, color: C.neon } : { border: `1px solid ${C.line2}`, color: C.mudo }) }}>{p.status === "Gravado ou arte pronta" ? "Pronto" : p.status}</span>
             </div>
           ))}
         </div>
 
         <div style={cartao}>
           <h2 style={{ ...h2, marginBottom: 14 }}>Fechamento <span style={{ fontWeight: 300 }}>do dia</span></h2>
-          {dados.registro?.fechado_em && <p style={{ fontSize: 12, color: C.neon, marginTop: 0 }}>Dia fechado às {horaDe(dados.registro.fechado_em)}.</p>}
+          {dados.registro?.fechado_em && <p style={{ fontSize: "var(--fs-legenda)", color: C.neon, marginTop: 0 }}>Dia fechado às {horaDe(dados.registro.fechado_em)}.</p>}
           <label style={{ ...rotulo, display: "flex", flexDirection: "column", gap: 8 }}>O que fica para amanhã
             <textarea rows={3} value={amanha} onChange={(e) => setAmanha(e.target.value)} placeholder="Uma pendência por linha: cada uma vira lembrete seu para amanhã"
-              style={{ background: C.bg, border: `1px solid ${C.line2}`, borderRadius: 4, color: C.txt, fontFamily: FONTE, fontSize: 13, letterSpacing: 0, textTransform: "none", padding: 12, resize: "vertical" }} /></label>
+              style={{ background: C.bg, border: `1px solid ${C.line2}`, borderRadius: 4, color: C.txt, fontFamily: FONTE, fontSize: "var(--fs-apoio)", letterSpacing: 0, textTransform: "none", padding: 12, resize: "vertical" }} /></label>
           <label style={{ ...rotulo, display: "flex", flexDirection: "column", gap: 8, marginTop: 14 }}>Uma vitória de hoje
             <textarea rows={2} value={vitoria} onChange={(e) => setVitoria(e.target.value)} placeholder="Pequena ou grande"
-              style={{ background: C.bg, border: `1px solid ${C.line2}`, borderRadius: 4, color: C.txt, fontFamily: FONTE, fontSize: 13, letterSpacing: 0, textTransform: "none", padding: 12, resize: "vertical" }} /></label>
+              style={{ background: C.bg, border: `1px solid ${C.line2}`, borderRadius: 4, color: C.txt, fontFamily: FONTE, fontSize: "var(--fs-apoio)", letterSpacing: 0, textTransform: "none", padding: 12, resize: "vertical" }} /></label>
           <button type="button" onClick={fechar} style={{ ...pilula(false), width: "100%", marginTop: 14, borderColor: C.neon, color: C.neon }}>Fechar o dia</button>
-          {aviso && <p style={{ fontSize: 12, color: C.mudo, marginBottom: 0 }}>{aviso}</p>}
+          {aviso && <p style={{ fontSize: "var(--fs-legenda)", color: C.mudo, marginBottom: 0 }}>{aviso}</p>}
         </div>
       </div>
     </section>
@@ -327,17 +328,17 @@ function CartaoCliente({ c, nome, passo }: { c: ClientePlanner; nome: string; pa
     <Link href={`/equipe/loja?id=${c.id}`} style={{ display: "block", textDecoration: "none", color: C.txt, background: C.card, borderRadius: 14, padding: 16, border: `1px solid ${c.nivel === "critico" ? C.neon : C.line}` }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: 14, fontWeight: 800, letterSpacing: "0.05em", textTransform: "uppercase" }}>{nome}</div>
-          <div style={{ ...rotulo, fontSize: 9, marginTop: 3 }}>{c.tipo}</div>
+          <div style={{ fontSize: "var(--fs-texto-p)", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>{nome}</div>
+          <div style={{ ...rotulo, fontSize: "var(--fs-legenda)", marginTop: 3 }}>{c.tipo}</div>
         </div>
         <span style={{ marginTop: 3 }}><Ponto nivel={c.nivel} t={12} /></span>
       </div>
       <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8, borderTop: `1px solid ${C.line}`, paddingTop: 10 }}>
-        <div><div style={{ ...rotulo, fontSize: 8 }}>Contato</div><div style={{ marginTop: 4, fontSize: 12, fontWeight: 700 }}>{c.ultimoContato ? dt(c.ultimoContato) : "Sem registro"}</div></div>
-        <div><div style={{ ...rotulo, fontSize: 8 }}>Reunião</div><div style={{ marginTop: 4, fontSize: 12, fontWeight: 700 }}>{c.proximaReuniao ? dt(c.proximaReuniao) : c.ultimaReuniao ? `Últ. ${dt(c.ultimaReuniao)}` : "Nenhuma"}</div></div>
-        <div><div style={{ ...rotulo, fontSize: 8 }}>Seus atrasos</div><div style={{ marginTop: 4, fontSize: 12, fontWeight: 800, color: c.meusAtrasos ? C.neon : C.mudo }}>{c.meusAtrasos}</div></div>
+        <div><div style={{ ...rotulo, fontSize: "var(--fs-legenda)" }}>Contato</div><div style={{ marginTop: 4, fontSize: "var(--fs-legenda)", fontWeight: 700 }}>{c.ultimoContato ? dt(c.ultimoContato) : "Sem registro"}</div></div>
+        <div><div style={{ ...rotulo, fontSize: "var(--fs-legenda)" }}>Reunião</div><div style={{ marginTop: 4, fontSize: "var(--fs-legenda)", fontWeight: 700 }}>{c.proximaReuniao ? dt(c.proximaReuniao) : c.ultimaReuniao ? `Últ. ${dt(c.ultimaReuniao)}` : "Nenhuma"}</div></div>
+        <div><div style={{ ...rotulo, fontSize: "var(--fs-legenda)" }}>Seus atrasos</div><div style={{ marginTop: 4, fontSize: "var(--fs-legenda)", fontWeight: 700, color: c.meusAtrasos ? C.neon : C.mudo }}>{c.meusAtrasos}</div></div>
       </div>
-      <div style={{ marginTop: 10, fontSize: 12, lineHeight: 1.45 }}><span style={{ fontSize: 9, letterSpacing: "0.22em", fontWeight: 800, color: C.neon }}>PRÓXIMO PASSO · </span>{passo}</div>
+      <div style={{ marginTop: 10, fontSize: "var(--fs-legenda)", lineHeight: 1.45 }}><span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.22em", fontWeight: 700, color: C.neon }}>PRÓXIMO PASSO · </span>{passo}</div>
     </Link>
   );
 }

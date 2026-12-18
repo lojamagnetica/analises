@@ -10,6 +10,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import {
   PERGUNTAS, TOTAL_PERGUNTAS, buscarHistorias, montarNarrativa, type Narrativa, excluirHistoria, salvarHistoria, subirFoto, tirarFoto, urlsDasFotos, type Historia, type Respostas,
 } from "@/lib/historia";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const LINK = "https://lojamagnetica.github.io/analises/portal/historia/";
 const valoresEmTexto = (r: Respostas) => (r.valores ?? []).map((v) => `${v.nome}: ${v.como}`.trim()).join("\n");
@@ -51,14 +52,14 @@ function Editor({ h, urls: urls0, aoSalvar, aoCancelar }: { h: Historia; urls: R
       <label className="ajuda" style={{ display: "block" }}><b>Valores</b>: um por linha, &quot;Valor: como aparece no dia a dia&quot;
         <textarea rows={4} value={valores} onChange={(e) => setValores(e.target.value)} />
       </label>
-      {fotos.length > 0 && <b style={{ fontSize: 14 }}>Fotos</b>}
+      {fotos.length > 0 && <b style={{ fontSize: "var(--fs-texto-p)" }}>Fotos</b>}
       {fotos.map((f) => (
         <div key={f.caminho} className="linha mb" style={{ gap: 10, alignItems: "flex-start" }}>
           {urls[f.caminho] ? <img src={urls[f.caminho]} alt="" style={{ width: 80, height: 80, objectFit: "cover", borderRadius: 10 }} /> : <div style={{ width: 80, height: 80, display: "grid", placeItems: "center", color: "var(--muted)" }}><Icone nome="insta" tamanho={26} /></div>}
           <div style={{ flex: 1 }}>
             <input type="text" placeholder="Ano" value={f.ano} style={{ marginTop: 0 }} onChange={(e) => setFotos(fotos.map((x) => (x.caminho === f.caminho ? { ...x, ano: e.target.value } : x)))} />
             <input type="text" placeholder="Legenda" value={f.legenda} onChange={(e) => setFotos(fotos.map((x) => (x.caminho === f.caminho ? { ...x, legenda: e.target.value } : x)))} />
-            <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => {
+            <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: "var(--fs-apoio)" }} onClick={async () => {
               if (!(await confirmar("Excluir esta foto? Não dá para desfazer."))) return;
               try { await tirarFoto({ ...h, fotos }, f.caminho); setFotos(fotos.filter((x) => x.caminho !== f.caminho)); } catch (x) { setErro((x as Error).message); }
             }}>Excluir foto</button>
@@ -95,7 +96,7 @@ function Cartao({ h, portais, recarregar }: { h: Historia; portais: { id: string
     <div className="card mb">
       <div className="linha entre" style={{ alignItems: "flex-start", gap: 8 }}>
         <div>
-          <h3 style={{ margin: 0 }}>{h.loja || "(sem nome)"}</h3>
+          <h3 style={{ margin: 0 }}>{exibirLoja(h.loja) || "(sem nome)"}</h3>
           <small className="mudo">{h.nome}{h.whatsapp ? ` · ${h.whatsapp}` : ""} · {respondidas} de {TOTAL_PERGUNTAS} respostas · {h.fotos?.length ?? 0} fotos · {dia(h.updated_at.slice(0, 10))}</small>
         </div>
         <span className={`selo ${selo[0]}`}>{selo[1]}</span>
@@ -103,7 +104,7 @@ function Cartao({ h, portais, recarregar }: { h: Historia; portais: { id: string
       <label className="ajuda" style={{ display: "block" }}>Portal da loja
         <select value={h.portal_id ?? ""} onChange={(e) => mudar({ portal_id: e.target.value || null, ...(e.target.value ? {} : { liberado: false }) })}>
           <option value="">Escolher o portal…</option>
-          {portais.map((p) => <option key={p.id} value={p.id}>{p.loja}</option>)}
+          {portais.map((p) => <option key={p.id} value={p.id}>{exibirLoja(p.loja)}</option>)}
         </select>
       </label>
       {erro && <div className="aviso mb">{erro}</div>}
@@ -112,9 +113,9 @@ function Cartao({ h, portais, recarregar }: { h: Historia; portais: { id: string
         {h.portal_id && <button type="button" className="link-loja" onClick={() => abrirPortal(h.portal_id, "/nossa-historia", true)}>Ver como fica no portal</button>}
         {aprova && (h.liberado
           ? <button type="button" className="link-loja" onClick={() => mudar({ liberado: false })}>Voltar para rascunho</button>
-          : <button type="button" className="btn p peq" disabled={!h.portal_id} title={h.portal_id ? "" : "Escolha o portal primeiro"} onClick={async () => { if ((await confirmar(`Liberar a história para ${h.loja}?`))) mudar({ liberado: true }); }}>Liberar para a loja</button>)}
+          : <button type="button" className="btn p peq" disabled={!h.portal_id} title={h.portal_id ? "" : "Escolha o portal primeiro"} onClick={async () => { if ((await confirmar(`Liberar a história para ${exibirLoja(h.loja)}?`))) mudar({ liberado: true }); }}>Liberar para a loja</button>)}
         <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => {
-          if (!(await confirmar(`Excluir a história de ${h.loja || "esta loja"}, com as fotos? Não dá para desfazer.`))) return;
+          if (!(await confirmar(`Excluir a história de ${exibirLoja(h.loja) || "esta loja"}, com as fotos? Não dá para desfazer.`))) return;
           try { await excluirHistoria(h); recarregar(); } catch (e) { setErro((e as Error).message); }
         }}>Excluir</button>
       </div>
@@ -175,7 +176,7 @@ function Storytelling({ h, aprova, recarregar }: { h: Historia; aprova: boolean;
             {!n && h.narrativa && aprova && (h.narrativa_aprovada
               ? <button type="button" className="link-loja" onClick={() => salvar({ narrativa_aprovada: false, narrativa_pronta: false })}>Voltar para rascunho</button>
               : <button type="button" className="btn p peq" disabled={!h.portal_id} title={h.portal_id ? "" : "Escolha o portal primeiro"} onClick={async () => {
-                  if ((await confirmar(`Aprovar o storytelling${h.liberado ? "" : " e liberar a história"} para ${h.loja}? A loja e o onboarding passam a ver esta versão.`))) salvar({ narrativa_aprovada: true, narrativa_pronta: false, liberado: true });
+                  if ((await confirmar(`Aprovar o storytelling${h.liberado ? "" : " e liberar a história"} para ${exibirLoja(h.loja)}? A loja e o onboarding passam a ver esta versão.`))) salvar({ narrativa_aprovada: true, narrativa_pronta: false, liberado: true });
                 }}>{h.liberado ? "Aprovar o storytelling" : "Aprovar e liberar para a loja"}</button>)}
             {!n && h.narrativa && !aprova && !h.narrativa_aprovada && (h.narrativa_pronta
               ? <button type="button" className="link-loja" onClick={() => salvar({ narrativa_pronta: false })}>Tirar do encaminhamento</button>

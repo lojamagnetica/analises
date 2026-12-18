@@ -76,7 +76,7 @@ export default function PainelSite() {
         <div className="grade g3" style={{ gap: 10 }}>
           {operacao.map((o) => (
             <Link key={o.rotulo} href={o.href} className="kpi" style={{ textDecoration: "none", color: "inherit" }}>
-              <small>{o.rotulo}</small><b style={{ fontSize: 22, color: o.alerta ? "var(--red)" : undefined }}>{o.valor}</b>{o.alerta && <small style={{ color: "var(--red)" }}>tem atraso</small>}
+              <small>{o.rotulo}</small><b style={{ fontSize: "var(--fs-numero-p)", color: o.alerta ? "var(--red)" : undefined }}>{o.valor}</b>{o.alerta && <small style={{ color: "var(--red)" }}>tem atraso</small>}
             </Link>
           ))}
         </div>

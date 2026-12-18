@@ -69,7 +69,7 @@ function Area() {
       <Link className="voltar" href="/empresa/produtos">← Produtos</Link>
       <div className="card mb">
         <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-          <input type="text" value={r.nome} onChange={(e) => setR({ ...r, nome: e.target.value })} style={{ fontSize: 22, fontWeight: 800, flex: 1, minWidth: 200, marginTop: 0 }} />
+          <input type="text" value={r.nome} onChange={(e) => setR({ ...r, nome: e.target.value })} style={{ fontSize: "var(--fs-numero-p)", fontWeight: 700, flex: 1, minWidth: 200, marginTop: 0 }} />
           <span className={`selo ${st.selo}`}>{st.rotulo}</span>
         </div>
         <div className="grade g4 mt" style={{ gap: "0 10px" }}>

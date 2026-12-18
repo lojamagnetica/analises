@@ -54,9 +54,9 @@ export default function EstoqueDaLoja() {
     <>
       <Titulo titulo="Estoque" sub="Conte por tipo de peça, linha e preço, sem cadastrar peça a peça. Ex.: anéis de prata a R$ 89, 10 peças. Cada venda registrada com o grupo do estoque já baixa sozinha." />
       <div className="grade g3 mb" style={{ gap: 12, ...NUM }}>
-        <div className="card"><div className="mudo">Peças na loja</div><div style={{ fontSize: 26, fontWeight: 800 }}>{pecas}</div><div className="mudo" style={{ fontSize: 13 }}>{itens.length} {itens.length === 1 ? "grupo" : "grupos"} contados</div></div>
-        <div className="card"><div className="mudo">Valor em estoque (preço de venda)</div><div style={{ fontSize: 26, fontWeight: 800 }}>{moeda(valor)}</div></div>
-        <div className="card card-borda" style={{ ["--c" as string]: acabando.length ? "var(--orange)" : "var(--green)" }}><div className="mudo">Acabando (2 peças ou menos)</div><div style={{ fontSize: 26, fontWeight: 800 }}>{acabando.length}</div><div className="mudo" style={{ fontSize: 13 }}>{acabando.length ? "veja antes da próxima compra" : "nada acabando"}</div></div>
+        <div className="card"><div className="mudo">Peças na loja</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{pecas}</div><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{itens.length} {itens.length === 1 ? "grupo" : "grupos"} contados</div></div>
+        <div className="card"><div className="mudo">Valor em estoque (preço de venda)</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{moeda(valor)}</div></div>
+        <div className="card card-borda" style={{ ["--c" as string]: acabando.length ? "var(--orange)" : "var(--green)" }}><div className="mudo">Acabando (2 peças ou menos)</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{acabando.length}</div><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{acabando.length ? "veja antes da próxima compra" : "nada acabando"}</div></div>
       </div>
 
       <div className="card mb" style={{ maxWidth: 620 }}>
@@ -90,7 +90,7 @@ export default function EstoqueDaLoja() {
               <div key={i.id} className="linha entre" style={{ padding: "10px 0", borderBottom: "1px solid var(--line)", gap: 10, flexWrap: "wrap" }}>
                 <div style={NUM}>
                   <b>{moeda(i.preco)}</b>{i.linha ? ` · ${i.linha}` : ""}{i.obs ? <span className="mudo"> · {i.obs}</span> : null}
-                  <div className="mudo" style={{ fontSize: 13 }}>
+                  <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>
                     Tem <b style={{ color: i.atual <= 2 ? "var(--red)" : "var(--ink)" }}>{i.atual}</b> · contou {i.qtd} em {dia(i.contado_em)}{i.entradas ? ` · chegaram ${i.entradas}` : ""}{i.vendidas ? ` · vendeu ${i.vendidas}` : ""}
                   </div>
                 </div>

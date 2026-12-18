@@ -17,7 +17,7 @@ export function RetornoPerfil({ nome, loja, funcao, perfil, data }: {
   const total = LETRAS.reduce((s, l) => s + (perfil[l] ?? 0), 0) || 1;
   const bloco = (titulo: string, itens: string[]) => (
     <div style={{ marginTop: 18 }}>
-      <h3 style={{ margin: "0 0 8px", fontSize: 15, letterSpacing: 0.3, textTransform: "uppercase" }}>{titulo}</h3>
+      <h3 style={{ margin: "0 0 8px", fontSize: "var(--fs-texto)", letterSpacing: 0.3, textTransform: "uppercase" }}>{titulo}</h3>
       <ol style={{ margin: 0, paddingLeft: 20 }}>{itens.map((x) => <li key={x} style={{ marginBottom: 6 }}>{x}</li>)}</ol>
     </div>
   );
@@ -38,7 +38,7 @@ export function RetornoPerfil({ nome, loja, funcao, perfil, data }: {
 
       {LETRAS.map((l) => (
         <div key={l} style={{ marginBottom: 8 }}>
-          <div className="linha entre" style={{ fontSize: 13, fontWeight: l === pr.letra ? 700 : 400 }}><span>{RELATORIO_PERFIL[l].nome}</span><span>{Math.round(((perfil[l] ?? 0) / total) * 100)}%</span></div>
+          <div className="linha entre" style={{ fontSize: "var(--fs-apoio)", fontWeight: l === pr.letra ? 700 : 400 }}><span>{RELATORIO_PERFIL[l].nome}</span><span>{Math.round(((perfil[l] ?? 0) / total) * 100)}%</span></div>
           <div className="barra"><i style={{ width: `${((perfil[l] ?? 0) / total) * 100}%`, background: l === pr.letra ? "var(--red)" : "var(--green)" }} /></div>
         </div>
       ))}
@@ -47,7 +47,7 @@ export function RetornoPerfil({ nome, loja, funcao, perfil, data }: {
       {bloco("Pontos de desenvolvimento", v.atencao)}
       {bloco("Como potencializar o seu resultado", v.potencializar)}
 
-      <p className="mudo" style={{ fontSize: 13, marginTop: 22, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
+      <p className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 22, borderTop: "1px solid var(--line)", paddingTop: 12 }}>
         Não existe perfil melhor ou pior: cada perfil contribui de um jeito para o resultado da loja. Conhecer o seu é o primeiro passo para crescer com mais intenção.
         <br /><b>Camilla Ribeiro · Loja Magnética</b>
       </p>

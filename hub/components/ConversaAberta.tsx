@@ -17,6 +17,7 @@ import { ativarAvisos, situacaoAvisos, type SituacaoAvisos } from "@/lib/novidad
 import { Icone } from "@/components/Icone";
 import { converterMensagem, demandasDasMensagens, donoPadrao, nasceConvertida, nomeDono, nomeTipo, palpiteTipo, prazoPadrao, vencida, type Demanda } from "@/lib/demandas";
 import { dataCurta } from "@/lib/formato";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const guardar = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento */ } };
 const ler = (k: string, padrao: string) => { try { return localStorage.getItem(k) ?? padrao; } catch { return padrao; } };
@@ -135,8 +136,8 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
   if (!aberto && !cheia) {
     return (
       <button type="button" onClick={() => mudarAberto(true)} aria-label="Abrir as conversas da equipe"
-        style={{ position: "fixed", right: 16, bottom: 16, zIndex: 60, width: 56, height: 56, borderRadius: "50%", border: 0, background: "var(--red)", color: "#fff", fontSize: 24, boxShadow: "0 6px 20px rgba(0,0,0,.25)", cursor: "pointer" }}>
-        <Icone nome="chat" />{novas > 0 && <span style={{ position: "absolute", top: -4, right: -4, background: "#141210", color: "#fff", borderRadius: 12, fontSize: 12, fontWeight: 800, padding: "2px 7px" }}>{novas}</span>}
+        style={{ position: "fixed", right: 16, bottom: 16, zIndex: 60, width: 56, height: 56, borderRadius: "50%", border: 0, background: "var(--red)", color: "#fff", fontSize: "var(--fs-numero-p)", boxShadow: "0 6px 20px rgba(0,0,0,.25)", cursor: "pointer" }}>
+        <Icone nome="chat" />{novas > 0 && <span style={{ position: "absolute", top: -4, right: -4, background: "#141210", color: "#fff", borderRadius: 12, fontSize: "var(--fs-legenda)", fontWeight: 700, padding: "2px 7px" }}>{novas}</span>}
       </button>
     );
   }
@@ -146,14 +147,14 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
       <div style={{ background: "var(--ink)", color: "#fff", padding: "10px 12px", display: "flex", gap: 8, alignItems: "center" }}>
         {vendo === "chat"
           ? <>
-              <button type="button" onClick={voltar} aria-label="Voltar para a lista de conversas" style={{ background: "transparent", border: 0, color: "#fff", fontSize: 22, cursor: "pointer", padding: "0 4px", position: "relative" }}>
-                ←{novas > 0 && <span style={{ position: "absolute", top: -6, right: -10, background: "var(--red)", color: "#fff", borderRadius: 10, fontSize: 11, fontWeight: 800, padding: "1px 6px" }}>{novas}</span>}
+              <button type="button" onClick={voltar} aria-label="Voltar para a lista de conversas" style={{ background: "transparent", border: 0, color: "#fff", fontSize: "var(--fs-numero-p)", cursor: "pointer", padding: "0 4px", position: "relative" }}>
+                ←{novas > 0 && <span style={{ position: "absolute", top: -6, right: -10, background: "var(--red)", color: "#fff", borderRadius: 10, fontSize: "var(--fs-legenda)", fontWeight: 700, padding: "1px 6px" }}>{novas}</span>}
               </button>
               <b style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomeDe(loja)}</b>
             </>
           : <><Icone nome="chat" /><b style={{ flex: 1 }}>Conversas{totalNovas > 0 ? ` (${totalNovas})` : ""}</b></>}
-        {!cheia && <Link href="/equipe/conversas" style={{ color: "#fff", fontSize: 12, textDecoration: "underline" }}>abrir</Link>}
-        {!cheia && <button type="button" onClick={() => mudarAberto(false)} aria-label="Recolher" style={{ background: "transparent", border: 0, color: "#fff", fontSize: 18, cursor: "pointer" }}>–</button>}
+        {!cheia && <Link href="/equipe/conversas" style={{ color: "#fff", fontSize: "var(--fs-legenda)", textDecoration: "underline" }}>abrir</Link>}
+        {!cheia && <button type="button" onClick={() => mudarAberto(false)} aria-label="Recolher" style={{ background: "transparent", border: 0, color: "#fff", fontSize: "var(--fs-cartao)", cursor: "pointer" }}>–</button>}
       </div>
       {avisos && avisos !== "ativo" && avisos !== "sem-suporte" && (
         <div className="aviso" style={{ margin: 0, borderRadius: 0, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -177,10 +178,10 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
             {lista.map((i) => (
               <button key={i.id} type="button" onClick={() => abrir(i.id)}
                 style={{ display: "flex", gap: 10, alignItems: "center", width: "100%", textAlign: "left", background: "transparent", border: 0, borderBottom: "1px solid var(--line)", padding: "10px 12px", cursor: "pointer", color: "inherit" }}>
-                <span aria-hidden style={{ flex: "0 0 42px", height: 42, borderRadius: "50%", background: i.id === "geral" ? "var(--ink)" : "var(--soft)", color: i.id === "geral" ? "#fff" : "var(--ink)", display: "grid", placeItems: "center", fontWeight: 800 }}>{i.id === "geral" ? <Icone nome="chat" /> : i.loja.trim().charAt(0).toUpperCase()}</span>
+                <span aria-hidden style={{ flex: "0 0 42px", height: 42, borderRadius: "50%", background: i.id === "geral" ? "var(--ink)" : "var(--soft)", color: i.id === "geral" ? "#fff" : "var(--ink)", display: "grid", placeItems: "center", fontWeight: 700 }}>{i.id === "geral" ? <Icone nome="chat" /> : i.loja.trim().charAt(0).toUpperCase()}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
-                    <b style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{i.loja}</b>
+                    <b style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{exibirLoja(i.loja)}</b>
                     {i.ultima && <small style={{ color: i.novas ? "var(--green)" : "var(--muted)", fontWeight: i.novas ? 800 : 400 }}>{quando(i.ultima.created_at)}</small>}
                   </span>
                   <span style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -188,7 +189,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
                       {i.ultima ? `${i.ultima.autor === userId ? "Você" : i.ultima.autor_nome ?? "Equipe"}: ${i.ultima.texto || "arquivo"}` : "Sem mensagens"}
                     </small>
                     {i.abertas > 0 && <small title="Mensagens em aberto" style={{ color: "var(--muted)" }}>{i.abertas}</small>}
-                    {i.novas > 0 && <span style={{ background: "var(--green)", color: "#fff", borderRadius: 12, fontSize: 12, fontWeight: 800, padding: "1px 8px" }}>{i.novas}</span>}
+                    {i.novas > 0 && <span style={{ background: "var(--green)", color: "#fff", borderRadius: 12, fontSize: "var(--fs-legenda)", fontWeight: 700, padding: "1px 8px" }}>{i.novas}</span>}
                   </span>
                 </span>
               </button>
@@ -204,11 +205,11 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
           const mostrarDia = rotulo !== diaAnterior; diaAnterior = rotulo;
           return (
             <div key={m.id} id={`m-${m.id}`}>
-              {mostrarDia && <div style={{ textAlign: "center", fontSize: 11, color: "var(--muted)", margin: "10px 0 6px", textTransform: "capitalize" }}>{rotulo}</div>}
+              {mostrarDia && <div style={{ textAlign: "center", fontSize: "var(--fs-legenda)", color: "var(--muted)", margin: "10px 0 6px", textTransform: "capitalize" }}>{rotulo}</div>}
               <div style={{ display: "flex", justifyContent: minha ? "flex-end" : "flex-start", margin: "4px 0" }}>
                 <div onClick={() => setAcoes(acoes === m.id ? null : m.id)} style={{ maxWidth: "85%", background: minha ? "var(--orange-soft)" : "var(--card)", border: m.tipo === "Urgente" ? "1px solid var(--red)" : "1px solid var(--line)", borderRadius: 12, padding: "6px 10px", cursor: "pointer", opacity: m.status === "concluida" ? 0.6 : 1 }}>
-                  {!minha && <div style={{ fontSize: 11, fontWeight: 800, color: "var(--red)" }}>{m.autor_nome}</div>}
-                  {m.texto && <div style={{ whiteSpace: "pre-wrap", fontSize: 14 }}>{m.tipo === "Urgente" ? <b style={{ color: "var(--red)" }}>Urgente · </b> : null}<TextoComLinks texto={m.texto} /></div>}
+                  {!minha && <div style={{ fontSize: "var(--fs-legenda)", fontWeight: 700, color: "var(--red)" }}>{m.autor_nome}</div>}
+                  {m.texto && <div style={{ whiteSpace: "pre-wrap", fontSize: "var(--fs-texto-p)" }}>{m.tipo === "Urgente" ? <b style={{ color: "var(--red)" }}>Urgente · </b> : null}<TextoComLinks texto={m.texto} /></div>}
                   {(m.arquivos ?? []).map((a) => <AnexoDaMensagem key={a.caminho} a={a} m={m} aoArquivar={carregar} />)}
                   {dem[m.id] && (
                     <Link href={`/empresa/solicitacoes?id=${dem[m.id].id}`} onClick={(e) => e.stopPropagation()} className={`virou-solicitacao${vencida(dem[m.id]) ? " vencida" : ""}`}>
@@ -216,7 +217,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
                     </Link>
                   )}
                   {m.acao?.tipo === "confirmar_reuniao" && <ConfirmarReuniao id={m.id} acao={m.acao} aoFeito={carregar} />}
-                  <div style={{ fontSize: 10.5, color: "var(--muted)", textAlign: "right" }}>{hora(m.created_at)}{m.status === "concluida" ? " · concluída" : ""}</div>
+                  <div style={{ fontSize: "var(--fs-legenda)", color: "var(--muted)", textAlign: "right" }}>{hora(m.created_at)}{m.status === "concluida" ? " · concluída" : ""}</div>
                   {acoes === m.id && <div onClick={(e) => e.stopPropagation()}><AcoesDaMensagem m={m} pessoas={pessoas} por={nome.split(" ")[0]} aoFeito={carregar} /></div>}
                 </div>
               </div>
@@ -229,7 +230,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
       {erroEnvio && <div className="aviso" style={{ margin: 0, borderRadius: 0, color: "var(--red)" }} onClick={() => setErroEnvio("")}>{erroEnvio}</div>}
       {anexos.length > 0 && (
         <div style={{ padding: "6px 8px", borderTop: "1px solid var(--line)", display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {anexos.map((f, i) => <span key={i} className="chip" style={{ fontSize: 12 }}>{f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>×</button></span>)}
+          {anexos.map((f, i) => <span key={i} className="chip" style={{ fontSize: "var(--fs-legenda)" }}>{f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>×</button></span>)}
         </div>
       )}
       <input ref={seletor} type="file" multiple hidden onChange={(e) => { setAnexos((l) => [...l, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />

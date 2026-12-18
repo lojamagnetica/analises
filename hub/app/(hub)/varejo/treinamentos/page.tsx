@@ -30,9 +30,9 @@ export default function Treinamentos() {
     <>
       <Titulo titulo="Treinamentos de produto e vendas" sub="O cronograma de treinamentos do time: um por semana, alternando produto (coleção, marcas, linhas) e vendas (abordagem, objeções, fechamento). Cada um com quem conduz, quem participa e o material." />
       <div className="grade g3 mb">
-        <div className="kpi"><small>Neste mês</small><b style={{ fontSize: 26 }}>{doMes.filter((t) => t.feito).length} / {doMes.length}</b><small className="mudo">feitos / programados</small></div>
-        <div className="kpi"><small>Atrasados</small><b style={{ fontSize: 26, color: l.some((t) => !t.feito && t.dia < hj) ? "var(--red)" : undefined }}>{l.filter((t) => !t.feito && t.dia < hj).length}</b></div>
-        <div className="kpi"><small>Feitos no total</small><b style={{ fontSize: 26 }}>{l.filter((t) => t.feito).length}</b><small className="mudo">{l.filter((t) => t.feito && t.tipo === "produto").length} de produto · {l.filter((t) => t.feito && t.tipo === "vendas").length} de vendas</small></div>
+        <div className="kpi"><small>Neste mês</small><b style={{ fontSize: "var(--fs-numero)" }}>{doMes.filter((t) => t.feito).length} / {doMes.length}</b><small className="mudo">feitos / programados</small></div>
+        <div className="kpi"><small>Atrasados</small><b style={{ fontSize: "var(--fs-numero)", color: l.some((t) => !t.feito && t.dia < hj) ? "var(--red)" : undefined }}>{l.filter((t) => !t.feito && t.dia < hj).length}</b></div>
+        <div className="kpi"><small>Feitos no total</small><b style={{ fontSize: "var(--fs-numero)" }}>{l.filter((t) => t.feito).length}</b><small className="mudo">{l.filter((t) => t.feito && t.tipo === "produto").length} de produto · {l.filter((t) => t.feito && t.tipo === "vendas").length} de vendas</small></div>
       </div>
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn p peq" onClick={() => setEd(novo())}>+ Treinamento</button>
@@ -72,7 +72,7 @@ export default function Treinamentos() {
         {lista.map((t) => (
           <div key={t.id} style={{ borderTop: "1px solid var(--line)", padding: "8px 0" }}>
             <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-              <span><span className={`selo ${TIPOS_TREINO[t.tipo]?.classe ?? "espera"}`} style={{ fontSize: 11 }}>{TIPOS_TREINO[t.tipo]?.nome ?? t.tipo}</span> <b>{t.tema}</b>
+              <span><span className={`selo ${TIPOS_TREINO[t.tipo]?.classe ?? "espera"}`} style={{ fontSize: "var(--fs-legenda)" }}>{TIPOS_TREINO[t.tipo]?.nome ?? t.tipo}</span> <b>{t.tema}</b>
                 <br /><small className="mudo" style={{ color: !t.feito && t.dia < hj ? "var(--red)" : undefined }}>{dia(t.dia)}{!t.feito && t.dia < hj ? " (atrasado)" : ""} · {t.conduz || "quem conduz?"} · {t.participantes}</small></span>
               <span className="linha" style={{ gap: 10 }}>
                 {t.material && <a className="link-loja" href={t.material} target="_blank" rel="noopener">Material</a>}

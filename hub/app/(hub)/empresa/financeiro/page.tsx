@@ -175,14 +175,14 @@ export default function Financeiro() {
       {aba === "mes" && <>
         <div className="linha mb" style={{ gap: 8, alignItems: "center" }}>
           <button type="button" className="btn s peq" onClick={() => { setMes(somaMes(mes, -1)); setForm(null); }}>←</button>
-          <b style={{ fontSize: 18, minWidth: 90, textAlign: "center" }}>{nomeMes(mes)}</b>
+          <b style={{ fontSize: "var(--fs-cartao)", minWidth: 90, textAlign: "center" }}>{nomeMes(mes)}</b>
           <button type="button" className="btn s peq" onClick={() => { setMes(somaMes(mes, 1)); setForm(null); }}>→</button>
         </div>
         <div className="grade g4 mb">
-          <div className="kpi"><small>Vendas</small><b style={{ fontSize: 22 }}>{moeda(r.vendas)}</b>{r.vendas > r.entradas && <small className="mudo">caiu {moeda(r.entradas)}</small>}</div>
-          <div className="kpi"><small>Despesas</small><b style={{ fontSize: 22 }}>{moeda(r.saidas)}</b><small className="mudo">fixas {moeda(r.fixas)} · variáveis {moeda(r.variaveis)}</small></div>
-          <div className="kpi"><small>Lucro</small><b style={{ fontSize: 22, color: r.lucro < 0 ? "var(--red)" : "var(--green)" }}>{moeda(r.lucro)}</b><small className="mudo">{r.entradas ? `${Math.round((r.lucro / r.entradas) * 100)}% do que entrou` : ""}</small></div>
-          <div className="kpi"><small>A pagar no mês</small><b style={{ fontSize: 22 }}>{moeda(r.aPagar)}</b></div>
+          <div className="kpi"><small>Vendas</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(r.vendas)}</b>{r.vendas > r.entradas && <small className="mudo">caiu {moeda(r.entradas)}</small>}</div>
+          <div className="kpi"><small>Despesas</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(r.saidas)}</b><small className="mudo">fixas {moeda(r.fixas)} · variáveis {moeda(r.variaveis)}</small></div>
+          <div className="kpi"><small>Lucro</small><b style={{ fontSize: "var(--fs-numero-p)", color: r.lucro < 0 ? "var(--red)" : "var(--green)" }}>{moeda(r.lucro)}</b><small className="mudo">{r.entradas ? `${Math.round((r.lucro / r.entradas) * 100)}% do que entrou` : ""}</small></div>
+          <div className="kpi"><small>A pagar no mês</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(r.aPagar)}</b></div>
         </div>
 
         {r.socios.length > 0 && (

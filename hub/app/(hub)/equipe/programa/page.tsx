@@ -20,7 +20,7 @@ export default function ProgramaBrasil() {
           <div className="linha entre"><b>{p.nome}</b><span className="selo andamento">{p.total} pontos</span></div>
           {p.acoes.map((a) => (
             <div key={a.acao} className="linha entre" style={{ gap: 10, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-              <span style={{ flex: "1 1 260px" }}>{a.acao}<br /><span className="mudo" style={{ fontSize: 13 }}>{a.regra}</span></span>
+              <span style={{ flex: "1 1 260px" }}>{a.acao}<br /><span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{a.regra}</span></span>
               <span className="linha" style={{ gap: 6, alignItems: "center" }}>
                 <span className={`selo ${a.prova === "automatico" ? "feito" : "espera"}`}>{PROVAS[a.prova].selo}</span>
                 <b>{a.pontos}</b>

@@ -20,7 +20,7 @@ function Etapa({ n, titulo, sub, children }: { n: number; titulo: string; sub: s
     <div className="card mb" style={{ borderLeft: "4px solid var(--red)" }}>
       <div className="linha" style={{ gap: 10, alignItems: "center", marginBottom: 4 }}>
         <span className="selo andamento" style={{ minWidth: 26, textAlign: "center" }}>{n}</span>
-        <h2 style={{ margin: 0, fontSize: 19 }}>{titulo}</h2>
+        <h2 style={{ margin: 0, fontSize: "var(--fs-secao)" }}>{titulo}</h2>
       </div>
       <p className="mudo" style={{ margin: "0 0 12px" }}>{sub}</p>
       {children}
@@ -76,7 +76,7 @@ function PaginaVaga() {
       <Etapa n={1} titulo="Do que o time precisa" sub="Antes de procurar alguém, olhe para quem já está aqui.">
         {dados.equipe.length > 0 && (
           <div className="mb" style={{ background: "var(--soft)", borderRadius: 12, padding: 12 }}>
-            <b style={{ fontSize: 14 }}>O seu time hoje · {dados.equipe.length} pessoas</b>
+            <b style={{ fontSize: "var(--fs-texto-p)" }}>O seu time hoje · {dados.equipe.length} pessoas</b>
             <div className="chips" style={{ margin: "8px 0" }}>
               {porPerfil.filter((x) => x.n).map((x) => <span key={x.l} className="chip">{P?.[x.l]?.nome ?? x.l}: {x.n}</span>)}
               {dados.equipe.some((p) => !p.perfil) && <span className="chip">Sem teste: {dados.equipe.filter((p) => !p.perfil).length}</span>}
@@ -85,7 +85,7 @@ function PaginaVaga() {
           </div>
         )}
         {NECESSIDADE.map((q) => (
-          <label key={q.id} className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)", fontSize: 14.5 }}>{q.pergunta}</b>
+          <label key={q.id} className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)", fontSize: "var(--fs-texto-p)" }}>{q.pergunta}</b>
             <span style={{ display: "block", fontStyle: "italic" }}>{q.ex}</span>
             <textarea rows={2} value={nec[q.id] ?? ""} onChange={(e) => setNec({ ...nec, [q.id]: e.target.value })} />
           </label>
@@ -107,7 +107,7 @@ function PaginaVaga() {
         <button type="button" className="btn p peq mb" onClick={() => salvar({ vaga: v }, "Etapa 2 salva.")}>Salvar</button>
         <details>
           <summary className="link-loja" style={{ cursor: "pointer" }}>Ver o anúncio pronto para divulgar</summary>
-          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", background: "var(--soft)", padding: 12, borderRadius: 12, fontSize: 14 }}>{anuncio(portal.loja, titulo || vaga.titulo, v)}</pre>
+          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", background: "var(--soft)", padding: 12, borderRadius: 12, fontSize: "var(--fs-texto-p)" }}>{anuncio(portal.loja, titulo || vaga.titulo, v)}</pre>
           <Copiar texto={anuncio(portal.loja, titulo || vaga.titulo, v)} rotulo="Copiar anúncio" />
         </details>
       </Etapa>

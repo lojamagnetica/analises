@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Simbolo } from "@/components/Simbolo";
 import { moeda } from "@/lib/formato";
 import { TEMPOS, ehSessao, abrirLink, apagarLancamento, lancar, rotuloTempo, type Aberta } from "@/lib/canais";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const CHAVE_QUEM = "canais-quem";
 const dm = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
@@ -45,7 +46,7 @@ function Lancar() {
   return (
     <>
       <div className="card mb">
-        <small className="mudo">Vendas por canal · {m.loja}</small>
+        <small className="mudo">Vendas por canal · {exibirLoja(m.loja)}</small>
         <h2 style={{ margin: "2px 0 4px" }}>Lance a venda e o tempo de cada canal</h2>
         <p className="mudo" style={{ margin: 0 }}>Medição de {dm(m.inicio)} a {dm(m.fim)}. Lance na hora ou no fim do dia: leva menos de 1 minuto.</p>
       </div>
@@ -60,7 +61,7 @@ function Lancar() {
             </label>
             <b style={{ display: "block", margin: "10px 0 6px" }}>1. Qual canal?</b>
             <div className="chips" role="group" aria-label="Canal">
-              {m.canais.map((c) => <button key={c} type="button" className={`chip ${canal === c ? "escolhido" : ""}`} style={{ padding: "10px 14px", fontSize: 15 }} onClick={() => { setCanal(c); setMsg(""); }}>{c}</button>)}
+              {m.canais.map((c) => <button key={c} type="button" className={`chip ${canal === c ? "escolhido" : ""}`} style={{ padding: "10px 14px", fontSize: "var(--fs-texto)" }} onClick={() => { setCanal(c); setMsg(""); }}>{c}</button>)}
             </div>
           </div>
 
@@ -69,12 +70,12 @@ function Lancar() {
               <b>2. Venda · {canal}</b>
               <div className="linha mt" style={{ gap: 8, alignItems: "flex-end", flexWrap: "wrap" }}>
                 <label className="ajuda" style={{ flex: 1, minWidth: 130 }}>Valor (R$)
-                  <input type="text" inputMode="decimal" value={valor} placeholder="Ex.: 189,80" onChange={(e) => setValor(e.target.value)} style={{ fontSize: 18 }} />
+                  <input type="text" inputMode="decimal" value={valor} placeholder="Ex.: 189,80" onChange={(e) => setValor(e.target.value)} style={{ fontSize: "var(--fs-cartao)" }} />
                 </label>
                 <div className="ajuda">Peças
                   <div className="linha" style={{ gap: 6 }}>
                     <button type="button" className="btn s peq" disabled={pecas <= 1} onClick={() => setPecas(pecas - 1)}>−</button>
-                    <b style={{ fontSize: 18, minWidth: 24, textAlign: "center" }}>{pecas}</b>
+                    <b style={{ fontSize: "var(--fs-cartao)", minWidth: 24, textAlign: "center" }}>{pecas}</b>
                     <button type="button" className="btn s peq" onClick={() => setPecas(pecas + 1)}>+</button>
                   </div>
                 </div>
@@ -91,7 +92,7 @@ function Lancar() {
               ) : <p className="ajuda" style={{ margin: "2px 0 6px" }}>Preparar e vender: separar peças, fotografar, gravar, postar, responder. Uma estimativa já basta.</p>}
               <div className="chips">
                 {TEMPOS.map((t) => (
-                  <button key={t} type="button" className="chip" style={{ padding: "10px 14px", fontSize: 15 }} disabled={ocupado}
+                  <button key={t} type="button" className="chip" style={{ padding: "10px 14px", fontSize: "var(--fs-texto)" }} disabled={ocupado}
                     onClick={() => fazer(() => lancar(token, canal, "tempo", 0, 0, t, quem), `${rotuloTempo(t)} lançado em ${canal} ✓`)}>
                     {rotuloTempo(t)}{t === 180 ? "+" : ""}
                   </button>

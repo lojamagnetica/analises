@@ -13,6 +13,7 @@ import {
 } from "@/lib/agenda";
 import { dataHora } from "@/lib/formato";
 import { normalizar } from "@/lib/agenda-regras";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Visao = "semana" | "mes" | "dia" | "lista";
 const VISOES: { id: Visao; rotulo: string }[] = [{ id: "semana", rotulo: "Semana" }, { id: "mes", rotulo: "Mês" }, { id: "dia", rotulo: "Dia" }, { id: "lista", rotulo: "Lista" }];
@@ -68,10 +69,10 @@ export default function AgendaEquipe() {
   const Evt = ({ e, compacto }: { e: Evento; compacto?: boolean }) => (
     <button
       type="button" onClick={() => setAberto(e)} title={e.titulo}
-      style={{ display: "block", width: "100%", textAlign: "left", cursor: "pointer", font: "inherit", background: "var(--soft)", color: "var(--text)", border: "1px solid var(--line)", borderLeft: `4px solid ${corDe(e.calendario_id)}`, borderRadius: 8, padding: compacto ? "3px 6px" : "8px 10px", fontSize: compacto ? 12 : 14, marginBottom: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: compacto ? "nowrap" : "normal" }}
+      style={{ display: "block", width: "100%", textAlign: "left", cursor: "pointer", font: "inherit", background: "var(--soft)", color: "var(--text)", border: "1px solid var(--line)", borderLeft: `4px solid ${corDe(e.calendario_id)}`, borderRadius: 8, padding: compacto ? "3px 6px" : "8px 10px", fontSize: compacto ? "var(--fs-legenda)" : "var(--fs-texto-p)", marginBottom: 4, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: compacto ? "nowrap" : "normal" }}
     >
       <span className="mudo">{e.dia_inteiro ? "Dia todo" : hora(e.inicio)}</span> <b>{e.titulo || "(sem título)"}</b>
-      {!compacto && <> <span className={`selo ${seloDa(e.categoria)}`}>{rotuloDa(e.categoria)}</span>{e.loja && <span className="mudo"> · {e.loja}</span>}</>}
+      {!compacto && <> <span className={`selo ${seloDa(e.categoria)}`}>{rotuloDa(e.categoria)}</span>{e.loja && <span className="mudo"> · {exibirLoja(e.loja)}</span>}</>}
     </button>
   );
 
@@ -123,13 +124,13 @@ export default function AgendaEquipe() {
           <input type="text" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar por título ou loja" style={{ maxWidth: 280 }} />
           <select value={lojaSel} onChange={(e) => setLojaSel(e.target.value)} style={{ maxWidth: 240 }}>
             <option value="">Todas as lojas</option>
-            {dados.lojas.map((l) => <option key={l.id} value={l.id}>{l.loja}</option>)}
+            {dados.lojas.map((l) => <option key={l.id} value={l.id}>{exibirLoja(l.loja)}</option>)}
           </select>
           <button
             type="button" className="btn s peq" disabled={atualizando}
             onClick={async () => { setAtualizando(true); setErro(await atualizarAgora()); setAtualizando(false); recarregar(); }}
           >{atualizando ? "Atualizando…" : "Atualizar agora"}</button>
-          <span className="mudo" style={{ fontSize: 13 }}>Última leitura: {ultimaLeitura ? dataHora(ultimaLeitura) : "ainda não houve"}</span>
+          <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Última leitura: {ultimaLeitura ? dataHora(ultimaLeitura) : "ainda não houve"}</span>
         </div>
       </div>
 
@@ -144,7 +145,7 @@ export default function AgendaEquipe() {
           </p>
           <div className="linha" style={{ flexWrap: "wrap", gap: 8 }}>
             <span className={`selo ${seloDa(aberto.categoria)}`}>{rotuloDa(aberto.categoria)}</span>
-            {aberto.portal_id && <Link href={`/equipe/portal?id=${aberto.portal_id}#ficha`}>Abrir a ficha de {aberto.loja}</Link>}
+            {aberto.portal_id && <Link href={`/equipe/portal?id=${aberto.portal_id}#ficha`}>Abrir a ficha de {exibirLoja(aberto.loja)}</Link>}
             {aberto.meet_url && <a className="btn p peq" href={aberto.meet_url} target="_blank" rel="noopener noreferrer">Entrar no Meet</a>}
             {aberto.link && <a className="btn s peq" href={aberto.link} target="_blank" rel="noopener noreferrer">Abrir no Google Agenda</a>}
           </div>
@@ -168,12 +169,12 @@ export default function AgendaEquipe() {
         {visao === "mes" && (
           <div style={{ overflowX: "auto" }}>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(110px, 1fr))", gap: 6 }}>
-              {["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((n) => <div key={n} className="mudo" style={{ fontSize: 12, textTransform: "uppercase" }}>{n}</div>)}
+              {["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((n) => <div key={n} className="mudo" style={{ fontSize: "var(--fs-legenda)", textTransform: "uppercase" }}>{n}</div>)}
               {dias.map((d) => {
                 const evs = porDia.get(d) ?? [];
                 return (
                   <div key={d} style={{ border: "1px solid var(--line)", borderRadius: 8, padding: 4, minHeight: 92, opacity: d.slice(0, 7) === ancora.slice(0, 7) ? 1 : 0.5 }}>
-                    <div style={{ fontSize: 12, fontWeight: 700, color: d === hoje ? "var(--red)" : undefined }}>{Number(d.slice(8))}</div>
+                    <div style={{ fontSize: "var(--fs-legenda)", fontWeight: 700, color: d === hoje ? "var(--red)" : undefined }}>{Number(d.slice(8))}</div>
                     {evs.slice(0, 3).map((e) => <Evt key={`${e.calendario_id}-${e.gcal_id}-${d}`} e={e} compacto />)}
                     {evs.length > 3 && <button type="button" className="chip" onClick={() => { setAncora(d); setVisao("dia"); }}>+{evs.length - 3}</button>}
                   </div>

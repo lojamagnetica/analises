@@ -58,9 +58,9 @@ export default function MinhasCompras() {
         <button type="button" className="btn s peq" disabled={mes >= mesDeHoje()} onClick={() => setMes(somarMes(mes, 1))}>›</button>
       </div>
       <div className="grade g3 mb" style={{ gap: 12 }}>
-        <div className="card"><div className="mudo">Comprado no mês</div><div style={{ fontSize: 26, fontWeight: 800 }}>{moeda(totalMes)}</div><div className="mudo" style={{ fontSize: 13 }}>{doMes.length} {doMes.length === 1 ? "compra" : "compras"}{pecasMes ? ` · ${pecasMes} peças` : ""}</div></div>
-        <div className="card"><div className="mudo">Vendido no mês</div><div style={{ fontSize: 26, fontWeight: 800 }}>{moeda(vendido)}</div><div className="mudo" style={{ fontSize: 13 }}>pelas Vendas do dia</div></div>
-        <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}><div className="mudo">A pagar nos próximos 30 dias</div><div style={{ fontSize: 26, fontWeight: 800 }}>{moeda(aPagar.reduce((s, p) => s + p.valor, 0))}</div><div className="mudo" style={{ fontSize: 13 }}>{aPagar.filter((p) => p.vence < ref).length ? `${aPagar.filter((p) => p.vence < ref).length} já vencida(s)` : `${aPagar.length} parcela(s)`}</div></div>
+        <div className="card"><div className="mudo">Comprado no mês</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{moeda(totalMes)}</div><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{doMes.length} {doMes.length === 1 ? "compra" : "compras"}{pecasMes ? ` · ${pecasMes} peças` : ""}</div></div>
+        <div className="card"><div className="mudo">Vendido no mês</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{moeda(vendido)}</div><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>pelas Vendas do dia</div></div>
+        <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}><div className="mudo">A pagar nos próximos 30 dias</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{moeda(aPagar.reduce((s, p) => s + p.valor, 0))}</div><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{aPagar.filter((p) => p.vence < ref).length ? `${aPagar.filter((p) => p.vence < ref).length} já vencida(s)` : `${aPagar.length} parcela(s)`}</div></div>
       </div>
       {totalMes > 0 && vendido > 0 && totalMes > vendido && <div className="aviso mb">Neste mês você comprou mais do que vendeu. Antes da próxima compra, veja o que mais saiu em Vendas do dia.</div>}
 
@@ -127,7 +127,7 @@ export default function MinhasCompras() {
             <div className="linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
               <div>
                 <b>{c.fornecedor}</b> · {moeda(c.valor)} <span className={`selo ${aberto === 0 ? "feito" : "andamento"}`}>{aberto === 0 ? "Pago" : `Falta ${moeda(aberto)}`}</span>
-                <div className="mudo" style={{ fontSize: 13 }}>{dia(c.dia)}{c.categoria ? ` · ${c.categoria}` : ""}{c.linha ? ` ${c.linha.toLowerCase()}` : ""}{c.pecas ? ` · ${c.pecas} peças` : ""}{c.obs ? ` · ${c.obs}` : ""}</div>
+                <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dia(c.dia)}{c.categoria ? ` · ${c.categoria}` : ""}{c.linha ? ` ${c.linha.toLowerCase()}` : ""}{c.pecas ? ` · ${c.pecas} peças` : ""}{c.obs ? ` · ${c.obs}` : ""}</div>
               </div>
               <button type="button" className="link-loja" onClick={() => setAberta(aberta === c.id ? null : c.id)}>{aberta === c.id ? "fechar" : "detalhes"}</button>
             </div>

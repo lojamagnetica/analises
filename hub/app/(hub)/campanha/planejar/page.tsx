@@ -150,9 +150,9 @@ export default function Planejador() {
               <h3 style={{ marginTop: 0 }}>A onda da antecipação</h3>
               <div role="img" aria-label="Barras que crescem dia a dia até o Dia D" style={{ display: "flex", alignItems: "flex-end", gap: 3, height: 110 }}>
                 {dias.map((d, i) => (
-                  <div key={d.data} style={{ flex: 1, minWidth: 0, height: `${Math.round(((i + 1) / dias.length) * 100)}%`, background: COR_FASE[d.fase], color: TEXTO_FASE[d.fase], borderRadius: "2px 2px 0 0", fontSize: 11, textAlign: "center", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>{d.n}</div>
+                  <div key={d.data} style={{ flex: 1, minWidth: 0, height: `${Math.round(((i + 1) / dias.length) * 100)}%`, background: COR_FASE[d.fase], color: TEXTO_FASE[d.fase], borderRadius: "2px 2px 0 0", fontSize: "var(--fs-legenda)", textAlign: "center", display: "flex", alignItems: "flex-end", justifyContent: "center" }}>{d.n}</div>
                 ))}
-                <b style={{ paddingLeft: 8, fontSize: 20 }}>D</b>
+                <b style={{ paddingLeft: 8, fontSize: "var(--fs-secao)" }}>D</b>
               </div>
               <small className="mudo">{FASES.map((f, k) => `${f.nome} ${p.fases[k]}`).join(" · ")}</small>
             </div>
@@ -167,9 +167,9 @@ export default function Planejador() {
             const ex = TIPOS.flat().find((t) => t.nome === x.tipo)?.ex ?? "";
             return (
               <div key={d.data} style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-                <b style={{ fontSize: 20, width: 28 }}>{d.n}</b>
+                <b style={{ fontSize: "var(--fs-secao)", width: 28 }}>{d.n}</b>
                 <span style={{ width: 84 }}>{dataCurta(d.data)} <small className="mudo">{diaDaSemana(d.data)}</small></span>
-                <span style={{ background: COR_FASE[d.fase], color: TEXTO_FASE[d.fase], borderRadius: 2, padding: "2px 8px", fontSize: 12, justifySelf: "start" }}>{FASES[d.fase].nome}</span>
+                <span style={{ background: COR_FASE[d.fase], color: TEXTO_FASE[d.fase], borderRadius: 2, padding: "2px 8px", fontSize: "var(--fs-legenda)", justifySelf: "start" }}>{FASES[d.fase].nome}</span>
                 <select style={{ flex: "1 1 170px" }} aria-label={`Tipo do dia ${d.n}`} value={x.tipo} onChange={(e) => mudarDia(d.data, i, d.fase, { tipo: e.target.value })}>
                   {[...new Set([x.tipo, ...TIPOS[d.fase].map((t) => t.nome)])].map((t) => <option key={t}>{t}</option>)}
                 </select>

@@ -51,10 +51,10 @@ function Item({ it, equipe, mudar, tirar }: { it: ItemEvolucao; equipe: boolean;
         </div>
         <span className={`selo ${CLASSE[it.status]}`} style={{ whiteSpace: "nowrap" }}>{it.status === "Feito" ? "✓ Feito" : it.status}{it.quando && it.status !== "Feito" ? ` · ${it.quando}` : ""}</span>
       </div>
-      {it.antes && <p style={{ margin: "0 0 6px", fontSize: 14 }}><b>Antes:</b> {it.antes}</p>}
-      {it.hoje && <p style={{ margin: "0 0 6px", fontSize: 14 }}><b>Hoje:</b> {it.hoje}</p>}
-      {it.proximo && <p style={{ margin: 0, fontSize: 14 }}><b>Próximo passo:</b> {it.proximo}</p>}
-      {equipe && <button type="button" className="link-loja mt" style={{ fontSize: 12.5 }} onClick={() => setEditando(true)}>Editar</button>}
+      {it.antes && <p style={{ margin: "0 0 6px", fontSize: "var(--fs-texto-p)" }}><b>Antes:</b> {it.antes}</p>}
+      {it.hoje && <p style={{ margin: "0 0 6px", fontSize: "var(--fs-texto-p)" }}><b>Hoje:</b> {it.hoje}</p>}
+      {it.proximo && <p style={{ margin: 0, fontSize: "var(--fs-texto-p)" }}><b>Próximo passo:</b> {it.proximo}</p>}
+      {equipe && <button type="button" className="link-loja mt" style={{ fontSize: "var(--fs-apoio)" }} onClick={() => setEditando(true)}>Editar</button>}
     </div>
   );
 }
@@ -90,12 +90,12 @@ export function ConsultoriaEvolucao({ portalId, c, equipe, encontros, aoSalvar }
           <label className="ajuda" style={{ display: "block", margin: 0 }}>O que o diagnóstico mostrou (resumo)
             <textarea rows={2} defaultValue={ev.resumo} onBlur={(e) => { if (e.target.value.trim() !== ev.resumo) salvar({ ...ev, resumo: e.target.value.trim() }); }} />
           </label>
-        ) : ev.resumo && <p style={{ margin: "0 0 10px", fontSize: 15.5 }}>{ev.resumo}</p>}
+        ) : ev.resumo && <p style={{ margin: "0 0 10px", fontSize: "var(--fs-texto)" }}>{ev.resumo}</p>}
         <div className="linha" style={{ gap: 16, marginTop: 8 }}>
-          {encontros > 0 && <span><b style={{ fontSize: 22 }}>{encontros}</b> <small className="mudo">encontros realizados</small></span>}
-          <span><b style={{ fontSize: 22 }}>{feitos}</b> <small className="mudo">feitos</small></span>
-          <span><b style={{ fontSize: 22 }}>{mudou.length - feitos}</b> <small className="mudo">em andamento</small></span>
-          <span><b style={{ fontSize: 22 }}>{vem.length}</b> <small className="mudo">a construir</small></span>
+          {encontros > 0 && <span><b style={{ fontSize: "var(--fs-numero-p)" }}>{encontros}</b> <small className="mudo">encontros realizados</small></span>}
+          <span><b style={{ fontSize: "var(--fs-numero-p)" }}>{feitos}</b> <small className="mudo">feitos</small></span>
+          <span><b style={{ fontSize: "var(--fs-numero-p)" }}>{mudou.length - feitos}</b> <small className="mudo">em andamento</small></span>
+          <span><b style={{ fontSize: "var(--fs-numero-p)" }}>{vem.length}</b> <small className="mudo">a construir</small></span>
         </div>
       </div>
 

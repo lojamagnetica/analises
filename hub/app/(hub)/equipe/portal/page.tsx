@@ -31,6 +31,7 @@ import {
 
 
 import { Icone } from "@/components/Icone";
+import { exibirLoja } from "@/lib/nome-loja";
 // Exclui o portal e tudo o que é dele (plano, reuniões, fichas, contratos...). Pede o nome da loja para confirmar.
 function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
   const router = useRouter();
@@ -55,11 +56,11 @@ function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
         </div>
       ) : (
         <>
-          <b>Excluir {p.loja} de vez</b>
+          <b>Excluir {exibirLoja(p.loja)} de vez</b>
           <p className="ajuda">Apaga o portal e tudo o que está nele: plano, reuniões, ficha, contrato, mensagens e dados da loja. Não dá para desfazer.
             {pessoas > 0 && <> <b style={{ color: "var(--red)" }}>Atenção: {pessoas} {pessoas === 1 ? "pessoa tem" : "pessoas têm"} acesso a este portal.</b></>}
             {" "}Se for uma cliente que só parou, prefira desmarcar &quot;Portal ativo&quot;.</p>
-          <label className="rotulo">Para confirmar, escreva o nome da loja: <b>{p.loja}</b></label>
+          <label className="rotulo">Para confirmar, escreva o nome da loja: <b>{exibirLoja(p.loja)}</b></label>
           <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} autoComplete="off" />
           {erro && <div className="aviso mt">{erro}</div>}
           <div className="linha mt" style={{ gap: 8 }}>
@@ -148,13 +149,13 @@ function EditarPortal() {
 
   return (
     <>
-      <Titulo voltar={{ href: "/empresa/carteira", rotulo: "Gestão de Clientes" }} titulo={p.loja} sub={`${p.tipo} · passo ${p.passo_atual} de 7`} />
+      <Titulo voltar={{ href: "/empresa/carteira", rotulo: "Gestão de Clientes" }} titulo={exibirLoja(p.loja)} sub={`${p.tipo} · passo ${p.passo_atual} de 7`} />
       {aviso.ok && <div className="aviso ok mb">{aviso.ok}</div>}
       {aviso.acesso && <LinkAcesso acesso={aviso.acesso} nome={aviso.pessoa ? "" : p.responsavel ?? ""} whatsapp={aviso.pessoa ? null : p.whatsapp} pessoaDoTime={!!aviso.pessoa} />}
       {aviso.fixo && (
         <div className="card card-borda mb" style={{ ["--c" as string]: "var(--green)" }}>
           <h3>Link fixo de {aviso.fixo.nome}</h3>
-          <p className="mudo" style={{ fontSize: 14 }}>É só desta pessoa e não vence: ela toca, toca em Entrar e já está no app, sem e-mail nem senha. Se o link for parar com outra pessoa, toque em &quot;Trocar link&quot; e o antigo deixa de valer.</p>
+          <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>É só desta pessoa e não vence: ela toca, toca em Entrar e já está no app, sem e-mail nem senha. Se o link for parar com outra pessoa, toque em &quot;Trocar link&quot; e o antigo deixa de valer.</p>
           <input type="text" readOnly value={aviso.fixo.link} />
           <div className="linha mt"><Copiar texto={aviso.fixo.link} rotulo="Copiar o link" /></div>
         </div>
@@ -175,9 +176,9 @@ function EditarPortal() {
               </label>
             </div>
             <div className="grade g3 mt" style={{ gap: 10 }}>
-              <div><span className={`selo ${dados.entrada?.video_visto_em ? "feito" : "espera"}`}>{dados.entrada?.video_visto_em ? "✓" : "1"}</span> Vídeo de boas-vindas<div className="mudo" style={{ fontSize: 13 }}>{dados.entrada?.video_visto_em ? `assistido ${dataHora(dados.entrada.video_visto_em)}` : "ainda não assistiu"}</div></div>
-              <div><span className={`selo ${etapas === ETAPAS.length ? "feito" : "espera"}`}>{etapas === ETAPAS.length ? "✓" : "2"}</span> Dados da loja<div className="mudo" style={{ fontSize: 13 }}>{etapas} de {ETAPAS.length} etapas</div></div>
-              <div><span className={`selo ${dados.equipeLoja > 0 ? "feito" : "espera"}`}>{dados.equipeLoja > 0 ? "✓" : "3"}</span> Equipe cadastrada<div className="mudo" style={{ fontSize: 13 }}>{dados.equipeLoja} {dados.equipeLoja === 1 ? "pessoa" : "pessoas"}</div></div>
+              <div><span className={`selo ${dados.entrada?.video_visto_em ? "feito" : "espera"}`}>{dados.entrada?.video_visto_em ? "✓" : "1"}</span> Vídeo de boas-vindas<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.entrada?.video_visto_em ? `assistido ${dataHora(dados.entrada.video_visto_em)}` : "ainda não assistiu"}</div></div>
+              <div><span className={`selo ${etapas === ETAPAS.length ? "feito" : "espera"}`}>{etapas === ETAPAS.length ? "✓" : "2"}</span> Dados da loja<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{etapas} de {ETAPAS.length} etapas</div></div>
+              <div><span className={`selo ${dados.equipeLoja > 0 ? "feito" : "espera"}`}>{dados.equipeLoja > 0 ? "✓" : "3"}</span> Equipe cadastrada<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.equipeLoja} {dados.equipeLoja === 1 ? "pessoa" : "pessoas"}</div></div>
             </div>
             <p className="ajuda">{livre ? "Todas as áreas estão abertas para esta loja, mesmo sem as etapas." : "As áreas abrem conforme a loja avança. Marque \"Liberar tudo\" para casos especiais."}</p>
           </div>
@@ -325,8 +326,8 @@ function EditarPortal() {
             <div key={u.id} className="linha entre marcar" style={{ cursor: "default" }}>
               <div>
                 <b>{u.nome}</b>{u.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>{u.gerente ? "link gerencial" : u.vendedora ? "vendedora" : "só envios e caixa"}</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
-                <div className="mudo" style={{ fontSize: 13 }}>{u.email} · último acesso {haQuanto(u.ultimo_acesso)}</div>
-                <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+                <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{u.email} · último acesso {haQuanto(u.ultimo_acesso)}</div>
+                <label className="linha" style={{ gap: 6, fontSize: "var(--fs-apoio)", cursor: "pointer", marginTop: 4 }}>
                   <input type="checkbox" checked={!!u.so_caixa} onChange={async (e) => {
                     const { error } = await supabaseBrowser().from("perfis").update({ so_caixa: e.target.checked }).eq("id", u.id);
                     setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora vê só os Envios, o Fechamento de caixa, o mural e o Fale com a Camilla.` : `${u.nome ?? "A pessoa"} voltou a ver o portal inteiro.` });
@@ -335,7 +336,7 @@ function EditarPortal() {
                   Limitar a envios e caixa (para quem só manda o caixa e os relatórios, como o ADM da loja). Desmarcado = vê o portal inteiro.
                 </label>
                 {u.so_caixa && (p.lojas?.length ?? 0) > 1 && (
-                  <label className="linha" style={{ gap: 6, fontSize: 13, marginTop: 4, alignItems: "center" }}>
+                  <label className="linha" style={{ gap: 6, fontSize: "var(--fs-apoio)", marginTop: 4, alignItems: "center" }}>
                     Vê só a loja:
                     <select value={u.loja_acesso ?? ""} style={{ maxWidth: 220 }} onChange={async (e) => {
                       const { error } = await supabaseBrowser().from("perfis").update({ loja_acesso: e.target.value || null }).eq("id", u.id);
@@ -343,12 +344,12 @@ function EditarPortal() {
                       recarregar();
                     }}>
                       <option value="">Todas as lojas</option>
-                      {(p.lojas ?? []).map((l: string) => <option key={l} value={l}>{l}</option>)}
+                      {(p.lojas ?? []).map((l: string) => <option key={l} value={l}>{exibirLoja(l)}</option>)}
                     </select>
                   </label>
                 )}
                 {u.so_caixa && (
-                  <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+                  <label className="linha" style={{ gap: 6, fontSize: "var(--fs-apoio)", cursor: "pointer", marginTop: 4 }}>
                     <input type="checkbox" checked={!!u.vendedora} onChange={async (e) => {
                       const { error } = await supabaseBrowser().from("perfis").update(e.target.checked ? { vendedora: true, gerente: false } : { vendedora: false }).eq("id", u.id);
                       setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra como vendedora: sem boletos, sem corrigir ou excluir e sem editar o Mural.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
@@ -358,7 +359,7 @@ function EditarPortal() {
                   </label>
                 )}
                 {u.so_caixa && (
-                  <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+                  <label className="linha" style={{ gap: 6, fontSize: "var(--fs-apoio)", cursor: "pointer", marginTop: 4 }}>
                     <input type="checkbox" checked={!!u.gerente} onChange={async (e) => {
                       const { error } = await supabaseBrowser().from("perfis").update(e.target.checked ? { gerente: true, vendedora: false } : { gerente: false }).eq("id", u.id);
                       setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra pelo link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
@@ -368,7 +369,7 @@ function EditarPortal() {
                   </label>
                 )}
                 {u.so_caixa && !u.gerente && (
-                  <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+                  <label className="linha" style={{ gap: 6, fontSize: "var(--fs-apoio)", cursor: "pointer", marginTop: 4 }}>
                     <input type="checkbox" checked={!!u.ve_conteudo} onChange={async (e) => {
                       const { error } = await supabaseBrowser().from("perfis").update({ ve_conteudo: e.target.checked }).eq("id", u.id);
                       setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora também vê o Conteúdo.` : `${u.nome ?? "A pessoa"} deixou de ver o Conteúdo.` });
@@ -415,7 +416,7 @@ function EditarPortal() {
                   <span className={`selo ${linha?.concluida ? "feito" : "espera"}`} style={{ marginRight: 8 }}>{linha?.concluida ? "feito" : "pendente"}</span>
                   {i + 1}. {e.titulo}
                 </summary>
-                <div style={{ fontSize: 13.5, marginTop: 8 }}>
+                <div style={{ fontSize: "var(--fs-apoio)", marginTop: 8 }}>
                   {e.campos.map((c) => {
                     const v = r[c.id];
                     const t = Array.isArray(v) ? v.join(", ") : v;
@@ -439,7 +440,7 @@ function EditarPortal() {
           {Array.from({ length: Math.max(p.plano_meses ?? 4, ...dados.plano.map((i) => i.mes)) }, (_, k) => k + 1).map((m) => (
             <div key={m}>
               <TituloMesPlano portalId={p.id} mes={m} titulos={p.plano_titulos} editar aoSalvar={recarregar} />
-              {periodoDoMes(m, p.plano_inicio, p.inicio) && <div className="mudo mb" style={{ fontSize: 13.5, fontWeight: 600 }}>{periodoDoMes(m, p.plano_inicio, p.inicio)}</div>}
+              {periodoDoMes(m, p.plano_inicio, p.inicio) && <div className="mudo mb" style={{ fontSize: "var(--fs-apoio)", fontWeight: 600 }}>{periodoDoMes(m, p.plano_inicio, p.inicio)}</div>}
               {dados.plano.filter((i) => i.mes === m).map((i) => (
                 <div key={i.id} className="linha entre marcar" style={{ cursor: "default", flexWrap: "nowrap" }}>
                   <span style={{ textDecoration: i.feito ? "line-through" : undefined }}>{i.feito ? "✓ " : ""}{i.texto}</span>

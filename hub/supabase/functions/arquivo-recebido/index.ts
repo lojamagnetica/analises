@@ -1,6 +1,7 @@
 // O porteiro dos arquivos do caixa: roda na hora em que a loja sobe um arquivo de caixa (gatilho no banco, migração 0268).
 // 1) Loja com mais de uma marca: confere pelas vendedoras do arquivo se ele está na loja certa; se não, passa para a pasta certa.
 // 2) Lança o caixa do dia pelo arquivo (caixa-arquivos) e gera o pós-venda das vendedoras (pos-venda), sem esperar as rodadas fixas.
+// 3) Lê os números do arquivo (relatorio-ler): produtos vendidos e clientes que compraram (Carteira viva).
 // Só o banco chama (chave x-aviso). Corpo: { caminho } = caminho do arquivo no balde "relatorios".
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
@@ -68,7 +69,8 @@ async function receber(admin: SupabaseClient, caminho: string, chave: string) {
   console.log("arquivo recebido", final);
   const chamar = (fn: string, corpo: unknown) => fetch(`${URL}/functions/v1/${fn}`, { method: "POST", headers: { "Content-Type": "application/json", "x-aviso": chave }, body: JSON.stringify(corpo) }).catch((e) => console.error(fn, e));
   // Caixa do dia (cria o dia só com arquivo ou completa o que falta) e pós-venda do dia (relê o dia mesmo se já leu).
-  await Promise.all([chamar("caixa-arquivos", { rodada: true, portal_id: portalId, desde: dia }), chamar("pos-venda", { portal_id: portalId, dia })]);
+  // Os números do arquivo (produtos vendidos, clientes da Carteira): relatorio-ler, com o caminho final (depois de mudar de loja).
+  await Promise.all([chamar("caixa-arquivos", { rodada: true, portal_id: portalId, desde: dia }), chamar("pos-venda", { portal_id: portalId, dia }), chamar("relatorio-ler", { caminho: final })]);
 }
 
 Deno.serve(async (req) => {

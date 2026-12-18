@@ -110,6 +110,7 @@ Detalhes em `.claude/skills/metodo-loja-magnetica/SKILL.md`. Valem para toda res
 - Nossa história: o agente monta o storytelling sem mudar fatos e sem expor o que não é para a equipe (dificuldade financeira atual, desabafos); rascunho até a Camilla aprovar.
 
 ## Padrões do código
+- Cores do Hub = Composição A (Claro limpo, escolhida pela Camilla em 18/12/2026), fixas nos tokens de `:root` em `globals.css`: fundo `#FBF8F5`, cartão `#FFFDFB`, texto `#1C100C`/`#2B1B15`, secundário `#6E5A4E`, bordô `#7A0E24`, borda `#DCC9B8`, barra lateral `#160C09`. Nada de creme/bege como fundo dominante, laranja, branco puro ou cinza frio; não aproximar tom por conta própria.
 - Páginas client (`"use client"`), dados com `useDados` de `lib/hub.tsx`, `usePortal()` no portal e `useEquipe()` na equipe.
 - Classes prontas em `globals.css`: `card`, `card-borda` (com `--c`), `selo feito|andamento|espera|alerta|erro`,
   `btn p|s peq`, `chips/chip`, `aviso ok`, `ajuda`, `mudo`, `linha entre`, `secao`, `grade g3|g4`.

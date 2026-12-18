@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Icone } from "@/components/Icone";
 import { Titulo } from "@/components/Titulo";
-import { grupos } from "@/components/Menu";
+import { estacionado, grupos } from "@/components/Menu";
 import { usePortal } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { GUIA } from "@/lib/guia";
@@ -55,8 +55,12 @@ export default function Guia() {
   const ent = equipe ? null : entrada;
   const passos = primeirosPassos(entrada, persFaltam);
   const lista = [
-    ...grupos(false, true, persFaltam, consultoria, false, false, portal.canais ?? []),
-    { id: "mais", rotulo: "Curso e indicação", icone: "play", itens: [{ href: "/cursos", rotulo: "Curso", icone: "play" }, { href: "/indique", rotulo: "Indique uma loja 🎁", icone: "gift" }] },
+    ...grupos(false, true, persFaltam, consultoria, false, false, portal.canais ?? [], false, false, false, false,
+      { extras: portal.menu_extra ?? [], areaCampanhas: !!portal.area_campanhas, vendaDiaria: !!portal.venda_diaria })
+      // O que está estacionado também sai do guia.
+      .map((g) => ({ ...g, itens: g.itens.filter((i) => !estacionado(i, g)) }))
+      .filter((g) => g.itens.length > 0),
+    { id: "mais", rotulo: "Indicação", icone: "gift", itens: [{ href: "/indique", rotulo: "Indique uma loja 🎁", icone: "gift" }] },
   ];
 
   const quando = (href: string) => {

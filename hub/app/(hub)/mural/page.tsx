@@ -478,7 +478,7 @@ function EscalaDoMes({ portalId, varias, d, guardar }: { portalId: string; loja:
   const hora = (h: string) => { const [hh, mm] = h.split(":"); return `${Number(hh)}h${mm && mm !== "00" ? mm : ""}`; };
   const horas = (h: number) => { const t = Math.round(h * 60); return `${Math.floor(t / 60)}h${t % 60 ? String(t % 60).padStart(2, "0") : ""}`; };
   return (
-    <div className="card mb mu-folha" data-folha="escala">
+    <div className="card mb mu-folha" data-folha="escala" id="escala">
       <div className="linha entre mb" style={{ flexWrap: "wrap", gap: 8 }}>
         <b>Escala do mês</b>
         <span className="linha" style={{ gap: 6, flexWrap: "wrap" }}>

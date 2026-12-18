@@ -17,33 +17,29 @@ const NA_MAO: Item[] = [
   { href: "/gestao/estoque-loja", rotulo: "Estoque", icone: "tag" },
 ];
 
-type Item = { href: string; rotulo: string; icone: string; emBreve?: boolean; ponto?: boolean; soMentora?: boolean };
+type Item = { href: string; rotulo: string; icone: string; emBreve?: boolean; ponto?: boolean; soMentora?: boolean;
+  /** Área de onde o item vem (cadeado e esconder por loja). */ area?: string;
+  /** Linha de título antes do item (ex.: "Aprofundamento"). */ separador?: string;
+  /** Só aparece na loja em que a equipe ativou (portais.menu_extra). */ soAtivada?: string };
 export type Grupo = { id: string; rotulo: string; icone: string; itens: Item[] };
 
-// Estacionados (17/12/2026): somem do menu e do "Como usar o Hub", mas as páginas e os dados continuam guardados.
-// Para reativar, é só tirar daqui (grupo pelo id, página pelo endereço).
+// Estacionados (17/12/2026): somem do menu e do "Como usar o Hub", mas as páginas e os dados continuam guardados
+// (e o cadeado de quem abrir pelo link segue valendo). Para reativar, é só tirar daqui: área, grupo ou endereço.
 export const ESTACIONADOS = ["marca", "/notas", "/empresa/historias", "/empresa/webinar"];
-const estacionar = (g: Grupo[]) => g
-  .filter((x) => !ESTACIONADOS.includes(x.id))
-  .map((x) => ({ ...x, itens: x.itens.filter((i) => !ESTACIONADOS.includes(i.href)) }));
+export const estacionado = (i: Item, g: Grupo) => ESTACIONADOS.some((o) => o === g.id || o === i.area || o === i.href.split(/[?#]/)[0]);
 
 /** O grupo do menu a que a página pertence: o item de endereço mais longo que contém a página. */
 export function grupoDaPagina(lista: Grupo[], caminho: string) {
   let melhor: { g: Grupo; n: number } | null = null;
   for (const g of lista) for (const i of g.itens) {
-    const h = i.href.split("?")[0];
+    const h = i.href.split(/[?#]/)[0];
     if ((caminho === h || caminho.startsWith(h + "/")) && (!melhor || h.length > melhor.n)) melhor = { g, n: h.length };
   }
   return melhor?.g;
 }
 
-/** O menu sem os estacionados (o que a pessoa vê). */
-export function grupos(...a: Parameters<typeof todosOsGrupos>) {
-  return estacionar(todosOsGrupos(...a));
-}
-
-/** Todas as áreas, inclusive as estacionadas: serve para manter o cadeado de quem abrir uma página pelo link. */
-export function todosOsGrupos(equipe: boolean, temPortal: boolean, persFaltam: number, consultoria: boolean, estudio = false, soCurso = false, canais: string[] = [], aprova = false, monta = aprova, conversas = false, calendario = false): Grupo[] {
+export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, consultoria: boolean, estudio = false, soCurso = false, canais: string[] = [], aprova = false, monta = aprova, conversas = false, calendario = false,
+  opcoes: { extras?: string[]; areaCampanhas?: boolean; vendaDiaria?: boolean } = {}): Grupo[] {
   const g: Grupo[] = [];
   const cs = equipe && monta && !aprova;
   // Equipe de duas (Camilla e Claudia, dez/2026): um menu só, na mesma ordem para as duas, sem itens repetidos.
@@ -119,115 +115,98 @@ export function todosOsGrupos(equipe: boolean, temPortal: boolean, persFaltam: n
   // O que é de montar e liberar para as lojas some do menu de quem não monta.
   if (equipe && !monta) g.forEach((x) => { x.itens = x.itens.filter((i) => !i.soMentora); });
   if (!temPortal || soCurso) return g;
-  const consultoriaOuMentoria: Grupo = consultoria
-    ? {
-        id: "consultoria", rotulo: "Minha consultoria", icone: "target",
-        itens: [
-          { href: "/consultoria", rotulo: "Painel da consultoria", icone: "chart" },
-          { href: "/leitura", rotulo: "Leitura da semana", icone: "chart" },
-          { href: "/consultoria/planner", rotulo: "Planner e rotina da gestão", icone: "cal" },
-          { href: "/consultoria/reunioes", rotulo: "Reuniões de gestão", icone: "users" },
-          { href: "/consultoria/materiais", rotulo: "Materiais", icone: "folder" },
-          { href: "/recebidos", rotulo: "O que você recebeu", icone: "folder" },
-          { href: "/reunioes", rotulo: "Encontros", icone: "video" },
-          { href: "/notas", rotulo: "Notas", icone: "note" },
-          { href: "/contrato", rotulo: "Contrato e renovação", icone: "note" },
-        ],
-      }
-    : {
-        id: "jornada", rotulo: "Minha mentoria", icone: "map",
-        itens: [
-          { href: "/plano", rotulo: "Plano de ação", icone: "target" },
-          { href: "/ciclo", rotulo: "Placar dos 90 dias", icone: "target" },
-          { href: "/leitura", rotulo: "Leitura da semana", icone: "chart" },
-          { href: "/reunioes", rotulo: "Reuniões", icone: "video" },
-          { href: "/recebidos", rotulo: "O que você recebeu", icone: "folder" },
-          { href: "/notas", rotulo: "Notas", icone: "note" },
-          { href: "/contrato", rotulo: "Contrato e renovação", icone: "note" },
-        ],
-      };
-  if (consultoria) g.push(consultoriaOuMentoria);
-  g.push(
-    {
-      id: "loja", rotulo: "Minha loja", icone: "folder",
-      itens: [
-        { href: "/personalizacao", rotulo: "Dados da loja", icone: "sliders", ponto: persFaltam > 0 },
-        // O resultado do Diagnóstico: o resumo e a análise de estoque (a do Instagram fica em Conteúdo).
-        { href: "/painel", rotulo: "Diagnóstico da loja", icone: "chart" },
-        { href: "/estoque", rotulo: "Diagnóstico de estoque", icone: "box" },
-        { href: "/personalizacao/etapa?n=8", rotulo: "Estoque e relatórios", icone: "box" },
-        { href: "/mural", rotulo: "Mural da loja", icone: "target" },
-      ],
-    },
-    {
-      // A marca da loja: entregue com cadeado aberto na semana depois do Diagnóstico.
-      id: "marca", rotulo: "Nossa marca", icone: "book",
-      itens: [
-        { href: "/nossa-historia", rotulo: "Nossa história", icone: "book" },
-        { href: "/guia-marcas", rotulo: "Guia das marcas", icone: "tag" },
-        { href: "/conteudo/kit", rotulo: "Kit da marca", icone: "spark" },
-      ],
-    },
-    {
-      id: "gestao", rotulo: "Gestão estratégica", icone: "calc",
-      itens: [
-        { href: "/gestao/caixa", rotulo: "Fechamento de caixa", icone: "calc" },
-        { href: "/gestao/vez", rotulo: "Lista da vez", icone: "users" },
-        { href: "/gestao/pontos", rotulo: "Gamificação do time", icone: "target" },
-        { href: "/envios", rotulo: "Envios da loja", icone: "folder" },
-        { href: "/gestao/resultado", rotulo: "Resultado do mês", icone: "target" },
-        // Só aparece para a loja com uma medição de Vendas por canal em andamento (o layout esconde nas outras).
-        { href: "/gestao/canais", rotulo: "Vendas por canal", icone: "chart" },
-      ],
-    },
-    {
-      // Área nova: nasce com cadeado em todas as lojas e abre quando estiver pronta.
-      id: "estoque", rotulo: "Estoque e compras", icone: "box",
-      itens: [{ href: "/estoque-compras", rotulo: "Estoque e compras", icone: "box" }],
-    },
-    {
-      id: "pessoas", rotulo: "Gestão de pessoas", icone: "team",
-      itens: [
-        { href: "/pessoas/contratacao", rotulo: "Contratação", icone: "plus" },
-        { href: "/pessoas", rotulo: "Minha equipe e perfis", icone: "users" },
-        { href: "/pessoas/organograma", rotulo: "Organograma", icone: "team" },
-        { href: "/pessoas/retorno", rotulo: "Dar retorno", icone: "chat" },
-        { href: "/pessoas/reunioes", rotulo: "Reuniões prontas", icone: "cal" },
-        { href: "/pessoas/desenvolvimento", rotulo: "Desenvolvimento", icone: "target" },
-        { href: "/pessoas/gincanas", rotulo: "Gincanas", icone: "gift" },
-      ],
-    },
-    {
-      id: "vendas", rotulo: "Vendas", icone: "funnel",
-      itens: [
-        { href: "/acoes", rotulo: "Ações do Mês", icone: "bolt" },
-        { href: "/planeje", rotulo: "PLANEJE AQUI", icone: "kanban" },
-        { href: "/campanha/calendario", rotulo: "Calendário magnético", icone: "cal" },
-        { href: "/campanha/planejar", rotulo: "Planejador de campanha", icone: "bolt" },
-        { href: "/scripts", rotulo: "Scripts de venda", icone: "chat" },
-      ],
-    },
-    {
-      id: "clientes", rotulo: "Carteira ativa", icone: "users",
-      itens: [
-        { href: "/clientes", rotulo: "Minhas clientes", icone: "users" },
-        { href: "/clientes/tipos", rotulo: "Ações por tipo de cliente", icone: "target" },
-        { href: "/clientes/missoes", rotulo: "Missão da semana", icone: "target" },
-        { href: "/clientes/campanhas", rotulo: "Top 10 campanhas", icone: "bolt" },
-        { href: "/clientes/experiencia", rotulo: "Experiência do cliente", icone: "spark" },
-      ],
-    },
-    {
-      id: "conteudo", rotulo: "Conteúdo", icone: "insta",
-      itens: [
-        { href: "/conteudo", rotulo: "Análise do Instagram", icone: "insta" },
-        { href: "/conteudo/semana", rotulo: "Programação da semana", icone: "cal" },
-        { href: "/conteudo/montador", rotulo: "Montador de carrossel", icone: "pencil" },
-        { href: "/conteudo/bio", rotulo: "Link da Bio", icone: "link" },
-        { href: "/conteudo/desafio", rotulo: "Desafio Loja Viral", icone: "spark" },
-      ],
-    },
-  );
+  // Portal da loja pelas 4 frentes do método (estoque, pessoas, clientes, conteúdo), com o rumo por cima (dez/2026).
+  // Cada item guarda a "área" de onde veio (loja, marca, gestao, estoque, pessoas, vendas, clientes, conteudo):
+  // o cadeado (menu_trancado) e o esconder (menu_oculto) de cada loja continuam valendo por área, mesmo com o item em outro grupo.
+  const { extras = [], areaCampanhas = false, vendaDiaria = false } = opcoes;
+  const it = (href: string, rotulo: string, icone: string, area: string, mais: Partial<Item> = {}): Item => ({ href, rotulo, icone, area, ...mais });
+  const lojaNaMao = (href: string) => NA_MAO.filter((i) => i.href === href).map((i) => ({ ...i, area: "gestao" }));
+  const portal: Grupo[] = [
+    { id: "minha-loja", rotulo: "Minha loja", icone: "folder", itens: [
+      it("/personalizacao", "Minha loja", "sliders", "loja", { ponto: persFaltam > 0 }),
+      it("/nossa-historia", "Nossa marca", "book", "marca"),
+      it("/guia-marcas", "Guia das marcas", "tag", "marca"),
+      it("/conteudo/kit", "Kit da marca", "spark", "marca"),
+      it("/mural", "Mural da loja", "target", "loja"),
+    ] },
+    { id: "estrategia", rotulo: "Estratégia e plano", icone: "map", itens: [
+      it("/painel", "Diagnóstico da loja", "chart", "loja"),
+      it("/foco", "Contrato de Foco", "target", "loja"),
+      ...(consultoria ? [] : [it("/plano", "Plano de ação", "target", "jornada"), it("/ciclo", "Placar dos 90 dias", "target", "jornada")]),
+    ] },
+    { id: "vendas-frente", rotulo: "Vendas", icone: "bag", itens: [
+      // Loja na mão: as Vendas do dia no lugar do Fechamento de caixa (o caixa se soma sozinho).
+      ...(vendaDiaria ? lojaNaMao("/gestao/vendas") : [it("/gestao/caixa", "Fechamento de caixa", "calc", "gestao")]),
+      it("/gestao/resultado", "Resultado do mês", "target", "gestao"),
+      it("/live-shop", "Live Shop", "video", "vendas", { soAtivada: "live" }),
+      it("/clientes/experiencia", "Experiência do cliente", "spark", "clientes"),
+      it("/envios", "Envios da loja", "folder", "gestao"),
+      // Só aparece para a loja com uma medição de Vendas por canal em andamento (o layout esconde nas outras).
+      it("/gestao/canais", "Vendas por canal", "chart", "gestao"),
+    ] },
+    { id: "estoque-frente", rotulo: "Estoque", icone: "box", itens: [
+      it("/estoque-compras", "Estoque e compras", "box", "estoque"),
+      it("/estoque", "Diagnóstico do estoque", "chart", "loja"),
+      it("/estoque#otb", "Guia de compras (OTB)", "calc", "loja"),
+      it("/personalizacao/etapa?n=8", "Estoque e relatórios", "folder", "loja"),
+      ...(vendaDiaria ? [...lojaNaMao("/gestao/minhas-compras"), ...lojaNaMao("/gestao/estoque-loja")] : []),
+    ] },
+    { id: "pessoas", rotulo: "Pessoas", icone: "team", itens: [
+      it("/pessoas", "Equipe e vendedoras", "users", "pessoas"),
+      it("/mural#escala", "Escala e folgas", "cal", "loja"),
+      it("/gestao/vez", "Lista da vez", "users", "gestao"),
+      it("/gestao/pontos", "Gamificação do time", "target", "gestao"),
+      it("/pessoas/contratacao", "Contratação", "plus", "pessoas", { separador: "Aprofundamento" }),
+      it("/pessoas/organograma", "Organograma", "team", "pessoas"),
+      it("/pessoas/retorno", "Dar retorno", "chat", "pessoas"),
+      it("/pessoas/desenvolvimento", "Desenvolvimento", "target", "pessoas"),
+      it("/pessoas/reunioes", "Reuniões prontas", "cal", "pessoas"),
+      it("/pessoas/gincanas", "Gincanas", "gift", "pessoas"),
+    ] },
+    { id: "clientes-frente", rotulo: "Clientes", icone: "heart", itens: [
+      it("/clientes", "Carteira de clientes", "users", "clientes"),
+      it("/clientes/tipos", "Ações por tipo de cliente", "target", "clientes"),
+      it("/clientes/missoes", "Missão da semana", "target", "clientes"),
+      it("/clientes/campanhas", "Top 10 campanhas", "bolt", "clientes"),
+      it("/clientes/grupo-vip", "Grupo VIP", "star", "clientes", { soAtivada: "vip" }),
+      ...(vendaDiaria ? lojaNaMao("/gestao/crediario") : []),
+    ] },
+    { id: "conteudo-frente", rotulo: "Conteúdo", icone: "insta", itens: [
+      it("/conteudo/semana", "Conteúdo da semana", "cal", "conteudo"),
+      // Campanhas absorve as Ações do Mês: na loja com a área Campanhas abre as campanhas; nas outras, as Ações do Mês.
+      areaCampanhas ? it("/campanhas", "Campanhas", "gift", "vendas") : it("/acoes", "Campanhas", "gift", "vendas"),
+      it("/conteudo", "Análise do Instagram", "insta", "conteudo"),
+      it("/conteudo/montador", "Modelos e montador de carrossel", "pencil", "conteudo"),
+      it("/campanha/calendario", "Calendário de postagens", "cal", "vendas"),
+      it("/campanha/planejar", "Planejador de campanha", "bolt", "vendas"),
+      it("/conteudo/bio", "Link da Bio", "link", "conteudo"),
+      it("/conteudo/desafio", "Desafio Loja Viral", "spark", "conteudo"),
+    ] },
+  ];
+  const fim: Grupo = consultoria
+    ? { id: "consultoria", rotulo: "Minha consultoria", icone: "target", itens: [
+        it("/consultoria", "Painel da consultoria", "chart", "consultoria"),
+        it("/leitura", "Leitura da semana", "chart", "consultoria"),
+        it("/recebidos", "O que você recebeu", "folder", "consultoria"),
+        it("/reunioes", "Reuniões e resumos", "video", "consultoria"),
+        it("/consultoria/planner", "Planner e rotina da gestão", "cal", "consultoria"),
+        it("/consultoria/reunioes", "Reuniões de gestão", "users", "consultoria"),
+        it("/consultoria/materiais", "Materiais", "folder", "consultoria"),
+        it("/cursos", "Curso", "play", "consultoria"),
+        it("/guia", "Como usar o Hub", "help", "consultoria"),
+        it("/notas", "Notas", "note", "consultoria"),
+        it("/contrato", "Contrato e renovação", "note", "consultoria"),
+      ] }
+    : { id: "jornada", rotulo: "Minha mentoria", icone: "map", itens: [
+        it("/leitura", "Leitura da semana", "chart", "jornada"),
+        it("/recebidos", "O que você recebeu", "folder", "jornada"),
+        it("/reunioes", "Reuniões e resumos", "video", "jornada"),
+        it("/cursos", "Curso", "play", "jornada"),
+        it("/guia", "Como usar o Hub", "help", "jornada"),
+        it("/notas", "Notas", "note", "jornada"),
+        it("/contrato", "Contrato e renovação", "note", "jornada"),
+      ] };
+  g.push(...portal);
   // Canais extras só nas lojas que têm (Equipe › portal): varejo, atacado e site.
   if (canais.includes("varejo")) g.push({
     id: "varejo", rotulo: "Varejo", icone: "bag",
@@ -271,29 +250,56 @@ export function todosOsGrupos(equipe: boolean, temPortal: boolean, persFaltam: n
       { href: "/site/operacao", rotulo: "Operação do site", icone: "check" },
     ],
   });
-  if (!consultoria) g.push(consultoriaOuMentoria);
-  return g;
+  g.push(fim);
+  // Páginas novas (Grupo VIP, Live Shop): só existem no menu da loja em que a equipe ativou (Equipe › portal).
+  return g.map((x) => ({ ...x, itens: x.itens.filter((i) => !i.soAtivada || extras.includes(i.soAtivada)) }));
 }
 
-export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocultos?: string[]; equipe: boolean; temPortal: boolean; consultoria: boolean; persFaltam: number; trava?: (href: string) => boolean; nome: string; email: string; foto: string | null; estudio?: boolean; soCurso?: boolean; canais?: string[]; aprova?: boolean; monta?: boolean; conversas?: boolean; calendario?: boolean; semComece?: boolean; soEnvio?: boolean; semEquipe?: boolean; apoioConteudo?: string | null; vendaDiaria?: boolean }) {
+/** A área (de cadeado e de esconder) de uma página: a do item do menu, ou a do grupo. */
+export function areaDaPagina(lista: Grupo[], caminho: string) {
+  let melhor: { area: string; n: number } | null = null;
+  for (const g of lista) for (const i of g.itens) {
+    const h = i.href.split(/[?#]/)[0];
+    if ((caminho === h || caminho.startsWith(h + "/")) && (!melhor || h.length > melhor.n)) melhor = { area: i.area ?? g.id, n: h.length };
+  }
+  return melhor ? { id: melhor.area, rotulo: NOME_AREA[melhor.area] ?? "Esta área" } : undefined;
+}
+
+/** O nome de cada área para o aviso de cadeado. */
+export const NOME_AREA: Record<string, string> = {
+  loja: "Minha loja", marca: "Nossa marca", gestao: "Esta parte", estoque: "Estoque e compras", pessoas: "Pessoas",
+  vendas: "Esta parte", clientes: "Clientes", conteudo: "Conteúdo", jornada: "Minha mentoria", consultoria: "Minha consultoria",
+};
+
+export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocultos?: string[]; equipe: boolean; temPortal: boolean; consultoria: boolean; persFaltam: number; trava?: (href: string) => boolean; nome: string; email: string; foto: string | null; estudio?: boolean; soCurso?: boolean; canais?: string[]; aprova?: boolean; monta?: boolean; conversas?: boolean; calendario?: boolean; semComece?: boolean; soEnvio?: boolean; semEquipe?: boolean; apoioConteudo?: string | null; vendaDiaria?: boolean; extras?: string[]; areaCampanhas?: boolean }) {
   const caminho = usePathname().replace(/(.)\/$/, "$1");
   const [aberta, setAberta] = useState(false);
   const [busca, setBusca] = useState<string | null>(null);
-  const lista = grupos(props.equipe, props.temPortal, props.persFaltam, props.consultoria, props.estudio, props.soCurso, props.canais, props.aprova, props.monta, props.conversas, props.calendario)
-    .filter((g) => !props.ocultos?.includes(g.id))
-    // Também dá para esconder uma página só, guardando o endereço dela (ex.: "/gestao/canais").
-    .map((g) => ({ ...g, itens: g.itens.filter((i) => !props.ocultos?.includes(i.href)) }))
+  const oculto = (i: Item, g: Grupo) => estacionado(i, g) || !!props.ocultos?.some((o) => o === g.id || o === i.area || o === i.href || o === i.href.split(/[?#]/)[0]);
+  const lista = grupos(props.equipe, props.temPortal, props.persFaltam, props.consultoria, props.estudio, props.soCurso, props.canais, props.aprova, props.monta, props.conversas, props.calendario,
+    { extras: props.extras, areaCampanhas: props.areaCampanhas, vendaDiaria: props.vendaDiaria })
+    // A equipe esconde da loja uma área (o id da área) ou uma página só (o endereço dela, ex.: "/gestao/canais").
+    .map((g) => ({ ...g, itens: g.itens.filter((i) => !oculto(i, g)) }))
     // Loja sem equipe: sai o que é de time; o Conteúdo mostra quem ajuda.
     .filter((g) => !props.semEquipe || g.id !== "pessoas")
     .map((g) => (props.semEquipe ? { ...g, itens: g.itens.filter((i) => !DE_TIME.test(i.href)) } : g))
-    // Loja na mão: Vendas do dia, Crediário e Compras no topo da Gestão; o caixa se soma sozinho.
-    .map((g) => (props.vendaDiaria && g.id === "gestao" ? { ...g, itens: [...NA_MAO, ...g.itens.filter((i) => i.href !== "/gestao/caixa")] } : g))
-    .map((g) => (g.id === "conteudo" && props.apoioConteudo ? { ...g, rotulo: `Conteúdo · ${props.apoioConteudo}` } : g))
-    // Onboarding: só as áreas onde a loja manda os arquivos e as informações.
-    .filter((g) => !props.soEnvio || g.id === "loja" || (props.vendaDiaria && g.id === "gestao"))
+    .map((g) => (g.id === "conteudo-frente" && props.apoioConteudo ? { ...g, rotulo: `Conteúdo · ${props.apoioConteudo}` } : g))
+    // Onboarding: só onde a loja manda os arquivos e as informações.
     .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || LOJA_NA_MAO.includes(i.href)) } : g))
-    // Área que ficou sem nenhum item (tudo escondido nesta loja) não aparece: grupo vazio só confunde.
     .filter((g) => g.itens.length > 0);
+  // Cadeado: a área do item (ou do grupo) trancada nesta loja, a etapa da jornada ou o curso fechado.
+  const itemTrancado = (i: Item, g: Grupo) => !!props.trancados?.includes(i.area ?? g.id) || !!props.trava?.(i.href.split(/[?#]/)[0]) || (i.href === "/cursos" && !!props.cursoFechado);
+  // Dentro de cada parte do grupo (antes e depois de um separador), o que tem cadeado vai para o fim da parte.
+  const emOrdem = (g: Grupo) => {
+    const partes: Item[][] = [];
+    g.itens.forEach((i) => { if (i.separador || !partes.length) partes.push([]); partes[partes.length - 1].push(i); });
+    return partes.flatMap((pt) => {
+      const sep = pt.find((i) => i.separador)?.separador;
+      const lista = [...pt.filter((i) => !itemTrancado(i, g)), ...pt.filter((i) => itemTrancado(i, g))];
+      return lista.map((i, k) => ({ ...i, separador: k === 0 ? sep : undefined }));
+    });
+  };
+  const grupoTrancado = (g: Grupo) => !!props.trancados?.includes(g.id) || g.itens.every((i) => itemTrancado(i, g));
   const ativo = (href: string) => caminho === href || (!["/equipe", "/empresa", "/pessoas", "/conteudo", "/clientes", "/personalizacao", "/atacado", "/site", "/varejo"].includes(href) && caminho.startsWith(href + "/")) || (href === "/pessoas" && /^\/pessoas\/(pessoa|teste)$/.test(caminho));
   const [abertos, setAbertos] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(lista.map((g) => [g.id, !!props.soEnvio || g.itens.some((i) => ativo(i.href))])),
@@ -343,6 +349,15 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
             </div>
           )}
 
+          {/* Frente 1 · Início: o Início e o plano do ano (PLANEJE AQUI). */}
+          {props.temPortal && !props.soCurso && !props.soEnvio && !props.ocultos?.includes("/planeje") && (
+            <div className="nav-linha">
+              <Link href="/planeje" className={`nav-item ${ativo("/planeje") ? "ativo" : ""}`}>
+                <Icone nome="kanban" /> MEU PLANO 2026
+              </Link>
+            </div>
+          )}
+
           {busca !== null && (
             <div style={{ margin: "4px 0 10px" }}>
               <input
@@ -389,32 +404,35 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
 
           {/* O que está com cadeado (liberado em outra etapa) vai sempre para baixo: as áreas trancadas no fim do menu
               e, dentro de cada área, os itens trancados no fim. Deixa clara a ordem da jornada. */}
-          {[...lista.filter((g) => !props.trancados?.includes(g.id)), ...lista.filter((g) => props.trancados?.includes(g.id))].map((g) => (
+          {[...lista.filter((g) => !grupoTrancado(g)), ...lista.filter((g) => grupoTrancado(g))].map((g) => (
             <div key={g.id}>
               <button
                 className="nav-item nav-grupo"
                 aria-expanded={!!abertos[g.id]}
                 onClick={() => setAbertos((a) => ({ ...a, [g.id]: !a[g.id] }))}
               >
-                <Icone nome={g.icone} /> {g.rotulo}{props.trancados?.includes(g.id) ? " 🔒" : ""}
+                <Icone nome={g.icone} /> {g.rotulo}{grupoTrancado(g) ? " 🔒" : ""}
                 <Icone nome="chevron" className="seta" />
               </button>
               {abertos[g.id] && (
                 <div className="nav-sub">
-                  {[...g.itens.filter((i) => !props.trava?.(i.href)), ...g.itens.filter((i) => props.trava?.(i.href))].map((i) => (
-                    <Link key={i.href} href={i.href} className={ativo(i.href) ? "ativo" : ""}>
-                      <Icone nome={i.icone} /> {i.rotulo}
-                      {props.trava?.(i.href) ? <span className="em-breve" title="Abre depois da etapa anterior">🔒</span>
-                        : i.emBreve ? <span className="em-breve">EM BREVE</span> : null}
-                      {i.ponto && <span className="ponto" />}
-                    </Link>
+                  {emOrdem(g).map((i, n, todos) => (
+                    <div key={i.href} style={{ display: "contents" }}>
+                      {i.separador && todos.slice(0, n).some((x) => !x.separador) && <small className="nav-separador">{i.separador}</small>}
+                      <Link href={i.href} className={ativo(i.href) ? "ativo" : ""}>
+                        <Icone nome={i.icone} /> {i.rotulo}
+                        {itemTrancado(i, g) ? <span className="em-breve" title="Abre depois da etapa anterior">🔒</span>
+                          : i.emBreve ? <span className="em-breve">EM BREVE</span> : null}
+                        {i.ponto && <span className="ponto" />}
+                      </Link>
+                    </div>
                   ))}
                 </div>
               )}
             </div>
           ))}
 
-          {(props.temPortal || props.equipe) && !props.soEnvio && (
+          {(!props.temPortal || props.soCurso) && (props.temPortal || props.equipe) && !props.soEnvio && (
             <Link href="/cursos" className={`nav-item ${ativo("/cursos") ? "ativo" : ""}`}>
               <Icone nome="play" /> CURSO{props.cursoFechado ? " 🔒" : ""}
             </Link>
@@ -433,7 +451,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
             </Link>
           )}
 
-          {props.temPortal && !props.soCurso && (
+          {props.temPortal && !props.soCurso && !!props.soEnvio && (
             <Link href="/guia" className={`nav-item ${ativo("/guia") ? "ativo" : ""}`}>
               <Icone nome="help" /> Como usar o Hub
             </Link>

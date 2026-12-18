@@ -45,7 +45,7 @@ export function GuiaCompras() {
   };
 
   return (
-    <div>
+    <div id="otb">
       {lojas.length > 1 && (
         <div className="chips mb" role="group" aria-label="Escolher a loja do plano">
           {lojas.map((l) => <button key={l} type="button" className={`chip ${l === loja ? "escolhido" : ""}`} onClick={() => setLoja(l)}>{l}</button>)}

@@ -75,3 +75,17 @@ console.log("diagnostico-conferencia: ok");
   if (r2.bloqueia || r2.semLastro.length) throw new Error(`escala: ${JSON.stringify(r2)}`);
   console.log("diagnostico-conferencia (escala): ok");
 }
+
+// O texto diz que os números batem, mas não batem: bloqueia. "Não batem" é honesto e passa.
+{
+  const corpus2 = "outubro 76000 vendedoras 28389,72 25368,83 19402,95 3421,67";
+  const falso = conferir({ leitura: "Outubro fechou em R$ 76 mil. Somando a venda de cada vendedora, dá R$ 76.583,17. Os dois números batem." }, {
+    corpus: corpus2, outras: [], contas: [{ valor: "R$ 76.583,17", conta: "28389,72 + 25368,83 + 19402,95 + 3421,67" }],
+  });
+  if (!falso.bloqueios.some((b) => b.tipo === "conta" && /batem/.test(b.texto))) throw new Error(`bate: ${JSON.stringify(falso)}`);
+  const honesto = conferir({ leitura: "Outubro fechou em R$ 76 mil, e a soma por vendedora dá R$ 76.583,17: os dois números não batem por R$ 583." }, {
+    corpus: corpus2, outras: [], contas: [{ valor: "R$ 76.583,17", conta: "28389,72 + 25368,83 + 19402,95 + 3421,67" }],
+  });
+  if (honesto.bloqueios.some((b) => /batem/.test(b.texto))) throw new Error(`não bate: ${JSON.stringify(honesto)}`);
+  console.log("diagnostico-conferencia (diz que bate): ok");
+}

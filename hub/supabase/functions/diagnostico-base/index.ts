@@ -220,7 +220,7 @@ async function painel(admin: SupabaseClient, portalId: string) {
     ate: mesFechado(enviado ?? hoje),
     arquivos: (arqs ?? []) as ArquivoLido[],
     formulario: { faltam: Object.entries(ETAPAS).filter(([n]) => !feitas.has(Number(n))).map(([, t]) => t), enviado: !!enviado },
-    transcricoes: { comercial: !!tr.comercial?.trim(), onboarding: !!tr.onboarding?.trim() },
+    transcricoes: { comercial: !!tr.comercial?.trim(), onboarding: !!tr.onboarding?.trim(), outras: !!tr.outras?.trim() },
     instagram: !!insta,
     mesesCaixa: [...dias].filter(([, n]) => n >= 20).map(([m]) => m),
     manual: {

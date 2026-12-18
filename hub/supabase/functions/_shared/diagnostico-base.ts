@@ -43,7 +43,7 @@ export type Entrada = {
   arquivos: ArquivoLido[];
   /** Etapas dos Dados da loja: as que faltam (títulos) e se a loja mandou tudo. */
   formulario: { faltam: string[]; enviado: boolean };
-  transcricoes: { comercial: boolean; onboarding: boolean };
+  transcricoes: { comercial: boolean; onboarding: boolean; outras?: boolean };
   instagram: boolean;
   /** Meses com fechamento de caixa lançado no Hub (contam como vendas do mês). */
   mesesCaixa: string[];
@@ -202,16 +202,18 @@ export function montarPainel(e: Entrada): Painel {
       base: ok ? (pdf.length && !e.formulario.enviado ? "Formulário Diagnóstico da Sua Loja (Drive)" : "Dados da loja no Hub") : "",
     }));
   }
-  // Transcrições: do Comercial e do onboarding.
+  // Transcrições: do Comercial e do onboarding. As anotações e conversas coladas também são base (o agente lê),
+  // e o painel diz isso, para o rodapé do diagnóstico e o painel contarem a mesma história.
   {
     const t = e.transcricoes;
     const faltam = [!t.comercial && "a do Comercial", !t.onboarding && "a do onboarding"].filter(Boolean) as string[];
+    const temAlgo = t.comercial || t.onboarding || !!t.outras;
     linhas.push(linha("transcricoes", {
-      estado: !faltam.length ? "recebido" : faltam.length === 1 ? "parcial" : "nao_enviado",
+      estado: !faltam.length ? "recebido" : temAlgo ? "parcial" : "nao_enviado",
       falta: faltam.length ? `falta ${faltam.join(" e ")}` : "",
       pedido: faltam.length ? `colar a transcrição ${faltam.join(" e ")} na preparação do Diagnóstico` : "",
       arquivos: 0, duplicados: 0,
-      base: [t.comercial && "Comercial", t.onboarding && "onboarding"].filter(Boolean).join(" e "),
+      base: [t.comercial && "Comercial", t.onboarding && "onboarding", t.outras && "anotações e conversas"].filter(Boolean).join(", "),
     }));
   }
   // Análise do Instagram.

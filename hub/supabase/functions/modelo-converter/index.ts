@@ -3,7 +3,7 @@
 // por cima entram só os campos de texto (na posição, tamanho relativo, peso e alinhamento do original, já preenchidos
 // com o texto do design como sugestão), os slots de foto (mesmo enquadramento) e o lugar da logo. Cor, letra e logo
 // vêm da Marca da loja (variáveis --texto, --destaque, --fonte-apoio e a img data-logo, vestidas pelo Hub).
-// A logo do design original fica sempre coberta: sem logo na Marca, o lugar fica limpo (nunca a marca de outra loja).
+// Logo sobre fundo liso: coberta, e sem logo na Marca o lugar fica limpo. Logo carimbada sobre foto: presa à foto (sai junto quando a loja troca a foto).
 // O que não der para reproduzir com fidelidade (texto sobre foto ou degradê, efeito, textura) vira "não reproduzível",
 // com o elemento e o motivo. Todo modelo nasce fora da biblioteca: cai em "Modelos para revisar" até a Camilla aprovar.
 // Corpo: { original, url, largura, altura, nome, ordem, segmento, objetivo, colecao } ou { canva, segmento, objetivo, colecao }.
@@ -88,15 +88,22 @@ function montarHtml(url: string, W: number, H: number, nome: string, colecao: st
   // exemplo com a logo de exemplo junto, e a logo da loja aparece por cima, no mesmo lugar. Nada a cobrir.
   const fotoDaLogo = (l: Elemento) => {
     const cx = pct(l.x) + pct(l.w) / 2, cy = pct(l.y) + pct(l.h) / 2;
-    return els.find((f) => f.tipo === "foto" && cx >= pct(f.x) && cx <= pct(f.x) + pct(f.w) && cy >= pct(f.y) && cy <= pct(f.y) + pct(f.h)) ?? null;
+    // A menor foto que contém a logo (se a logo está numa foto pequena por cima da foto de fundo, vai com a pequena).
+    return els.filter((f) => f.tipo === "foto" && cx >= pct(f.x) && cx <= pct(f.x) + pct(f.w) && cy >= pct(f.y) && cy <= pct(f.y) + pct(f.h))
+      .sort((a, b) => pct(a.w) * pct(a.h) - pct(b.w) * pct(b.h))[0] ?? null;
   };
   const relativa = (l: Elemento, f: Elemento) => {
     const r = (v: number) => Math.round(v * 100) / 100;
     return `left:${r(((pct(l.x) - pct(f.x)) / Math.max(1, pct(f.w))) * 100)}%;top:${r(((pct(l.y) - pct(f.y)) / Math.max(1, pct(f.h))) * 100)}%;width:${r((pct(l.w) / Math.max(1, pct(f.w))) * 100)}%;height:${r((pct(l.h) / Math.max(1, pct(f.h))) * 100)}%`;
   };
   const logosNaFoto = els.filter((e) => e.tipo === "logo" && fotoDaLogo(e));
-  // As faixas de cor vêm antes, para os textos ficarem por cima delas.
-  const ordenados = [...els.filter((e) => e.tipo === "cor"), ...els.filter((e) => e.tipo !== "cor")];
+  // Ordem das camadas igual à do design: a foto de fundo (a que tem outros elementos por cima) fica embaixo de tudo;
+  // depois as faixas de cor (ex.: o cartão), e por cima os textos, as outras fotos e a logo.
+  // "o" está dentro de "f": a caixa inteira de "o" cabe em "f" (com folga de 1%) e "o" é menor.
+  const dentro = (o: Elemento, f: Elemento) => o !== f && pct(o.w) * pct(o.h) < pct(f.w) * pct(f.h)
+    && pct(o.x) >= pct(f.x) - 1 && pct(o.y) >= pct(f.y) - 1 && pct(o.x) + pct(o.w) <= pct(f.x) + pct(f.w) + 1 && pct(o.y) + pct(o.h) <= pct(f.y) + pct(f.h) + 1;
+  const deFundo = (f: Elemento) => f.tipo === "foto" && els.some((o) => (o.tipo === "cor" || o.tipo === "texto" || o.tipo === "foto") && dentro(o, f));
+  const ordenados = [...els.filter(deFundo), ...els.filter((e) => e.tipo === "cor"), ...els.filter((e) => e.tipo !== "cor" && !deFundo(e))];
   for (const e of ordenados) {
     if (e.tipo === "texto" && e.fundo_liso) {
       const chave = `t${++nt}`;

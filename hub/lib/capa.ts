@@ -1,14 +1,25 @@
 "use client";
 
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { BASE } from "@/lib/config";
 
 // Foto da loja (pele 2026): topo do Início, Leitura da semana e cabeçalho da vendedora.
 // Fica no bucket público "marcas", na pasta da loja; sem foto, o Hub usa a seda bordô (var --seda).
 const sb = () => supabaseBrowser();
 
 /** O endereço público da foto (ou null). */
-export const urlCapa = (caminho: string | null | undefined) =>
-  caminho ? sb().storage.from("marcas").getPublicUrl(caminho).data.publicUrl : null;
+export const urlCapa = (caminho: string | null | undefined) => {
+  if (!caminho) return null;
+  // "padrao:<segmento>": a foto oficial que vem com o Hub (public/segmentos), enquanto a equipe não sobe outra.
+  if (caminho.startsWith("padrao:")) { const seg = caminho.slice(7); return (PADRAO as readonly string[]).includes(seg) ? `${BASE}/segmentos/${seg}.jpg` : null; }
+  return sb().storage.from("marcas").getPublicUrl(caminho).data.publicUrl;
+};
+
+/** Segmentos que já têm foto oficial dentro do Hub (public/segmentos/<segmento>.jpg). */
+const PADRAO = ["feminino", "masculino", "infantil", "calcados"] as const;
+
+/** O caminho da foto do topo de um segmento: a que a equipe subiu ou a padrão do Hub. */
+export const fotoDoSegmento = (fotos: FotosSegmento | null | undefined, seg: Segmento) => fotos?.[seg] ?? `padrao:${seg}`;
 
 /** O estilo que põe a foto na camada de fundo (a seda bordô fica quando não tem foto). */
 export const estiloCapa = (caminho: string | null | undefined): React.CSSProperties => {
@@ -16,23 +27,59 @@ export const estiloCapa = (caminho: string | null | undefined): React.CSSPropert
   return url ? ({ ["--foto-loja" as string]: `url("${url}")` } as React.CSSProperties) : {};
 };
 
-/** A loja (ou a equipe) troca a foto. Apaga a anterior depois que a nova entrou. */
-export async function trocarCapa(portalId: string, arquivo: File, antiga: string | null | undefined) {
-  if (!arquivo.type.startsWith("image/")) throw new Error("Escolha uma foto.");
-  if (arquivo.size > 15 * 1024 * 1024) throw new Error("A foto passa de 15 MB.");
-  const ext = (arquivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
-  const caminho = `${portalId}/capa-${Date.now()}.${ext}`;
-  const { error } = await sb().storage.from("marcas").upload(caminho, arquivo, { upsert: false, contentType: arquivo.type });
-  if (error) throw new Error("Não deu para subir a foto. Confira a internet e tente de novo.");
-  const { error: e2 } = await sb().rpc("portal_foto_capa", { p: portalId, p_foto: caminho });
-  if (e2) { await sb().storage.from("marcas").remove([caminho]).catch(() => null); throw new Error(e2.message); }
-  if (antiga) await sb().storage.from("marcas").remove([antiga]).catch(() => null);
-  return caminho;
+// Foto do topo do Início e do cabeçalho da vendedora: foto oficial por segmento, escolhida pela equipe
+// (Empresa › Marca). Fica na pasta "segmentos" do bucket "marcas"; os caminhos ficam em hub_config "fotos_segmento".
+export const SEGMENTOS = [
+  { id: "feminino", nome: "Moda feminina" },
+  { id: "moda_intima", nome: "Moda íntima" },
+  { id: "masculino", nome: "Moda masculina" },
+  { id: "infantil", nome: "Infantil" },
+  { id: "calcados", nome: "Calçados" },
+] as const;
+export type Segmento = (typeof SEGMENTOS)[number]["id"];
+export type FotosSegmento = Partial<Record<Segmento, string>>;
+
+/** O segmento da foto da loja: o que a equipe escolheu; sem escolha, deduz pelo segmento e pelo nome (igual à função segmento_capa_de do banco). */
+export function segmentoDaLoja(p: { segmento_capa?: string | null; segmento?: string | null; loja?: string | null }): Segmento {
+  if (p.segmento_capa && SEGMENTOS.some((s) => s.id === p.segmento_capa)) return p.segmento_capa as Segmento;
+  const t = `${p.segmento ?? ""} ${p.loja ?? ""}`;
+  if (/(lingerie|[ií]ntima)/i.test(t)) return "moda_intima";
+  if (/(kids|baby|infantil|crian)/i.test(t)) return "infantil";
+  if (/(cal[cç]ad|sapat)/i.test(t)) return "calcados";
+  if (/mascul/i.test(p.segmento ?? "")) return "masculino";
+  return "feminino";
 }
 
-/** Volta para a seda bordô. */
-export async function tirarCapa(portalId: string, antiga: string | null | undefined) {
-  const { error } = await sb().rpc("portal_foto_capa", { p: portalId, p_foto: "" });
+export async function lerFotosSegmento(): Promise<FotosSegmento> {
+  const { data } = await sb().from("hub_config").select("valor").eq("chave", "fotos_segmento").maybeSingle();
+  return (data?.valor as FotosSegmento | undefined) ?? {};
+}
+
+async function gravarFotos(f: FotosSegmento) {
+  const { data, error } = await sb().from("hub_config").upsert({ chave: "fotos_segmento", valor: f, updated_at: new Date().toISOString() }).select("chave");
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
+}
+
+/** A equipe troca a foto oficial de um segmento. Apaga a anterior depois que a nova entrou. */
+export async function trocarFotoSegmento(seg: Segmento, arquivo: File) {
+  if (!arquivo.type.startsWith("image/")) throw new Error("Escolha uma foto.");
+  if (arquivo.size > 20 * 1024 * 1024) throw new Error("A foto passa de 20 MB.");
+  const ext = (arquivo.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+  const caminho = `segmentos/${seg}-${Date.now()}.${ext}`;
+  const { error } = await sb().storage.from("marcas").upload(caminho, arquivo, { upsert: false, contentType: arquivo.type });
+  if (error) throw new Error("Não deu para subir a foto. Confira a internet e tente de novo.");
+  const atual = await lerFotosSegmento();
+  try { await gravarFotos({ ...atual, [seg]: caminho }); }
+  catch (e) { await sb().storage.from("marcas").remove([caminho]).catch(() => null); throw e; }
+  if (atual[seg]) await sb().storage.from("marcas").remove([atual[seg]!]).catch(() => null);
+}
+
+/** Tira a foto do segmento: o topo volta para a seda bordô. */
+export async function tirarFotoSegmento(seg: Segmento) {
+  const atual = await lerFotosSegmento();
+  const antiga = atual[seg];
+  const resto = { ...atual }; delete resto[seg];
+  await gravarFotos(resto);
   if (antiga) await sb().storage.from("marcas").remove([antiga]).catch(() => null);
 }

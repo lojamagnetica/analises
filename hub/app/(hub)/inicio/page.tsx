@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { ACESSO_GERENTE, Carregando, primeiroNome, useDados, useLojaFoco, usePortal, useHub } from "@/lib/hub";
 import { buscarContratoFoco } from "@/lib/foco";
-import { estiloCapa } from "@/lib/capa";
-import { TrocarFotoDaLoja } from "@/components/TrocarFotoDaLoja";
+import { estiloCapa, fotoDoSegmento, lerFotosSegmento, segmentoDaLoja, type FotosSegmento } from "@/lib/capa";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta, dataHora, dia, hoje, mesAtual, MESES_ABREV } from "@/lib/formato";
 import { buscarPlanos, mesDoPlano, mesesDoInicio, semanaDoDia } from "@/lib/plano-mes";
@@ -64,6 +63,8 @@ export default function Inicio() {
   const consultoria = portal.tipo === "Consultoria";
   const mes = mesAtual();
   useEffect(() => { document.title = "Início · magnética.hub"; }, []);
+  const [fotosSeg, setFotosSeg] = useState<FotosSegmento | null>(null);
+  useEffect(() => { lerFotosSegmento().then(setFotosSeg).catch(() => setFotosSeg({})); }, []);
   // Atalhos que ficam laranja quando tem novidade que a LOJA ainda não abriu. Só a lojista tira o laranja:
   // a Camilla e o time (inclusive "ver como loja") veem o mesmo laranja que a loja e não marcam nada (MILA, 12/12/2026).
   const visaoEquipe = equipe && !comoLoja;
@@ -234,13 +235,12 @@ export default function Inicio() {
       )}
       {/* Topo compacto (Caso 6, ajuste fino): saudação numa linha, foto pequena ao lado e o Contrato de Foco em cartão fino,
           para o Meu dia e a rotina aparecerem na primeira tela. */}
-      <div className="heroi compacto mt" style={estiloCapa(portal.foto_capa)}>
-        <div className="heroi-foto" aria-hidden="true" />
+      {/* A foto é a oficial do segmento da loja (Empresa › Marca), nunca subida pela loja; sem foto, a seda bordô. */}
+      <div className="heroi compacto mt" style={estiloCapa(fotoDoSegmento(fotosSeg, segmentoDaLoja(portal)))}>
         <div className="heroi-saudacao">
           <h1 title={portal.lojas?.length > 1 ? `Hub da ${portal.lojas.join(" e ")}` : `Hub da ${portal.loja}`}>
             {socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}
           </h1>
-          {!gerente && <TrocarFotoDaLoja />}
         </div>
         {/* O quadro "Próximo encontro no Meet" saiu do Início (pedido da Camilla, 22/11/2026). */}
         {!onboarding && campanha && !portal.area_campanhas && <CampanhaNoTopo c={campanha} />}

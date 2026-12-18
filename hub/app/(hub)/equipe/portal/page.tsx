@@ -1,5 +1,6 @@
 "use client";
 
+import { SEGMENTOS, segmentoDaLoja } from "@/lib/capa";
 import Link from "next/link";
 import { NovaTarefaPlano } from "@/components/NovaTarefaPlano";
 import { Suspense, useEffect, useState } from "react";
@@ -256,6 +257,23 @@ function EditarPortal() {
                 }} />
                 {nome}
               </label>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card mb">
+        <h2 style={{ marginTop: 0 }}>Foto do topo do Início</h2>
+        <p className="ajuda" style={{ marginTop: -4 }}>A loja não sobe essa foto: ela usa a foto oficial do segmento (Empresa › Marca). Hoje: <b>{SEGMENTOS.find((x) => x.id === segmentoDaLoja(p))?.nome}</b>{p.segmento_capa ? "" : " (deduzido pelo segmento e pelo nome)"}.</p>
+        <div className="chips">
+          {SEGMENTOS.map((sg) => {
+            const escolhido = segmentoDaLoja(p) === sg.id;
+            return (
+              <button key={sg.id} type="button" className={`chip ${escolhido ? "escolhido" : ""}`} onClick={async () => {
+                const { data, error } = await supabaseBrowser().from("portais").update({ segmento_capa: sg.id }).eq("id", p.id).select("id");
+                setAviso(error ? { erro: error.message } : !data?.length ? { erro: "Não salvou: nada mudou no banco." } : { ok: `Topo da loja com a foto de ${sg.nome.toLowerCase()}.` });
+                recarregar();
+              }}>{sg.nome}</button>
             );
           })}
         </div>

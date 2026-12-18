@@ -74,7 +74,9 @@ function Casca({ children }: { children: React.ReactNode }) {
         { extras: hub.portal.menu_extra ?? [], areaCampanhas: !!hub.portal.area_campanhas, vendaDiaria: !!hub.portal.venda_diaria }), caminho)
     : undefined;
   const areaTrancada = !equipe && hub.portal && areaFechada(caminho) ? { rotulo: areaFechada(caminho)! }
-    : area && hub.portal?.menu_trancado?.includes(area.id) ? area : null;
+    : area && hub.portal?.menu_trancado?.includes(area.id) ? area
+    // Cadeado de um item só (a área aberta, menos este item): menu_trancado guarda o caminho da página.
+    : !equipe && hub.portal?.menu_trancado?.includes(caminho.replace(/\/$/, "")) ? { rotulo: "Esta página" } : null;
 
   const trava = (href: string) => {
     if (!equipe && hub.portal && areaFechada(href)) return true;

@@ -1,9 +1,3 @@
-<<<<<<< HEAD
-:HL["/analises/portal/_next/static/chunks/1ov8uwsqqezjf.css","style"]
-:HL["https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400&family=Outfit:wght@300;400;500;600&display=swap","style"]
-0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"(hub)","param":null,"prefetchHints":4192,"slots":{"children":{"name":"equipe","param":null,"prefetchHints":4192,"slots":{"children":{"name":"acao","param":null,"prefetchHints":4192,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}}}}}},"staleTime":300,"buildId":"dxC0YtNdgsyho3IAAjO_A"}
-=======
-:HL["/analises/portal/_next/static/chunks/10dvkt87jf3gb.css","style"]
+:HL["/analises/portal/_next/static/chunks/354y5glmp-a3h.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Jost:wght@300;400;500;600;700&family=Lato:wght@400;700&family=Outfit:wght@400;500&display=swap","style"]
-0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"(hub)","param":null,"prefetchHints":4192,"slots":{"children":{"name":"equipe","param":null,"prefetchHints":4192,"slots":{"children":{"name":"acao","param":null,"prefetchHints":4192,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}}}}}},"staleTime":300,"buildId":"axA52DkfPYEgLNKlGJQha"}
->>>>>>> origin/main
+0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"(hub)","param":null,"prefetchHints":4192,"slots":{"children":{"name":"equipe","param":null,"prefetchHints":4192,"slots":{"children":{"name":"acao","param":null,"prefetchHints":4192,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}}}}}},"staleTime":300,"buildId":"DV74nbH8T4a3boUZ4hDbB"}

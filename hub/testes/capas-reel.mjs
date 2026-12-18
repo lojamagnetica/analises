@@ -40,6 +40,8 @@ if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + "/capas
 const [dl] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar a imagem" }).click()]);
 ok(/\.png$/.test(dl.suggestedFilename()), "baixa a imagem");
 await page.getByRole("button", { name: "Fechar", exact: true }).click();
+const [dl2] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Baixar", exact: true }).first().click()]);
+ok(/\.png$/.test(dl2.suggestedFilename()), "baixa a capa direto da lista");
 await page.getByRole("button", { name: "Excluir" }).first().click();
 await page.waitForTimeout(800);
 ok(!banco.tabelas.estudio_docs.find((d) => d.id === "c0"), "exclui com confirmação");

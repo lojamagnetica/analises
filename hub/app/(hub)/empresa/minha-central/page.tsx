@@ -71,7 +71,7 @@ export default function MinhaCentral() {
       </div>
       {erro && <div className="aviso mb">{erro}</div>}
       <div className="card mb linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-        <span><b>✨ Diagnóstico com o agente</b> <span className="mudo">· Raio-X, gargalo, perguntas, roteiro da reunião e o Diagnóstico da loja, no seu método.</span></span>
+        <span><b>Diagnóstico com o agente</b> <span className="mudo">· Raio-X, gargalo, perguntas, roteiro da reunião e o Diagnóstico da loja, no seu método.</span></span>
         <Link className="btn p peq" href="/empresa/minha-central/diagnostico">Preparar um diagnóstico</Link>
       </div>
 

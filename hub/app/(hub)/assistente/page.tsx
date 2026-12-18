@@ -11,7 +11,7 @@ export default function PaginaFaleComACamilla() {
       <FaleComACamilla />
       {/* O mesmo chat como aplicativo no celular, fora do portal. Link comum (sem o roteador) para abrir a tela própria do app. */}
       <details className="card mt" style={{ maxWidth: 820 }}>
-        <summary style={{ cursor: "pointer", fontWeight: 700 }}>📱 Use como aplicativo no celular</summary>
+        <summary style={{ cursor: "pointer", fontWeight: 700 }}>Use como aplicativo no celular</summary>
         <p className="mudo" style={{ margin: "8px 0" }}>
           O Fale com a Camilla também abre sozinho, direto na conversa, com o próprio ícone na tela do celular. O aviso chega quando a resposta sai.
         </p>

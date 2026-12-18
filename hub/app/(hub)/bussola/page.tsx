@@ -87,7 +87,7 @@ export default function Bussola() {
       )}
 
       <div className="card card-borda mb" style={{ ["--c" as string]: "var(--red)" }}>
-        <h2 style={{ marginTop: 0 }}>🎯 As 3 coisas que importam hoje</h2>
+        <h2 style={{ marginTop: 0 }}>As 3 coisas que importam hoje</h2>
         <p className="mudo" style={{ marginTop: 0 }}>Quando parece que não dá tempo de nada, comece por aqui. Só 3.</p>
         {[0, 1, 2].map((i) => (
           <div key={i} className="linha mb" style={{ gap: 8, alignItems: "center" }}>

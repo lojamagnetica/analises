@@ -63,8 +63,8 @@ function Mes({ inicio, posts, datas, lancamentos, aoMudarMes, aoAbrirDia }: {
               <span className="mes-pontos">
                 {ps.map((p) => <span key={p.id} className="mes-ponto" title={`${p.objetivo} · ${p.status} · ${p.gancho || p.tema}`} style={{ ["--c" as string]: COR_OBJETIVO[p.objetivo] }}>{ICONE_STATUS[p.status]}</span>)}
               </span>
-              {comerciais.map((x) => <small key={x.titulo} className="mes-marca">📆 {x.titulo}</small>)}
-              {lanc.map((l) => <small key={l.titulo} className="mes-marca">🚀 {l.titulo}</small>)}
+              {comerciais.map((x) => <small key={x.titulo} className="mes-marca">{x.titulo}</small>)}
+              {lanc.map((l) => <small key={l.titulo} className="mes-marca">{l.titulo}</small>)}
             </button>
           );
         })}
@@ -282,7 +282,7 @@ export default function Semana() {
       {semanaPlano?.foco?.trim() && plano && (
         <div className="card mb card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
           <div className="linha entre">
-            <b>🎯 Foco da semana · plano de {mesDoPlano(plano.mes).toLowerCase()}</b>
+            <b>Foco da semana · plano de {mesDoPlano(plano.mes).toLowerCase()}</b>
             <Link className="link-loja" style={{ fontSize: 13.5 }} href={`/planeje/mes?m=${plano.mes}`}>Abrir o plano →</Link>
           </div>
           <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{semanaPlano.foco}</div>

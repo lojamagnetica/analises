@@ -18,7 +18,7 @@ export function PlanoResumo({ linha }: { linha: LinhaPlano }) {
       <div>
         <b>1 · Meta:</b> {meta ? <>{moeda(meta)} <span className="mudo">{d.canais?.length ? "(Meta 1 da loja)" : `(${moeda(d.base ?? 0)} em ${MESES[nMes].toLowerCase()} do ano passado + ${d.crescimento}%)`}</span></> : <span className="mudo">sem meta</span>}
         {d.canais?.length ? <div className="mt"><MetasCanaisResumo canais={d.canais} bonus={d.bonus_geral} /></div> : null}
-        {d.premiacao?.trim() && <div style={{ whiteSpace: "pre-wrap" }}><b>🏆 Premiação:</b> {d.premiacao.trim()}</div>}
+        {d.premiacao?.trim() && <div style={{ whiteSpace: "pre-wrap" }}><b>Premiação:</b> {d.premiacao.trim()}</div>}
       </div>
       <div>
         <b>2 · Ano passado:</b>

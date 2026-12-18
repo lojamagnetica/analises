@@ -19,7 +19,7 @@ export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false 
   return (
     <div className={compacto ? "card" : "card mt"} style={compacto ? { padding: 12, height: "100%", boxSizing: "border-box" } : undefined}>
       <div className="linha entre" style={{ gap: 8 }}>
-        <b style={{ fontSize: compacto ? 13.5 : undefined }}>🏆 {titulo}</b>
+        <b style={{ fontSize: compacto ? 13.5 : undefined }}>{titulo}</b>
         <small className="mudo" style={NUM}>{moeda(total)}</small>
       </div>
       {r.map((v, i) => {

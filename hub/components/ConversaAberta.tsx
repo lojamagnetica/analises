@@ -168,7 +168,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
                     <small className="mudo" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {i.ultima ? `${i.ultima.autor === userId ? "Você" : i.ultima.autor_nome ?? "Equipe"}: ${i.ultima.texto || "📎 arquivo"}` : "Sem mensagens"}
                     </small>
-                    {i.abertas > 0 && <small title="Mensagens em aberto" style={{ color: "var(--muted)" }}>📌 {i.abertas}</small>}
+                    {i.abertas > 0 && <small title="Mensagens em aberto" style={{ color: "var(--muted)" }}>{i.abertas}</small>}
                     {i.novas > 0 && <span style={{ background: "var(--green)", color: "#fff", borderRadius: 12, fontSize: 12, fontWeight: 800, padding: "1px 8px" }}>{i.novas}</span>}
                   </span>
                 </span>

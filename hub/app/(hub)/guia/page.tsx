@@ -94,7 +94,7 @@ export default function Guia() {
         if (!novos.length) return null;
         return (
           <div className="card mb" style={{ background: "var(--grad)", color: "var(--side-text)" }}>
-            <h2 style={{ marginTop: 0, color: "inherit" }}>✨ O que chegou de novo no Hub</h2>
+            <h2 style={{ marginTop: 0, color: "inherit" }}>O que chegou de novo no Hub</h2>
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
               {novos.map((i) => (
                 <Link key={i.href} href={i.href} style={{ color: "inherit", textDecoration: "none", background: "rgba(255,255,255,.08)", borderRadius: 12, padding: 12, display: "block" }}>

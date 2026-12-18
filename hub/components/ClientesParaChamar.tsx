@@ -32,7 +32,7 @@ function MensagemDaCampanha({ m }: { m: MensagemDoDia }) {
   const copiar = async () => { try { await navigator.clipboard.writeText(texto); setCopiada(true); setTimeout(() => setCopiada(false), 1500); } catch { /* ela seleciona o texto */ } };
   return (
     <div className="card mb">
-      <b style={{ fontSize: 18 }}>Mensagem de hoje para a sua lista de transmissão</b>
+      <b className="titulo-serif" style={{ fontSize: 21 }}>Mensagem de hoje para a sua lista de transmissão</b>
       {m.tema && <div className="mudo" style={{ fontSize: 13.5 }}>{m.tema}{m.hora ? ` · depois do post das ${m.hora}` : ""}</div>}
       {editando
         ? <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={6} style={{ width: "100%", marginTop: 8, fontSize: 16, fontFamily: "inherit" }} />
@@ -67,11 +67,11 @@ function ListaChamar({ titulo, ajuda, lista, marcar, hoje = 0 }: { titulo: strin
   return (
     <div className="card mb">
       <div className="linha entre" style={{ alignItems: "baseline" }}>
-        <b style={{ fontSize: 18 }}>{titulo}</b>
+        <b className="titulo-serif">{titulo}</b>
         <small className="mudo">{feitas} de {lista.length} chamadas</small>
       </div>
       <div style={{ height: 8, borderRadius: 6, background: "var(--line)", margin: "8px 0 4px", overflow: "hidden" }}>
-        <div style={{ width: `${(feitas / lista.length) * 100}%`, height: "100%", background: "#2E9D57", transition: "width .4s" }} />
+        <div style={{ width: `${(feitas / lista.length) * 100}%`, height: "100%", background: "var(--red)", transition: "width .4s" }} />
       </div>
       <p className="ajuda" style={{ margin: "0 0 4px" }}>{ajuda}</p>
       {/* Com cota do dia: só as de hoje (as já chamadas hoje e as próximas até a cota); o resto em "ver todas". */}
@@ -95,7 +95,7 @@ function ListaChamar({ titulo, ajuda, lista, marcar, hoje = 0 }: { titulo: strin
               </>
             )}
             <div className="linha" style={{ gap: 8, flexWrap: "wrap", marginTop: 10 }}>
-              {!c.feito && zap && <a className="btn p peq" style={{ background: "#25D366", borderColor: "#25D366", color: "#06260F", flex: "1 1 120px", textAlign: "center" }} href={zap} target="_blank" rel="noreferrer">Abrir o WhatsApp</a>}
+              {!c.feito && zap && <a className="btn p peq" style={{ flex: "1 1 120px", textAlign: "center" }} href={zap} target="_blank" rel="noreferrer">Abrir o WhatsApp</a>}
               {!c.feito && <button type="button" className="btn s peq" style={{ flex: "1 1 120px" }} onClick={() => copiar(c)}>{copiada === c.id ? "Copiada ✓" : "Copiar mensagem"}</button>}
               <button type="button" className={`btn ${c.feito ? "s" : "p"} peq`} style={{ flex: "1 1 120px" }} onClick={() => marcar(c.id, !c.feito)}>{c.feito ? "Chamada ✓ (desfazer)" : "Chamei"}</button>
             </div>

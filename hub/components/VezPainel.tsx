@@ -8,9 +8,11 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Simbolo } from "@/components/Simbolo";
+import { Icone } from "@/components/Icone";
+import { estiloCapa } from "@/lib/capa";
 import { metasDoTime } from "@/lib/plano-mes";
 import { MOTIVOS, corDaMeta, filaDeEspera, horaDe, horaMin, metaDoDia, ordenarFila, resumoDoDia } from "@/lib/vez-calculo";
-import { vezAcesso, vezCriarSenha, vezEntrarSenha, type AcessoVez, vezAbrir, vezAtalhos, type Atalhos, vezRankingLojas, vezAtender, vezChamarMarcar, vezCorrigir, vezEncerrar, vezEntrar, vezExtras, vezMissaoMarcar, vezPassar, vezSair, type Extras, type Painel, type RankingDaLoja, gamificacaoLigada } from "@/lib/vez";
+import { vezAcesso, vezCriarSenha, vezEntrarSenha, type AcessoVez, vezAbrir, vezAtalhos, type Atalhos, vezRankingLojas, vezAtender, vezChamarMarcar, vezCorrigir, vezEncerrar, vezEntrar, vezExtras, vezMissaoMarcar, vezPassar, vezSair, type Extras, type Painel, type RankingDaLoja, gamificacaoLigada, vezCapa } from "@/lib/vez";
 import { PontosDaVez } from "@/components/PontosDaVez";
 import { ClientesParaChamar } from "@/components/ClientesParaChamar";
 import { FaltaFazer } from "@/components/FaltaFazer";
@@ -23,7 +25,8 @@ import { vezLojinha, type LojinhaDaPessoa } from "@/lib/lojinha";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const n1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const COR = { verde: "#2E9D57", amarela: "#E0A800", vermelha: "#D9332B" };
+// Pele 2026: todas as barras e progressos em bordô (paleta fechada, sem verde nem dourado de painel).
+const COR = { verde: "#6E1020", amarela: "#8A2436", vermelha: "#4A0A16" };
 
 /** O anel da meta do mês: enche conforme as vendas lançadas no caixa. */
 function Anel({ pct, cor, centro, legenda }: { pct: number; cor: string; centro: string; legenda: string }) {
@@ -35,7 +38,7 @@ function Anel({ pct, cor, centro, legenda }: { pct: number; cor: string; centro:
         <circle cx="66" cy="66" r={r} fill="none" stroke={cor} strokeWidth="13" strokeLinecap="round" strokeDasharray={`${c * p} ${c}`} transform="rotate(-90 66 66)" style={{ transition: "stroke-dasharray .8s" }} />
       </svg>
       <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-        <b style={{ fontSize: 28, lineHeight: 1 }}>{centro}</b><small className="mudo" style={{ fontSize: 11 }}>{legenda}</small>
+        <b className="num" style={{ fontSize: 30, lineHeight: 1 }}>{centro}</b><small className="mudo" style={{ fontSize: 11 }}>{legenda}</small>
       </div>
     </div>
   );
@@ -48,7 +51,7 @@ function Barra({ rotulo, valor, meta, texto, cor }: { rotulo: string; valor: num
   return (
     <div style={{ marginTop: 12 }}>
       <div className="linha entre" style={{ fontSize: 14 }}><b>{rotulo}</b><span>{valor === null ? "—" : texto}{meta !== null && <span className="mudo"> · meta {rotulo === "P.A." ? n1(meta) : brl(meta)}</span>}</span></div>
-      <div style={{ position: "relative", height: 12, borderRadius: 6, background: "var(--line)", marginTop: 5 }}>
+      <div style={{ position: "relative", height: 12, borderRadius: 6, background: "var(--soft)", marginTop: 5 }}>
         <div style={{ width: `${valor === null ? 0 : Math.min(100, (valor / max) * 100)}%`, height: "100%", borderRadius: 6, background: cor ?? (bateu ? COR.verde : COR.amarela), transition: "width .8s" }} />
         {meta !== null && <div title="meta" style={{ position: "absolute", left: `${(meta / max) * 100}%`, top: -4, bottom: -4, width: 3, borderRadius: 2, background: "var(--text)" }} />}
       </div>
@@ -77,6 +80,8 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
   const [desafios, setDesafios] = useState<DesafioHoje[]>([]);
   const [atalhos, setAtalhos] = useState<Atalhos | null>(null);
   const [agora, setAgora] = useState(() => Date.now());
+  const [capa, setCapa] = useState<string | null>(null);
+  useEffect(() => { vezCapa(token).then(setCapa).catch(() => setCapa(null)); }, [token]);
 
   const carregar = useCallback(async () => { if (valido) { setP(await vezAbrir(token)); vezExtras(token).then(setExtras).catch(() => {}); vezLojinha(token).then(setLojinha).catch(() => {}); vezDesafios(token).then(setDesafios).catch(() => {}); vezRankingLojas(token).then(setRanking).catch(() => {}); vezAtalhos(token).then(setAtalhos).catch(() => {}); } else setP(null); }, [token, valido]);
   useEffect(() => {
@@ -138,12 +143,12 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
 
   return (
     <>
-      <style>{`.vez-btn{display:block;width:100%;border:0;border-radius:14px;padding:16px 12px;font-size:18px;font-weight:800;cursor:pointer;color:#fff;background:var(--red);font-family:inherit}
+      <style>{`.vez-btn{display:block;width:100%;border:0;border-radius:999px;box-shadow:0 8px 20px rgba(110,16,32,.25);padding:16px 12px;font-size:18px;font-weight:800;cursor:pointer;color:#fff;background:var(--red);font-family:inherit}
         .vez-btn:disabled{opacity:.55}.vez-btn.verde{background:${COR.verde}}.vez-btn.cinza{background:var(--line);color:var(--text)}
-        .vez-fila{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--bg-soft,rgba(127,127,127,.08));margin-top:6px}
-        .vez-num{flex:0 0 30px;height:30px;border-radius:50%;background:var(--text);color:var(--bg,#fff);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+        .vez-fila{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--soft);margin-top:6px}
+        .vez-num{flex:0 0 30px;height:30px;border-radius:50%;background:var(--ink);color:var(--card);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
         .vez-chip{border:1.5px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:9px 13px;font-size:15px;font-family:inherit;cursor:pointer}
-        .vez-chip.on{background:var(--text);color:var(--bg,#fff);border-color:var(--text)}
+        .vez-chip.on{background:var(--red);color:var(--sobre-red);border-color:var(--red)}
         @keyframes vez-pisca{0%,100%{box-shadow:0 0 0 0 rgba(188,73,20,.6)}50%{box-shadow:0 0 0 9px rgba(188,73,20,0)}}
         @keyframes vez-vibra{0%,100%{transform:translateX(0)}15%{transform:translateX(-3px) rotate(-1.5deg)}30%{transform:translateX(3px) rotate(1.5deg)}45%{transform:translateX(-2px)}60%{transform:translateX(2px)}75%{transform:translateX(-1px)}}
         @keyframes vez-pop{0%{transform:scale(.7)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
@@ -155,23 +160,24 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
         .vez-pop{animation:vez-pop .4s ease-out}
         .vez-pisca-icone{display:inline-block;animation:vez-balanca 1.8s ease-in-out infinite}
         .vez-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--orange);color:#fff;font-size:12.5px;font-weight:800;animation:vez-pop 1.6s ease-in-out infinite}
-        .vez-toast{position:fixed;top:16px;left:50%;z-index:50;background:#2E9D57;color:#fff;font-weight:800;font-size:20px;padding:12px 22px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:vez-sobe 2.8s ease-out forwards;pointer-events:none}
+        .vez-toast{position:fixed;top:16px;left:50%;z-index:50;background:var(--red);color:var(--sobre-red);font-weight:800;font-size:20px;padding:12px 22px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:vez-sobe 2.8s ease-out forwards;pointer-events:none}
         @media (prefers-reduced-motion: reduce){.vez-pisca,.vez-pisca-btn,.vez-vibra,.vez-pop,.vez-pisca-icone,.vez-tag{animation:none}}`}</style>
 
-      <div style={{ marginBottom: 14 }}>
-        <small className="mudo">{dataTxt.charAt(0).toUpperCase() + dataTxt.slice(1)}{p.pessoa.loja ? ` · ${p.pessoa.loja}` : ""}</small>
-        <h1 style={{ margin: "2px 0 0", fontSize: 26 }}>{saudacao}, {p.pessoa.nome}!</h1>
+      {/* Cabeçalho bordô com a foto da loja (ou a seda bordô), como na pele 2026. */}
+      <div className="capa-foto" style={{ ...estiloCapa(capa), padding: "22px 20px 26px", margin: "0 0 -14px", borderRadius: "24px 24px 0 0", boxShadow: "0 14px 30px rgba(92,20,30,.25)" }}>
+        <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.8)" }}>{p.pessoa.loja ? `${p.pessoa.loja} · ` : ""}{dataTxt}</small>
+        <h1 style={{ margin: "6px 0 0", fontSize: 32 }}>{saudacao}, {p.pessoa.nome}!</h1>
       </div>
 
       {toast && gamificacao && <div className="vez-toast" role="status">{toast}</div>}
       {/* Meus números: meta, P.A. e ticket médio, atualizados pelo caixa lançado */}
       <div className="card mb">
-        <b style={{ fontSize: 18 }}>{d.daLoja ? "A meta da loja no mês" : "Meus números do mês"}</b>
+        <b className="rotulo-pequeno" style={{ color: "var(--red)", fontSize: 12 }}>{d.daLoja ? "A meta da loja no mês" : "Meus números do mês"}</b>
         {d.meta ? (
           <div className="linha" style={{ gap: 16, alignItems: "center", marginTop: 10 }}>
             <Anel pct={md?.pct ?? 0} cor={cor} centro={`${Math.round((md?.pct ?? 0) * 100)}%`} legenda="da meta" />
             <div>
-              <div style={{ fontSize: 22, fontWeight: 800 }}>{brl(d.real)}</div>
+              <div className="num" style={{ fontSize: 34, lineHeight: 1 }}>{brl(d.real)}</div>
               <div className="mudo">de {brl(d.meta)}{d.daLoja ? " · vendas da loja" : ""}</div>
               {md && !md.batida && <div style={{ marginTop: 6 }}>Faltam <b>{brl(md.faltam)}</b> em {md.diasRestantes} {md.diasRestantes === 1 ? "dia" : "dias"} de loja.</div>}
             </div>
@@ -190,11 +196,11 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
       </div>
 
       {/* O objetivo do dia: o que fazer hoje para chegar na meta */}
-      <div className="card mb" style={{ borderLeft: `6px solid ${cor}` }}>
-        <small className="mudo">Objetivo de hoje</small>
+      <div className="card mb card-bordo">
+        <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.8)" }}>Objetivo de hoje</small>
         {md && !md.batida ? (
           <>
-            <div style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.15 }}>Vender {brl(md.porDia)}</div>
+            <div className="num" style={{ fontSize: 36, lineHeight: 1.1, color: "var(--sobre-red)" }}>Vender {brl(md.porDia)}</div>
             <p style={{ margin: "4px 0 0" }}>com <b>P.A. {n1(p.mural.pa)}</b>{p.mural.tkm ? <> e <b>ticket médio {brl(p.mural.tkm)}</b></> : null}.</p>
           </>
         ) : md ? (
@@ -221,7 +227,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
 
       {/* A lista da vez (some quando a loja não usa a fila: Lista da vez escondida no menu da loja) */}
       {!p.sem_fila && <div className="card mb">
-        <div className="linha entre"><b style={{ fontSize: 18 }}>Lista da vez</b><small className="mudo">{espera.length} na fila{p.fila.some((f) => f.status === "atendendo") ? ` · ${p.fila.filter((f) => f.status === "atendendo").length} atendendo` : ""}</small></div>
+        <div className="linha entre"><b className="titulo-serif">Lista da vez</b><small className="mudo">{espera.length} na fila{p.fila.some((f) => f.status === "atendendo") ? ` · ${p.fila.filter((f) => f.status === "atendendo").length} atendendo` : ""}</small></div>
 
         {!eu && <button type="button" className="vez-btn mt" disabled={ocupado} onClick={() => agir(() => vezEntrar(token))}>Cheguei! Entrar na vez</button>}
 
@@ -300,7 +306,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
 
       {/* Os atendimentos de hoje */}
       {!p.sem_fila && <div className="card mb">
-        <b style={{ fontSize: 18 }}>Hoje na loja</b>
+        <b className="titulo-serif">Hoje na loja</b>
         <div className="linha" style={{ gap: 10, marginTop: 10, textAlign: "center" }}>
           {[["Atendimentos", String(resumo.total)], ["Vendas", String(resumo.vendeu)], ["Conversão", resumo.conversao === null ? "—" : `${Math.round(resumo.conversao * 100)}%`]].map(([r, v]) => (
             <div key={r} style={{ flex: 1 }}><div style={{ fontSize: 26, fontWeight: 800 }}>{v}</div><small className="mudo">{r}</small></div>
@@ -335,8 +341,8 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
         <div className="card mb">
           <b style={{ fontSize: 17 }}>Também é seu</b>
           <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
-            {atalhos.missao && <Link className="btn p" href={`/missao?t=${atalhos.missao}`}>📣 Missão da semana</Link>}
-            {atalhos.canais && <Link className="btn s" href={`/canais?t=${atalhos.canais}`}>🧾 Lançar venda por canal</Link>}
+            {atalhos.missao && <Link className="btn p" href={`/missao?t=${atalhos.missao}`}><Icone nome="target" /> Missão da semana</Link>}
+            {atalhos.canais && <Link className="btn s" href={`/canais?t=${atalhos.canais}`}><Icone nome="calc" /> Lançar venda por canal</Link>}
           </div>
         </div>
       )}

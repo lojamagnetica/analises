@@ -7,6 +7,7 @@ import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
+import { AjustesDoModelo } from "@/components/AjustesDoModelo";
 import { mudarObjetivo, mudarObjetivoColecao, nomeObjetivo, OBJETIVOS, type Objetivo } from "@/lib/biblioteca";
 import { comoModelo, excluirDesign, liberarColecao, liberarDesign, listarDesigns, mudarCategoria, mudarNicho, subirDesigns, TODOS_NICHOS, type Design } from "@/lib/modelos-design";
 import { CATEGORIAS } from "@/lib/avisos";
@@ -83,7 +84,8 @@ export default function DesignsDoCanva() {
                     </select></label>
                   <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir o design "${aberto.nome}"? As lojas deixam de ver.`))) tentar(() => excluirDesign(aberto.id), "Design excluído.").then(() => setAberto(null)); }}>Excluir</button>
                 </div>
-                <ModeloEditor key={aberto.id} modelo={comoModelo(aberto)} aoFechar={() => setAberto(null)} />
+                <AjustesDoModelo key={`aj:${aberto.id}`} d={aberto} mudou={(n) => setAberto({ ...aberto, ...n })} />
+                <ModeloEditor key={`${aberto.id}:${aberto.logo_preset ?? ""}`} modelo={comoModelo(aberto)} aoFechar={() => setAberto(null)} />
               </div>
             )}
           </div>

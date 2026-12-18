@@ -18,8 +18,10 @@ export type Design = {
   objetivo?: string | null; capa?: string | null; origem?: string; situacao?: string; motivo?: string | null; original?: string | null;
   /** O mapa do agente (tipo de cada ponto trocável), para a revisão. */
   zonas?: { tipo: string }[] | null;
+  /** Logo inicial quando a loja abre o modelo ("" como no modelo, "sem", ou um canto) e outros segmentos em que ele aparece. */
+  logo_preset?: string | null; segmentos_extra?: string[] | null;
 };
-const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original";
+const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,logo_preset,segmentos_extra";
 
 export async function listarDesigns(soLiberados = false): Promise<Design[]> {
   let q = sb().from("modelos_design").select(COLUNAS).order("segmento").order("colecao").order("ordem");
@@ -34,16 +36,14 @@ const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCa
 /** Os designs do nicho da loja e os que servem para todos os nichos. */
 export function doNicho(lista: Design[], segmento: string | null): Design[] {
   const seg = segmento ? norm(segmento) : "";
-  return lista.filter((d) => {
-    const s = norm(d.segmento);
-    return s === norm(TODOS_NICHOS) || (!!seg && (s === seg || seg.includes(s) || s.includes(seg)));
-  });
+  const casa = (x: string) => { const s = norm(x); return !!seg && (s === seg || seg.includes(s) || s.includes(seg)); };
+  return lista.filter((d) => norm(d.segmento) === norm(TODOS_NICHOS) || casa(d.segmento) || (d.segmentos_extra ?? []).some(casa));
 }
 
 /** O design no formato do editor de modelos (o HTML vem de modelos_design, não do Storage). */
 export const comoModelo = (d: Design): Modelo => ({
   id: d.id, portal_id: "", nome: d.nome, grupo: d.colecao, largura: d.largura, altura: d.altura,
-  arquivo: `design:${d.id}`, campos: d.campos, ordem: d.ordem,
+  arquivo: `design:${d.id}`, campos: d.campos, ordem: d.ordem, logo_preset: d.logo_preset ?? "",
 });
 
 /** A equipe sobe os .html (um ou vários). Nicho e coleção vêm de dentro do arquivo; se faltar, usa os do formulário. */

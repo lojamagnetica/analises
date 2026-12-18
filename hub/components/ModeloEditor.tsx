@@ -177,7 +177,7 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
           <div style={{ display: "grid", gap: 4 }}>
             <b style={{ fontSize: 13.5 }}>Logo</b>
             <div className="chips">
-              {POSICOES_LOGO.map((o) => <button key={o.id} type="button" className={`chip${(v.__logo ?? "") === o.id ? " on" : ""}`} onClick={() => mudar("__logo", o.id)}>{o.rotulo}</button>)}
+              {POSICOES_LOGO.map((o) => <button key={o.id} type="button" className={`chip${(v.__logo ?? "") === o.id ? " escolhido" : ""}`} onClick={() => mudar("__logo", o.id)}>{o.rotulo}</button>)}
             </div>
             <small className="mudo">Se a logo atrapalhar a foto, mude de canto ou tire.</small>
           </div>

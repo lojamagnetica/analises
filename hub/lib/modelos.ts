@@ -14,6 +14,8 @@ export type Campo = { chave: string; rotulo: string; tipo: TipoCampo; valor: str
 export type Modelo = {
   id: string; portal_id: string; nome: string; grupo: string; largura: number; altura: number;
   arquivo: string; campos: Campo[]; ordem: number;
+  /** Logo inicial definida pela equipe na liberação ("" como no modelo, "sem", ou um canto). A loja ainda pode mudar. */
+  logo_preset?: string;
 };
 export type Valores = Record<string, string>;
 
@@ -76,7 +78,7 @@ export async function apagarModelo(m: Modelo) {
   await sb().storage.from(BALDE).remove([m.arquivo]).catch(() => null);
 }
 
-export const valoresPadrao = (m: Modelo): Valores => Object.fromEntries(m.campos.map((c) => [c.chave, c.valor ?? ""]));
+export const valoresPadrao = (m: Modelo): Valores => ({ ...Object.fromEntries(m.campos.map((c) => [c.chave, c.valor ?? ""])), ...(m.logo_preset ? { __logo: m.logo_preset } : {}) });
 
 /** Põe os valores nos elementos com data-campo, dentro do documento do modelo. */
 /** Ajuste da foto (posição e zoom), guardado no valor "<campo>__ajuste" como "x,y,zoom" (x e y de 0 a 100; zoom 1 a 3). */
@@ -258,7 +260,41 @@ export function aplicar(doc: Document, m: Modelo, v: Valores): Promise<void> {
       }
     });
   }
+  remendarLogo(doc, v);
   return Promise.all(esperas).then(() => undefined);
+}
+
+/** "Sem logo" num modelo com a logo carimbada sobre a foto de exemplo (ex.: "SUA LOJA" em cima da foto): enquanto a loja
+ *  não troca essa foto, o lugar da logo é coberto com um pedaço da própria foto, logo acima dela, com as bordas esfumadas.
+ *  Trocou a foto ou voltou a logo: o remendo sai. */
+function remendarLogo(doc: Document, v: Valores) {
+  doc.querySelectorAll(".remendo-logo").forEach((r) => r.remove());
+  if ((v.__logo ?? "") !== "sem") return;
+  const base = doc.querySelector<HTMLImageElement>("img.base");
+  if (!base?.src) return;
+  const W = doc.body.clientWidth, H = doc.body.clientHeight;
+  doc.querySelectorAll<HTMLElement>(".foto .logo-na-foto").forEach((logo) => {
+    const foto = logo.closest<HTMLElement>(".foto");
+    if (!foto || foto.style.backgroundImage) return;
+    const f = { x: foto.offsetLeft, y: foto.offsetTop, w: foto.offsetWidth, h: foto.offsetHeight };
+    const pc = (k: "left" | "top" | "width" | "height") => (parseFloat(logo.style[k]) || 0) / 100;
+    const folga = 0.25;
+    let w = pc("width") * f.w, h = pc("height") * f.h, x = f.x + pc("left") * f.w, y = f.y + pc("top") * f.h;
+    x -= w * folga / 2; y -= h * folga; w *= 1 + folga; h *= 1 + folga * 2;
+    // O pedaço vem de cima da logo (ou de baixo, se não houver espaço em cima), dentro da mesma foto.
+    const deY = y - h >= f.y ? y - h : Math.min(y + h, f.y + f.h - h);
+    const r = doc.createElement("div");
+    r.className = "remendo-logo";
+    // Bordas esfumadas nos quatro lados (duas máscaras que se cruzam).
+    const borda = "linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)";
+    Object.assign(r.style, {
+      position: "absolute", left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, pointerEvents: "none",
+      backgroundImage: `url("${base.src}")`, backgroundSize: `${W}px ${H}px`, backgroundPosition: `${-x}px ${-deY}px`,
+    });
+    r.style.setProperty("mask-image", borda); r.style.setProperty("-webkit-mask-image", borda);
+    r.style.setProperty("mask-composite", "intersect"); r.style.setProperty("-webkit-mask-composite", "source-in");
+    foto.after(r);
+  });
 }
 
 /** Monta o modelo num iframe (fora da tela ou de prévia), aplica os valores e espera as letras. */

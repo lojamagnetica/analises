@@ -7,6 +7,8 @@ import { useSearchParams } from "next/navigation";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataHora, hoje, moeda } from "@/lib/formato";
+import { GuiaDiagnostico } from "@/components/GuiaDiagnostico";
+import type { Guia } from "@/lib/diagnostico-preparo";
 import {
   NIVEIS, buscarDiagnosticos, caixaPorMes, classeNivel, completo, corNivel, criarDiagnostico, liberarDiagnostico, mesCurto,
   rotuloNivel, salvarDiagnostico, variacao, vazio,
@@ -362,6 +364,7 @@ function DiagnosticoDaLoja() {
   const desde = (atual?.dados?.performance?.meses ?? []).map((m) => m.mes).filter(Boolean).sort()[0] ?? "2026-01";
   const { dados: caixa } = useDados(() => (atual ? caixaPorMes(portal.id, atual.loja, desde) : Promise.resolve(new Map<string, number>())), [portal.id, atual?.loja, desde]);
 
+  const guia = ((atual?.dados ?? null) as { guia?: Guia } | null)?.guia ?? null;
   useEffect(() => { setD(atual ? completo(atual.dados) : null); setSalvo(true); setEd(false); }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!dados) return <Carregando />;
@@ -406,7 +409,7 @@ function DiagnosticoDaLoja() {
           </div>
         ) : (
           <div className="card card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
-            <h3 style={{ marginTop: 0 }}>Seu diagnóstico está sendo montado</h3>
+            <h3 style={{ marginTop: 0 }}>Seu diagnóstico está sendo concluído</h3>
             <p className="mudo" style={{ marginTop: 0 }}>A equipe está cruzando os seus relatórios e os Dados da loja. Assim que ficar pronto, ele aparece aqui. Enquanto isso, acompanhe o resultado do mês.</p>
             <div className="linha"><Link className="btn s peq" href="/gestao/resultado">Resultado do mês</Link><Link className="btn s peq" href="/personalizacao">Dados da loja</Link></div>
           </div>
@@ -444,7 +447,8 @@ function DiagnosticoDaLoja() {
       )}
       {msg && <div className={`aviso mb ${/salvo|Liberado|rascunho|criado/.test(msg) ? "ok" : ""}`}>{msg}</div>}
       {!ed && <ContratoFoco />}
-      <Corpo d={d} ed={ed} muda={mudaSalvo} caixa={caixa ?? new Map()} equipeHub={equipe} />
+      {/* Padrão novo: o guia liberado pela Camilla (sem falas, perguntas nem notas internas). O formato antigo segue para quem não tem guia. */}
+      {guia && !ed ? <GuiaDiagnostico g={guia} modo="loja" /> : <Corpo d={d} ed={ed} muda={mudaSalvo} caixa={caixa ?? new Map()} equipeHub={equipe} />}
       {!ed && (
         <div className="linha mt" style={{ marginTop: 24 }}>
           <Link className="btn s peq" href="/gestao/resultado">Resultado do mês</Link>

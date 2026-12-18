@@ -3,8 +3,9 @@
 // A preparação do Diagnóstico com o agente (só a Camilla): material, Raio-X, escolha do gargalo, perguntas para a CS,
 // solução e roteiro, e por fim o Diagnóstico da loja no Hub. A CS vê só as perguntas liberadas e cola as respostas.
 import { supabaseBrowser } from "@/lib/supabase/client";
+import type { Acao, ArquivoLido, Insumo, Painel } from "@/lib/diagnostico-base";
 
-export type Parada = "raiox" | "mercado" | "perguntas" | "solucao" | "hub" | "plano";
+export type Parada = "raiox" | "mercado" | "perguntas" | "solucao" | "hub" | "plano" | "guia";
 /** O Plano de Ação do agente: tema e tarefas por mês e onde cada pedido da cliente é atendido. */
 export type PlanoAgente = { resumo: string; meses: { mes: number; tema: string; porque: string; tarefas: string[] }[]; pedidos: { pedido: string; fonte: string; mes: number; como: string }[]; fora: { pedido: string; porque: string }[] };
 export type Mercado = { resumo: string; texto: string; fontes: string; em?: string };
@@ -32,11 +33,42 @@ export type Solucao = {
 /** O Contrato de Foco que a Solução propõe para a ficha da loja. */
 export type Contrato = { foco_curto: string; resultado_n1: string; indicador: string; fundamentos: string[] };
 export type Escolha = { gargalo: string; alavanca: string; obs: string };
-export type Agente = { parada?: Parada; estado?: "trabalhando" | "pronto" | "erro"; inicio?: string; fim?: string; msg?: string; avisos?: string[]; lote?: string };
+export type Agente = { parada?: Parada; estado?: "trabalhando" | "pronto" | "erro" | "bloqueado"; inicio?: string; fim?: string; msg?: string; avisos?: string[]; lote?: string;
+  /** Números sem fonte esperando a decisão da Camilla (a parada fica segurada). */ segurada?: number;
+  /** Refazendo sozinho depois de um bloqueio da conferência. */ tentativas?: number; refazendo?: string[] };
+/** O guia da reunião de diagnóstico (padrão novo): as 10 seções, na ordem da reunião de 1h30. */
+export type Guia = {
+  cabecalho: { loja: string; dona: string; descricao: string };
+  resumo: { frase: string; alivio: { declarado: string; real: string; texto: string }; trava: string; ativo: string; atencao: string[]; palavras: { citacao: string; fonte: string }[];
+    gargalo: { pilar: string; tema: string; porque: string }; alavanca: { tipo: string; porque: string }; alternativa: { tema: string; porque: string }; antes_de_entrar: string[] };
+  raiox: { pilares: { pilar: string; nota: number; selo: "forte" | "medio" | "fraco"; bem: string; fraco: string }[]; faz_bem: string[]; ponto_fraco: string };
+  numeros: {
+    vendas: { titulo: string; meses: { mes: string; liquido: number | null; pecas: number | null; vendas: number | null; preco_medio: number | null; obs: string }[]; resumo: string; fonte: string; indicadores: Indicador[]; leitura: string[] };
+    estoque: { indicadores: Indicador[]; leitura: string[]; compra_saude: string; frase: string; fonte: string };
+    crediario: { central: boolean; linhas: { item: string; dado: string; fonte: string }[]; leitura: string };
+  };
+  roteiro: { tempo: string; bloco: string; falas: string[]; nota: string }[];
+  mapa: { frase: string; resultado: { pilar: string; numeros: string; hoje: string; meta: string }; solucao: { titulo: string; passos: string[] }; decisoes: string[]; rapido: string; alternativa: string };
+  missoes: { itens: { tipo: "correcao" | "aceleracao"; titulo: string; passos: string[]; responsavel: string; prazo: string }[]; filtro: string[] };
+  instagram: { perfil: string; numeros: string; reagiu: string; padroes: string; referencias: string; visao: string; fonte: string };
+  perguntas: { gargalo: string[]; alternativo: string[]; dados: string[] };
+  estacionamento: { tema: string; quando: string; porque: string }[];
+  falta: { nao_lidos: string[]; itens: { item: string; para_que: string }[] };
+  rodape: string;
+  contas?: { valor: string; conta: string; fonte: string }[];
+};
+export type Indicador = { rotulo: string; valor: string; detalhe: string; nivel: "ok" | "atencao" | "critico"; fonte: string };
+/** O que a conferência achou em cada parada (Parte D). */
+export type Motivo = { tipo: "fonte" | "outra_loja" | "repeticao" | "conta"; texto: string; onde?: string; valor?: string };
+export type Decisao = { decisao: "manter" | "tirar"; fonte?: string; por?: string; em: string };
+export type Conferencia = { em: string; /** Só observou (a conferência ainda não bloqueia): não segura nada. */ observado?: boolean; bloqueios: Motivo[]; semLastro: Motivo[]; semTexto?: string[]; decisoes?: Record<string, Decisao>; rascunho_bloqueado?: unknown; tentativa?: number };
+export type NotaConferir = { id: string; texto: string; por: string; em: string; resolvida_em?: string | null; decisao?: string };
 export type Preparo = {
   portal_id: string; transcricoes: { comercial?: string; onboarding?: string; outras?: string };
   raiox: Raiox | null; escolha: Escolha | null; perguntas: string[]; perguntas_liberadas: boolean; respostas: string;
   solucao: Solucao | null; hub: Record<string, unknown> | null; plano: PlanoAgente | null; concorrentes: string; mercado: Mercado | null; ajustes: Partial<Record<Parada, string>>; agente: Agente; updated_at: string;
+  guia?: Guia | null; conferencia?: Partial<Record<Parada, Conferencia>>; notas_conferir?: NotaConferir[];
+  base?: unknown; base_completa_em?: string | null;
   /** "Montar tudo": as etapas que o banco ainda vai pedir, uma depois da outra (0241). */
   fila?: Parada[]; fila_atual?: Parada | null; fila_em?: string | null;
 };
@@ -155,3 +187,95 @@ export async function perguntasParaCS(portalId: string) {
   return (data as { perguntas: string[]; respostas: string; gargalo: string | null } | null) ?? null;
 }
 export const responderPerguntas = (portalId: string, respostas: string) => ok(sb().rpc("diagnostico_responder", { p_portal: portalId, p_respostas: respostas }));
+
+// ───── Padrão novo (18/12/2026): conferências, notas "para conferir" e o guia ─────
+
+/** Pontos que ainda seguram a liberação: números sem fonte do guia sem decisão, bloqueios e notas abertas (igual a diagnostico_pendentes no banco). */
+export function pendentes(p: Preparo | null) {
+  const c0 = p?.conferencia?.guia;
+  const c = c0?.observado ? undefined : c0;
+  const semDecisao = (c?.semLastro ?? []).filter((m) => !c?.decisoes?.[m.valor ?? ""]).length;
+  return semDecisao + (c?.bloqueios?.length ?? 0) + (p?.notas_conferir ?? []).filter((n) => !n.resolvida_em).length;
+}
+
+/** A Camilla decide um número sem fonte: manter (com a fonte que ela escreve) ou tirar do texto. */
+export async function decidirNumero(portalId: string, parada: Parada, valor: string, d: Omit<Decisao, "em">) {
+  const p = await buscarPreparo(portalId);
+  const c = p?.conferencia?.[parada];
+  if (!p || !c) throw new Error("Não achei a conferência desta parada.");
+  const decisoes = { ...(c.decisoes ?? {}), [valor]: { ...d, em: new Date().toISOString() } };
+  const faltam = c.semLastro.filter((m) => !decisoes[m.valor ?? ""]).length;
+  // Número que ela mandou tirar sai do texto do guia (troca por "[a conferir]", nunca some em silêncio).
+  let guia = p.guia ?? null;
+  if (d.decisao === "tirar" && parada === "guia" && guia) guia = JSON.parse(JSON.stringify(guia).split(valor).join("[tirado pela Camilla]")) as Guia;
+  const agente = { ...(p.agente ?? {}) };
+  if (agente.parada === parada) { if (faltam) agente.segurada = faltam; else delete agente.segurada; }
+  await salvarPreparo(portalId, { conferencia: { ...p.conferencia, [parada]: { ...c, decisoes } }, agente, ...(guia !== p.guia ? { guia } : {}) });
+}
+
+export async function novaNota(portalId: string, texto: string, por: string) {
+  const p = await buscarPreparo(portalId);
+  const nota: NotaConferir = { id: crypto.randomUUID(), texto: texto.trim(), por, em: new Date().toISOString(), resolvida_em: null };
+  await salvarPreparo(portalId, { notas_conferir: [...(p?.notas_conferir ?? []), nota] });
+}
+export async function resolverNota(portalId: string, id: string, decisao: string) {
+  const p = await buscarPreparo(portalId);
+  await salvarPreparo(portalId, { notas_conferir: (p?.notas_conferir ?? []).map((n) => (n.id === id ? { ...n, resolvida_em: new Date().toISOString(), decisao } : n)) });
+}
+
+/** Libera o diagnóstico: o guia vai para o Diagnóstico da loja (versão da loja) e fica liberado.
+ *  Diagnóstico já liberado nunca é regravado: a Camilla volta para rascunho antes, se quiser trocar. */
+export async function liberarGuia(portalId: string) {
+  const p = await buscarPreparo(portalId);
+  if (!p?.guia) throw new Error("Esta loja ainda não tem o guia.");
+  const n = pendentes(p);
+  if (n) throw new Error(`Antes de liberar, decida ${n} ${n === 1 ? "ponto" : "pontos"} para conferir.`);
+  const { data: atual } = await sb().from("loja_diagnostico").select("status, dados").eq("portal_id", portalId).eq("loja", "").maybeSingle();
+  if (atual?.status === "liberada") throw new Error("O Diagnóstico desta loja já está liberado (aprovado). Ele não é regravado: volte para rascunho no Diagnóstico da loja se quiser trocar pelo guia.");
+  const dados = { ...((atual?.dados ?? {}) as Record<string, unknown>), guia: p.guia };
+  await ok(sb().from("loja_diagnostico").upsert({ portal_id: portalId, loja: "", dados, updated_at: new Date().toISOString() }, { onConflict: "portal_id,loja" }));
+  const { data, error } = await sb().from("loja_diagnostico").update({ status: "liberada", liberada_em: new Date().toISOString() }).eq("portal_id", portalId).eq("loja", "").select("status");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não deu para liberar agora. Tente de novo.");
+}
+
+/** Dias úteis (segunda a sexta) entre uma data e hoje. */
+export function diasUteis(desde: string | null | undefined, ate = new Date()) {
+  if (!desde) return 0;
+  const d = new Date(desde);
+  let n = 0;
+  while (d < ate) { d.setDate(d.getDate() + 1); if (d <= ate && d.getDay() !== 0 && d.getDay() !== 6) n++; }
+  return n;
+}
+/** A idade de uma parada pronta: mais de 3 dias úteis ganha destaque; mais de 5 quebra o prazo prometido. */
+export const idade = (fim: string | null | undefined) => {
+  const n = diasUteis(fim);
+  return { n, texto: n === 0 ? "pronta hoje" : `pronta há ${n} ${n === 1 ? "dia útil" : "dias úteis"}`, destaque: n > 3, atrasada: n > 5 };
+};
+
+// ───── O painel de base (Parte A) ─────
+
+const chamarBase = async (corpo: Record<string, unknown>) => {
+  const { data, error } = await sb().functions.invoke("diagnostico-base", { body: corpo });
+  if (error) {
+    const c = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    throw new Error((c as { erro?: string } | null)?.erro ?? "Não deu para montar o painel de base agora. Tente de novo.");
+  }
+  return data;
+};
+/** O painel calculado agora (e guardado na preparação). */
+export const buscarPainelBase = (portalId: string) => chamarBase({ portal_id: portalId }) as Promise<Painel & { em: string; completa_em: string | null }>;
+/** Confere pelo conteúdo os arquivos da loja que ainda não foram conferidos (segue sozinho em segundo plano). */
+export const conferirArquivosBase = (portalId: string) => chamarBase({ portal_id: portalId, ler: true }) as Promise<{ ok: boolean; faltam: number }>;
+export async function arquivosConferidos(portalId: string) {
+  const { data } = await sb().from("diagnostico_arquivos").select("*").eq("portal_id", portalId).order("criado_em");
+  return (data ?? []) as (ArquivoLido & { resumo: string | null })[];
+}
+/** A Claudia classifica o que falta: só pedir, não tem (com a alternativa) ou a verificar; e o pedido exato. */
+export async function classificarInsumo(portalId: string, insumo: Insumo, x: { acao: Acao | null; alternativa?: string; pedido?: string; nota?: string }, por: string) {
+  await ok(sb().from("diagnostico_base").upsert({
+    portal_id: portalId, insumo, acao: x.acao,
+    estado: x.acao === "nao_tem" ? "nao_tem" : x.acao === "verificar" ? "verificar" : null,
+    alternativa: x.alternativa?.trim() || null, pedido: x.pedido?.trim() || null, nota: x.nota?.trim() || null, por, em: new Date().toISOString(),
+  }, { onConflict: "portal_id,insumo" }));
+}

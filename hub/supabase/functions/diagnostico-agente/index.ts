@@ -12,6 +12,7 @@ import * as XLSX from "npm:xlsx@0.18.5";
 import { strFromU8, unzipSync } from "npm:fflate@0.8.2";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.9.1";
+import { conferir as conferirTexto, termosDaLoja, type Conta, type OutraLoja } from "../_shared/diagnostico-conferencia.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -25,8 +26,8 @@ const cors = {
 };
 const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-type Parada = "raiox" | "mercado" | "perguntas" | "solucao" | "hub" | "plano";
-const PARADAS: Parada[] = ["raiox", "mercado", "perguntas", "solucao", "hub", "plano"];
+type Parada = "raiox" | "mercado" | "perguntas" | "solucao" | "hub" | "plano" | "guia";
+const PARADAS: Parada[] = ["raiox", "mercado", "perguntas", "solucao", "hub", "plano", "guia"];
 type Bloco = Anthropic.Beta.BetaContentBlockParam;
 
 // ───── Esquemas da resposta de cada parada ─────
@@ -42,6 +43,10 @@ const NIVEL = { type: "string", enum: ["ok", "atencao", "critico"] };
 const CAMPOS_TEXTO = "1 A loja hoje: tempo_loja (Há quanto tempo a loja existe?); segmento (Segmento; uma de: Multimarca feminina | Multimarca masculina | Moda praia | Infantil | Plus size | Marca própria | Outro); faturamento_medio (Faturamento médio mensal (R$); número); maior_desafio (Hoje, qual é o maior desafio da loja?); o_que_funciona (O que já funciona bem?); onde_quer_chegar (Onde você quer que a loja esteja daqui a 12 meses?); o_que_movimenta (O que hoje você acredita que mais movimenta a loja?); objetivos (Quais são os seus objetivos com a mentoria? Liste em ordem de prioridade, do mais importante para o menos importante.); faturamento_12m (Faturamento e peças vendidas em cada um dos últimos 12 meses)\n9 Gestão da loja: freq_reuniao (Com que frequência você faz reunião com o time?; uma de: Toda semana | A cada 15 dias | Uma vez por mês | Só quando precisa | Não faço reunião); reconhece (Quando você faz as reuniões, costuma mostrar o resultado de todos e reconhecer publicamente?); rotina_dona (Me descreva a sua rotina hoje na loja); ultimo_treinamento (Qual foi a última vez que foi feito um treinamento com o seu time? Conte um pouco sobre o resultado.); processos (Vocês têm processos escritos na loja (metas, roteiro de venda, rotinas do time)?; uma de: Sim, temos e o time segue | Temos algo, mas é informal | Não temos nada escrito); vm (Vitrine e arrumação da loja: quem cuida e de quanto em quanto tempo vocês trocam?); sistema (Qual sistema vocês usam para vendas e estoque?)\n10 Ações e resultados: acao_sucesso (Qual a ação de maior sucesso da loja até hoje? Me descreva como foi feita e qual resultado teve.); acao_sem_retorno (Em qual ação você fez um grande investimento de energia ou dinheiro e não teve o retorno esperado? Descreva com detalhes.)\n5 Time de vendas: tamanho_time (Quantas pessoas atendem?; número); comissao (Como funciona a comissão?); equipe_detalhe (Para cada pessoa: horário, salário fixo, comissão e benefícios); desafio_time (Qual é o maior desafio do time no atendimento hoje?)\n3 Cliente ideal: idade (Faixa de idade); perfil (Como ela é? (profissão, rotina, estilo)); valoriza (O que ela mais valoriza na sua loja?); objecoes (Objeções que mais aparecem); pos_venda (Como é o depois da compra? Vocês fazem pós-venda, reativação ou acompanhamento? Como?); carteira (Você trabalha a sua carteira de clientes (reativação, relacionamento, recompra)?; uma de: Sim, tenho um processo para isso | Faço de vez em quando | Ainda não faço); malinha (Vocês trabalham com malinha (condicional)? Como funciona?)\n4 Mix de produtos e preços: marcas (Principais marcas); categorias (Categorias que mais vendem); faixa_preco (Faixa de preço (da peça mais barata à mais cara)); markup (Markup médio; número); estoque (Como está o estoque hoje?; uma de: Equilibrado | Muita peça parada | Falta peça boa | Não sei)\n8 Estoque e relatórios: valor_estoque (Quanto você tem em estoque, a preço de venda (R$)?; número); pecas_estoque (Quantas peças tem em estoque?; número); pm_estoque (Preço médio das peças do estoque (R$); número); linhas (Principais linhas e quanto cada uma representa); fornecedores (Principais fornecedores (até 5) e quanto cada um representa); compra_mes (Quanto você compra por mês, em média (R$)?; número); parado (Que parte do estoque está parada há mais de 3 meses?; uma de: Quase nada (até 10%) | Um pouco (10% a 30%) | Bastante (30% a 50%) | Mais da metade); receber_manual (Sem o relatório de contas a receber? Escreva quanto você tem a receber no crediário e quanto está atrasado.); crediario_pct (Quanto do faturamento é vendido no crediário ou fiado (boleto, nota, carnê)? (%); número); crediario_como (Como funciona o crediário: em quantas vezes, quem libera e como vocês cobram?)\n7 Canais e conteúdo: canais (Onde você vende hoje?; várias de: Loja física | WhatsApp | Instagram (Direct) | Site / e-commerce | Malinha / condicional); principal (Qual canal traz mais faturamento?); base_clientes (Quantas clientes tem na base (com WhatsApp)?; número); freq_posts (Com que frequência você posta os conteúdos da loja hoje?; uma de: Todo dia | 3 a 5 vezes por semana | 1 a 2 vezes por semana | Menos de 1 vez por semana | Quase nunca); como_pensa (Como você pensa nos conteúdos hoje?); dificuldade_conteudo (O que você acha mais difícil na hora de produzir os conteúdos da loja?); resultado_conteudo (O quanto você acha que postar conteúdo hoje traz resultado para a loja?; uma de: Traz muito resultado | Traz algum resultado | Traz pouco resultado | Não traz resultado | Não sei dizer); instagram (Qual é o @ do Instagram da loja?); quem_posta (Quem cria e quem posta os conteúdos?); inspiracoes (Quais perfis te inspiram? Coloque o @ de cada um.); concorrentes (Quais são os @ dos seus principais concorrentes?); trafego (Vocês investem em anúncio pago (tráfego)? Quanto por mês e como sabem se deu resultado?); insta_numeros (Sem os prints do Instagram? Escreva os números do Painel Profissional dos últimos 30 dias.); loja_descricao (Sem vídeo ou fotos da loja? Descreva como ela é.)";
 const CAMPOS: Record<number, Record<string, string>> = {"1":{"tempo_loja":"texto","segmento":"opcao","faturamento_medio":"numero","maior_desafio":"textarea","o_que_funciona":"textarea","onde_quer_chegar":"textarea","o_que_movimenta":"textarea","objetivos":"textarea","faturamento_12m":"textarea"},"3":{"idade":"texto","perfil":"textarea","valoriza":"textarea","objecoes":"textarea","pos_venda":"textarea","carteira":"opcao","malinha":"textarea"},"4":{"marcas":"textarea","categorias":"textarea","faixa_preco":"texto","markup":"numero","estoque":"opcao"},"5":{"tamanho_time":"numero","comissao":"textarea","equipe_detalhe":"textarea","desafio_time":"textarea"},"7":{"canais":"multi","principal":"texto","base_clientes":"numero","freq_posts":"opcao","como_pensa":"textarea","dificuldade_conteudo":"textarea","resultado_conteudo":"opcao","instagram":"texto","quem_posta":"texto","inspiracoes":"textarea","concorrentes":"textarea","trafego":"textarea","insta_numeros":"textarea","loja_descricao":"textarea"},"8":{"valor_estoque":"numero","pecas_estoque":"numero","pm_estoque":"numero","linhas":"textarea","fornecedores":"textarea","compra_mes":"numero","parado":"opcao","receber_manual":"textarea","crediario_pct":"numero","crediario_como":"textarea"},"9":{"freq_reuniao":"opcao","reconhece":"textarea","rotina_dona":"textarea","ultimo_treinamento":"textarea","processos":"opcao","vm":"textarea","sistema":"texto"},"10":{"acao_sucesso":"textarea","acao_sem_retorno":"textarea"}};
 
+// As contas que a resposta fez (soma, média, %, diferença): a conferência refaz cada uma e confere os números com a fonte.
+const CONTAS = lista(obj({ valor: t, conta: t, fonte: t }));
+const COM_FONTE = obj({ rotulo: t, valor: t, detalhe: t, nivel: NIVEL, fonte: t });
+
 // A pesquisa de mercado responde em texto (com as fontes da busca), sem esquema.
 const ESQUEMAS: Record<Exclude<Parada, "mercado">, unknown> = {
   raiox: obj({
@@ -56,6 +61,7 @@ const ESQUEMAS: Record<Exclude<Parada, "mercado">, unknown> = {
     dados_da_loja: lista(obj({ etapa: n, campo: t, valor: t, situacao: { type: "string", enum: ["tenho", "estimado", "nao_tenho"] }, fonte: t })),
     equipe: lista(obj({ nome: t, funcao: t })),
     contato: obj({ whatsapp: t, cidade: t, instagram: t, email: t }),
+    contas: CONTAS,
   }),
   perguntas: obj({ perguntas: lista(t) }),
   solucao: obj({
@@ -69,6 +75,51 @@ const ESQUEMAS: Record<Exclude<Parada, "mercado">, unknown> = {
     estacionamento: lista(obj({ tema: t, quando: t, porque: t })),
     pdf: obj({ notas: lista(obj({ pilar: t, nota: n })), frase: t, resultado: t, missoes: lista(t) }),
     faltando: lista(t),
+    contas: CONTAS,
+  }),
+  // O guia da reunião: as 10 seções, na ordem da reunião de 1h30.
+  guia: obj({
+    cabecalho: obj({ loja: t, dona: t, descricao: t }),
+    resumo: obj({
+      frase: t,
+      alivio: obj({ declarado: t, real: t, texto: t }),
+      trava: t, ativo: t, atencao: lista(t),
+      palavras: lista(obj({ citacao: t, fonte: t })),
+      gargalo: obj({ pilar: t, tema: t, porque: t }),
+      alavanca: obj({ tipo: t, porque: t }),
+      alternativa: obj({ tema: t, porque: t }),
+      antes_de_entrar: lista(t),
+    }),
+    raiox: obj({
+      pilares: lista(obj({ pilar: { type: "string", enum: PILARES }, nota: n, selo: { type: "string", enum: ["forte", "medio", "fraco"] }, bem: t, fraco: t })),
+      faz_bem: lista(t), ponto_fraco: t,
+    }),
+    numeros: obj({
+      vendas: obj({
+        titulo: t,
+        meses: lista(obj({ mes: t, liquido: nulo(n), pecas: nulo(n), vendas: nulo(n), preco_medio: nulo(n), obs: t })),
+        resumo: t, fonte: t, indicadores: lista(COM_FONTE), leitura: lista(t),
+      }),
+      estoque: obj({ indicadores: lista(COM_FONTE), leitura: lista(t), compra_saude: t, frase: t, fonte: t }),
+      crediario: obj({ central: { type: "boolean" }, linhas: lista(obj({ item: t, dado: t, fonte: t })), leitura: t }),
+    }),
+    roteiro: lista(obj({ tempo: t, bloco: t, falas: lista(t), nota: t })),
+    mapa: obj({
+      frase: t,
+      resultado: obj({ pilar: t, numeros: t, hoje: t, meta: t }),
+      solucao: obj({ titulo: t, passos: lista(t) }),
+      decisoes: lista(t), rapido: t, alternativa: t,
+    }),
+    missoes: obj({
+      itens: lista(obj({ tipo: { type: "string", enum: ["correcao", "aceleracao"] }, titulo: t, passos: lista(t), responsavel: t, prazo: t })),
+      filtro: lista(t),
+    }),
+    instagram: obj({ perfil: t, numeros: t, reagiu: t, padroes: t, referencias: t, visao: t, fonte: t }),
+    perguntas: obj({ gargalo: lista(t), alternativo: lista(t), dados: lista(t) }),
+    estacionamento: lista(obj({ tema: t, quando: t, porque: t })),
+    falta: obj({ nao_lidos: lista(t), itens: lista(obj({ item: t, para_que: t })) }),
+    rodape: t,
+    contas: CONTAS,
   }),
   hub: obj({
     data_base: t, fontes: t,
@@ -117,8 +168,33 @@ const TAREFA: Record<Parada, string> = {
     "3) CADA MÊS tem UMA CORREÇÃO de gestão e processos e PELO MENOS UM IMPULSIONADOR de resultado (venda, cliente, faturamento). O tema do mês segue \"Correção: … · Impulsionador: …\", na linguagem da cliente, com o porquê em uma frase e de 4 a 7 tarefas (primeiro as da correção, depois as do impulsionador). Meta do mês = mesmo mês do ano anterior +20%, salvo número que a própria cliente deu. Tarefa começa com verbo, é concreta (o quê, quem, com que número ou ferramenta do Hub) e cabe no mês. Use os números do Diagnóstico e o nome das pessoas do time quando ajudar.",
     "4) NÃO REPITA o que já está no plano atual da loja (lista abaixo): complete. Siga as regras do método (pós-venda em 24 h sem oferecer nada, aniversariantes, mensagem que diz quem fala, CTA que conduz, carteira por vendedora e missão da semana igual para o time) e a linha de gestão (a responsabilidade com a pessoa, o combinado sai dela). Nunca use \"balcão\".",
   ].join("\n"),
+  guia: [
+    "Monte o GUIA DA REUNIÃO DE DIAGNÓSTICO desta loja: UM documento de leitura rápida, na ordem em que a Camilla conduz a reunião de 1h30, no padrão dos diagnósticos que ela já aprovou. Use o Raio-X, a escolha da Camilla, as perguntas do gargalo e as respostas da loja, a solução preparada, os ajustes que ela escreveu e TODO o material da loja.",
+    "AS 10 SEÇÕES (campos do JSON):",
+    "1) resumo (Resumo para entrar na sala): frase-síntese do diagnóstico; alívio = o que ela declarou × o real calculado (com os dois números); o que trava; o ativo mais forte; pontos de atenção; as palavras dela (citações literais do formulário ou das conversas, com a pergunta de onde saiu); gargalo e alavanca (os que a Camilla escolheu; se ela ainda não escolheu, os sugeridos, que a tela marca como sugestão) e a alternativa de gargalo; antes_de_entrar = as lacunas de arquivo e o que conferir antes da reunião.",
+    "2) raiox: as 4 notas (0 a 10, pilares exatamente como no Raio-X), selo forte/medio/fraco, o que faz bem e o fraco de cada pilar; faz_bem = o que ela faz bem (a Camilla diz primeiro); ponto_fraco = o ponto fraco principal em 2 ou 3 frases.",
+    "3) numeros (Números que provam): vendas mês a mês (líquido, peças, vendas, preço médio da peça e observação; null quando o mês não tem o dado, nunca zero), o resumo do período, os indicadores (ticket médio, peças por venda, preço médio, desconto…) e o que as vendas mostram; estoque (peças, valor a venda e a custo, cobertura, o que o estoque mostra, compra × saúde e uma frase para a reunião); crediário em números (a receber, atrasado, %) com central=true só quando o crediário pesa no gargalo ou na alternativa.",
+    "4) roteiro (1h30): blocos com o tempo (0–10 acolhimento, 10–25 raio-x rápido, 25–50 mergulho no gargalo, 50–70 Mapa de Ouro, 70–80 fica para depois, 80–90 fechamento), cada um com as FALAS prontas da Camilla (frases curtas, entre aspas na tela) e uma nota do que fazer.",
+    "5) mapa (Mapa de Ouro): frase do diagnóstico; Resultado Nº 1 (pilar, números que provam, hoje, meta em 90 dias SEMPRE terminando com \"(a calibrar pela Camilla)\"); rascunho da solução passo a passo; decisões a tomar ao vivo com ela; ponteiro de resultado rápido (a alavanca); a alternativa de gargalo.",
+    "6) missoes: exatamente 2 (1 correcao do gargalo e 1 aceleracao da alavanca), com passos, responsável (nome da pessoa da loja) e prazo (data); filtro = o filtro anti-excesso (o que foi para o Estacionamento e por que cabe na semana real da loja).",
+    "7) instagram: dados do perfil (da Análise do Instagram e dos prints), o que mais reagiu, padrões, referências e concorrentes que ela citou e a visão dela.",
+    "8) perguntas para fazer ao vivo: do gargalo, do tema alternativo (para decidir se vira gargalo) e para esclarecer os dados (cada inconsistência dos dados vira uma pergunta). Nunca pergunte o que ela já respondeu.",
+    "9) estacionamento: o que fica para depois, quando entra e por quê.",
+    "10) falta: nao_lidos = os arquivos que não foram lidos ou vieram cortados (veja os avisos sobre os arquivos); itens = cada falta com a sua finalidade.",
+    "PADRÃO DE DADO: todo número com a fonte (relatório, aba, mês ou conversa) no campo fonte ou na própria frase; declarado × real confrontados quando divergem (a divergência vira alívio ou pergunta, nunca erro escondido); lacunas declaradas no antes_de_entrar e na seção 10; o que é sugestão sua fica marcado como sugestão; meta numérica sempre \"a calibrar pela Camilla\".",
+    "Linguagem da cliente, simples e direta. Nunca use \"balcão\".",
+  ].join("\n"),
   hub: "Monte o Diagnóstico da loja no Hub (o que a lojista vai ver), no formato e no padrão dos exemplos liberados, com o que foi preparado e decidido. Valores em reais como número (sem R$) nos campos numéricos; mês como AAAA-MM.",
 };
+
+// Vale para toda parada com números: a conferência do Hub segura a resposta que não cumprir.
+const REGRA_DADOS = [
+  "CONFERÊNCIA DO HUB (a resposta é conferida antes de chegar à Camilla):",
+  "- Use SÓ os dados DESTA loja. Nunca cite nome, número ou fato de outra loja (nem dos exemplos de outras lojas que aparecem no pedido): isso bloqueia a resposta.",
+  "- Todo número que você escrever precisa existir no material desta loja OU sair de uma conta declarada em \"contas\". Para cada número calculado (soma, média, diferença, %, cobertura), escreva em contas: valor (exatamente como está no texto, ex.: \"R$ 24.364\" ou \"39%\"), conta (só números do material e + - * / e parênteses, ex.: \"268007 / 11\" ou \"9602,67 / 24408,67 * 100\") e fonte. A conta é refeita: se não bater, a resposta é bloqueada.",
+  "- Arquivo repetido não conta duas vezes: nunca some o mesmo relatório duas vezes.",
+  "- Não repita frases nem parágrafos: cada seção diz algo novo.",
+].join("\n");
 
 // ───── Os dados da loja ─────
 const MAX_TEXTO = 350_000; // caracteres de planilhas e textos somados (o que passar disso é avisado, nunca cortado em silêncio)
@@ -276,10 +352,18 @@ type Item = { nome: string; blocos: Bloco[]; est: number };
 async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp) {
   const itens: Item[] = [];
   const avisos: string[] = [];
-  const { data: todos } = await admin.storage.from("relatorios").list(portalId, { limit: 300, sortBy: { column: "created_at", order: "desc" } });
-  // O mesmo arquivo importado duas vezes do Drive (mesmo final de nome e tamanho) entra uma vez só.
+  const [{ data: todos }, { data: dup }] = await Promise.all([
+    admin.storage.from("relatorios").list(portalId, { limit: 300, sortBy: { column: "created_at", order: "desc" } }),
+    // Arquivo marcado como duplicado no painel de base (mesmo conteúdo de outro já enviado) nunca entra em soma nenhuma.
+    admin.from("diagnostico_arquivos").select("arquivo").eq("portal_id", portalId).not("duplicado_de", "is", null),
+  ]);
+  const duplicados = new Set((dup ?? []).map((d) => String(d.arquivo).split("/").pop()));
+  // O mesmo arquivo importado duas vezes do Drive (mesmo final de nome e tamanho, ou o mesmo conteúdo) entra uma vez só.
   const vistos = new Set<string>();
-  const lista = (todos ?? []).filter((x) => x.id && (!filtro || filtro.test(x.name))).filter((x) => {
+  const lista = (todos ?? []).filter((x) => x.id && !duplicados.has(x.name) && (!filtro || filtro.test(x.name))).filter((x) => {
+    const etag = String(x.metadata?.eTag ?? "").replace(/"/g, "");
+    if (etag && vistos.has(etag)) return false;
+    if (etag) vistos.add(etag);
     const chave = `${x.name.slice(-50)}|${x.metadata?.size ?? ""}`;
     if (vistos.has(chave)) return false;
     vistos.add(chave);
@@ -549,7 +633,7 @@ async function pedido(admin: SupabaseClient, portalId: string, parada: Parada, h
   ];
   if (parada === "mercado") partes.push(`Concorrentes, referências e cidade que a Camilla anotou: ${prep?.concorrentes || "(não anotou; procure no formulário de diagnóstico e nas transcrições)"}`);
   if (parada !== "raiox") partes.push(`Raio-X já preparado: ${JSON.stringify(prep?.raiox ?? null)}`, `Escolha da Camilla: ${JSON.stringify(prep?.escolha ?? null)}`);
-  if (parada === "solucao" || parada === "hub") partes.push(`Perguntas do gargalo: ${JSON.stringify(prep?.perguntas ?? [])}`, `Respostas da loja:\n${prep?.respostas || "(ainda não chegaram)"}`);
+  if (parada === "solucao" || parada === "hub" || parada === "guia") partes.push(`Perguntas do gargalo: ${JSON.stringify(prep?.perguntas ?? [])}`, `Respostas da loja:\n${prep?.respostas || "(ainda não chegaram)"}`);
   if (parada === "plano") {
     const [{ data: diag }, { data: itens }, { data: portalP }, { data: outros }] = await Promise.all([
       admin.from("loja_diagnostico").select("status, dados").eq("portal_id", portalId).eq("loja", "").maybeSingle(),
@@ -578,10 +662,23 @@ async function pedido(admin: SupabaseClient, portalId: string, parada: Parada, h
     const { data: ex } = await admin.from("loja_diagnostico").select("dados").eq("status", "liberada").neq("portal_id", portalId).order("liberada_em", { ascending: false }).limit(2);
     partes.push(`Dois Diagnósticos liberados pela Camilla, de outras lojas, para o formato e o tom (não copie o conteúdo): ${JSON.stringify((ex ?? []).map((x) => x.dados))}`);
   }
+  if (parada === "guia") {
+    partes.push(
+      `Solução, roteiro, missões e estacionamento já preparados: ${JSON.stringify(prep?.solucao ?? null)}`,
+      `Pesquisa de concorrentes e mercado: ${JSON.stringify(prep?.mercado ? { resumo: prep.mercado.resumo } : null)}`,
+      `Concorrentes e referências que a Camilla anotou: ${prep?.concorrentes || "(nada anotado)"}`,
+    );
+  }
+  // Refazendo depois de um bloqueio da conferência: o agente sabe o que foi bloqueado.
+  const bloqueado = ((prep?.conferencia ?? {}) as Record<string, { bloqueios?: { texto: string; valor?: string }[] }>)[parada]?.bloqueios ?? [];
+  if ((prep?.agente as { tentativas?: number } | null)?.tentativas && bloqueado.length) {
+    partes.push(`A VERSÃO ANTERIOR FOI BLOQUEADA PELA CONFERÊNCIA DO HUB. Corrija: ${bloqueado.slice(0, 8).map((b) => `${b.texto}${b.valor ? ` (${b.valor})` : ""}`).join("; ")}.`);
+  }
   const ajuste = ((prep?.ajustes ?? {}) as Record<string, string>)[parada];
   if (ajuste) partes.push(`AJUSTES QUE A CAMILLA PEDIU NESTA VERSÃO (siga à risca): ${ajuste}`);
+  if (parada !== "mercado" && parada !== "perguntas") partes.push(REGRA_DADOS);
   partes.push(TAREFA[parada], parada === "mercado" ? "Responda só no formato pedido, com os três marcadores."
-    : parada === "hub" ? `Responda só com um JSON válido (sem texto antes ou depois), seguindo exatamente este esquema JSON: ${JSON.stringify(ESQUEMAS.hub)}`
+    : parada === "hub" || parada === "guia" ? `Responda só com um JSON válido (sem texto antes ou depois), seguindo exatamente este esquema JSON: ${JSON.stringify(ESQUEMAS[parada])}`
     : "Responda só com o JSON pedido.");
   const system = memoria.instrucoes ?? "";
   // A lista de arquivos lidos e os avisos entram no texto depois de saber o que coube.
@@ -590,7 +687,12 @@ async function pedido(admin: SupabaseClient, portalId: string, parada: Parada, h
     docs.avisos.length ? `Avisos sobre os arquivos (conte isso nas pendências): ${docs.avisos.join("; ")}.` : "",
   ].filter(Boolean).join("\n\n"));
   const { conteudo, total, contagens } = await caber(system, docs.itens, fim, docs.avisos);
-  return { system, conteudo, avisos: docs.avisos, tokens: total, lidos: docs.itens.length, contagens };
+  // O lastro da conferência: só o material da loja (arquivos lidos, Dados do Hub, transcrições e respostas),
+  // nunca o que o próprio agente escreveu antes. Arquivo que foi como documento ou imagem não tem texto: lastro incompleto.
+  const lidosTexto = docs.itens.flatMap((i) => i.blocos).filter((b) => b.type === "text").map((b) => (b as { text: string }).text);
+  const semTexto = docs.itens.filter((i) => i.blocos.some((b) => b.type === "document" || b.type === "image")).map((i) => i.nome);
+  const corpus = [JSON.stringify(base.dados), tr.comercial, tr.onboarding, tr.outras, prep?.respostas, ...lidosTexto].filter(Boolean).join("\n");
+  return { system, conteudo, avisos: docs.avisos, tokens: total, lidos: docs.itens.length, contagens, corpus, semTexto };
 }
 
 /** Os parâmetros do pedido ao Claude. A pesquisa de mercado usa a busca na internet; as outras paradas respondem em JSON. */
@@ -604,7 +706,7 @@ function parametros(parada: Parada, system: string, mensagens: Anthropic.Message
   }
   // O esquema do Hub é grande demais para a resposta presa ao esquema ("compiled grammar is too large"):
   // ele vai escrito no pedido e a resposta é lida como JSON solto.
-  if (parada === "hub") return { model: MODELO, max_tokens: 32000, system, messages: mensagens, output_config: { effort: "medium" } };
+  if (parada === "hub" || parada === "guia") return { model: MODELO, max_tokens: 48000, system, messages: mensagens, output_config: { effort: "medium" } };
   return {
     model: MODELO, max_tokens: 32000, system, messages: mensagens,
     output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMAS[parada as Exclude<Parada, "mercado">] } },
@@ -627,10 +729,11 @@ async function entregar(parada: Parada, system: string, mensagens: Anthropic.Mes
 }
 
 /** Monta o pedido da parada e entrega ao Claude como lote. */
-async function rodar(admin: SupabaseClient, portalId: string, parada: Parada, inicio = new Date().toISOString()) {
-  const marcar = (agente: Record<string, unknown>) => marcarEm(admin, portalId, { parada, inicio, ...agente });
+async function rodar(admin: SupabaseClient, portalId: string, parada: Parada, inicio = new Date().toISOString(), extra: Record<string, unknown> = {}) {
+  const marcar = (agente: Record<string, unknown>) => marcarEm(admin, portalId, { parada, inicio, ...extra, ...agente });
   try {
     const pd = await pedido(admin, portalId, parada, inicio);
+    await guardarLastro(admin, portalId, parada, pd.corpus, pd.semTexto);
     const lote = await entregar(parada, pd.system, [{ role: "user", content: pd.conteudo as Anthropic.ContentBlockParam[] }]);
     await marcar({ estado: "trabalhando", lote, avisos: pd.avisos, tokens: pd.tokens, lidos: pd.lidos, contagens: pd.contagens });
   } catch (e) {
@@ -722,6 +825,49 @@ async function preencher(admin: SupabaseClient, portalId: string, saida: Record<
   if (c.instagram?.trim()) await admin.from("fichas").update({ instagram: c.instagram.trim() }).eq("portal_id", portalId).is("instagram", null);
 }
 
+// ───── Conferências bloqueantes (Parte D) ─────
+const LASTRO = (parada: Parada) => `_texto/_lastro-${parada}.txt`;
+
+/** Guarda o material da loja que a parada leu (o lastro dos números) e os arquivos que foram sem texto. */
+async function guardarLastro(admin: SupabaseClient, portalId: string, parada: Parada, corpus: string, semTexto: string[]) {
+  const corpo = `${semTexto.length ? `@@SEM_TEXTO@@ ${JSON.stringify(semTexto)}\n` : ""}${corpus}`;
+  await admin.storage.from("relatorios").upload(`${portalId}/${LASTRO(parada)}`, new Blob([corpo], { type: "text/plain" }), { upsert: true });
+}
+async function lerLastro(admin: SupabaseClient, portalId: string, parada: Parada) {
+  const { data } = await admin.storage.from("relatorios").download(`${portalId}/${LASTRO(parada)}`);
+  const txt = data ? await data.text() : "";
+  const m = txt.match(/^@@SEM_TEXTO@@ (.*)\n/);
+  return { corpus: m ? txt.slice(m[0].length) : txt, semTexto: m ? (JSON.parse(m[1]) as string[]) : [], existe: !!data };
+}
+
+/** O que identifica as OUTRAS lojas: nome, dona (nome completo), pessoas do time com nome completo e os valores marcantes. */
+async function outrasLojas(admin: SupabaseClient, portalId: string): Promise<OutraLoja[]> {
+  const [{ data: portais }, { data: equipe }, { data: preps }] = await Promise.all([
+    admin.from("portais").select("id, loja, responsavel").neq("id", portalId),
+    admin.from("loja_equipe").select("portal_id, nome").neq("portal_id", portalId),
+    admin.from("diagnostico_preparo").select("portal_id, raiox, solucao, guia").neq("portal_id", portalId),
+  ]);
+  const num = (v: unknown) => String(v ?? "").match(/\d[\d.,]*/g)?.map((x) => Number(x.replace(/\.(?=\d{3})/g, "").replace(",", "."))).filter((x) => Number.isFinite(x)) ?? [];
+  return (portais ?? []).filter((p) => String(p.loja ?? "").trim()).map((p) => {
+    const pr = (preps ?? []).find((x) => x.portal_id === p.id) as { raiox?: { numeros?: { valor: string }[] }; solucao?: { contas?: Conta[] }; guia?: { contas?: Conta[] } } | undefined;
+    const numeros = [
+      ...(pr?.raiox?.numeros ?? []).flatMap((x) => num(x.valor)),
+      ...[...(pr?.solucao?.contas ?? []), ...(pr?.guia?.contas ?? [])].flatMap((c) => num(c.valor)),
+    ];
+    const pessoas = [String(p.responsavel ?? ""), ...(equipe ?? []).filter((e) => e.portal_id === p.id).map((e) => String(e.nome ?? ""))];
+    return { loja: String(p.loja), termos: termosDaLoja(String(p.loja), pessoas), numeros };
+  });
+}
+
+/** Confere a resposta de uma parada. A pesquisa de mercado traz números da internet: só confere outra loja e repetição. */
+async function conferirParada(admin: SupabaseClient, portalId: string, parada: Parada, saida: unknown) {
+  const [{ corpus, semTexto }, outras] = await Promise.all([lerLastro(admin, portalId, parada), outrasLojas(admin, portalId)]);
+  const textoProprio = parada === "mercado" ? JSON.stringify(saida) : "";
+  const contas = ((saida as { contas?: Conta[] } | null)?.contas ?? []) as Conta[];
+  const r = conferirTexto(saida, { corpus: `${corpus}\n${textoProprio}`, outras, contas });
+  return { ...r, semTexto, em: new Date().toISOString() };
+}
+
 /** Confere o lote da parada; quando terminou, guarda a resposta. Devolve o estado do agente. */
 async function conferir(admin: SupabaseClient, portalId: string, ag: Record<string, unknown>) {
   const parada = ag.parada as Parada;
@@ -753,17 +899,56 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
       await marcar({ lote: novo, voltas: voltas + 1, continua: feito });
       return "trabalhando";
     }
-    const agente = { ...ag, continua: undefined, estado: "pronto", fim: new Date().toISOString(), uso: msg.usage };
+    const agente: Record<string, unknown> = { ...ag, continua: undefined, estado: "pronto", fim: new Date().toISOString(), uso: msg.usage };
     let campo: Record<string, unknown>;
-    if (parada === "mercado") campo = { mercado: lerMercado({ ...msg, content: [...((ag.continua ?? []) as Anthropic.ContentBlock[]), ...msg.content] }) };
+    let saida: Record<string, unknown>;
+    if (parada === "mercado") { saida = lerMercado({ ...msg, content: [...((ag.continua ?? []) as Anthropic.ContentBlock[]), ...msg.content] }); campo = { mercado: saida }; }
     else {
       const bloco = msg.content.find((b) => b.type === "text");
       if (!bloco || bloco.type !== "text") throw new Error("O Claude não devolveu a resposta.");
-      const saida = lerJson(bloco.text);
-      if (parada === "raiox") await preencher(admin, portalId, saida).catch(() => {});
-      campo = parada === "raiox" ? { raiox: saida } : parada === "perguntas" ? { perguntas: saida.perguntas } : parada === "solucao" ? { solucao: saida } : parada === "plano" ? { plano: saida } : { hub: saida };
+      saida = lerJson(bloco.text);
+      campo = parada === "raiox" ? { raiox: saida } : parada === "perguntas" ? { perguntas: saida.perguntas } : parada === "solucao" ? { solucao: saida } : parada === "plano" ? { plano: saida } : parada === "guia" ? { guia: saida } : { hub: saida };
     }
-    await admin.from("diagnostico_preparo").update({ ...campo, agente, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
+    // Conferências bloqueantes: nada errado chega à Camilla nem à loja.
+    const { data: atual } = await admin.from("diagnostico_preparo").select("conferencia").eq("portal_id", portalId).single();
+    const confs = ((atual?.conferencia ?? {}) as Record<string, unknown>);
+    const c = await conferirParada(admin, portalId, parada, saida);
+    const tentativas = Number(ag.tentativas ?? 0);
+    // Enquanto a Camilla não liga (hub_config diagnostico_auto.conferencia = "bloquear"), a conferência só OBSERVA:
+    // registra o que bloquearia, mas a parada sai como sempre saiu. Assim dá para medir antes de mudar o dia a dia.
+    const { data: cfg } = await admin.from("hub_config").select("valor").eq("chave", "diagnostico_auto").maybeSingle();
+    const observar = ((cfg?.valor ?? {}) as { conferencia?: string }).conferencia !== "bloquear";
+    if (observar) {
+      if (parada === "raiox") await preencher(admin, portalId, saida).catch(() => {});
+      const conf = { em: c.em, observado: true, bloqueios: c.bloqueios, semLastro: c.semLastro, semTexto: c.semTexto, decisoes: {} };
+      delete agente.segurada; delete agente.tentativas; delete agente.refazendo;
+      await admin.from("diagnostico_preparo").update({ ...campo, agente, conferencia: { ...confs, [parada]: conf }, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
+      return "pronto";
+    }
+    if (c.bloqueia) {
+      const registro = { em: c.em, bloqueios: c.bloqueios, semLastro: c.semLastro, rascunho_bloqueado: saida, tentativa: tentativas + 1 };
+      await admin.from("diagnostico_preparo").update({ conferencia: { ...confs, [parada]: registro }, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
+      // Repetição em laço ou dado de outra loja: o agente refaz sozinho (até 2 vezes), sabendo o que foi bloqueado.
+      if (c.regenerar && tentativas < 2) {
+        const inicio = new Date().toISOString();
+        await marcarEm(admin, portalId, { parada, estado: "trabalhando", inicio, tentativas: tentativas + 1, refazendo: c.bloqueios.map((b) => b.texto).slice(0, 5) });
+        await rodar(admin, portalId, parada, inicio, { tentativas: tentativas + 1 });
+        return "trabalhando";
+      }
+      const msgB = `Bloqueado pela conferência: ${c.bloqueios.slice(0, 4).map((b) => `${b.texto}${b.valor ? ` (${b.valor})` : ""}`).join("; ")}`;
+      await marcar({ estado: "bloqueado", continua: undefined, fim: new Date().toISOString(), msg: msgB.slice(0, 500) });
+      // Dado de outra loja: avisa a equipe (a preparação de cada loja é estanque).
+      if (c.bloqueios.some((b) => b.tipo === "outra_loja")) {
+        await admin.from("equipe_lembretes").insert({ portal_id: portalId, texto: `Diagnóstico bloqueado: a parada "${parada}" trouxe dado de outra loja. Conferir antes de refazer.`, quando: new Date().toISOString().slice(0, 10), criado_por: "Conferência do Diagnóstico", link: `/empresa/minha-central/diagnostico?p=${portalId}` });
+      }
+      return "bloqueado";
+    }
+    if (parada === "raiox") await preencher(admin, portalId, saida).catch(() => {});
+    // Número sem lastro: a parada fica pronta, mas segurada até a Camilla decidir cada número (e a liberação também).
+    const conf = { em: c.em, bloqueios: [], semLastro: c.semLastro, semTexto: c.semTexto, decisoes: {} };
+    if (c.semLastro.length) agente.segurada = c.semLastro.length; else delete agente.segurada;
+    delete agente.tentativas; delete agente.refazendo;
+    await admin.from("diagnostico_preparo").update({ ...campo, agente, conferencia: { ...confs, [parada]: conf }, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
     return "pronto";
   } catch (e) {
     await marcar({ estado: "erro", continua: undefined, fim: new Date().toISOString(), msg: (e as Error).message.slice(0, 500) });
@@ -790,15 +975,29 @@ Deno.serve(async (req) => {
   }
   if (!CHAVE) return json({ erro: "Falta a chave do Claude no Supabase." }, 412);
 
-  const { portal_id, parada, conferir: so_conferir, continuar, medir } = await req.json().catch(() => ({}));
+  const { portal_id, parada, conferir: so_conferir, continuar, medir, conferir_atual, lastro } = await req.json().catch(() => ({}));
   // Conferência sem custo (só a chave interna): monta o pedido da parada, conta e devolve o que coube, sem enviar ao Claude.
   if (medir && liberado && portal_id && PARADAS.includes(parada)) {
     try {
       const pd = await pedido(admin, portal_id, parada as Parada, new Date().toISOString());
+      if (lastro) await guardarLastro(admin, portal_id, parada as Parada, pd.corpus, pd.semTexto);
       return json({ tokens: pd.tokens, lidos: pd.lidos, fora: pd.avisos.length, contagens: pd.contagens, avisos: pd.avisos });
     } catch (e) {
       return json({ erro: (e as Error).message });
     }
+  }
+  // Conferência do que já está guardado, sem mudar nada (só a chave interna): para medir a conferência em lojas reais.
+  if (conferir_atual && liberado && portal_id) {
+    const { data: pr } = await admin.from("diagnostico_preparo").select("raiox, solucao, hub, guia, plano").eq("portal_id", portal_id).maybeSingle();
+    const out: Record<string, unknown> = {};
+    for (const k of ["raiox", "solucao", "hub", "guia", "plano"] as Parada[]) {
+      const v = (pr as Record<string, unknown> | null)?.[k];
+      if (!v) continue;
+      const { existe } = await lerLastro(admin, portal_id, k);
+      const c = await conferirParada(admin, portal_id, existe ? k : "raiox", v);
+      out[k] = { lastro: existe ? k : "raiox", bloqueia: c.bloqueia, bloqueios: c.bloqueios, semLastro: c.semLastro.length, exemplos: c.semLastro.slice(0, 15).map((x) => x.valor), semTexto: c.semTexto.length };
+    }
+    return json(out);
   }
   if (so_conferir) {
     if (!portal_id) return json({ erro: "Informe a loja." }, 400);
@@ -811,10 +1010,10 @@ Deno.serve(async (req) => {
   // Continuação da leitura em partes (só a própria função chama assim).
   if (continuar && liberado) {
     const { data: c } = await admin.from("diagnostico_preparo").select("agente").eq("portal_id", portal_id).maybeSingle();
-    const a = (c?.agente ?? {}) as { estado?: string; parada?: string; inicio?: string; lote?: string };
+    const a = (c?.agente ?? {}) as { estado?: string; parada?: string; inicio?: string; lote?: string; tentativas?: number };
     if (a.estado !== "trabalhando" || a.parada !== parada || a.lote) return json({ ok: false, motivo: "nada para continuar" });
     // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
-    EdgeRuntime.waitUntil(rodar(admin, portal_id, parada as Parada, a.inicio));
+    EdgeRuntime.waitUntil(rodar(admin, portal_id, parada as Parada, a.inicio, a.tentativas ? { tentativas: a.tentativas } : {}));
     return json({ ok: true }, 202);
   }
   const { data: prep } = await admin.from("diagnostico_preparo").select("agente, raiox, escolha").eq("portal_id", portal_id).maybeSingle();

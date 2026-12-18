@@ -33,7 +33,8 @@ const mesesEntre = (de: string, ate: string) => {
 export function tempoDoContrato(c: Pick<MeuContrato, "inicio" | "fim" | "meses">) {
   if (!c.inicio || !c.fim) return null;
   const hj = hoje();
-  const total = Math.max(1, c.meses ?? mesesEntre(c.inicio, c.fim));
+  // O total vem das datas do contrato (a fonte), não da duração padrão do plano: contrato prorrogado mostra o total certo.
+  const total = Math.max(1, mesesEntre(c.inicio, c.fim) || (c.meses ?? 1));
   const mes = Math.min(total, Math.max(1, mesesEntre(c.inicio, hj) + 1));
   const faltam = Math.max(0, diasAte(c.fim));
   const dias = Math.max(1, (Date.parse(c.fim) - Date.parse(c.inicio)) / 86_400_000);

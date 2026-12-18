@@ -27,7 +27,7 @@ import { vezLojinha, type LojinhaDaPessoa } from "@/lib/lojinha";
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const n1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 // Pele 2026: todas as barras e progressos em bordô (paleta fechada, sem verde nem dourado de painel).
-const COR = { verde: "#7A0E24", amarela: "#8A2436", vermelha: "#4A0A16" };
+const COR = { verde: "#D9481A", amarela: "#F08A4B", vermelha: "#5A0F0F" };
 
 /** O anel da meta do mês: enche conforme as vendas lançadas no caixa. */
 function Anel({ pct, cor, centro, legenda }: { pct: number; cor: string; centro: string; legenda: string }) {

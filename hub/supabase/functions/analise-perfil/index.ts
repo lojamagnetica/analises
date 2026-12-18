@@ -166,12 +166,16 @@ async function analisar(admin: SupabaseClient, portalId: string, usuario: string
       conteudo.push({ type: "image", source: { type: "base64", media_type: img.media_type as "image/jpeg", data: img.data } });
     });
     const { posts: _p, ...perfil } = coleta;
+    // As tarefas que saíram da análise anterior (correções liberadas): feitas × não feitas. A nova análise abre dizendo o que mudou.
+    const { data: tarefas } = await admin.from("loja_combinados").select("texto, status, feito_em, prazo").eq("portal_id", portalId).eq("vinculo_origem", "analise_perfil").in("status", ["aberto", "feito"]);
+    const anteriores = ((tarefas ?? []) as { texto: string; status: string }[]).map((t) => `${t.status === "feito" ? "FEITA" : "NÃO FEITA"} · ${t.texto.replace(/^Instagram:\s*/, "")}`);
     conteudo.push({
       type: "text",
       text: [
         `Loja: ${portal?.loja ?? ""} (responsável: ${portal?.responsavel ?? "—"}). Instagram: @${usuario}.`,
         `Dados do perfil coletados (fonte: ${coleta.fonte}): ${JSON.stringify(perfil)}`,
         observacoes ? `Observações da equipe: ${observacoes}` : "",
+        anteriores.length ? `Correções da análise anterior (viraram tarefas da loja): ${anteriores.join(" | ")}. Abra a análise dizendo o que mudou: o que a loja fez e o efeito no perfil, e o que ainda falta. Não repita como novidade a correção que já foi feita; a que não foi feita volta com prazo.` : "",
         contexto ? `Contexto do Diagnóstico desta loja (use para identificar o modelo da loja e servir ao gargalo e à alavanca): ${contexto}` : "Esta loja ainda não tem Diagnóstico no Hub: identifique o modelo da loja pelo perfil e diga nas pendências o que conferir.",
         `Exemplo validado pela Mila (Versatilità), para o padrão de tom, profundidade e formato: ${JSON.stringify(memoria.exemplo)}`,
         "Faça a Análise do Perfil desta loja seguindo as instruções. Responda só com o JSON pedido.",

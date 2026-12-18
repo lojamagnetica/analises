@@ -5,7 +5,8 @@ import { Suspense } from "react";
 import { AnaliseDaGestao } from "@/components/AnaliseGestao";
 import { GuiaCompras } from "@/components/GuiaCompras";
 import { Titulo } from "@/components/Titulo";
-import { Carregando } from "@/lib/hub";
+import { Carregando, usePortal } from "@/lib/hub";
+import { FrenteEstoque } from "@/components/FrenteEstoque";
 import type { Area } from "@/lib/gestao";
 
 // O Diagnóstico de estoque junta, numa página só, a foto do estoque, as linhas, os fornecedores e o Guia de compras (OTB).
@@ -20,9 +21,12 @@ function Pagina() {
   const params = useSearchParams();
   const router = useRouter();
   const parte = PARTES.find((p) => p.id === params.get("parte")) ?? PARTES[0];
+  const { portal } = usePortal();
   return (
     <>
       <Titulo titulo="Diagnóstico de estoque" sub="A foto do estoque, as linhas, os fornecedores e quanto você pode comprar em cada um dos próximos 6 meses." />
+      {/* O número de cabeça, os parados e os campeões: dos relatórios que a loja já manda (sem digitar nada). */}
+      {parte.id === "estoque" && <FrenteEstoque portalId={portal.id} />}
       <div className="chips mb" role="tablist">
         {PARTES.map((p) => (
           <button key={p.id} type="button" role="tab" aria-selected={p.id === parte.id} className={`chip ${p.id === parte.id ? "escolhido" : ""}`}

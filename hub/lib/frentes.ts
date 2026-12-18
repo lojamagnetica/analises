@@ -1,0 +1,142 @@
+"use client";
+
+// As 4 frentes de uma loja (vendas, estoque, crediário, conteúdo) com número, frase e estado da fonte.
+// Mesma gramática para a equipe (visão por loja) e para o Mural. Contas em lib/numeros-calculo.ts (fonte única).
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { hoje, moeda } from "@/lib/formato";
+import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
+import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
+import { campeoes, detalheCobre, mediaMensal, parados, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+
+const sb = () => supabaseBrowser();
+const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const pct = (x: number) => `${Math.round(x * 100)}%`;
+const meses = (m: number) => m.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+
+export type Card = { frente: Frente | "conteudo"; titulo: string; numero: string | null; frase: string; detalhe?: string; estado: EstadoFonte; fonte?: Fonte; link: string; manual?: boolean };
+
+/** Venda × meta do mês (fonte única para Início, Resultado, Mural e equipe). */
+export async function numerosDeVenda(portalId: string, loja?: string) {
+  const hj = hoje();
+  const desde = `${dias(`${hj.slice(0, 7)}-01`, -100).slice(0, 7)}-01`;
+  let q = sb().from("loja_caixa").select("dia, faturamento, pagamentos, loja").eq("portal_id", portalId).gte("dia", desde);
+  if (loja) q = q.eq("loja", loja);
+  const [{ data }, plano] = await Promise.all([q, buscarPlano(portalId, hj.slice(0, 7)).catch(() => null)]);
+  const caixa = ((data ?? []) as { dia: string; faturamento: number; pagamentos: Record<string, number> | null }[]).map((c) => ({ ...c, faturamento: Number(c.faturamento) || 0 }));
+  const meta = plano?.dados ? metaDoPlano(plano.dados, loja) : null;
+  const vm = vendaMeta(caixa, meta, hj);
+  const doMes = caixa.filter((c) => c.dia.startsWith(hj.slice(0, 7)) && c.dia <= hj);
+  const crediarioMes = doMes.some((c) => c.pagamentos) ? doMes.reduce((t, c) => t + Number(c.pagamentos?.crediario ?? 0), 0) : null;
+  return { vm, media: mediaMensal(caixa, hj), crediarioMes, temCaixa: caixa.length > 0, plano };
+}
+
+export async function buscarFrentes(portalId: string): Promise<Card[]> {
+  const hj = hoje();
+  const [fontes, venda, fotosE, fotosC, itens, posts, manualE, manualC] = await Promise.all([
+    buscarFontes(portalId), numerosDeVenda(portalId),
+    sb().from("loja_estoque_foto").select("id, data, valor_custo, valor_venda, pecas").eq("portal_id", portalId).order("data", { ascending: false }).limit(2),
+    sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId).order("data", { ascending: false }).limit(2),
+    sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId).gte("dia", dias(hj, -90)).limit(5000),
+    sb().from("loja_posts").select("data, status").eq("portal_id", portalId).gte("data", dias(hj, -6)).lte("data", hj),
+    buscarManual(portalId, "estoque"), buscarManual(portalId, "crediario"),
+  ]);
+  const cards: Card[] = [];
+  const nao = (f: Frente) => fontes[f].estado === "nao_se_aplica";
+
+  // Vendas × meta
+  const vm = venda.vm;
+  cards.push({
+    frente: "vendas", titulo: "Vendas do mês", link: "/gestao/resultado", fonte: fontes.vendas,
+    estado: venda.temCaixa ? (fontes.vendas.estado === "sem_fonte" ? "automatico" : fontes.vendas.estado) : "sem_fonte",
+    numero: venda.temCaixa ? moeda(vm.vendido) : null,
+    frase: !venda.temCaixa ? "Ainda sem caixa lançado. Para esta frente funcionar, falta lançar o caixa do dia no Fechamento."
+      : !vm.meta ? `Sem meta no plano do mês. Ontem: ${vm.ontem != null ? moeda(vm.ontem) : "sem caixa"}.`
+      : `${pct(vm.pct ?? 0)} da meta de ${moeda(vm.meta)}. ${vm.noRitmo ? "No ritmo." : `Abaixo do ritmo: faltam ${moeda(vm.falta ?? 0)}, ${moeda(vm.porDia ?? 0)} por dia.`}`,
+    detalhe: vm.ontem != null ? `Ontem: ${moeda(vm.ontem)}` : undefined,
+  });
+
+  // Estoque (valor, meses, parados)
+  if (!nao("estoque")) {
+    const est = resumoEstoque((fotosE.data ?? []) as FotoEstoque[], venda.media);
+    const ult = manualE[0];
+    const fotoId = (fotosE.data?.[0] as { id?: string } | undefined)?.id;
+    let parTxt = "";
+    if (fotoId && itens.data?.length && detalheCobre(itens.data as ItemVendido[], hj, 60)) {
+      const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").eq("foto_id", fotoId);
+      const p = parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, 60);
+      if (p.lista.length) parTxt = ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}.`;
+    }
+    const camp = itens.data?.length ? campeoes(itens.data as ItemVendido[], hj, 30, 1)[0] : null;
+    cards.push(est.valor != null ? {
+      frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: fontes.estoque.estado === "sem_fonte" ? "automatico" : fontes.estoque.estado,
+      numero: moeda(est.valor),
+      frase: `${est.base === "custo" ? "A custo" : "A preço de venda"}${est.meses != null ? ` = ${meses(est.meses)} ${est.meses >= 1.5 ? "meses" : "mês"} de venda` : ""}.${est.variacao != null ? ` ${est.variacao < 0 ? "Caiu" : "Subiu"} ${moeda(Math.abs(est.variacao))} desde a foto anterior.` : ""}${parTxt}`,
+      detalhe: [`Foto de ${est.data?.split("-").reverse().join("/")}`, camp ? `Campeão do mês: ${camp.produto}` : ""].filter(Boolean).join(" · "),
+    } : ult ? {
+      frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: "manual", manual: true,
+      numero: moeda(Number(ult.valor)), frase: `Número dado à mão na semana de ${ult.semana.split("-").reverse().join("/")}${venda.media ? ` = ${meses(Number(ult.valor) / venda.media)} meses de venda` : ""}.`,
+    } : {
+      frente: "estoque", titulo: "Estoque", link: "/gestao/rotina", fonte: fontes.estoque, estado: fontes.estoque.estado === "automatico" ? "sem_fonte" : fontes.estoque.estado,
+      numero: null, frase: "Para esta frente funcionar, falta o relatório de estoque da semana (ou o valor total do estoque, à mão).",
+    });
+  }
+
+  // Crediário
+  if (!nao("crediario")) {
+    const cr = resumoCrediario((fotosC.data ?? []) as FotoCrediario[], venda.crediarioMes, venda.vm.vendido);
+    const ult = manualC[0];
+    const regra = cr.pctRegra != null ? ` Crediário do mês: ${pct(cr.pctRegra)} do que entrou (${cr.dentroDaRegra ? "dentro" : "fora"} da regra de 5%).` : "";
+    cards.push(cr.aReceber != null ? {
+      frente: "crediario", titulo: "Crediário", link: "/clientes", fonte: fontes.crediario, estado: fontes.crediario.estado === "sem_fonte" ? "automatico" : fontes.crediario.estado,
+      numero: moeda(cr.aReceber),
+      frase: `A receber.${cr.vencido != null ? ` Vencido: ${moeda(cr.vencido)}${cr.emAtraso ? `, ${cr.emAtraso} ${cr.emAtraso === 1 ? "cliente" : "clientes"} em atraso` : ""}.` : ""}${cr.recebidoSemana != null ? ` Recebido na semana: ${moeda(cr.recebidoSemana)}.` : ""}${regra}`,
+      detalhe: `Foto de ${cr.data?.split("-").reverse().join("/")}${cr.recebidoSemana == null ? " · o relatório não traz o recebido da semana" : ""}`,
+    } : ult ? {
+      frente: "crediario", titulo: "Crediário", link: "/clientes", fonte: fontes.crediario, estado: "manual", manual: true,
+      numero: moeda(Number(ult.valor)), frase: `A receber, dado à mão na semana de ${ult.semana.split("-").reverse().join("/")}.${regra}`,
+    } : {
+      frente: "crediario", titulo: "Crediário", link: "/gestao/rotina", fonte: fontes.crediario, estado: fontes.crediario.estado === "automatico" ? "sem_fonte" : fontes.crediario.estado,
+      numero: null, frase: `Para esta frente funcionar, falta o relatório de contas a receber da semana (ou o total a receber, à mão).${regra}`,
+    });
+  }
+
+  // Conteúdo da semana: publicado × planejado (últimos 7 dias)
+  const ps = (posts.data ?? []) as { status: string | null }[];
+  const publicados = ps.filter((p) => (p.status ?? "").toLowerCase() === "publicado").length;
+  cards.push({
+    frente: "conteudo", titulo: "Conteúdo da semana", link: "/conteudo/semana", estado: ps.length ? "automatico" : "sem_fonte",
+    numero: ps.length ? `${publicados} de ${ps.length}` : null,
+    frase: ps.length ? `${publicados === ps.length ? "Tudo o que estava planejado nos últimos 7 dias foi publicado." : `${ps.length - publicados} ${ps.length - publicados === 1 ? "post planejado ainda não foi marcado" : "posts planejados ainda não foram marcados"} como publicado.`}` : "Nenhum post planejado nos últimos 7 dias. Para esta frente funcionar, falta o Conteúdo da semana.",
+  });
+  return cards;
+}
+
+/** Frente Estoque: a foto mais recente, os parados e os campeões (para a página Estoque). */
+export async function buscarEstoqueDetalhe(portalId: string) {
+  const hj = hoje();
+  const [fontes, venda, fotos, itens, manual] = await Promise.all([
+    buscarFontes(portalId), numerosDeVenda(portalId),
+    sb().from("loja_estoque_foto").select("id, data, valor_custo, valor_venda, pecas").eq("portal_id", portalId).order("data", { ascending: false }).limit(2),
+    sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId).gte("dia", dias(hj, -90)).limit(5000),
+    buscarManual(portalId, "estoque"),
+  ]);
+  const lista = (fotos.data ?? []) as (FotoEstoque & { id: string })[];
+  const resumo = resumoEstoque(lista, venda.media);
+  const vendidos = (itens.data ?? []) as ItemVendido[];
+  let par: ReturnType<typeof parados> | null = null;
+  if (lista[0] && vendidos.length && detalheCobre(vendidos, hj, 60)) {
+    const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").eq("foto_id", lista[0].id);
+    par = parados((pos ?? []) as Posicao[], vendidos, hj, 60);
+  }
+  return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, manual: manual[0] ?? null, media: venda.media, parados: par, campeoes: vendidos.length ? campeoes(vendidos, hj, 30, 10) : [], temDetalhe: vendidos.length > 0 };
+}
+
+/** Frente Crediário: a foto mais recente e quem está em atraso (para a página Clientes). */
+export async function buscarCrediario(portalId: string) {
+  const [fontes, venda, fotos, manual] = await Promise.all([
+    buscarFontes(portalId), numerosDeVenda(portalId),
+    sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId).order("data", { ascending: false }).limit(2),
+    buscarManual(portalId, "crediario"),
+  ]);
+  return { fonte: fontes.crediario, resumo: resumoCrediario((fotos.data ?? []) as FotoCrediario[], venda.crediarioMes, venda.vm.vendido), manual: manual[0] ?? null };
+}

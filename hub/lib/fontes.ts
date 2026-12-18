@@ -1,0 +1,94 @@
+"use client";
+
+// Mapa de fontes de cada loja (interligação dos dados): de onde vem o número de cada frente naquela loja.
+// A equipe registra na ativação (Editar portal). Sem registro, o Hub deduz pelo que a loja já mandou.
+import { supabaseBrowser } from "@/lib/supabase/client";
+
+export type Frente = "vendas" | "produtos" | "estoque" | "crediario" | "clientes";
+export type EstadoFonte = "automatico" | "parcial" | "manual" | "sem_fonte" | "nao_se_aplica";
+export type Fonte = { frente: Frente; estado: EstadoFonte; alternativa: string | null; sistema: string | null; registrado: boolean; atualizado_por?: string | null };
+
+export const FRENTES: { id: Frente; nome: string; relatorio: string; alternativa: string; manual: string; ativar: string }[] = [
+  { id: "vendas", nome: "Vendas", relatorio: "Fechamento de caixa do dia (arquivo do sistema ou lançado à mão)", alternativa: "Caixa lançado à mão no Fechamento", manual: "Venda da semana (R$)", ativar: "Lançar o caixa do dia no Fechamento de caixa." },
+  { id: "produtos", nome: "Produtos vendidos", relatorio: "Vendas por produto (no Fechamento ou o \"Mais vendidos\" do mês)", alternativa: "\"Mais vendidos\" do mês, quando não há o detalhe do dia", manual: "—", ativar: "Anexar o relatório de vendas por produto no Fechamento de caixa." },
+  { id: "estoque", nome: "Estoque", relatorio: "Estoque atual por produto (toda semana)", alternativa: "Estoque por categoria ou por marca (sem o detalhe do produto)", manual: "Valor total do estoque hoje (R$)", ativar: "Mandar o estoque atualizado no sábado (Rotina › relatórios da semana)." },
+  { id: "crediario", nome: "Crediário", relatorio: "Contas a receber do crediário (toda semana)", alternativa: "Crediário lançado no Loja na mão", manual: "Total a receber hoje (R$)", ativar: "Mandar o crediário atualizado no sábado (Rotina › relatórios da semana)." },
+  { id: "clientes", nome: "Carteira de clientes", relatorio: "Cadastro de clientes / vendas por cliente", alternativa: "Lista de vendas do Fechamento (cliente e vendedora por venda)", manual: "—", ativar: "Anexar a lista de vendas com o nome da cliente no Fechamento de caixa." },
+];
+export const NOME_ESTADO: Record<EstadoFonte, string> = {
+  automatico: "Automático", parcial: "Parcial", manual: "Manual mínimo", sem_fonte: "Sem fonte", nao_se_aplica: "Não se aplica",
+};
+export const AJUDA_ESTADO: Record<EstadoFonte, string> = {
+  automatico: "O relatório chega e o número sai sozinho.",
+  parcial: "Falta o relatório próprio; o número vem de outra fonte.",
+  manual: "Sem relatório: a loja dá um número por semana.",
+  sem_fonte: "Ainda não há de onde tirar o número.",
+  nao_se_aplica: "A loja não tem esta frente: ela não aparece.",
+};
+
+const sb = () => supabaseBrowser();
+
+/** O que a loja já mandou, para deduzir o estado quando a equipe ainda não registrou o mapa. */
+async function evidencias(portalId: string) {
+  const desde = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
+  const conta = async (t: string, col: string) => {
+    const { count } = await sb().from(t).select("*", { count: "exact", head: true }).eq("portal_id", portalId).gte(col, desde);
+    return count ?? 0;
+  };
+  const [caixa, itens, estoque, cred, clientes] = await Promise.all([
+    conta("loja_caixa", "dia"), conta("loja_itens_vendidos", "dia"), conta("loja_estoque_foto", "data"), conta("loja_crediario_foto", "data"),
+    sb().from("loja_clientes").select("*", { count: "exact", head: true }).eq("portal_id", portalId).then((r) => r.count ?? 0),
+  ]);
+  return { caixa, itens, estoque, cred, clientes };
+}
+
+export async function buscarFontes(portalId: string): Promise<Record<Frente, Fonte>> {
+  const [{ data }, ev] = await Promise.all([sb().from("loja_fontes").select("*").eq("portal_id", portalId), evidencias(portalId)]);
+  const reg = new Map(((data ?? []) as (Fonte & { frente: Frente })[]).map((f) => [f.frente, f]));
+  const deduz: Record<Frente, EstadoFonte> = {
+    vendas: ev.caixa ? "automatico" : "sem_fonte",
+    produtos: ev.itens ? "automatico" : "sem_fonte",
+    estoque: ev.estoque ? "automatico" : "sem_fonte",
+    crediario: ev.cred ? "automatico" : "sem_fonte",
+    clientes: ev.clientes ? "parcial" : "sem_fonte",
+  };
+  const out = {} as Record<Frente, Fonte>;
+  for (const f of FRENTES) {
+    const r = reg.get(f.id);
+    out[f.id] = r ? { ...r, registrado: true } : { frente: f.id, estado: deduz[f.id], alternativa: null, sistema: null, registrado: false };
+  }
+  return out;
+}
+
+export async function salvarFonte(portalId: string, f: { frente: Frente; estado: EstadoFonte; alternativa?: string | null; sistema?: string | null }, por: string) {
+  const { data, error } = await sb().from("loja_fontes").upsert({ portal_id: portalId, frente: f.frente, estado: f.estado, alternativa: f.alternativa?.trim() || null, sistema: f.sistema?.trim() || null, atualizado_por: por, atualizado_em: new Date().toISOString() }, { onConflict: "portal_id,frente" }).select("frente");
+  if (error || !data?.length) throw new Error(error?.message ?? "Não salvou: nada mudou no banco.");
+}
+
+/** Segunda-feira da semana (o número manual é um por semana). */
+export function semanaDe(d: string) {
+  const x = new Date(`${d}T12:00:00Z`); const w = x.getUTCDay();
+  x.setUTCDate(x.getUTCDate() - ((w + 6) % 7));
+  return x.toISOString().slice(0, 10);
+}
+export async function buscarManual(portalId: string, frente: Frente) {
+  const { data } = await sb().from("loja_manual_semana").select("semana, valor, por").eq("portal_id", portalId).eq("frente", frente).order("semana", { ascending: false }).limit(2);
+  return (data ?? []) as { semana: string; valor: number; por: string | null }[];
+}
+export async function salvarManual(portalId: string, frente: Frente, semana: string, valor: number, por: string) {
+  const { data, error } = await sb().from("loja_manual_semana").upsert({ portal_id: portalId, frente, semana, valor, por, em: new Date().toISOString() }, { onConflict: "portal_id,frente,semana" }).select("semana");
+  if (error || !data?.length) throw new Error(error?.message ?? "Não salvou: nada mudou no banco.");
+}
+
+/** Que frente cada relatório da rotina alimenta. */
+const SLOT_FRENTE: Record<string, Frente> = { estoque_linha: "estoque", estoque_marca: "estoque", crediario_semana: "crediario", contas_receber: "crediario", mais_vendidos: "produtos", lista_vendas: "clientes", vendas_cliente: "clientes" };
+/** O Hub espera e cobra só o relatório que o mapa de fontes diz que a loja tem (sem registro, espera todos, como antes). */
+export function esperaRelatorio(fontes: Record<Frente, Fonte> | null | undefined, slot: string) {
+  const f = SLOT_FRENTE[slot];
+  if (!f || !fontes) return true;
+  const fo = fontes[f];
+  return !fo.registrado || fo.estado === "automatico" || fo.estado === "parcial";
+}
+/** As frentes que a loja informa à mão, um número por semana. */
+export const frentesManuais = (fontes: Record<Frente, Fonte> | null | undefined) =>
+  FRENTES.filter((f) => f.manual !== "—" && fontes?.[f.id]?.registrado && fontes[f.id].estado === "manual");

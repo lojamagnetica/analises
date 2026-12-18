@@ -577,13 +577,13 @@ create or replace function public.quem_envia(p_portal uuid, p_frente text, p_loj
 language sql stable security definer set search_path = public as $$
   with q as (
     select coalesce((select quem_envia from loja_obrigacoes_agenda where portal_id = p_portal and frente = p_frente),
-      case when exists (select 1 from perfis f where f.portal_id = p_portal and f.so_caixa and not coalesce(f.vendedora, false) and not coalesce(f.gerente, false)) then 'operador' else 'dono' end) quem)
-  select array_agg(distinct f.id) from perfis f, q
-  where f.portal_id = p_portal and coalesce(f.papel, '') <> 'equipe'
-    and exists (select 1 from push_assinaturas a where a.user_id = f.id)
-    and case q.quem when 'operador' then f.so_caixa and not coalesce(f.vendedora, false) and not coalesce(f.gerente, false)
-                    and (p_loja is null or f.loja_acesso is null or f.loja_acesso = p_loja)
-                    else not coalesce(f.so_caixa, false) end
+      case when exists (select 1 from perfis f where f.portal_id = p_portal and f.so_caixa and not coalesce(f.vendedora, false) and not coalesce(f.gerente, false)) then 'operador' else 'dono' end) quem),
+  com_aviso as (select f.* from perfis f where f.portal_id = p_portal and coalesce(f.papel, '') <> 'equipe' and exists (select 1 from push_assinaturas a where a.user_id = f.id)),
+  op as (select array_agg(distinct f.id) ids from com_aviso f where f.so_caixa and not coalesce(f.vendedora, false) and not coalesce(f.gerente, false)
+           and (p_loja is null or f.loja_acesso is null or f.loja_acesso = p_loja)),
+  dono as (select array_agg(distinct f.id) ids from com_aviso f where not coalesce(f.so_caixa, false))
+  -- Operador sem aviso ligado no celular: o lembrete volta para a dona (ninguém fica sem aviso).
+  select case when q.quem = 'operador' then coalesce(op.ids, dono.ids) else dono.ids end from q, op, dono
 $$;
 
 -- Lembrete do caixa: vai para quem envia o caixa, e leva para a lista de obrigações.

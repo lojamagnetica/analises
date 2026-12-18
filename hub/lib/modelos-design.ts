@@ -13,12 +13,16 @@ export type Design = {
   largura: number; altura: number; campos: Campo[]; liberado: boolean;
   /** Categoria de Avisos e datas (horarios, contratacao, datas, avisos). Vazio = design do Montador. */
   categoria?: string | null;
+  /** Biblioteca: objetivo (vender, desejo, prova, novidade), capa (imagem do design original), origem (canva ou print),
+   *  situação (revisar, aprovado, devolvido, nao_reproduzivel), motivo e o original enviado pela equipe. */
+  objetivo?: string | null; capa?: string | null; origem?: string; situacao?: string; motivo?: string | null; original?: string | null;
 };
-const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria";
+const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original";
 
 export async function listarDesigns(soLiberados = false): Promise<Design[]> {
   let q = sb().from("modelos_design").select(COLUNAS).order("segmento").order("colecao").order("ordem");
-  if (soLiberados) q = q.eq("liberado", true);
+  // A loja só vê o que foi aprovado (modelo vindo de print ou link do Canva passa antes por "Modelos para revisar").
+  if (soLiberados) q = q.eq("liberado", true).eq("situacao", "aprovado");
   const { data, error } = await q;
   if (error) throw new Error(error.message);
   return (data ?? []) as Design[];
@@ -63,7 +67,8 @@ export async function subirDesigns(arquivos: File[], padrao: { segmento: string;
 }
 
 export async function liberarColecao(colecao: string, liberado: boolean) {
-  const { error } = await sb().from("modelos_design").update({ liberado }).eq("colecao", colecao);
+  // Só os aprovados: modelo vindo de print ou do Canva só é liberado pela revisão lado a lado.
+  const { error } = await sb().from("modelos_design").update({ liberado }).eq("colecao", colecao).eq("situacao", "aprovado");
   if (error) throw new Error(error.message);
 }
 export async function liberarDesign(id: string, liberado: boolean) {

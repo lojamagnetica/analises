@@ -76,9 +76,11 @@ export async function buscarMontador(portalId: string, equipe: boolean) {
   let q = sb.from("loja_montadores").select("id, portal_id, colecao, liberado, identidade").eq("portal_id", portalId).eq("ativo", true).order("created_at", { ascending: false }).limit(10);
   if (!equipe) q = q.eq("liberado", true);
   const { data } = await q;
-  // A montagem de campanha vem antes do Kit da marca que a própria loja cadastrou.
-  const lista = (data ?? []) as Montador[];
-  return lista.find((m) => m.colecao !== "Kit da marca") ?? lista[0] ?? null;
+  // A montagem de campanha vem antes da marca da loja; sem campanha, o Montador abre vestido com a Marca (fonte única).
+  const lista = ((data ?? []) as Montador[]).filter((m) => m.colecao !== "Kit da marca");
+  if (lista[0]) return lista[0];
+  const { buscarKit } = await import("@/lib/kit");
+  return buscarKit(portalId);
 }
 
 /** Os nichos que têm modelos (para a loja escolher qual quer aplicar). */
@@ -180,7 +182,7 @@ export function carregarFontes() {
 }
 
 export type Foto = { img: HTMLImageElement | null; zoom: number; altura: number };
-export type Dados = { kic: string; tit: string; pre: string; cta: string; f1: Foto; f2: Foto; n?: number; cores?: Cores };
+export type Dados = { kic: string; tit: string; pre: string; cta: string; f1: Foto; f2: Foto; n?: number; cores?: Cores; /** Letra maior ou menor no slide (1 = a do modelo). */ letra?: number };
 export type Cores = { fundo?: string; apoio?: string; destaque?: string; texto?: string };
 export type Papel = keyof Required<Cores>;
 export const PAPEIS: Record<Papel, string> = { fundo: "do fundo", apoio: "dos quadros e do fundo das fotos", destaque: "dos detalhes", texto: "do texto" };
@@ -240,7 +242,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   const x = cv.getContext("2d");
   if (!x) return;
   const c = coresEmUso(id, d.cores);
-  trocarLetras(x, id.tipografia);
+  trocarLetras(x, id.tipografia, d.letra ?? 1);
   const logoPath = id.logo_svg_path ? new Path2D(id.logo_svg_path) : null;
   const vb = id.logo_viewbox ?? [0, 0, 1000, 600];
   const logoImg = logoPath ? null : imagemDoCanto(id.logo_img);
@@ -863,14 +865,17 @@ function baloes(x: CanvasRenderingContext2D, cores: string[]) {
 /** Tipografia "festa": troca as letras do montador (Cormorant e Montserrat) por Bricolage Grotesque e Instrument Serif,
  *  sem mexer em cada formato. Título grande vira Bricolage em negrito com letra mais junta; serifa pequena vira a frase de apoio. */
 const FONTE = typeof CanvasRenderingContext2D === "undefined" ? undefined : Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, "font");
-function trocarLetras(x: CanvasRenderingContext2D, modo?: Identidade["tipografia"]) {
+function trocarLetras(x: CanvasRenderingContext2D, modo?: Identidade["tipografia"], escala = 1) {
   if (!FONTE?.set || !FONTE.get) return;
-  if (!modo) { delete (x as unknown as { font?: string }).font; return; }
+  if (!modo && escala === 1) { delete (x as unknown as { font?: string }).font; return; }
   const set = FONTE.set, get = FONTE.get;
   Object.defineProperty(x, "font", {
     configurable: true,
     get() { return get.call(x); },
-    set(v: string) {
+    set(v0: string) {
+      // Letra maior ou menor (escolha da loja no Montador): todo tamanho em px do slide multiplica pela escala.
+      const v = escala === 1 ? v0 : (v0 || "").replace(/([\d.]+)px/, (_t, n: string) => `${+(Number(n) * escala).toFixed(1)}px`);
+      if (!modo) { set.call(x, v); return; }
       const m = /^(italic )?(\d+) ([\d.]+)px (\w+)/.exec(v || "");
       if (!m) { set.call(x, v); return; }
       const peso = Number(m[2]), px = Number(m[3]), fam = m[4];

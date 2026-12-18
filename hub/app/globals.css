@@ -982,3 +982,37 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .lote-linha { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .lote-assunto { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 @media (max-width: 720px) { .lote-linha { grid-template-columns: 1fr auto; } .lote-linha .lote-assunto, .lote-linha small { grid-column: 1 / -1; } }
+
+/* Editor de modelo: letra e tamanho do elemento, um toque cada. */
+.livres { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.livre-par { display: inline-flex; align-items: center; gap: 4px; }
+.livre-par small { color: var(--muted); margin-right: 2px; }
+.livre-par button { min-width: 34px; height: 30px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.livre-par button:hover { border-color: var(--red); color: var(--red); }
+.livre-volta { background: none; border: 0; padding: 0; font: inherit; font-size: 12.5px; text-decoration: underline; cursor: pointer; color: var(--muted); }
+
+/* Modelos para revisar: original × modelo montado, lado a lado. */
+.lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+.lado-a-lado figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
+.lado-a-lado figcaption { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.lado-a-lado img { width: 300px; max-width: 100%; border-radius: 14px; box-shadow: var(--sombra); }
+.quadrado-vazio { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; color: var(--red); }
+.quadrado-vazio svg { width: 18px; height: 18px; }
+
+/* Biblioteca do Montador: pastas por segmento e capas (o design original montado). */
+.biblioteca h2 { font-family: var(--font-marca); font-weight: 500; }
+.pastas { display: flex; gap: 8px; flex-wrap: wrap; }
+.pasta { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); font: inherit; font-weight: 600; cursor: pointer; }
+.pasta svg { width: 16px; height: 16px; }
+.pasta.ativa { background: var(--red); border-color: var(--red); color: var(--sobre-red); }
+.capas { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+.capa-modelo { display: grid; gap: 6px; justify-items: start; text-align: left; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink); }
+.capa-modelo > div:first-child { border-radius: 14px; transition: transform .15s, box-shadow .15s; }
+.capa-modelo:hover > div:first-child { transform: translateY(-2px); }
+.capa-modelo.aberta > div:first-child { outline: 3px solid var(--red); outline-offset: 3px; border-radius: 14px; }
+.capa-nome { font-weight: 600; font-size: 14px; line-height: 1.3; }
+.capa-obj { font-size: 12px; color: var(--muted); letter-spacing: .04em; }
+/* Painel lateral "Minha marca" dentro do Montador. */
+.painel-marca-fundo { position: fixed; inset: 0; background: rgba(18, 11, 9, .35); z-index: 60; display: flex; justify-content: flex-end; }
+.painel-marca { width: min(560px, 100%); height: 100%; overflow-y: auto; background: var(--bg); padding: 22px 20px 40px; box-shadow: -12px 0 40px rgba(18, 11, 9, .2); }
+.painel-marca h2 { font-family: var(--font-marca); font-weight: 500; }

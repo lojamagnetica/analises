@@ -75,6 +75,7 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
         { href: "/equipe/leituras", rotulo: "Leituras da semana", icone: "chart" },
         { href: "/equipe/modelos", rotulo: "Modelos de carrossel", icone: "pencil" },
         { href: "/equipe/designs", rotulo: "Designs do Canva", icone: "pencil" },
+        { href: "/equipe/modelos", rotulo: "Modelos para revisar", icone: "check" },
         { href: "/equipe/acoes", rotulo: "Ações do Mês", icone: "bolt", soMentora: true },
         { href: "/equipe/programa", rotulo: "Programa Brasil", icone: "gift" },
         { href: "/equipe/gincanas", rotulo: "Gincanas", icone: "gift", soMentora: true },
@@ -127,9 +128,9 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
   const portal: Grupo[] = [
     { id: "minha-loja", rotulo: "Minha loja", icone: "folder", itens: [
       it("/personalizacao", "Minha loja", "sliders", "loja", { ponto: persFaltam > 0 }),
+      it("/marca", "Marca", "spark", "loja"),
       it("/nossa-historia", "Nossa marca", "book", "marca"),
       it("/guia-marcas", "Guia das marcas", "tag", "marca"),
-      it("/conteudo/kit", "Kit da marca", "spark", "marca"),
       it("/mural", "Mural da loja", "target", "loja"),
     ] },
     { id: "estrategia", rotulo: "Estratégia e plano", icone: "map", itens: [

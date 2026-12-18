@@ -23,14 +23,14 @@ function dobra(campanha: boolean, conteudo: React.ReactNode) {
   if (!campanha) return conteudo;
   return (
     <details className="dobra-c mb">
-      <summary><span>👥 Seu time, o ranking e as atitudes do dia: guardados até a campanha acabar</span><b>ver</b></summary>
+      <summary><span>Seu time, o ranking e as atitudes do dia: guardados até a campanha acabar</span><b>ver</b></summary>
       {conteudo}
     </details>
   );
 }
 
 /** O norte do dia no Início: placar, rotina, o time e as atitudes de atração, tudo a partir dos números. */
-export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], lateral, campanha = false, atalhos }: { lateral?: React.ReactNode; atalhos?: React.ReactNode; campanha?: boolean; portalId: string; estoque: Respostas | undefined; modo?: Modo; lojas?: string[]; canais?: string[] }) {
+export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], lateral, campanha = false, atalhos, acaoUm }: { lateral?: React.ReactNode; atalhos?: React.ReactNode; campanha?: boolean; acaoUm?: { texto: string; href: string; botao: string }; portalId: string; estoque: Respostas | undefined; modo?: Modo; lojas?: string[]; canais?: string[] }) {
   // Mais de uma loja: vale a loja em foco do portal inteiro (seletor no topo).
   const [loja] = useLojaFoco();
   // Loja com o Planner escondido do menu: o "como fazer" não leva para uma página que ela não acha.
@@ -160,8 +160,15 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
       <div className="mb" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
       <div className="card card-borda" style={{ ["--c" as string]: "var(--green)", flex: "1 1 260px", maxWidth: 440, minWidth: 0, padding: 10, fontSize: 12.5 }}>
         <h3 style={{ marginTop: 0, marginBottom: 2, fontSize: 14 }}>Sua rotina de hoje</h3>
+        {/* Ação nº 1 do dia: a campanha que começa hoje (a única vez que a campanha aparece no Meu dia; nos outros dias ela fica no atalho). */}
+        {acaoUm && (
+          <div className="linha entre" style={{ gap: 8, padding: "8px 0", borderBottom: "1px solid var(--line)", flexWrap: "nowrap" }}>
+            <span style={{ fontSize: 13.5 }}><b>1.</b> {acaoUm.texto}</span>
+            <Link className="btn p peq" href={acaoUm.href}>{acaoUm.botao}</Link>
+          </div>
+        )}
         {/* O que já foi marcado sai da lista: fica só o que falta (MILA, 14/12/2026). */}
-        {!pendPlanner.length && !pendLista.length && <p className="mudo" style={{ margin: 0 }}>{feitosTotal ? "Tudo feito hoje. Bom trabalho! ✨" : "Nada pendente hoje. Bom trabalho!"}</p>}
+        {!acaoUm && !pendPlanner.length && !pendLista.length && <p className="mudo" style={{ margin: 0 }}>{feitosTotal ? "Tudo feito hoje. Bom trabalho! ✨" : "Nada pendente hoje. Bom trabalho!"}</p>}
         {!modo.solo && new Date(`${d.agora}T12:00:00Z`).getUTCDay() !== 0 && (
           <details className="mt" style={{ marginBottom: 6 }}>
             <summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 600 }}>Mensagem de direção de hoje, pronta para o grupo</summary>

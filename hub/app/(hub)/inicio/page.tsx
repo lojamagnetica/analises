@@ -26,7 +26,6 @@ import { buscarNovidades, juntarMarcados } from "@/lib/novidades-atalhos";
 import { RankingDoMes } from "@/components/RankingVendedoras";
 import { areaFechada } from "@/lib/bussola";
 import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
-import { CampanhaNoTopo, HojeNaCampanha } from "@/components/HojeNaCampanha";
 import { QuadroDoMes } from "@/components/QuadroDoMes";
 import { gamificacaoLigada } from "@/lib/vez";
 import { analisePendente } from "@/lib/instagram";
@@ -104,7 +103,7 @@ export default function Inicio() {
     const { data } = await supabaseBrowser().rpc("responsaveis_das_lojas", { p: portal.id });
     return (data ?? []) as { loja: string; nome: string }[];
   }, [portal.id]);
-  // Modo campanha: com uma campanha valendo (do preparo ao fim), ela sobe para o topo e o time fica recolhido.
+  // Modo campanha: com uma campanha valendo (do preparo ao fim), ela fica no atalho e o time fica recolhido no Meu dia.
   const { dados: camp } = useDados(async () => {
     const c = await buscarCampanhaAtiva(portal.id, undefined, lojaFoco || portal.lojas?.[0] || "").catch(() => null);
     return c ? { c, posts: await buscarPostsDoDia(portal.id, undefined, c.loja).catch(() => []) } : null;
@@ -243,7 +242,7 @@ export default function Inicio() {
           </h1>
         </div>
         {/* O quadro "Próximo encontro no Meet" saiu do Início (pedido da Camilla, 22/11/2026). */}
-        {!onboarding && campanha && !portal.area_campanhas && <CampanhaNoTopo c={campanha} />}
+        {/* A campanha não aparece no topo: no Início ela fica só no atalho (regra: nada se repete em dois blocos). */}
         {/* Contrato de Foco: faixa larga e baixa logo abaixo do nome (o resultado à esquerda, a meta e o de acordo à direita). */}
         {!onboarding && foco?.resultado && !gerente && (
           <Link href="/painel" className="meet foco" style={{ color: "inherit", textDecoration: "none" }}>
@@ -262,7 +261,8 @@ export default function Inicio() {
       {!onboarding && <>
       {/* Meu dia logo abaixo do topo (pedido da Camilla, 18/12/2026: aparecer na primeira tela). Primeiro o que fazer hoje (Meu dia), depois os atalhos. Os 7 passos saíram do Hub (MILA, 12/12/2026): o caminho da loja é o Placar dos 90 dias. */}
       {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
-        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} atalhos={!atalhosNoTopo ? blocoAtalhos : undefined} /></div>
+        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha}
+          acaoUm={campanha && campanha.inicio === hoje() ? { texto: `Hoje começa a campanha ${campanha.nome}`, href: portal.area_campanhas ? "/campanhas" : "/campanha", botao: "Abrir a campanha" } : undefined} atalhos={!atalhosNoTopo ? blocoAtalhos : undefined} /></div>
       ) : <>
         {!consultoria && <SempreComVoce />}
         {!atalhosNoTopo && blocoAtalhos}
@@ -270,7 +270,6 @@ export default function Inicio() {
       </>}
 
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
-      {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
       {!onboarding && atalhosNoTopo && blocoAtalhos}
       {!equipe && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}

@@ -1,0 +1,73 @@
+"use client";
+
+// Combinados de todas as lojas numa lista só (antes só dava para ver dentro de cada ficha): de quem é (loja, Claudia,
+// Camilla), o prazo e os vencidos primeiro. Marcar como feito confirma na tela.
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { Titulo } from "@/components/Titulo";
+import { Carregando, useDados, useEquipe } from "@/lib/hub";
+import { dataCurta, hoje } from "@/lib/formato";
+import { supabaseBrowser } from "@/lib/supabase/client";
+
+type Comb = { id: string; portal_id: string; texto: string; quem: string; prazo: string | null; status: string; link: string | null; loja?: string };
+const QUEM = [{ id: "camilla", nome: "Camilla" }, { id: "claudia", nome: "Claudia" }, { id: "loja", nome: "Loja" }, { id: "", nome: "Todos" }];
+
+export default function Combinados() {
+  const { aprova, userId } = useEquipe();
+  const [quem, setQuem] = useState(aprova ? "camilla" : "claudia");
+  const [confirmar, setConfirmar] = useState<string | null>(null);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    document.title = "Combinados · magnética.hub";
+    const q = new URLSearchParams(window.location.search).get("quem");
+    if (q !== null && QUEM.some((x) => x.id === q)) setQuem(q);
+  }, []);
+  const { dados, recarregar } = useDados(async () => {
+    const sb = supabaseBrowser();
+    const [{ data: c }, { data: p }] = await Promise.all([
+      sb.from("loja_combinados").select("id, portal_id, texto, quem, prazo, status, link").eq("status", "aberto").order("prazo", { ascending: true, nullsFirst: false }).limit(3000),
+      sb.from("portais").select("id, loja").eq("ativo", true),
+    ]);
+    const nome = new Map(((p ?? []) as { id: string; loja: string }[]).map((x) => [x.id, x.loja]));
+    return ((c ?? []) as Comb[]).filter((x) => nome.has(x.portal_id)).map((x) => ({ ...x, loja: nome.get(x.portal_id) }));
+  }, []);
+  if (!dados) return <Carregando />;
+  const lista = dados.filter((c) => !quem || c.quem === quem);
+  const venc = (c: Comb) => !!c.prazo && c.prazo < hoje();
+  const ordenada = [...lista.filter(venc), ...lista.filter((c) => !venc(c))];
+  const feito = async (c: Comb) => {
+    setErro("");
+    const { data, error } = await supabaseBrowser().from("loja_combinados").update({ status: "feito", feito_em: new Date().toISOString(), feito_por: userId }).eq("id", c.id).select("id");
+    if (error || !data?.length) { setErro(error?.message ?? "Não salvou: nada mudou no banco."); return; }
+    setConfirmar(null); recarregar();
+  };
+  return (
+    <>
+      <Titulo titulo="Combinados" sub="Os combinados de todas as lojas: de quem é, o prazo e os vencidos primeiro. A loja é avisada dos dela; os da equipe são da Claudia ou da Camilla." />
+      <div className="chips mb">{QUEM.map((q) => {
+        const n = dados.filter((c) => !q.id || c.quem === q.id);
+        const v = n.filter(venc).length;
+        return <button key={q.id} type="button" className={`chip${quem === q.id ? " escolhido" : ""}`} onClick={() => setQuem(q.id)}>{q.nome} · {n.length}{v ? ` · ${v} vencido${v > 1 ? "s" : ""}` : ""}</button>;
+      })}</div>
+      {erro && <div className="aviso mb" style={{ color: "var(--red)" }}>{erro}</div>}
+      {!ordenada.length && <div className="card mudo">Nenhum combinado em aberto aqui.</div>}
+      {ordenada.map((c) => (
+        <div key={c.id} className={`card mb demanda${venc(c) ? " vencida" : ""}`} style={{ padding: "12px 16px" }}>
+          <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <span className="rotulo-pequeno">{c.loja} · {QUEM.find((q) => q.id === c.quem)?.nome ?? c.quem}</span>
+              <b style={{ display: "block", fontWeight: 600 }}>{c.texto}</b>
+            </span>
+            <span className={`selo ${venc(c) ? "erro" : "espera"}`}>{c.prazo ? (venc(c) ? `venceu ${dataCurta(c.prazo)}` : `até ${dataCurta(c.prazo)}`) : "sem prazo"}</span>
+          </div>
+          <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
+            <Link className="btn s peq" href={`/equipe/loja?id=${c.portal_id}`}>Ficha da loja</Link>
+            {confirmar === c.id ? (
+              <><small>Marcar como feito?</small><button type="button" className="btn p peq" onClick={() => feito(c)}>Sim, feito</button><button type="button" className="btn s peq" onClick={() => setConfirmar(null)}>Cancelar</button></>
+            ) : <button type="button" className="btn p peq" onClick={() => setConfirmar(c.id)}>Feito</button>}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}

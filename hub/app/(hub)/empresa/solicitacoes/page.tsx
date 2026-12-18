@@ -184,7 +184,7 @@ function NovaSolicitacao({ lojas, criada }: { lojas: { id: string; loja: string 
 export default function Solicitacoes() {
   const { aprova, abrirPortal } = useEquipe();
   const [visao, setVisao] = useState<Visao>(aprova ? "camilla" : "minhas");
-  const [tipo, setTipo] = useState<TipoDemanda | "">("");
+  const [tipo, setTipo] = useState<string>(""); // um tipo ou vários separados por vírgula (atalho "Suporte e acesso")
   const [loja, setLoja] = useState("");
   const [aberto, setAberto] = useState<string | null>(null);
   const [nova, setNova] = useState(false);
@@ -193,6 +193,8 @@ export default function Solicitacoes() {
     const q = new URLSearchParams(window.location.search);
     const ver = q.get("ver") as Visao | null;
     if (ver && VISOES.some((v) => v.id === ver)) setVisao(ver);
+    const t = q.get("tipo");
+    if (t) setTipo(t);
     const id = q.get("id");
     if (id) { setAberto(id); setVisao("todas"); setTimeout(() => document.getElementById(`d-${id}`)?.scrollIntoView({ block: "center" }), 600); }
   }, []);
@@ -210,7 +212,7 @@ export default function Solicitacoes() {
     if (!dados) return [];
     const base = visao === "feitas" ? dados.feitas : dados.abertas;
     return base.filter((d) => (visao === "minhas" ? d.dono === "claudia" : visao === "camilla" ? d.dono === "camilla" : visao === "a_definir" ? d.dono === "a_definir" : visao === "sistema" ? d.dono === "sistema" : true)
-      && (!tipo || d.tipo === tipo) && (!loja || d.portal_id === loja));
+      && (!tipo || tipo.split(",").includes(d.tipo)) && (!loja || d.portal_id === loja));
   }, [dados, visao, tipo, loja]);
   if (!dados) return <Carregando />;
   const conta = (f: (d: Demanda) => boolean) => dados.abertas.filter(f).length;
@@ -231,7 +233,7 @@ export default function Solicitacoes() {
       </div>
       {nova && <NovaSolicitacao lojas={dados.lojas} criada={(d) => { setNova(false); trocar(d); setAberto(d.id); }} />}
       <div className="linha mb filtros-sol" style={{ gap: 8, flexWrap: "wrap" }}>
-        <select value={tipo} onChange={(e) => setTipo(e.target.value as TipoDemanda | "")} aria-label="Tipo"><option value="">Todos os tipos</option>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
+        <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Todos os tipos</option><option value="suporte,acesso">Suporte e acesso</option>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
         <select value={loja} onChange={(e) => setLoja(e.target.value)} aria-label="Loja"><option value="">Todas as lojas</option>{dados.lojas.map((l) => <option key={l.id} value={l.id}>{l.loja}</option>)}</select>
         {visao !== "feitas" && <small className={vencidas.length ? "" : "mudo"} style={vencidas.length ? { color: "var(--red)", fontWeight: 600 } : undefined}>{vencidas.length ? `${vencidas.length} vencida${vencidas.length > 1 ? "s" : ""} nesta lista` : lista.length ? "Nenhuma vencida nesta lista" : ""}</small>}
       </div>

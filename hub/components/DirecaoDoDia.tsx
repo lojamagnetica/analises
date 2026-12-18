@@ -12,7 +12,7 @@ import { marcarCombinado } from "@/lib/combinados";
 import { gravarAtalhoVisto } from "@/lib/atalho-visto";
 import { marcarVisto, podeMarcarVisto } from "@/lib/atalho-novo";
 import { buscarDirecao, type Direcao, type OpcoesDirecao } from "@/lib/direcao";
-import { atrasada, paraHoje, type Cor, type Pend } from "@/lib/direcao-calculo";
+import { atrasada, paraHoje, type Cor, type Curva, type Pend } from "@/lib/direcao-calculo";
 
 const ICONE_FRENTE = { estoque: "box", pessoas: "users", clientes: "heart", conteudo: "insta" } as const;
 const NOME_COR: Record<Cor, string> = { vermelho: "Urgente", amarelo: "Atenção", verde: "Em dia", apagada: "Sem fonte" };
@@ -26,6 +26,39 @@ function Semaforo({ cor }: { cor: Cor }) {
       <i className={cor === "vermelho" ? "acesa" : ""} /><i className={cor === "amarelo" ? "acesa" : ""} /><i className={cor === "verde" ? "acesa" : ""} />
       <small>{NOME_COR[cor]}</small>
     </span>
+  );
+}
+
+/** Curva do mês: a venda de cada dia em barras e a linha do ritmo que a meta pede por dia.
+ *  No dia que ficou abaixo da linha, o vão até ela aparece (o que faltou); hoje (ainda aberto) sai só com o contorno. */
+function CurvaDoMes({ curva }: { curva: Curva }) {
+  const L = 10, H = 100;
+  const y = (v: number) => H - (v / curva.teto) * (H - 6);
+  const fim = curva.dias.length;
+  return (
+    <figure className="dd-curva" aria-label="Venda de cada dia do mês e o ritmo esperado">
+      <svg viewBox={`0 0 ${fim * L} ${H}`} preserveAspectRatio="none" role="img">
+        {curva.dias.map((d, i) => {
+          const rot = `${ddmm(d.dia)}: ${d.domingo && !d.valor ? "domingo" : moeda(d.valor)}${d.abaixo ? " · abaixo do ritmo" : ""}${d.hoje ? " · hoje, ainda aberto" : ""}`;
+          if (d.futuro || (d.hoje && !d.valor) || (d.domingo && !d.valor)) return <rect key={d.dia} className="dd-c-vazio" x={i * L + 2} y={H - 2} width={L - 4} height={2}><title>{rot}</title></rect>;
+          const topo = Math.min(y(d.valor), H - 2);
+          return (
+            <g key={d.dia}>
+              {/* O que faltou para o ritmo naquele dia: o vão entre a barra e a linha. */}
+              {d.abaixo && curva.alvo ? <rect className="dd-c-falta" x={i * L + 1.5} y={y(curva.alvo)} width={L - 3} height={topo - y(curva.alvo)} /> : null}
+              <rect className={d.hoje ? "dd-c-hoje" : "dd-c-barra"} x={i * L + 1.5} y={topo} width={L - 3} height={H - topo} rx={1.5}><title>{rot}</title></rect>
+            </g>
+          );
+        })}
+        {curva.alvo ? <line className="dd-c-ritmo" x1={0} x2={fim * L} y1={y(curva.alvo)} y2={y(curva.alvo)} vectorEffect="non-scaling-stroke" /> : null}
+      </svg>
+      <div className="dd-curva-eixo"><span>01</span><span>15</span><span>{String(fim).padStart(2, "0")}</span></div>
+      <figcaption>
+        <span><i className="dd-leg-barra" />venda do dia</span>
+        {curva.alvo ? <span><i className="dd-leg-ritmo" />ritmo da meta: {moeda(curva.alvo)} por dia</span> : null}
+        {curva.alvo && curva.diasFechados ? <span><i className="dd-leg-falta" />o que faltou: {curva.diasAbaixo} de {curva.diasFechados} dias abaixo do ritmo</span> : null}
+      </figcaption>
+    </figure>
   );
 }
 
@@ -165,21 +198,24 @@ export function DirecaoDoDia(props: OpcoesDirecao) {
       {/* 4. SEU MÊS: ritmo, projeção, a leitura da semana e a próxima reunião. */}
       <section className="dd-bloco dd-mes" aria-label="Seu mês">
         <div className="dd-cab"><h3>Seu mês</h3>{p.meta ? <small className="mudo">meta {moeda(p.meta)}</small> : null}</div>
-        <div className="dd-mes-grade">
-          <div>
-            <div className="linha entre" style={{ alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
-              <span className="dd-num-medio">{moeda(p.vendido)}</span>
-              {p.meta ? <span className={feitoPct >= deveriaPct ? "dd-ok" : "dd-alerta"}><b>{feitoPct}%</b> da meta · o ritmo pede {deveriaPct}%</span> : null}
+        <div className="dd-curva-grade">
+          <CurvaDoMes curva={d.mes.curva} />
+          <div className="dd-curva-nums">
+            <div className="dd-curva-num">
+              <span className="dd-num-g">{p.meta ? `${feitoPct}%` : moeda(p.vendido)}</span>
+              <small>{p.meta ? <>da meta atingida · {moeda(p.vendido)} de {moeda(p.meta)}<br /><span className={feitoPct >= deveriaPct ? "dd-ok" : "dd-alerta"}>o ritmo pede {deveriaPct}% até ontem</span></> : "vendidos no mês"}</small>
             </div>
-            {p.meta ? (
-              <div className="dd-barra" aria-hidden>
-                <i style={{ width: `${Math.min(100, feitoPct)}%` }} />
-                {deveriaPct > 0 && <span style={{ left: `${Math.min(100, deveriaPct)}%` }} title={`O ritmo pede ${deveriaPct}%`} />}
+            {p.meta && d.mes.projecao != null ? (
+              <div className="dd-curva-num">
+                <span className="dd-num-g">{moeda(d.mes.projecao)}</span>
+                <small>projeção de fechamento · {Math.round((d.mes.projecao / p.meta) * 100)}% da meta de {moeda(p.meta)}</small>
               </div>
             ) : null}
-            <p className="dd-frase">{d.mes.frase}</p>
-            <Botao href={p.meta ? "/gestao/resultado" : `/planeje/mes?m=${d.hoje.slice(0, 7)}`}>{p.meta ? "Ver o resultado do mês" : "Definir a meta"}</Botao>
           </div>
+        </div>
+        <p className="dd-frase">{d.mes.frase}</p>
+        <Botao href={p.meta ? "/gestao/resultado" : `/planeje/mes?m=${d.hoje.slice(0, 7)}`}>{p.meta ? "Ver o resultado do mês" : "Definir a meta"}</Botao>
+        <div className="dd-mes-grade">
           <div className="dd-mes-lado">
             <div className="dd-mini">
               <span className="dd-mini-rot"><Icone nome="chart" tamanho={15} />Leitura da semana{d.mes.leitura?.nova && <span className="selo-novo">novo</span>}</span>

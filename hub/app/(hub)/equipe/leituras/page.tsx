@@ -100,7 +100,7 @@ function Resumo({ dados, aoEditar, recarregar }: { dados: Awaited<ReturnType<typ
                 {s.liberavel && s.l && <button type="button" className="btn s peq" disabled={ocupado} onClick={() => tentar(() => liberarLeituras([s.l!.id]), `${exibirLoja(loja.loja)} liberada ✓`)}>Liberar</button>}
               </div>
             </div>
-            {s.motivo && <div style={{ marginTop: 6 }}><small><b>{s.excecao ? "Por que ficou retida: " : s.txt === "vetada" ? "Motivo do veto: " : ""}</b>{s.motivo}</small></div>}
+            {s.motivo && <div style={{ marginTop: 6, whiteSpace: "pre-line" }}><small><b>{s.excecao ? "Por que ficou retida: " : s.txt === "vetada" ? "Motivo do veto: " : ""}</b>{s.motivo}</small></div>}
             {!s.motivo && s.l && s.l.tipo !== "aviso" && fraseDe(s.l) && <div style={{ marginTop: 6 }}><small className="mudo">{fraseDe(s.l)}</small></div>}
             {vetando === loja.id && (
               <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>

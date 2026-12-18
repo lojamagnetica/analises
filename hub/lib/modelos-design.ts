@@ -11,8 +11,10 @@ export const TODOS_NICHOS = "Todos os nichos";
 export type Design = {
   id: string; segmento: string; colecao: string; nome: string; grupo: string; ordem: number;
   largura: number; altura: number; campos: Campo[]; liberado: boolean;
+  /** Categoria de Avisos e datas (horarios, contratacao, datas, avisos). Vazio = design do Montador. */
+  categoria?: string | null;
 };
-const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado";
+const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria";
 
 export async function listarDesigns(soLiberados = false): Promise<Design[]> {
   let q = sb().from("modelos_design").select(COLUNAS).order("segmento").order("colecao").order("ordem");
@@ -48,8 +50,10 @@ export async function subirDesigns(arquivos: File[], padrao: { segmento: string;
     const segmento = String(bruto.segmento || padrao.segmento || "").trim();
     const colecao = String(bruto.colecao || padrao.colecao || d.grupo.split(" · ")[0] || "").trim();
     if (!segmento || !colecao) throw new Error(`${f.name}: falta o nicho ou a coleção.`);
+    // "categoria" dentro do arquivo (horarios, contratacao, datas, avisos) põe o design direto em Avisos e datas.
+    const cat = ["horarios", "contratacao", "datas", "avisos"].includes(bruto.categoria) ? { categoria: bruto.categoria as string } : {};
     const { error } = await sb().from("modelos_design").upsert(
-      { segmento, colecao, nome: d.nome, grupo: d.grupo, ordem: d.ordem, largura: d.largura, altura: d.altura, campos: d.campos, html },
+      { segmento, colecao, nome: d.nome, grupo: d.grupo, ordem: d.ordem, largura: d.largura, altura: d.altura, campos: d.campos, html, ...cat },
       { onConflict: "colecao,nome" },
     );
     if (error) throw new Error(`${f.name}: ${error.message}`);
@@ -69,6 +73,12 @@ export async function liberarDesign(id: string, liberado: boolean) {
 export async function mudarNicho(colecao: string, segmento: string) {
   const { error } = await sb().from("modelos_design").update({ segmento }).eq("colecao", colecao);
   if (error) throw new Error(error.message);
+}
+/** Põe a coleção numa categoria de Avisos e datas (ou tira, com null): ela sai do Montador e vai para a gaveta da loja. */
+export async function mudarCategoria(colecao: string, categoria: string | null) {
+  const { data, error } = await sb().from("modelos_design").update({ categoria }).eq("colecao", colecao).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
 }
 export async function excluirDesign(id: string) {
   const { error } = await sb().from("modelos_design").delete().eq("id", id);

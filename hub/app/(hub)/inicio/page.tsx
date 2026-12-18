@@ -232,12 +232,15 @@ export default function Inicio() {
           <Link className="btn s" href="/clientes">Minhas clientes</Link>
         </div>
       )}
-      <div className="heroi mt" style={estiloCapa(portal.foto_capa)}>
-        <div>
-          <h1>{socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}</h1>
-          <p>{portal.lojas?.length > 1
-            ? `Este é o Hub da ${portal.lojas.join(" e ")}. Tudo das suas lojas em um lugar só.`
-            : `Este é o Hub da ${portal.loja}. Tudo da sua loja em um lugar só.`}</p>
+      {/* Topo compacto (Caso 6, ajuste fino): saudação numa linha, foto pequena ao lado e o Contrato de Foco em cartão fino,
+          para o Meu dia e a rotina aparecerem na primeira tela. */}
+      <div className="heroi compacto mt" style={estiloCapa(portal.foto_capa)}>
+        <div className="heroi-foto" aria-hidden="true" />
+        <div className="heroi-saudacao">
+          <h1 title={portal.lojas?.length > 1 ? `Hub da ${portal.lojas.join(" e ")}` : `Hub da ${portal.loja}`}>
+            {socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}
+          </h1>
+          {!gerente && <TrocarFotoDaLoja />}
         </div>
         {/* O quadro "Próximo encontro no Meet" saiu do Início (pedido da Camilla, 22/11/2026). */}
         {!onboarding && campanha && !portal.area_campanhas && <CampanhaNoTopo c={campanha} />}
@@ -247,14 +250,13 @@ export default function Inicio() {
             <div className="foco-texto">
               <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.78)" }}>Contrato de Foco · o resultado nº 1</small>
               {/* No Início vai a versão curta; o contrato completo fica no Diagnóstico. */}
-              <b style={{ display: "block", marginTop: 6, lineHeight: 1.2, fontFamily: "var(--font-marca)", fontSize: 24, fontWeight: 600 }}>{foco.curto?.trim() || foco.resultado}</b>
+              <b style={{ display: "block", marginTop: 2, lineHeight: 1.2, fontFamily: "var(--font-marca)", fontSize: 18, fontWeight: 600 }}>{foco.curto?.trim() || foco.resultado}</b>
             </div>
             <div className="foco-linha">
               <span>{foco.de_acordo_em ? `✓ De acordo em ${dataCurta(foco.de_acordo_em.slice(0, 10))} · ver o contrato` : equipe ? "Esperando o de acordo da loja" : "Falta o seu de acordo · toque para ver"}</span>
             </div>
           </Link>
         )}
-        {!gerente && <TrocarFotoDaLoja />}
       </div>
 
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}

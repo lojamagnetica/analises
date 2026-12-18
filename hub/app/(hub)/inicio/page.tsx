@@ -145,6 +145,8 @@ export default function Inicio() {
     .concat(portal.area_campanhas && !analiseNova ? [{ href: "/conteudo", rotulo: "Análise do Instagram", icone: "insta", cor: "var(--orange)" }] : [])
     .concat(portal.area_campanhas ? [{ href: "/campanhas", rotulo: "Campanhas", icone: "gift", cor: "var(--red)" }]
       : campanha ? [{ href: "/campanha", rotulo: `Campanha ${campanha.nome}`, icone: "gift", cor: "var(--red)" }] : [])
+    // Área da equipe (acessos, pendências, números do time e mensagens): atalho principal de quem tem time (MILA, 18/12/2026).
+    .concat(!portal.sem_equipe ? [{ href: "/time", rotulo: "Área da equipe", icone: "team", cor: "var(--purple)" }] : [])
     .concat(ATALHOS)
     // A análise da semana e do mês fica à mão da gestão (consultoria).
     .concat(consultoria ? [{ href: "/consultoria/reunioes", rotulo: "Reuniões de gestão", icone: "users", cor: "var(--blue)" }] : [])

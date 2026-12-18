@@ -6,7 +6,11 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 
 export type Frente = "vendas" | "produtos" | "estoque" | "crediario" | "clientes";
 export type EstadoFonte = "automatico" | "parcial" | "manual" | "sem_fonte" | "nao_se_aplica";
-export type Fonte = { frente: Frente; estado: EstadoFonte; alternativa: string | null; sistema: string | null; registrado: boolean; atualizado_por?: string | null };
+export type Fonte = { frente: Frente; estado: EstadoFonte; alternativa: string | null; sistema: string | null; registrado: boolean; atualizado_por?: string | null;
+  /** Dia da semana em que o relatório semanal vence (1 = segunda … 7 = domingo). Sem valor = sábado. */
+  dia_semana?: number | null;
+  /** Quem manda: a dona ou o operador (acesso Envios e caixa). Sem valor = o operador, se a loja tem um. */
+  quem_envia?: "dono" | "operador" | null };
 
 export const FRENTES: { id: Frente; nome: string; relatorio: string; alternativa: string; manual: string; ativar: string }[] = [
   { id: "vendas", nome: "Vendas", relatorio: "Fechamento de caixa do dia (arquivo do sistema ou lançado à mão)", alternativa: "Caixa lançado à mão no Fechamento", manual: "Venda da semana (R$)", ativar: "Lançar o caixa do dia no Fechamento de caixa." },
@@ -43,7 +47,10 @@ async function evidencias(portalId: string) {
 }
 
 export async function buscarFontes(portalId: string): Promise<Record<Frente, Fonte>> {
-  const [{ data }, ev] = await Promise.all([sb().from("loja_fontes").select("*").eq("portal_id", portalId), evidencias(portalId)]);
+  const [{ data }, ev, { data: agenda }] = await Promise.all([sb().from("loja_fontes").select("*").eq("portal_id", portalId), evidencias(portalId),
+    // O dia e quem envia (lista de obrigações): à parte, para não mudar o estado deduzido de cada frente.
+    sb().from("loja_obrigacoes_agenda").select("frente, dia_semana, quem_envia").eq("portal_id", portalId).then((r) => r, () => ({ data: null }))]);
+  const ag = new Map(((agenda ?? []) as { frente: Frente; dia_semana: number | null; quem_envia: "dono" | "operador" | null }[]).map((a) => [a.frente, a]));
   const reg = new Map(((data ?? []) as (Fonte & { frente: Frente })[]).map((f) => [f.frente, f]));
   const deduz: Record<Frente, EstadoFonte> = {
     vendas: ev.caixa ? "automatico" : "sem_fonte",
@@ -55,7 +62,8 @@ export async function buscarFontes(portalId: string): Promise<Record<Frente, Fon
   const out = {} as Record<Frente, Fonte>;
   for (const f of FRENTES) {
     const r = reg.get(f.id);
-    out[f.id] = r ? { ...r, registrado: true } : { frente: f.id, estado: deduz[f.id], alternativa: null, sistema: null, registrado: false };
+    const a = ag.get(f.id);
+    out[f.id] = { ...(r ? { ...r, registrado: true } : { frente: f.id, estado: deduz[f.id], alternativa: null, sistema: null, registrado: false }), dia_semana: a?.dia_semana ?? null, quem_envia: a?.quem_envia ?? null };
   }
   return out;
 }
@@ -89,6 +97,21 @@ export function esperaRelatorio(fontes: Record<Frente, Fonte> | null | undefined
   const fo = fontes[f];
   return !fo.registrado || fo.estado === "automatico" || fo.estado === "parcial";
 }
+/** A frente de cada relatório (para o dia e quem envia, na lista de obrigações). */
+export const frenteDoSlot = (slot: string): Frente | null => SLOT_FRENTE[slot] ?? null;
+/** O dia da semana em que o relatório semanal vence nesta loja (1 = segunda … 7 = domingo). Padrão: sábado. */
+export const diaDoRelatorio = (fontes: Record<Frente, Fonte> | null | undefined, slot: string) => {
+  const f = SLOT_FRENTE[slot];
+  const d = f ? fontes?.[f]?.dia_semana : null;
+  return d && d >= 1 && d <= 7 ? d : 6;
+};
+export const NOME_DIA = ["", "segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"];
+/** Salva o dia e quem envia de uma frente (a dona ou a equipe), sem mexer no resto do mapa de fontes. */
+export async function salvarAgendaFonte(portalId: string, frente: Frente, dia: number | null, quem: "dono" | "operador" | null) {
+  const { error } = await sb().rpc("fonte_agenda_salvar", { p_portal: portalId, p_frente: frente, p_dia: dia, p_quem: quem });
+  if (error) throw new Error(error.message);
+}
+
 /** As frentes que a loja informa à mão, um número por semana. */
 export const frentesManuais = (fontes: Record<Frente, Fonte> | null | undefined) =>
   FRENTES.filter((f) => f.manual !== "—" && fontes?.[f.id]?.registrado && fontes[f.id].estado === "manual");

@@ -22,6 +22,7 @@ import { VencidosDaLoja } from "@/components/VencidosDaLoja";
 import { buscarVencidos } from "@/lib/vencidos";
 import { ArquivosDaLoja } from "@/components/ArquivosDaLoja";
 import { QuatroFrentes } from "@/components/QuatroFrentes";
+import { FrasePessoas } from "@/components/FrasePessoas";
 import { MapaDeFontes } from "@/components/MapaDeFontes";
 import { atrasadosDaEquipe, atrasadosDaLoja, termometroPelaRegra } from "@/lib/vencidos-calculo";
 import { exibirLoja } from "@/lib/nome-loja";
@@ -143,6 +144,7 @@ function Ficha({ id }: { id: string }) {
           {/* O estado da loja: as 4 frentes com número, frase e estado da fonte (os mesmos números da loja). */}
           <div className="secao">Como a loja está</div>
           <div className="mb"><QuatroFrentes portalId={id} /></div>
+          <FrasePessoas portalId={id} />
           <div className="grade g3 mb">
             <div className="kpi"><small>Vendas · peças</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{f.mes.vendas} · {f.mes.pecas}</b><small className="mudo">{f.mes.dias} dias de caixa lançados</small></div>
             <div className="kpi"><small>Próxima reunião</small><b style={{ fontSize: "var(--fs-texto)" }}>{f.proxima ? dataHora(f.proxima.data) : "nenhuma marcada"}</b><small className="mudo">{f.proxima?.titulo ?? ""}</small></div>

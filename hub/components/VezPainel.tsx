@@ -13,7 +13,7 @@ import { Icone } from "@/components/Icone";
 import { estiloCapa } from "@/lib/capa";
 import { metasDoTime } from "@/lib/plano-mes";
 import { MOTIVOS, corDaMeta, filaDeEspera, horaDe, horaMin, metaDoDia, ordenarFila, resumoDoDia } from "@/lib/vez-calculo";
-import { vezAcesso, vezCriarSenha, vezEntrarSenha, type AcessoVez, vezAbrir, vezAtalhos, type Atalhos, vezRankingLojas, vezAtender, vezChamarMarcar, vezCorrigir, vezEncerrar, vezEntrar, vezExtras, vezMissaoMarcar, vezPassar, vezSair, type Extras, type Painel, type RankingDaLoja, gamificacaoLigada, vezCapa } from "@/lib/vez";
+import { vezPrecisaPalavra, vezCriarPalavra, vezAcesso, vezCriarSenha, vezEntrarSenha, type AcessoVez, vezAbrir, vezAtalhos, type Atalhos, vezRankingLojas, vezAtender, vezChamarMarcar, vezCorrigir, vezEncerrar, vezEntrar, vezExtras, vezMissaoMarcar, vezPassar, vezSair, type Extras, type Painel, type RankingDaLoja, gamificacaoLigada, vezCapa } from "@/lib/vez";
 import { PontosDaVez } from "@/components/PontosDaVez";
 import { ClientesParaChamar } from "@/components/ClientesParaChamar";
 import { FaltaFazer } from "@/components/FaltaFazer";
@@ -61,6 +61,28 @@ function Barra({ rotulo, valor, meta, texto, cor }: { rotulo: string; valor: num
   );
 }
 
+
+/** Quem já tinha senha antes da palavra de recuperação: cria a palavra aqui, uma vez, para não depender da gestora se esquecer. */
+function CriarPalavra({ token }: { token: string }) {
+  const [precisa, setPrecisa] = useState(false);
+  const [palavra, setPalavra] = useState("");
+  const [erro, setErro] = useState("");
+  const [feito, setFeito] = useState(false);
+  useEffect(() => { vezPrecisaPalavra(token).then(setPrecisa).catch(() => setPrecisa(false)); }, [token]);
+  if (feito) return <div className="aviso ok mt" role="status">Pronto! Se esquecer a senha, toque em &quot;Esqueci a senha&quot; e use a sua palavra.</div>;
+  if (!precisa) return null;
+  return (
+    <form className="card mt" onSubmit={async (e) => { e.preventDefault(); setErro(""); try { await vezCriarPalavra(token, palavra); setFeito(true); } catch (x) { setErro((x as Error).message); } }}>
+      <b>Crie a sua palavra de recuperação</b>
+      <p className="ajuda" style={{ margin: "4px 0 8px" }}>Uma palavra só sua. Se esquecer a senha, é com ela que você cria outra, sem precisar da gestora.</p>
+      <div className="linha" style={{ gap: 8 }}>
+        <input type="text" autoComplete="off" autoCapitalize="none" value={palavra} onChange={(e) => setPalavra(e.target.value)} placeholder="Ex.: o nome do seu bichinho" style={{ flex: 1 }} aria-label="Palavra de recuperação" />
+        <button type="submit" className="btn p peq">Salvar</button>
+      </div>
+      {erro && <div className="aviso mt" role="alert">{erro}</div>}
+    </form>
+  );
+}
 
 // O link pessoal: no primeiro acesso a vendedora cria a senha; o aparelho fica conectado (a chave fica guardada e não expira).
 export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void }) {
@@ -170,6 +192,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
         <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.8)" }}>{p.pessoa.loja ? `${exibirLoja(p.pessoa.loja)} · ` : ""}{dataTxt}</small>
         <h1 style={{ margin: "6px 0 0", fontSize: "var(--fs-numero-g)" }}>{saudacao}, {p.pessoa.nome}!</h1>
       </div>
+      <CriarPalavra token={token} />
 
       {toast && gamificacao && <div className="vez-toast" role="status">{toast}</div>}
       {/* Meus números: meta, P.A. e ticket médio, atualizados pelo caixa lançado */}

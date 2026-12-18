@@ -28,25 +28,26 @@ export function Login({ erroInicial }: { erroInicial?: string }) {
     router.replace(volta);
   }
 
-  async function receberLink() {
-    if (!email) return setMsg({ ok: false, texto: "Digite o seu e-mail primeiro." });
+  // Esqueci a senha: a própria pessoa recebe no e-mail um link que entra e abre "Crie a sua senha" (Conta).
+  async function esqueciSenha() {
+    if (!email) return setMsg({ ok: false, texto: "Digite o seu e-mail primeiro e toque de novo em \"Esqueci a senha\"." });
     setEnviando(true);
     const { error } = await supabaseBrowser().auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}${BASE}/auth/confirm/?next=/conta` },
+      options: { shouldCreateUser: false, emailRedirectTo: `${location.origin}${BASE}/auth/confirm/?next=${encodeURIComponent("/conta?senha=1")}` },
     });
     setEnviando(false);
     setMsg(
       error
-        ? { ok: false, texto: "Não encontramos esse e-mail. Fale com a equipe magnética." }
-        : { ok: true, texto: "Enviamos um link de acesso para o seu e-mail." },
+        ? { ok: false, texto: "Não encontramos esse e-mail. Confira se digitou certo. Se você entra por um link fixo, use o seu link." }
+        : { ok: true, texto: "Pronto! Abra o e-mail que acabamos de mandar e toque no link: você entra e cria uma senha nova." },
     );
   }
 
   return (
     <form className="card" onSubmit={entrar}>
       <h1>Entrar</h1>
-      <p className="mudo">Digite o seu e-mail e a senha que a equipe Magnética mandou no WhatsApp.</p>
+      <p className="mudo">Digite o seu e-mail e a sua senha.</p>
       <label className="rotulo" htmlFor="email">E-mail</label>
       <input id="email" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
       <label className="rotulo" htmlFor="senha">Senha</label>
@@ -55,12 +56,12 @@ export function Login({ erroInicial }: { erroInicial?: string }) {
       <div className="linha mt">
         <button className="btn p" disabled={enviando || !senha} type="submit">Entrar</button>
       </div>
-      <p className="mudo" style={{ fontSize: "var(--fs-texto-p)", marginTop: 14 }}>
-        Esqueceu a senha ou é o seu primeiro acesso? Chame a equipe Magnética no WhatsApp: a gente te manda uma senha nova na hora.
-      </p>
-      <button className="link-loja" disabled={enviando} type="button" onClick={receberLink} style={{ fontSize: "var(--fs-apoio)" }}>
-        Prefiro receber um link no meu e-mail
+      <button className="link-loja" disabled={enviando} type="button" onClick={esqueciSenha} style={{ fontSize: "var(--fs-texto-p)", marginTop: 14 }}>
+        Esqueci a senha
       </button>
+      <p className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 6 }}>
+        Mandamos um link para o seu e-mail: você entra e cria uma senha nova, na hora.
+      </p>
     </form>
   );
 }

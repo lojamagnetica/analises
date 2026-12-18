@@ -364,7 +364,7 @@ export const ACESSO_VENDEDORA = ["/meu-dia", "/assistente", "/conta"];
 export const ACESSO_GERENTE = ["/inicio", "/ciclo", "/leitura", "/mural", "/campanhas", "/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
 export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente", "/conta"];
 
-export const DE_TIME = /^\/(pessoas|mural|clientes\/missoes)(\/|$)/;
+export const DE_TIME = /^\/(pessoas|mural|time|clientes\/missoes)(\/|$)/;
 
 /** Para onde mandar quem abriu uma página que não pode ver (null = pode ver). */
 export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; vendedora?: boolean; gerente?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null }) {

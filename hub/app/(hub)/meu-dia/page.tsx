@@ -21,7 +21,8 @@ export default function PaginaMeuDia() {
     let vivo = true;
     (async () => {
       if (!hub.equipe) {
-        const { data } = await sb.rpc("meu_vez_token");
+        // A chave do painel do próprio login (vale em qualquer loja, com ou sem senha na Lista da vez).
+        const { data } = await sb.rpc("meu_vez_chave");
         if (vivo) setToken((data as string | null) ?? null);
         return;
       }
@@ -37,7 +38,17 @@ export default function PaginaMeuDia() {
     return () => { vivo = false; };
   }, [hub.equipe, hub.portal?.id, hub.lojaTravada]);
 
-  const tk = hub.equipe ? pessoas.find((p) => p.id === escolhida)?.vez_token ?? null : token;
+  // A equipe abre o painel real da vendedora escolhida com uma chave própria (vale em loja com ou sem senha no /vez).
+  const [chaveEquipe, setChaveEquipe] = useState<string | null>(null);
+  useEffect(() => {
+    if (!hub.equipe || !escolhida) { setChaveEquipe(null); return; }
+    let vivo = true;
+    supabaseBrowser().rpc("vez_chave_da_equipe", { p_pessoa: escolhida }).then(({ data }) => {
+      if (vivo) setChaveEquipe((data as string | null) ?? pessoas.find((p) => p.id === escolhida)?.vez_token ?? null);
+    });
+    return () => { vivo = false; };
+  }, [hub.equipe, escolhida, pessoas]);
+  const tk = hub.equipe ? chaveEquipe : token;
   const carregando = hub.equipe ? false : token === undefined;
 
   return (
@@ -53,7 +64,7 @@ export default function PaginaMeuDia() {
       )}
       {carregando ? <div className="carregando">Carregando…</div>
         : tk ? <VezPainel key={tk} token={tk} perdeu={() => setToken(null)} />
-        : !hub.equipe && <div className="card">Seu login ainda não está ligado ao seu nome no time da loja. Peça para a Camilla ligar.</div>}
+        : !hub.equipe && <div className="card">Seu login ainda não está ligado ao seu nome no time da loja. Peça para a gestora da loja ligar em Área da equipe › Acessos.</div>}
     </div>
   );
 }

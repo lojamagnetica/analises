@@ -27,10 +27,15 @@ export type Painel = {
 const sb = () => supabaseBrowser();
 
 // Senha do link: o link (vez_token) só abre a tela da senha; depois o aparelho guarda a chave (não expira).
-export type AcessoVez = { nome: string; loja: string; tem_senha: boolean; sem_senha?: boolean };
+export type AcessoVez = { nome: string; loja: string; tem_senha: boolean; tem_palavra?: boolean; sem_senha?: boolean };
 export const vezAcesso = async (link: string) => ((await sb().rpc("vez_acesso", { p_link: link })).data as AcessoVez | null) ?? null;
 const chaveOuErro = async (r: PromiseLike<{ data: unknown; error: { message: string } | null }>) => { const { data, error } = await r; if (error) throw new Error(error.message); return data as string; };
-export const vezCriarSenha = (link: string, senha: string) => chaveOuErro(sb().rpc("vez_criar_senha", { p_link: link, p_senha: senha }));
+export const vezCriarSenha = (link: string, senha: string, palavra?: string) => chaveOuErro(sb().rpc("vez_criar_senha", { p_link: link, p_senha: senha, p_palavra: palavra ?? null }));
+/** Esqueceu a senha: com a palavra de recuperação, a própria vendedora cria outra (os outros celulares saem). */
+export const vezRecuperarSenha = (link: string, palavra: string, nova: string) => chaveOuErro(sb().rpc("vez_recuperar_senha", { p_link: link, p_palavra: palavra, p_nova: nova }));
+/** Sem palavra: true = quem já tinha senha e ainda não criou a palavra de recuperação. */
+export const vezPrecisaPalavra = async (token: string) => ((await sb().rpc("vez_palavra", { p_token: token })).data as boolean | null) === true;
+export const vezCriarPalavra = async (token: string, palavra: string) => { const { error } = await sb().rpc("vez_palavra", { p_token: token, p_palavra: palavra }); if (error) throw new Error(error.message); };
 export const vezEntrarSenha = (link: string, senha: string) => chaveOuErro(sb().rpc("vez_entrar_senha", { p_link: link, p_senha: senha }));
 export const vezZerarSenha = (pessoaId: string) => sb().rpc("vez_zerar_senha", { p_pessoa: pessoaId });
 export const vezSenhas = async (portalId: string) => (((await sb().rpc("vez_senhas", { p_portal: portalId })).data ?? []) as { pessoa_id: string; desde: string }[]);
@@ -50,8 +55,8 @@ export type PontosDaPessoa = {
   destaque: { mes: string; estrelas: number; posicao: number; lider: string; lider_estrelas: number };
   hist: { dia: string; tipo: string; pontos: number; estrelas: number; texto: string }[];
 };
-/** tipo: pos_venda = comprou ontem (carimbo de conexão, sem oferecer); resgate = cliente inativa da estratégia da semana. */
-export type ClienteChamar = { id: string; nome: string; whatsapp: string; resumo: string; comprou: string; mensagem: string; feito: boolean; tipo?: "pos_venda" | "resgate"; dia?: string | null };
+/** tipo: pos_venda = comprou (carimbo de conexão, sem oferecer, desde o dia da compra); resgate = cliente inativa da estratégia da semana; aniversario = faz aniversário. */
+export type ClienteChamar = { id: string; nome: string; whatsapp: string; resumo: string; comprou: string; mensagem: string; feito: boolean; tipo?: "pos_venda" | "resgate" | "aniversario"; dia?: string | null };
 /** Clientes para chamar com prazo: o que falta e quantas chamar hoje para chegar lá. */
 export type CotaChamar = { ate: string; faltam: number; feitas_hoje: number; hoje: number };
 /** Mensagem da lista de transmissão do post de hoje, já com o nome dela. */

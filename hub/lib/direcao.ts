@@ -9,7 +9,8 @@ import { pmDoEstoque, somarMes } from "@/lib/caixa";
 import type { Respostas } from "@/lib/conteudo";
 import { buscarMeuDia, meuDiaDaLoja, placar, vendedoras, type Modo } from "@/lib/meu-dia";
 import { buscarContratoFoco } from "@/lib/foco";
-import { buscarFontes, esperaRelatorio, FRENTES } from "@/lib/fontes";
+import { buscarFontes, diaDoRelatorio, esperaRelatorio, FRENTES } from "@/lib/fontes";
+import { buscarLeituraTime, buscarSemVendedora, frasePessoas, textoSemVendedora } from "@/lib/area-equipe";
 import { buscarCrediario, buscarEstoqueDetalhe } from "@/lib/frentes";
 import { buscarLeitura, buscarNumerosSemana, caixaDaSemana, semanaDe } from "@/lib/leitura";
 import { RELATORIOS_MES, RELATORIOS_SEMANA, listarEnvios, semanaAtual } from "@/lib/rotina";
@@ -36,6 +37,10 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const lojasEnvio = o.loja ? [o.loja] : o.lojas.length ? o.lojas : [""];
   const mesFechado = somarMes(hj.slice(0, 7), -1);
   const lojaPlanner = o.lojas.length > 1 ? (o.loja || null) : "";
+  // Venda sem vendedora identificada (caixa sem a venda por vendedora, "Outras vendas", nome fora do time): pendência no mesmo dia.
+  const semVendP = semGestao || o.modo.solo ? Promise.resolve([]) : buscarSemVendedora(o.portalId, semanaAtual(), hj).catch(() => []);
+  // Lista da vez e carteira do time nos últimos 7 dias: entram na frase de Pessoas.
+  const timeP = o.modo.solo ? Promise.resolve([]) : buscarLeituraTime(o.portalId, somarDias(hj, -6), hj, o.loja || undefined).catch(() => []);
   const [md, semana, numeros, foco, fontes, envios, combinados, vencidos, pendencias, chamar, posts, leitura, vistos, reuniao, est, cred] = await Promise.all([
     buscarMeuDia(o.portalId, o.modo, lojaPlanner),
     semGestao ? Promise.resolve([]) : caixaDaSemana(o.portalId, undefined, o.loja).catch(() => []),
@@ -70,19 +75,21 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     detalhe: faltamCaixa.length > 1 ? faltamCaixa.map(ddmm).join(", ") : undefined,
     href: o.modo.vendaDiaria ? "/gestao/vendas" : "/gestao/caixa", botao: o.modo.vendaDiaria ? "Registrar" : "Lançar",
   });
+  for (const x of (await semVendP).filter((y) => !o.loja || !y.loja || y.loja === o.loja))
+    lista.push({ chave: `semvend_${x.caixa_id}`, tipo: "caixa", prazo: x.dia, texto: `Caixa de ${ddmm(x.dia)}: ${textoSemVendedora(x)}`, href: `/gestao/caixa?dia=${x.dia}`, botao: "Corrigir" });
   const numerosFaltam = semGestao && !numeros;
   if (numerosFaltam) lista.push({ chave: "numeros", tipo: "numeros", prazo: semanaDe(), texto: "Mandar os números da semana passada", href: "/inicio#caixa-semana", botao: "Mandar" });
   const focoSemAcordo = !!foco?.resultado && !foco.de_acordo_em;
   if (focoSemAcordo) lista.push({ chave: "foco", tipo: "foco", prazo: hj, texto: "Dar o de acordo no Contrato de Foco", href: "/painel", botao: "Ver o contrato" });
-  // Relatórios: só os que o mapa de fontes diz que a loja tem. Semana vence no sábado; mês, no dia 5.
-  const sabado = somarDias(semanaAtual(), 5);
+  // Relatórios: só os que o mapa de fontes diz que a loja tem. Semana vence no dia que a loja marcou (padrão sábado); mês, no dia 5.
+  const venceSemana = (slot: string) => somarDias(semanaAtual(), diaDoRelatorio(fontes, slot) - 1);
   const prazoMes = `${hj.slice(0, 7)}-05`;
   const relatorios: { titulo: string; prazo: string; mensal?: boolean }[] = [];
   if (!semGestao) {
     for (const [i, l] of lojasEnvio.entries()) {
       const e = (envios as { sem: { slot: string }[]; mes: { slot: string }[] }[])[i] ?? { sem: [], mes: [] };
       const sufixo = lojasEnvio.length > 1 && l ? ` · ${l}` : "";
-      for (const r of RELATORIOS_SEMANA) if (esperaRelatorio(fontes, r.chave) && !e.sem.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: sabado });
+      for (const r of RELATORIOS_SEMANA) if (esperaRelatorio(fontes, r.chave) && !e.sem.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: venceSemana(r.chave) });
       for (const r of RELATORIOS_MES) if (esperaRelatorio(fontes, r.chave) && !e.mes.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: prazoMes, mensal: true });
     }
   }
@@ -115,7 +122,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
 
   // ── Clientes para chamar (Carteira): as listas de resgate com prazo que a gestora distribuiu ao time.
   // O pós-venda do dia fica no link de cada vendedora (não é tarefa da gestora no Início).
-  const pendChamar = chamar.filter((c) => c.tipo !== "pos_venda" && (!c.ate || c.ate >= hj));
+  const pendChamar = chamar.filter((c) => c.tipo !== "pos_venda" && c.tipo !== "aniversario" && (!c.ate || c.ate >= hj));
   const vencendo = pendChamar.filter((c) => !!c.ate && c.ate <= somarDias(hj, 1));
   const prazoChamar = vencendo.map((c) => c.ate).filter(Boolean).sort()[0] ?? null;
 
@@ -141,7 +148,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const frentes = frentesDoDia({
     estoque: { semFonte: fonteE?.estado === "sem_fonte", naoSeAplica: fonteE?.estado === "nao_se_aplica", valor: valorE, meses: mesesE ?? null,
       parados: est?.parados ? { n: est.parados.lista.length, soma: est.parados.soma } : null, ativar: FRENTES.find((f) => f.id === "estoque")!.ativar },
-    pessoas: { solo: !!o.modo.solo, vendedoras: vs.filter((v) => !v.dono).map((v) => ({ nome: v.nome, problema: v.problema, faltaRitmo: v.faltaRitmo ?? null, vendas: v.vendas })) },
+    pessoas: { solo: !!o.modo.solo, vendedoras: vs.filter((v) => !v.dono).map((v) => ({ nome: v.nome, problema: v.problema, faltaRitmo: v.faltaRitmo ?? null, vendas: v.vendas })), carteira: frasePessoas(await timeP) },
     clientes: {
       crediario: { semFonte: fonteC?.estado === "sem_fonte", naoSeAplica: fonteC?.estado === "nao_se_aplica", vencido: credR?.vencido ?? null, aReceber: credR?.aReceber ?? credManual, emAtraso: credR?.emAtraso ?? null },
       chamar: pendChamar.length, ativar: FRENTES.find((f) => f.id === "crediario")!.ativar,

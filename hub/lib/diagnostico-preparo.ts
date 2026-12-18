@@ -1,7 +1,7 @@
 "use client";
 
-// A preparação do Diagnóstico com o agente (só a Camilla): material, Raio-X, escolha do gargalo, perguntas para a CS,
-// solução e roteiro, e por fim o Diagnóstico da loja no Hub. A CS vê só as perguntas liberadas e cola as respostas.
+// A preparação do Diagnóstico com o agente (só a Camilla): material, Raio-X, escolha do gargalo, perguntas do gargalo (feitas ao vivo pela Camilla na reunião),
+// solução e roteiro, e por fim o Diagnóstico da loja no Hub. As respostas da reunião disparam a solução e o guia.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Acao, ArquivoLido, Insumo, Painel } from "@/lib/diagnostico-base";
 

@@ -16,7 +16,7 @@ export const urlCapa = (caminho: string | null | undefined) => {
 };
 
 /** Segmentos que já têm foto oficial dentro do Hub (public/segmentos/<segmento>.jpg). */
-const PADRAO = ["feminino", "masculino", "infantil", "calcados"] as const;
+const PADRAO = ["feminino", "moda_intima", "masculino", "infantil", "calcados"] as const;
 
 /** O caminho da foto do topo de um segmento: a que a equipe subiu ou a padrão do Hub. */
 export const fotoDoSegmento = (fotos: FotosSegmento | null | undefined, seg: Segmento) => fotos?.[seg] ?? `padrao:${seg}`;

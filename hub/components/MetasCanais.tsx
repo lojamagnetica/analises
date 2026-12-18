@@ -77,7 +77,7 @@ export function MetasCanaisResumo({ canais, bonus, vendido }: { canais: MetaCana
                 <td><b>{c.canal}</b></td>
                 <td>{c.base ? moeda(c.base) : "—"}</td>
                 {c.faixas.map((f, k) => (
-                  <td key={k} style={{ background: bateu > k ? "color-mix(in srgb, var(--green, #2f7d4f) 12%, transparent)" : undefined }}>
+                  <td key={k} style={{ background: bateu > k ? "color-mix(in srgb, var(--status-ok) 12%, transparent)" : undefined }}>
                     <b>{f.valor ? moeda(f.valor) : "—"}</b><small className="mudo" style={{ display: "block" }}>{cresce(c, f.valor).replace(/[()]/g, "").trim()}</small>
                     {(f.comissao > 0 || f.gerente > 0) && <small className="mudo" style={{ display: "block" }}>{f.comissao ? `time ${pct(f.comissao)}` : ""}{f.comissao && f.gerente ? " · " : ""}{f.gerente ? `gerente ${pct(f.gerente)}` : ""}</small>}
                   </td>

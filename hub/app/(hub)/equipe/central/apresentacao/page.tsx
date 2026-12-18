@@ -81,9 +81,9 @@ function montarTelas(e: Entrega, nome: string): Tela[] {
       "Não explique nada ainda; só deixe ela ver o tamanho.",
     ],
     corpo: (
-      <div style={{ margin: "-28px -32px", padding: "44px 36px", borderRadius: 18, background: "#141210", color: "#F7F2EC" }}>
+      <div style={{ margin: "-28px -32px", padding: "44px 36px", borderRadius: 18, background: "var(--escuro-fundo)", color: "var(--escuro-texto)" }}>
         <div style={{ fontSize: "var(--fs-apoio)", letterSpacing: 3, textTransform: "uppercase", opacity: .7 }}>Mentoria Loja Magnética</div>
-        <h1 style={{ fontSize: "var(--fs-tela)", margin: "10px 0 6px", color: "#F7F2EC", fontFamily: "var(--font)" }}>{nome}, está tudo pronto para você vender.</h1>
+        <h1 style={{ fontSize: "var(--fs-tela)", margin: "10px 0 6px", color: "var(--escuro-texto)", fontFamily: "var(--font)" }}>{nome}, está tudo pronto para você vender.</h1>
         <p style={{ fontSize: "var(--fs-secao)", opacity: .85, margin: "0 0 26px", maxWidth: 680 }}>
           {totalDias ? `${totalDias} dias de campanha planejados${ate ? `, até ${dataCurta(ate)}` : ""}. ` : ""}A equipe preparou; você publica e atende.
         </p>

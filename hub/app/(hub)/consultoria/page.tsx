@@ -121,8 +121,8 @@ export default function Consultoria() {
           <div className="linha mt" style={{ gap: 6 }}>
             {c.meses.map((m, i) => (
               <span key={m.mes} className="chip" style={{
-                background: i + 1 === n ? "#fff" : "rgba(255,255,255,.12)",
-                color: i + 1 === n ? "var(--ink)" : "#fff",
+                background: i + 1 === n ? "var(--sobre-acento)" : "rgba(255,255,255,.12)",
+                color: i + 1 === n ? "var(--escuro-fundo)" : "var(--sobre-acento)",
                 borderColor: "rgba(255,255,255,.3)",
                 opacity: i + 1 < n ? 0.65 : 1,
               }}>{i + 1 < n ? "✓ " : ""}{m.mes}</span>

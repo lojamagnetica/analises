@@ -28,7 +28,7 @@ import { exibirLoja } from "@/lib/nome-loja";
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const n1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 // Pele 2026: todas as barras e progressos em bordô (paleta fechada, sem verde nem dourado de painel).
-const COR = { verde: "#D9481A", amarela: "#F08A4B", vermelha: "#5A0F0F" };
+const COR = { verde: "var(--acento)", amarela: "var(--status-atencao)", vermelha: "var(--status-urgente)" };
 
 /** O anel da meta do mês: enche conforme as vendas lançadas no caixa. */
 function Anel({ pct, cor, centro, legenda }: { pct: number; cor: string; centro: string; legenda: string }) {
@@ -167,13 +167,13 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
 
   return (
     <>
-      <style>{`.vez-btn{display:block;width:100%;border:0;border-radius:999px;box-shadow:0 8px 20px rgba(110,16,32,.25);padding:16px 12px;font-size: var(--fs-cartao);font-weight: 700;cursor:pointer;color:#fff;background:var(--red);font-family:inherit}
+      <style>{`.vez-btn{display:block;width:100%;border:0;border-radius:999px;box-shadow:0 8px 20px color-mix(in srgb, var(--acento-degrade-ate) 25%, transparent);padding:16px 12px;font-size: var(--fs-cartao);font-weight: 700;cursor:pointer;color:var(--sobre-acento);background:var(--red);font-family:inherit}
         .vez-btn:disabled{opacity:.55}.vez-btn.verde{background:${COR.verde}}.vez-btn.cinza{background:var(--line);color:var(--text)}
         .vez-fila{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:var(--soft);margin-top:6px}
         .vez-num{flex:0 0 30px;height:30px;border-radius:50%;background:var(--ink);color:var(--card);display:flex;align-items:center;justify-content:center;font-weight: 700;font-size: var(--fs-texto-p)}
         .vez-chip{border:1.5px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:9px 13px;font-size: var(--fs-texto);font-family:inherit;cursor:pointer}
         .vez-chip.on{background:var(--red);color:var(--sobre-red);border-color:var(--red)}
-        @keyframes vez-pisca{0%,100%{box-shadow:0 0 0 0 rgba(188,73,20,.6)}50%{box-shadow:0 0 0 9px rgba(188,73,20,0)}}
+        @keyframes vez-pisca{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb, var(--acento) 60%, transparent)}50%{box-shadow:0 0 0 9px transparent}}
         @keyframes vez-vibra{0%,100%{transform:translateX(0)}15%{transform:translateX(-3px) rotate(-1.5deg)}30%{transform:translateX(3px) rotate(1.5deg)}45%{transform:translateX(-2px)}60%{transform:translateX(2px)}75%{transform:translateX(-1px)}}
         @keyframes vez-pop{0%{transform:scale(.7)}60%{transform:scale(1.3)}100%{transform:scale(1)}}
         @keyframes vez-sobe{0%{opacity:0;transform:translate(-50%,14px) scale(.9)}12%{opacity:1;transform:translate(-50%,0) scale(1.05)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-18px)}}
@@ -183,13 +183,13 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
         .vez-vibra{display:inline-block;animation:vez-vibra .6s ease-in-out 3}
         .vez-pop{animation:vez-pop .4s ease-out}
         .vez-pisca-icone{display:inline-block;animation:vez-balanca 1.8s ease-in-out infinite}
-        .vez-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--orange);color:#fff;font-size: var(--fs-apoio);font-weight: 700;animation:vez-pop 1.6s ease-in-out infinite}
+        .vez-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--orange);color:var(--sobre-acento);font-size: var(--fs-apoio);font-weight: 700;animation:vez-pop 1.6s ease-in-out infinite}
         .vez-toast{position:fixed;top:16px;left:50%;z-index:50;background:var(--red);color:var(--sobre-red);font-weight: 700;font-size: var(--fs-secao);padding:12px 22px;border-radius:999px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:vez-sobe 2.8s ease-out forwards;pointer-events:none}
         @media (prefers-reduced-motion: reduce){.vez-pisca,.vez-pisca-btn,.vez-vibra,.vez-pop,.vez-pisca-icone,.vez-tag{animation:none}}`}</style>
 
       {/* Cabeçalho bordô com a foto da loja (ou a seda bordô), como na pele 2026. */}
-      <div className="capa-foto" style={{ ...estiloCapa(capa), padding: "22px 20px 26px", margin: "0 0 -14px", borderRadius: "24px 24px 0 0", boxShadow: "0 14px 30px rgba(92,20,30,.25)" }}>
-        <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.8)" }}>{p.pessoa.loja ? `${exibirLoja(p.pessoa.loja)} · ` : ""}{dataTxt}</small>
+      <div className="capa-foto" style={{ ...estiloCapa(capa), padding: "22px 20px 26px", margin: "0 0 -14px", borderRadius: "24px 24px 0 0", boxShadow: "0 14px 30px color-mix(in srgb, var(--acento-degrade-ate) 25%, transparent)" }}>
+        <small className="rotulo-pequeno" style={{ color: "color-mix(in srgb, var(--escuro-texto) 80%, transparent)" }}>{p.pessoa.loja ? `${exibirLoja(p.pessoa.loja)} · ` : ""}{dataTxt}</small>
         <h1 style={{ margin: "6px 0 0", fontSize: "var(--fs-numero-g)" }}>{saudacao}, {p.pessoa.nome}!</h1>
       </div>
       <CriarPalavra token={token} />
@@ -222,7 +222,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
 
       {/* O objetivo do dia: o que fazer hoje para chegar na meta */}
       <div className="card mb card-bordo">
-        <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.8)" }}>Objetivo de hoje</small>
+        <small className="rotulo-pequeno" style={{ color: "color-mix(in srgb, var(--escuro-texto) 80%, transparent)" }}>Objetivo de hoje</small>
         {md && !md.batida ? (
           <>
             <div className="num" style={{ fontSize: "var(--fs-numero-g)", lineHeight: 1.1, color: "var(--sobre-red)" }}>Vender {brl(md.porDia)}</div>
@@ -259,7 +259,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
         {eu?.status === "fila" && (
           <div className="mt">
             {minha === 1
-              ? <div style={{ background: `${COR.verde}22`, border: `2px solid ${COR.verde}`, borderRadius: 14, padding: 12, textAlign: "center", fontWeight: 700, fontSize: "var(--fs-secao)" }}>É a sua vez!</div>
+              ? <div style={{ background: `color-mix(in srgb, ${COR.verde} 13%, transparent)`, border: `2px solid ${COR.verde}`, borderRadius: 14, padding: 12, textAlign: "center", fontWeight: 700, fontSize: "var(--fs-secao)" }}>É a sua vez!</div>
               : <div style={{ textAlign: "center", fontSize: "var(--fs-cartao)" }}>Você é a <b>{minha}ª</b> da fila. Falta{minha - 1 === 1 ? "" : "m"} {minha - 1} na sua frente.</div>}
             <button type="button" className={`vez-btn mt ${minha === 1 ? "verde" : "cinza"}`} disabled={ocupado}
               onClick={async () => { if (minha === 1 || (await confirmar("Ainda não é a sua vez. Atender mesmo assim?"))) agir(() => vezAtender(token)); }}>

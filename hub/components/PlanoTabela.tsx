@@ -10,7 +10,7 @@ import { exibirLoja } from "@/lib/nome-loja";
 
 type Coluna = "loja" | "fim";
 type Campo = "dor" | "desejo" | "entrega";
-const COR = { feito: "#3f9a5f", atrasado: "#d14343", semana: "#e39b2d", adiante: "var(--line)" } as const;
+const COR = { feito: "var(--status-ok)", atrasado: "var(--status-urgente)", semana: "var(--status-atencao)", adiante: "var(--borda)" } as const;
 const nomeMes = (m: string) => `${MESES_ABREV[Number(m.slice(5)) - 1]}/${m.slice(2, 4)}`;
 
 export function PlanoTabela({ lojas, ver, salvo }: { lojas: LinhaPlano[]; ver: boolean; salvo: () => void }) {

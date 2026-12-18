@@ -11,12 +11,12 @@ function CartaoPessoa({ p }: { p: PessoaFeedback }) {
   return (
     <div className="card" style={{ padding: 16 }}>
       <div className="linha" style={{ alignItems: "center", gap: 10, marginBottom: 10 }}>
-        <span aria-hidden style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--red)", color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, flex: "none" }}>{iniciais(p.nome)}</span>
+        <span aria-hidden style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--red)", color: "var(--sobre-acento)", display: "grid", placeItems: "center", fontWeight: 700, flex: "none" }}>{iniciais(p.nome)}</span>
         <div><b style={{ fontSize: "var(--fs-cartao)" }}>{p.nome || "Sem nome"}</b>{p.funcao && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{p.funcao}</div>}</div>
       </div>
       {PASSOS_FEEDBACK.filter((x) => p[x.chave]?.trim()).map((x) => (
         <div key={x.chave} style={{ display: "flex", gap: 10, margin: "10px 0" }}>
-          <span aria-hidden style={{ width: 24, height: 24, borderRadius: "50%", background: x.cor, color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, fontSize: "var(--fs-apoio)", flex: "none", marginTop: 1 }}>{x.n}</span>
+          <span aria-hidden style={{ width: 24, height: 24, borderRadius: "50%", background: x.cor, color: "var(--sobre-acento)", display: "grid", placeItems: "center", fontWeight: 700, fontSize: "var(--fs-apoio)", flex: "none", marginTop: 1 }}>{x.n}</span>
           <div style={{ minWidth: 0 }}>
             <div style={{ fontWeight: 700, fontSize: "var(--fs-apoio)", color: x.cor, textTransform: "uppercase", letterSpacing: ".04em" }}>{x.titulo}</div>
             <div style={{ whiteSpace: "pre-line", fontSize: "var(--fs-texto-p)" }}>{p[x.chave]}</div>

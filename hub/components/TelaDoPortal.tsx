@@ -32,7 +32,7 @@ export function CelularDoPortal({ portalId, caminho, largura = 290 }: { portalId
   const url = `${BASE}${caminho}${sep}verComoLoja=${portalId}&demo=1`;
   const escala = (largura - 20) / 390;
   return (
-    <div style={{ width: largura, height: Math.round(844 * escala) + 20, borderRadius: 38, border: "10px solid #141210", overflow: "hidden", background: "#fff", boxShadow: "0 18px 40px rgba(0,0,0,.22)", flexShrink: 0 }}>
+    <div style={{ width: largura, height: Math.round(844 * escala) + 20, borderRadius: 38, border: "10px solid var(--escuro-fundo)", overflow: "hidden", background: "#fff", boxShadow: "0 18px 40px rgba(0,0,0,.22)", flexShrink: 0 }}>
       <iframe key={url} src={url} title="Hub no celular" style={{ width: 390, height: 844, border: 0, transform: `scale(${escala})`, transformOrigin: "0 0" }} />
     </div>
   );

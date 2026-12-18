@@ -102,5 +102,4 @@ exception when others then
   raise warning 'relatorio_recebido: %', sqlerrm;
   return new;
 end $$;
-drop trigger if exists relatorio_recebido on storage.objects;
 create trigger relatorio_recebido after insert on storage.objects for each row execute function public.relatorio_recebido();

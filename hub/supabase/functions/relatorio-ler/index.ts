@@ -197,7 +197,7 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean)
       await admin.from("loja_estoque_foto").delete().eq("arquivo", caminho);
       const { data: foto } = await admin.from("loja_estoque_foto").insert({
         portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, produtos: e.produtos.length,
-        valor_custo: e.valor_custo ?? (e.produtos.length ? soma((p) => (p.quantidade ?? 0) * (p.custo ?? 0)) : null),
+        valor_custo: e.valor_custo ?? (e.produtos.some((p) => p.custo) ? soma((p) => (p.quantidade ?? 0) * (p.custo ?? 0)) : null),
         valor_venda: e.valor_venda ?? (e.produtos.some((p) => p.venda) ? soma((p) => (p.quantidade ?? 0) * (p.venda ?? 0)) : null),
         pecas: e.pecas ?? (e.produtos.length ? soma((p) => p.quantidade) : null),
       }).select("id").single();

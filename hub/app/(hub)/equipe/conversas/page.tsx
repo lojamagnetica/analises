@@ -6,17 +6,20 @@ import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { dataCurta, dataHora, hoje } from "@/lib/formato";
+import { dataHora } from "@/lib/formato";
 import { AcoesDaMensagem } from "@/components/AcoesDaMensagem";
 import { ConfirmarReuniao } from "@/components/ConfirmarReuniao";
 import { AnexoDaMensagem } from "@/components/AnexoDaMensagem";
-import { TIPOS_CONVERSA, abertasPorLoja, buscarLembretes, buscarMensagens, buscarPessoas, enviarMensagem, marcarLembrete, type TipoConversa } from "@/lib/conversas";
+import { TIPOS_CONVERSA, abertasPorLoja, buscarMensagens, buscarPessoas, type TipoConversa } from "@/lib/conversas";
+import { buscarSolicitacoes, enviarComFila } from "@/lib/fila";
 
 type LojaLista = { id: string; loja: string };
 
 export default function ConversasDaEquipe() {
   const { userId, nome, conversas } = useEquipe();
-  const [loja, setLoja] = useState<string>("geral");
+  // ?loja= abre direto na conversa da loja (link "Ver a conversa" das Solicitações).
+  const [loja, setLoja] = useState<string>(() => { try { return new URLSearchParams(window.location.search).get("loja") ?? "geral"; } catch { return "geral"; } });
+  const [aviso, setAviso] = useState("");
   const [texto, setTexto] = useState("");
   const [tipo, setTipo] = useState<TipoConversa>("Alinhamento");
   const [para, setPara] = useState("");
@@ -27,15 +30,21 @@ export default function ConversasDaEquipe() {
   }, []);
   const { dados: abertas, recarregar: recarregarAbertas } = useDados(() => abertasPorLoja(), []);
   const { dados: msgs, recarregar: recarregarMsgs } = useDados(() => buscarMensagens(loja === "geral" ? null : loja), [loja]);
-  const { dados: lembretes, recarregar: recarregarLembretes } = useDados(() => buscarLembretes(null), []);
+  // Os lembretes viraram solicitações (com dono e prazo): aqui fica só o número e o atalho.
+  const { dados: fila, recarregar: recarregarFila } = useDados(() => buscarSolicitacoes(), []);
   if (!conversas) return <div className="card mudo">Este espaço é só da Camilla e da CS.</div>;
-  if (!base || !msgs || !lembretes) return <Carregando />;
+  if (!base || !msgs || !fila) return <Carregando />;
   const nomeLoja = (id: string | null) => (id ? base.lojas.find((l) => l.id === id)?.loja ?? "Loja" : "Geral");
   const pessoa = (id: string | null) => base.pessoas.find((p) => p.id === id)?.nome.split(" ")[0] ?? null;
-  const tudo = () => { recarregarMsgs(); recarregarAbertas(); recarregarLembretes(); };
+  const tudo = () => { recarregarMsgs(); recarregarAbertas(); recarregarFila(); };
   const enviar = async () => {
     if (!texto.trim()) return;
-    try { await enviarMensagem(loja === "geral" ? null : loja, tipo, texto, { id: userId, nome: nome.split(" ")[0] }, para || null); setTexto(""); tudo(); } catch (e) { alert((e as Error).message); }
+    setAviso("");
+    try {
+      const virou = await enviarComFila(loja === "geral" ? null : loja, tipo, texto, { id: userId, nome: nome.split(" ")[0] }, para || null);
+      setTexto(""); tudo();
+      if (virou === "solicitacao") setAviso("Era um pedido de acesso ou suporte: já virou solicitação, com dono e prazo.");
+    } catch (e) { setAviso((e as Error).message); }
   };
   return (
     <>
@@ -47,19 +56,10 @@ export default function ConversasDaEquipe() {
         <Link className="btn s peq mt" href="/conversas">Abrir o app</Link>
       </div>
 
-      {lembretes.length > 0 && (
-        <>
-          <div className="secao">Lembretes abertos</div>
-          <div className="card mb">
-            {lembretes.map((l, i) => (
-              <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0", borderTop: i ? "1px solid var(--line)" : 0 }}>
-                <span><span className={`selo ${l.quando && l.quando < hoje() ? "alerta" : "espera"}`}>{l.quando ? dataCurta(l.quando) : "sem data"}</span> {l.texto} <span className="mudo">· {nomeLoja(l.portal_id)} · {pessoa(l.responsavel) ?? "as duas"}</span></span>
-                <button type="button" className="btn s peq" onClick={async () => { await marcarLembrete(l.id, true); recarregarLembretes(); }}>Feito</button>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+      <div className="card mb linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+        <span><b>Pedidos viram solicitações.</b> <span className="mudo">Lembretes e pedidos agora ficam em Solicitações, com dono e prazo: {fila.length} abertas{fila.filter((s) => s.dono === "a_definir").length ? `, ${fila.filter((s) => s.dono === "a_definir").length} para triar` : ""}.</span></span>
+        <Link className="btn p peq" href="/empresa/solicitacoes">Abrir as solicitações</Link>
+      </div>
 
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap", alignItems: "end" }}>
         <div><label className="rotulo">Conversa</label>
@@ -79,7 +79,7 @@ export default function ConversasDaEquipe() {
               <span className="linha" style={{ gap: 6 }}><span className={`selo ${m.tipo === "Urgente" ? "erro" : m.tipo === "Pedido" ? "andamento" : "espera"}`}>{m.tipo}</span>{m.status === "concluida" && <span className="selo feito">concluída</span>}</span>
             </div>
             <p style={{ margin: "4px 0", whiteSpace: "pre-wrap" }}>{m.texto}</p>
-            {(m.arquivos ?? []).map((x) => <AnexoDaMensagem key={x.caminho} a={x} />)}
+            {(m.arquivos ?? []).map((x) => <AnexoDaMensagem key={x.caminho} a={x} portalId={m.portal_id} />)}
             {m.acao?.tipo === "confirmar_reuniao" && <ConfirmarReuniao id={m.id} acao={m.acao} aoFeito={tudo} />}
             <AcoesDaMensagem m={m} pessoas={base.pessoas} por={nome.split(" ")[0]} aoFeito={tudo} />
           </div>
@@ -94,6 +94,7 @@ export default function ConversasDaEquipe() {
           <div><label className="rotulo">Para</label><select value={para} onChange={(e) => setPara(e.target.value)}><option value="">As duas</option>{base.pessoas.map((p) => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></div>
           <button type="button" className="btn p" onClick={enviar}>Enviar</button>
         </div>
+        {aviso && <div className="aviso mt">{aviso}</div>}
       </div>
     </>
   );

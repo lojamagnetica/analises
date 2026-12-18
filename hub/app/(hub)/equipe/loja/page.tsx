@@ -18,6 +18,10 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { VencidosDaLoja } from "@/components/VencidosDaLoja";
 import { buscarVencidos } from "@/lib/vencidos";
 import { termometroPelaRegra } from "@/lib/vencidos-calculo";
+import { AcessosDaLoja } from "@/components/AcessosDaLoja";
+import { SolicitacaoCartao } from "@/components/SolicitacaoCartao";
+import { atrasada, buscarSolicitacoes } from "@/lib/fila";
+import { ArquivosDaLoja } from "@/components/ArquivosDaLoja";
 
 const ABAS = [
   { id: "resumo", rotulo: "Resumo" },
@@ -25,6 +29,7 @@ const ABAS = [
   { id: "jornada", rotulo: "Jornada" },
   { id: "reunioes", rotulo: "Reuniões e planos" },
   { id: "acesso", rotulo: "Acesso e dados" },
+  { id: "arquivos", rotulo: "Arquivos da loja" },
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
@@ -61,6 +66,8 @@ function Ficha({ id }: { id: string }) {
   const { dados: carregado, recarregar } = useDados(async () => ({ f: await buscarFicha(id) }), [id]);
   const { dados: linha, recarregar: recarregarLinha } = useDados(() => linhaDoTempo(id, conversas), [id, conversas]);
   const { dados: vencidos, recarregar: recarregarVencidos } = useDados(() => buscarVencidos(id), [id]);
+  // As solicitações abertas da loja: as mesmas do Meu dia da CS (dono, prazo e vencidas).
+  const { dados: sols, recarregar: recarregarSols } = useDados(() => buscarSolicitacoes({ portalId: id }), [id]);
   if (!carregado) return <Carregando />;
   const f = carregado.f;
   if (!f) return <div className="card">Loja não encontrada. <Link href="/equipe/loja">Escolher outra</Link></div>;
@@ -117,6 +124,11 @@ function Ficha({ id }: { id: string }) {
       {aba === "resumo" && (
         <>
           <ProntaCs portalId={id} acompanhada={p.cs_acompanha} aprova={aprova} mudou={atualizar} />
+          {sols && sols.length > 0 && (
+            <Recolhivel id="ficha-solicitacoes" cor={sols.some(atrasada) ? "var(--red)" : "var(--purple)"} titulo={`Solicitações abertas da equipe · ${sols.length}${sols.some(atrasada) ? ` · ${sols.filter(atrasada).length} vencidas` : ""}`}>
+              {sols.map((s) => <SolicitacaoCartao key={s.id} s={s} mudou={recarregarSols} />)}
+            </Recolhivel>
+          )}
           <div className="grade g4 mb">
             <div className="kpi"><small>Vendido no mês</small><b style={{ fontSize: 22 }}>{moeda(f.mes.vendido)}</b><small className="mudo">{f.mes.meta ? `${pct}% de ${moeda(f.mes.meta)}` : "sem meta no Planeje"}</small></div>
             <div className="kpi"><small>Vendas · peças</small><b style={{ fontSize: 22 }}>{f.mes.vendas} · {f.mes.pecas}</b><small className="mudo">{f.mes.dias} dias de caixa lançados</small></div>
@@ -218,19 +230,13 @@ function Ficha({ id }: { id: string }) {
       )}
 
       {aba === "acesso" && (
-        <div className="card">
-          <b>Quem acessa</b>
-          {!f.acessos.length && <p className="mudo">Ninguém com acesso ainda.</p>}
-          {f.acessos.map((a, i) => (
-            <div key={i} style={{ padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-              <b>{a.nome ?? "—"}</b> <span className="mudo">· {a.email} · {a.ultimo_acesso ? `entrou ${haQuanto(a.ultimo_acesso)}` : "nunca entrou"}</span>
-              {a.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>só envios e caixa</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
-            </div>
-          ))}
-          <p className="mudo mt">Para criar acesso, dar nova senha, mudar os dados do portal, o passo da jornada ou a Ficha (Contrato de Foco):</p>
-          <Link className="btn p peq" href={`/equipe/portal?id=${id}`}>Editar o portal</Link>
-        </div>
+        <>
+          <AcessosDaLoja portalId={id} />
+          <p className="mudo">Para mudar os dados do portal, o passo da jornada ou a Ficha (Contrato de Foco): <Link className="link-loja" href={`/equipe/portal?id=${id}`}>Editar o portal</Link></p>
+        </>
       )}
+
+      {aba === "arquivos" && <ArquivosDaLoja portalId={id} />}
     </>
   );
 }

@@ -7,7 +7,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { useEquipe } from "@/lib/hub";
-import { buscarMensagens, buscarPessoas, buscarResumo, enviarMensagem, subirAnexo, type Mensagem, type Pessoa, type Resumo } from "@/lib/conversas";
+import { enviarComFila } from "@/lib/fila";
+import { buscarMensagens, buscarPessoas, buscarResumo, subirAnexo, type Mensagem, type Pessoa, type Resumo } from "@/lib/conversas";
 import { AnexoDaMensagem } from "@/components/AnexoDaMensagem";
 import { AcoesDaMensagem } from "@/components/AcoesDaMensagem";
 import { ConfirmarReuniao } from "@/components/ConfirmarReuniao";
@@ -107,7 +108,8 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
     setEnviando(true);
     try {
       const subidos = await Promise.all(anexos.map((f) => subirAnexo(f, userId)));
-      await enviarMensagem(loja === "geral" ? null : loja, urgente ? "Urgente" : "Alinhamento", texto.trim() ? (falado ? "🎙 " : "") + texto : "", { id: userId, nome: nome.split(" ")[0] }, null, subidos);
+      // Pedido de loja não fica solto: anexo é arquivado na loja e acesso/suporte já nascem como solicitação.
+      await enviarComFila(loja === "geral" ? null : loja, urgente ? "Urgente" : "Alinhamento", texto.trim() ? (falado ? "🎙 " : "") + texto : "", { id: userId, nome: nome.split(" ")[0] }, null, subidos);
       setTexto(""); setUrgente(false); setFalado(false); setAnexos([]); carregar();
     } catch (e) { alert((e as Error).message); }
     setEnviando(false);
@@ -190,7 +192,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
                 <div onClick={() => setAcoes(acoes === m.id ? null : m.id)} style={{ maxWidth: "85%", background: minha ? "var(--orange-soft)" : "var(--card)", border: m.tipo === "Urgente" ? "1px solid var(--red)" : "1px solid var(--line)", borderRadius: 12, padding: "6px 10px", cursor: "pointer", opacity: m.status === "concluida" ? 0.6 : 1 }}>
                   {!minha && <div style={{ fontSize: 11, fontWeight: 800, color: "var(--red)" }}>{m.autor_nome}</div>}
                   {m.texto && <div style={{ whiteSpace: "pre-wrap", fontSize: 14 }}>{m.tipo === "Urgente" ? "❗ " : ""}<TextoComLinks texto={m.texto} /></div>}
-                  {(m.arquivos ?? []).map((a) => <AnexoDaMensagem key={a.caminho} a={a} />)}
+                  {(m.arquivos ?? []).map((a) => <AnexoDaMensagem key={a.caminho} a={a} portalId={m.portal_id} />)}
                   {m.acao?.tipo === "confirmar_reuniao" && <ConfirmarReuniao id={m.id} acao={m.acao} aoFeito={carregar} />}
                   <div style={{ fontSize: 10.5, color: "var(--muted)", textAlign: "right" }}>{hora(m.created_at)}{m.status === "concluida" ? " · concluída" : ""}</div>
                   {acoes === m.id && <div onClick={(e) => e.stopPropagation()}><AcoesDaMensagem m={m} pessoas={pessoas} por={nome.split(" ")[0]} aoFeito={carregar} /></div>}

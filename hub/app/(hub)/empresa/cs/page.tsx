@@ -6,7 +6,6 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataHora, haQuanto } from "@/lib/formato";
 import { linkZap, painelCs, type AlertaCs, type LojaCs, type Nivel } from "@/lib/cs";
-import { supabaseBrowser } from "@/lib/supabase/client";
 import { PendenciasPorCliente } from "@/components/PendenciasPorCliente";
 import { OQueAconteceu } from "@/components/OQueAconteceu";
 import { CaixaDoDiaResumo, NovidadesDoDia } from "@/components/MeuDiaExtras";
@@ -16,9 +15,10 @@ import { PlannerDoDia } from "@/components/PlannerDoDia";
 import { AcoesPendencia } from "@/components/AcoesPendencia";
 import { Recolhivel } from "@/components/Recolhivel";
 import { contatosDoDia } from "@/lib/contatos";
-import { aprovadasHoje, aprovar, chaveAlerta, chaveGrupo, liberarDirecao, painelDia, registrarEmLote, type GrupoAlerta } from "@/lib/painel-cs";
-import { buscarLembretes, marcarLembrete, lembreteDepois } from "@/lib/conversas";
-import { hoje } from "@/lib/formato";
+import { liberarDirecao, painelDia, registrarEmLote, type GrupoAlerta } from "@/lib/painel-cs";
+import { atrasada, buscarSolicitacoes, type Solicitacao } from "@/lib/fila";
+import { MeuDiaSolicitacoes } from "@/components/MeuDiaSolicitacoes";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 const COR: Record<Nivel, string> = { vermelho: "var(--red)", amarelo: "var(--orange)", verde: "var(--feito)" };
 const ROTULO: Record<Nivel, string> = { vermelho: "Precisa de você hoje", amarelo: "Atenção", verde: "Em dia" };
@@ -108,28 +108,31 @@ function CartaoAssunto({ g, nome, recarregar, aprov }: { g: GrupoAlerta; nome: s
 
 /** Faça agora da CS: uma loja, um cartão, os mais urgentes primeiro. Cada alerta some sozinho quando o dado entra ou a conversa é registrada. */
 export default function InicioCs() {
-  const { nome, abrirPortal, idDaVisao, conversas, aprova, podeVerComoCs, comoCs, verComoCs } = useEquipe();
+  const { nome, abrirPortal, aprova, podeVerComoCs, comoCs, verComoCs } = useEquipe();
   const { dados, recarregar } = useDados(() => painelCs(), []);
   const [ver, setVer] = useState<"painel" | "agora" | "depois" | "todas" | "contatos">("painel");
   const { dados: pd, recarregar: recarregarPd } = useDados(() => painelDia(), []);
   const { dados: ct, recarregar: recarregarCt } = useDados(() => contatosDoDia(), []);
-  // As demandas do dia passam pela Camilla: ela vê tudo e aprova; a Claudia só vê o que foi aprovado hoje.
-  const { dados: aprovadas, recarregar: recarregarAprov } = useDados(() => aprovadasHoje(), []);
-  const { dados: lembretes, recarregar: recarregarLembretes } = useDados(async () => (conversas ? (await buscarLembretes(null)).filter((l) => (!l.responsavel || l.responsavel === idDaVisao) && (!l.quando || l.quando <= hoje())) : []), [conversas, idDaVisao]);
-  if (!dados || !aprovadas) return <Carregando />;
+  // As solicitações (abertas e as fechadas nos últimos 7 dias, para o "a equipe fez").
+  const { dados: fila, recarregar: recarregarFila } = useDados(async () => {
+    const abertas = await buscarSolicitacoes();
+    const { data } = await supabaseBrowser().from("equipe_solicitacoes").select("*").eq("status", "concluida").gte("concluida_em", new Date(Date.now() - 7 * 86_400_000).toISOString()).order("concluida_em", { ascending: false }).limit(300);
+    return { abertas, feitas: (data ?? []) as Solicitacao[] };
+  }, []);
+  if (!dados || !fila) return <Carregando />;
 
-  const trocar = (chaves: string[], sim: boolean) => async () => { try { await aprovar(chaves, sim, nome ?? ""); recarregarAprov(); } catch (e) { alert((e as Error).message); } };
-  const aprovGrupo = (g: GrupoAlerta): Aprov | undefined => (aprova ? { ok: aprovadas.has(chaveGrupo(g)), trocar: trocar([chaveGrupo(g)], !aprovadas.has(chaveGrupo(g))) } : undefined);
-  const aprovLoja = (id: string) => (aprova ? (alerta: string): Aprov => { const k = chaveAlerta(id, alerta); return { ok: aprovadas.has(k), trocar: trocar([k], !aprovadas.has(k)) }; } : undefined);
-  const lojas: LojaCs[] = aprova ? dados.lojas : dados.lojas.map((l) => {
-    const alertas = l.alertas.filter((a) => aprovadas.has(chaveAlerta(l.id, a.chave)));
-    return { ...l, alertas, nivel: alertas.some((a) => a.grave) ? "vermelho" : alertas.length ? "amarelo" : "verde" } as LojaCs;
+  // Fluxo ligado (18/12): a Claudia vê todas as demandas do dia direto, sem esperar aprovação.
+  const aprovGrupo = (_g: GrupoAlerta): Aprov | undefined => undefined;
+  const aprovLoja = (_id: string) => undefined;
+  // Solicitação vencida também conta na cor da loja: nunca "em dia" com item vencido.
+  const vencidasDe = (id: string) => fila.abertas.filter((s) => s.portal_id === id && atrasada(s)).length;
+  const lojas: LojaCs[] = dados.lojas.map((l) => {
+    const v = vencidasDe(l.id);
+    if (!v) return l;
+    const alertas = [...l.alertas, { chave: "solicitacoes", txt: `${v} ${v === 1 ? "solicitação vencida" : "solicitações vencidas"} da equipe`, grave: true, destino: undefined }];
+    return { ...l, alertas, nivel: "vermelho" } as LojaCs;
   });
-  const grupos = (pd?.grupos ?? []).filter((g) => aprova || aprovadas.has(chaveGrupo(g)));
-  const pendentesAprov = aprova ? [
-    ...(pd?.grupos ?? []).filter((g) => g.lojas.length && !aprovadas.has(chaveGrupo(g))).map(chaveGrupo),
-    ...dados.lojas.flatMap((l) => l.alertas.map((a) => chaveAlerta(l.id, a.chave)).filter((k) => !aprovadas.has(k))),
-  ] : [];
+  const grupos = pd?.grupos ?? [];
   const { reunioes } = dados;
   const vermelhas = lojas.filter((l) => l.nivel === "vermelho");
   const amarelas = lojas.filter((l) => l.nivel === "amarelo");
@@ -151,14 +154,7 @@ export default function InicioCs() {
           {podeVerComoCs && !comoCs && <button type="button" className="btn s peq" onClick={() => verComoCs(true)}>Ver como a Claudia</button>}
         </p>
       )}
-      {aprova && (
-        <div className={`aviso mb ${pendentesAprov.length ? "" : "ok"}`}>
-          {pendentesAprov.length
-            ? <>Você está vendo as demandas de hoje da Claudia. Só aparece para ela o que você aprovar. Faltam <b>{pendentesAprov.length}</b> para revisar. <button type="button" className="btn s peq" onClick={trocar(pendentesAprov, true)}>Aprovar todas</button></>
-            : "Tudo o que está aqui hoje já foi aprovado para a Claudia."}
-        </div>
-      )}
-      {!aprova && !aprovadas.size && <div className="aviso mb">A Camilla ainda está revisando as demandas de hoje. Elas aparecem aqui assim que ela aprovar.</div>}
+      <div className="aviso ok mb">{aprova ? "A Claudia vê todas as demandas do dia direto, sem esperar a sua aprovação. Só as decisões vêm para você, em Solicitações." : "Estas são as suas demandas de hoje. O que for decisão da Camilla, mande para ela pela solicitação."}</div>
       <div className="grade g4 mb">
         <div className="kpi"><small>Precisam de você hoje</small><b style={{ fontSize: 28, color: vermelhas.length ? "var(--red)" : "var(--feito)" }}>{vermelhas.length}</b><small className="mudo">de {lojas.length} lojas</small></div>
         <div className="kpi"><small>Em atenção</small><b style={{ fontSize: 28 }}>{amarelas.length}</b></div>
@@ -166,20 +162,7 @@ export default function InicioCs() {
         <div className="kpi"><small>Reuniões nos próximos 7 dias</small><b style={{ fontSize: 28 }}>{reunioes.length}</b></div>
       </div>
 
-      {lembretes && lembretes.length > 0 && (
-        <Recolhivel id="lembretes" cor="var(--purple)" titulo={`Lembretes de hoje · ${lembretes.length}`}>
-          {lembretes.map((l) => (
-            <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-              <span>{l.loja && <b>{l.loja} · </b>}{l.texto}{l.quando && l.quando < hoje() ? <span className="selo alerta" style={{ marginLeft: 6 }}>atrasado</span> : null}</span>
-              <span className="linha" style={{ gap: 6 }}>
-                <button type="button" className="btn s peq" onClick={async () => { await marcarLembrete(l.id, true); recarregarLembretes(); }}>Feito</button>
-                {l.portal_id && <OQueAconteceu registro={{ portalId: l.portal_id, tipo: "lembrete", ref: l.id, loja: l.loja ?? undefined }} feito={async (_r, retomar) => { await lembreteDepois(l.id, retomar); recarregarLembretes(); }} />}
-              </span>
-              <div style={{ flex: "1 1 100%" }}><AcoesPendencia semFeito mudou={() => recarregarLembretes()} p={{ id: l.id, origem: "lembrete", texto: l.texto, link: l.link, portalId: l.portal_id }} /></div>
-            </div>
-          ))}
-        </Recolhivel>
-      )}
+      <MeuDiaSolicitacoes dono={aprova ? "camilla" : "cs"} abertas={fila.abertas} feitas={fila.feitas} lojas={dados.lojas} mudou={() => { recarregarFila(); recarregar(); }} />
 
       <NovidadesDoDia />
       <CaixaDoDiaResumo soDaCs={!aprova} />
@@ -221,7 +204,7 @@ export default function InicioCs() {
       )}
       {ver === "agora" && (
         <>
-          {!vermelhas.length && <div className="card mudo">Nada urgente agora. Todas as lojas estão em dia. 🎉</div>}
+          {!vermelhas.length && <div className="card mudo">Nenhuma loja com alerta urgente agora.</div>}
           {vermelhas.map((l) => <CartaoLoja key={l.id} l={l} nome={nomeCs} abrir={abrirPortal} recarregar={recarregar} aprov={aprovLoja(l.id)} />)}
         </>
       )}
@@ -267,7 +250,7 @@ function Lojas({ lojas, abrir }: { lojas: LojaCs[]; abrir: (id: string, destino?
           <small className="mudo">{ROTULO[l.nivel]} · {l.ultimo ? `acesso ${haQuanto(l.ultimo)}` : "nunca entrou"}{l.proxReuniao ? ` · reunião ${dataHora(l.proxReuniao)}` : ""}</small>
           <ul style={{ margin: "8px 0", paddingLeft: 18, fontSize: 14 }}>
             {l.alertas.map((a) => <li key={a.chave} style={{ color: a.grave ? "var(--red)" : "var(--muted)" }}>{a.txt}</li>)}
-            {!l.alertas.length && <li className="mudo">Tudo em dia ✓</li>}
+            {!l.alertas.length && <li className="mudo">Nenhum alerta hoje</li>}
           </ul>
           <button type="button" className="btn s peq" onClick={() => abrir(l.id, "/inicio")}>Abrir a loja</button>
         </div>

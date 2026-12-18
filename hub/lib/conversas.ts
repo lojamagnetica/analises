@@ -7,7 +7,8 @@ import { novaPendencia } from "@/lib/pendencias";
 
 export type TipoConversa = "Alinhamento" | "Pedido" | "Aviso" | "Urgente";
 export const TIPOS_CONVERSA: TipoConversa[] = ["Alinhamento", "Pedido", "Aviso", "Urgente"];
-export type Anexo = { caminho: string; nome: string; tipo: string; tamanho: number };
+/** `arquivado`: o caminho do arquivo na pasta da loja (relatorios/<portal>/…), depois de arquivado. */
+export type Anexo = { caminho: string; nome: string; tipo: string; tamanho: number; arquivado?: string };
 /** A pergunta da Assistente Magnética para confirmar uma reunião (ver a migração 0169). */
 export type AcaoReuniao = { tipo: "confirmar_reuniao"; reuniao_id: string; estado: "pendente" | "confirmada" | "nao"; minutos?: number; texto?: string; whatsapp?: string | null };
 export type Mensagem = { id: string; acao?: AcaoReuniao | null; arquivos?: Anexo[]; portal_id: string | null; tipo: TipoConversa; texto: string; autor: string | null; autor_nome: string | null; para: string | null; status: "aberta" | "concluida"; created_at: string };

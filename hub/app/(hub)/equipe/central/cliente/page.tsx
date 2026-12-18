@@ -25,6 +25,7 @@ import {
   type Check, type ClienteJornada,
 } from "@/lib/jornada";
 import { exibirLoja } from "@/lib/nome-loja";
+import { PainelDeBase } from "@/components/PainelDeBase";
 
 
 /** Contrato assinado: a Claudia anexa o PDF aqui, na Central, e a cliente vê no portal dela (Contrato e renovação). */
@@ -251,6 +252,9 @@ function Cliente() {
       <ContatosDaLoja portalId={c.id} loja={c.loja} />
 
       <ContratoAssinado portalId={c.id} />
+
+      {/* A base do Diagnóstico: o que a loja mandou, o que falta e o que pedir (Parte A do padrão novo). */}
+      <PainelDeBase portalId={c.id} />
 
       <PerguntasGargalo portalId={c.id} loja={c.loja} responsavel={c.responsavel} />
 

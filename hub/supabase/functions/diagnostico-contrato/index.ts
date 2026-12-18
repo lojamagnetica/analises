@@ -40,18 +40,29 @@ const TAREFA = [
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ erro: "método não permitido" }, 405);
-  const usuario = createClient(URL, ANON, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
-  const { data: monta } = await usuario.rpc("pode_montar");
-  if (monta !== true) return json({ erro: "Só a Camilla e a CS usam o agente do Diagnóstico." }, 403);
+  const admin = createClient(URL, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
+  // O próprio Hub também chama (jornada depois da liberação do Diagnóstico), com a chave interna "diagnostico".
+  const interno = req.headers.get("x-hub-interno");
+  let liberado = false;
+  if (interno) {
+    const { data } = await admin.from("chaves_internas").select("valor").eq("nome", "diagnostico").maybeSingle();
+    liberado = !!data?.valor && data.valor.length >= 32 && data.valor === interno;
+  }
+  if (!liberado) {
+    const usuario = createClient(URL, ANON, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+    const { data: monta } = await usuario.rpc("pode_montar");
+    if (monta !== true) return json({ erro: "Só a Camilla e a CS usam o agente do Diagnóstico." }, 403);
+  }
   if (!CHAVE) return json({ erro: "Falta a chave do Claude no Supabase." }, 412);
-  const { portal_id } = await req.json().catch(() => ({}));
+  const { portal_id, salvar } = await req.json().catch(() => ({}));
   if (!portal_id) return json({ erro: "Informe a loja." }, 400);
 
-  const admin = createClient(URL, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: prep } = await admin.from("diagnostico_preparo").select("solucao, escolha").eq("portal_id", portal_id).maybeSingle();
+  const { data: prep } = await admin.from("diagnostico_preparo").select("solucao, escolha, guia").eq("portal_id", portal_id).maybeSingle();
   const s = prep?.solucao as Record<string, unknown> | null;
-  if (!s) return json({ erro: "Esta loja ainda não tem a Solução montada." }, 400);
-  const material = JSON.stringify({ escolha: prep?.escolha, frase: s.frase, resultado1: s.resultado1, solucao: s.solucao, pdf: s.pdf });
+  const g = prep?.guia as { mapa?: unknown; resumo?: { frase?: string } } | null;
+  if (!s && !g) return json({ erro: "Esta loja ainda não tem a Solução montada." }, 400);
+  // O guia (padrão novo) traz o Mapa de Ouro com o Resultado Nº 1 já ajustado depois das respostas da loja.
+  const material = JSON.stringify({ escolha: prep?.escolha, frase: s?.frase ?? g?.resumo?.frase, resultado1: s?.resultado1, solucao: s?.solucao, pdf: s?.pdf, mapa_de_ouro: g?.mapa });
 
   try {
     const client = new Anthropic({ apiKey: CHAVE });
@@ -64,7 +75,18 @@ Deno.serve(async (req) => {
     const bloco = msg.content.find((b) => b.type === "text");
     if (!bloco || bloco.type !== "text") return json({ erro: "O Claude não devolveu o contrato." }, 502);
     const c = JSON.parse(bloco.text);
-    return json({ contrato: { ...c, foco_curto: String(c.foco_curto ?? "").slice(0, 90), fundamentos: (c.fundamentos ?? []).slice(0, 4) } });
+    const contrato = { ...c, foco_curto: String(c.foco_curto ?? "").slice(0, 90), fundamentos: (c.fundamentos ?? []).slice(0, 4) };
+    // Só a chamada interna grava direto na ficha, e só nos campos vazios (o que a Camilla já escreveu fica).
+    if (salvar && liberado) {
+      const { data: f } = await admin.from("fichas").select("foco_curto, resultado_n1, indicador, fundamentos_trabalhando").eq("portal_id", portal_id).maybeSingle();
+      const x: Record<string, unknown> = {};
+      if (!f?.foco_curto?.trim() && contrato.foco_curto?.trim()) x.foco_curto = contrato.foco_curto.trim();
+      if (!f?.resultado_n1?.trim() && contrato.resultado_n1?.trim()) x.resultado_n1 = contrato.resultado_n1.trim();
+      if (!f?.indicador?.trim() && contrato.indicador?.trim()) x.indicador = contrato.indicador.trim();
+      if (!(f?.fundamentos_trabalhando ?? []).length && contrato.fundamentos?.length) x.fundamentos_trabalhando = contrato.fundamentos;
+      if (Object.keys(x).length) await admin.from("fichas").update({ ...x, updated_at: new Date().toISOString() }).eq("portal_id", portal_id);
+    }
+    return json({ contrato });
   } catch (e) {
     return json({ erro: `Não deu para montar o contrato agora: ${(e as Error).message}` }, 502);
   }

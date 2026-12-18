@@ -14,6 +14,7 @@ import { OQueAconteceu } from "@/components/OQueAconteceu";
 import { CaixaDoDiaResumo, NovidadesDoDia } from "@/components/MeuDiaExtras";
 import { ContatosDoDia } from "@/components/ContatosDoDia";
 import { MeuMapa } from "@/components/MeuMapa";
+import { DiagnosticoForaDoPrazo } from "@/components/DiagnosticoForaDoPrazo";
 import { PlannerDoDia } from "@/components/PlannerDoDia";
 import { AcoesPendencia } from "@/components/AcoesPendencia";
 import { Recolhivel } from "@/components/Recolhivel";
@@ -140,6 +141,8 @@ export default function InicioCs() {
   return (
     <>
       <Titulo titulo={`Meu dia${nome ? ` · ${nome.split(" ")[0]}` : ""}`} sub="Tudo o que pede você hoje, de cima para baixo: lembretes, o que as lojas fizeram, os alertas com a mensagem pronta e as pendências. Em cada item, conte o que aconteceu: fica no histórico da loja." />
+
+      <DiagnosticoForaDoPrazo />
 
       {/* Atalhos do uso diário, fixos no topo: tudo o que cada perfil usa todo dia, a um toque. */}
       <AtalhosEquipe camilla={aprova && !comoCs} cobrancas={pd ? grupos.filter((g) => g.cor !== "verde").reduce((n, g) => n + g.lojas.length, 0) : null} />

@@ -10,6 +10,7 @@ import { analiseLiberar, extraLiberar } from "@/lib/instagram";
 import { nomeMes } from "@/lib/plano-mes";
 import { semanaDe } from "@/lib/leitura";
 import { exibirLoja } from "@/lib/nome-loja";
+import { idade } from "@/lib/diagnostico-preparo";
 
 const AREAS: Record<string, string> = { estoque: "Estoque", compras: "Compras", linhas: "Linhas", fornecedores: "Fornecedores" };
 
@@ -48,22 +49,30 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
   ]);
   // O que o agente do Diagnóstico deixou pronto e espera a decisão da Camilla (antes de virar Diagnóstico da loja).
   const diagDe = new Map((diagTodos.data ?? []).map((d) => [d.portal_id as string, d as { status: string; updated_at: string }]));
-  const ETAPA: Record<string, string> = { raiox: "Raio-X pronto: escolher o gargalo e a alavanca", mercado: "Pesquisa de concorrentes e mercado pronta", perguntas: "Perguntas do gargalo prontas para revisar e mandar à loja", solucao: "Solução, roteiro e PDF prontos para revisar", hub: "Nova versão do Diagnóstico pronta para comparar e aplicar", plano: "Plano de Ação pronto para revisar e aplicar" };
+  const ETAPA: Record<string, string> = { raiox: "Raio-X pronto: escolher o gargalo e a alavanca", mercado: "Pesquisa de concorrentes e mercado pronta", perguntas: "Perguntas do gargalo prontas para revisar e mandar à loja", solucao: "Solução, roteiro e PDF prontos para revisar", hub: "Nova versão do Diagnóstico pronta para comparar e aplicar", plano: "Plano de Ação pronto para revisar e aplicar", guia: "Guia da reunião pronto para revisar e liberar" };
   const doAgente = (preparo.data ?? []).flatMap((x) => {
-    const a = (x.agente ?? {}) as { estado?: string; parada?: string; fim?: string };
+    const a = (x.agente ?? {}) as { estado?: string; parada?: string; fim?: string; segurada?: number };
+    // Bloqueada pela conferência (contaminação, repetição ou conta errada): pede a Camilla, não fica "pronta".
+    if (a.estado === "bloqueado" && a.parada) return [{ portal_id: x.portal_id as string, parada: a.parada, quando: a.fim ?? (x.updated_at as string), liberado: false, bloqueado: true, segurada: 0 }];
     if (a.estado !== "pronto" || !a.parada || !ETAPA[a.parada]) return [];
     if (a.parada === "raiox" && x.escolha) return [];
     const d = diagDe.get(x.portal_id as string);
     // A versão do Hub já aplicada (o Diagnóstico foi salvo depois dela) não aparece de novo.
     if (a.parada === "hub" && d && a.fim && Date.parse(d.updated_at) > Date.parse(a.fim)) return [];
-    return [{ portal_id: x.portal_id as string, parada: a.parada, quando: a.fim ?? (x.updated_at as string), liberado: d?.status === "liberada" }];
+    return [{ portal_id: x.portal_id as string, parada: a.parada, quando: a.fim ?? (x.updated_at as string), liberado: d?.status === "liberada", bloqueado: false, segurada: a.segurada ?? 0 }];
   });
   const ativos = new Map((portais.data ?? []).map((p) => [p.id as string, p.loja as string]));
   const daLoja = (id: string) => ativos.has(id);
   const itens: ItemAprovar[] = [
     ...doAgente.filter((x) => daLoja(x.portal_id)).map((x) => ({
       chave: `ag${x.portal_id}`, portal: x.portal_id, tipo: "Preparação do Diagnóstico",
-      titulo: ETAPA[x.parada] + (x.parada === "hub" && x.liberado ? " (o Diagnóstico atual está liberado: volte para rascunho antes de aplicar)" : ""),
+      titulo: x.bloqueado
+        ? `${ETAPA[x.parada] ?? x.parada}: a conferência bloqueou a parada (veja o motivo)`
+        : ETAPA[x.parada] + (x.parada === "hub" && x.liberado ? " (o Diagnóstico atual está liberado: volte para rascunho antes de aplicar)" : "")
+          + (x.segurada ? ` · ${x.segurada} ${x.segurada === 1 ? "número sem fonte" : "números sem fonte"} para decidir` : "")
+          + ` · ${idade(x.quando).texto}`,
+      // Mais de 5 dias úteis pronta sem decisão: quebra do prazo prometido à loja (vai para o topo do Meu dia).
+      atrasado: x.bloqueado || idade(x.quando).atrasada,
       quando: x.quando, href: `/empresa/minha-central/diagnostico?p=${x.portal_id}`,
     })),
     // Campanha que a loja montou no Planejador: a Camilla revisa e libera (vira a Sua campanha).

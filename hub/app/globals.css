@@ -131,6 +131,7 @@ p { margin: 0 0 .8em; }
 .nav-sub a:hover { background: var(--side-2); }
 .nav-sub a.ativo { background: var(--side-2); font-weight: 600; }
 .nav-sub svg { width: 17px; height: 17px; opacity: .8; flex-shrink: 0; }
+.nav-separador { display: block; margin: 10px 12px 4px; font-size: 10.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--side-text); opacity: .55; }
 .nav-sub .ponto { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: #D29A7C; }
 .em-breve { margin-left: auto; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: var(--yellow); color: var(--muted); white-space: nowrap; }
 

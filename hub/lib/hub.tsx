@@ -26,6 +26,8 @@ export type Portal = {
   /** Grupos do menu que esta loja não vê (consultorias personalizadas). */
   menu_oculto?: string[] | null;
   menu_trancado?: string[] | null;
+  /** Páginas que só aparecem quando a equipe ativa nesta loja (ex.: "vip", "live"). */
+  menu_extra?: string[] | null;
   /** Área Campanhas (piloto): atalho "Campanhas" no Início e, em cada campanha, os materiais dela. */
   area_campanhas?: boolean | null;
   /** Ajustes de ordem por loja. "inicio-atalhos-topo": no Início, os atalhos vêm logo depois do "Hoje na campanha". */
@@ -366,6 +368,11 @@ export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { 
   const livre = caminho === "/" || caminho.startsWith("/conta") || caminho.startsWith("/sem-portal");
   // Página escondida da loja (guardada pelo endereço em menu_oculto): a loja não abre nem pelo link.
   if (!hub.equipe && hub.portal && (hub.portal.menu_oculto ?? []).includes(caminho.replace(/(.)\/$/, "$1"))) return "/inicio";
+  // Páginas que só existem na loja em que a equipe ativou (Grupo VIP, Live Shop): nas outras, nem pelo link.
+  if (!hub.equipe && hub.portal) {
+    const extras = hub.portal.menu_extra ?? [];
+    if ((caminho.startsWith("/clientes/grupo-vip") && !extras.includes("vip")) || (caminho.startsWith("/live-shop") && !extras.includes("live"))) return "/inicio";
+  }
   // Scripts de venda prontos saíram de todos os portais (não se encaixavam no tom e nos produtos de cada loja).
   if (!hub.equipe && caminho.startsWith("/scripts")) return "/inicio";
   // A Bússola do gestor saiu: quem tiver o link cai no Planner de gestão.

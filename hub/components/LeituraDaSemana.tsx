@@ -9,6 +9,7 @@ import { estiloCapa } from "@/lib/capa";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
 import { listarEnvios, RELATORIOS_SEMANA, semanaAtual } from "@/lib/rotina";
+import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
 import {
   buscarLeitura, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, semanaDe, type Leitura,
 } from "@/lib/leitura";
@@ -63,16 +64,18 @@ export function CaixaDaSemana() {
     if (semGestao) return null;
     // Os relatórios da semana (estoque e crediário), de qualquer loja do portal.
     const lojas = lojaTravada ? [lojaTravada] : portal.lojas?.length > 1 ? portal.lojas : [""];
-    const [dias, anterior, lida, ...envios] = await Promise.all([caixaDaSemana(portal.id, undefined, lojaTravada), caixaDaSemana(portal.id, semanaPassada(), lojaTravada), buscarLeitura(portal.id, false).catch(() => null),
+    const [fontes, dias, anterior, lida, ...envios] = await Promise.all([buscarFontes(portal.id).catch(() => null), caixaDaSemana(portal.id, undefined, lojaTravada), caixaDaSemana(portal.id, semanaPassada(), lojaTravada), buscarLeitura(portal.id, false).catch(() => null),
       ...lojas.map((l) => listarEnvios(portal.id, l, semanaAtual()).catch(() => []))]);
-    return { dias, anterior, publicadaEm: lida?.leitura?.publicada_em ?? lida?.leitura?.updated_at ?? null, slots: new Set(envios.flat().map((e) => e.slot)) };
+    return { fontes, dias, anterior, publicadaEm: lida?.leitura?.publicada_em ?? lida?.leitura?.updated_at ?? null, slots: new Set(envios.flat().map((e) => e.slot)) };
   }, [portal.id, semGestao, lojaTravada]);
   if (semGestao) return <NumerosDaSemana />;
   if (!tudo) return null;
   const dados = tudo.dias;
   const faltam = dados.filter((d) => d.passou && !d.lancado && !d.feriado).length;
   const comErro = dados.filter((d) => d.problemas.length);
-  const relFaltam = RELATORIOS_SEMANA.filter((r) => !tudo.slots.has(r.chave));
+  // Só os relatórios que o mapa de fontes diz que a loja tem.
+  const relSemana = RELATORIOS_SEMANA.filter((r) => esperaRelatorio(tudo.fontes as Parameters<typeof esperaRelatorio>[0], r.chave));
+  const relFaltam = relSemana.filter((r) => !tudo.slots.has(r.chave));
   // Sexta e sábado: a semana fecha no sábado; depois disso a análise só vem na semana seguinte.
   const dow = new Date(`${hoje()}T12:00:00Z`).getUTCDay();
   // Caixa da semana enviado: todo dia de loja lançado (até sábado) e sem número para corrigir.
@@ -128,7 +131,7 @@ export function CaixaDaSemana() {
       )}
       <div className="linha" style={{ gap: 8, flexWrap: "wrap", marginTop: 10, alignItems: "center" }}>
         <small className="mudo">Relatórios da semana:</small>
-        {RELATORIOS_SEMANA.map((r) => (
+        {relSemana.map((r) => (
           <span key={r.chave} className={`selo ${tudo.slots.has(r.chave) ? "feito" : "espera"}`}>{tudo.slots.has(r.chave) ? "✓" : "falta"} {r.titulo}</span>
         ))}
         {relFaltam.length > 0 && <Link className="btn s peq" href="/envios">Enviar os relatórios</Link>}

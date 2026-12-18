@@ -1,5 +1,6 @@
 "use client";
 
+import { CorrecoesInstagram } from "@/components/CorrecoesInstagram";
 import { Icone } from "@/components/Icone";
 import Link from "next/link";
 import { useState } from "react";
@@ -243,6 +244,7 @@ export default function Semana() {
         ))}
       </div>
       {aviso && <div className="aviso ok mb">{aviso}</div>}
+      <CorrecoesInstagram portalId={portal.id} />
       {vista === "semana" && <PostsDeHoje posts={posts} />}
 
       {vista === "mes" ? (

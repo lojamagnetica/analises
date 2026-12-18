@@ -1024,3 +1024,39 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .painel-marca-fundo { position: fixed; inset: 0; background: rgba(18, 11, 9, .35); z-index: 60; display: flex; justify-content: flex-end; }
 .painel-marca { width: min(560px, 100%); height: 100%; overflow-y: auto; background: var(--bg); padding: 22px 20px 40px; box-shadow: -12px 0 40px rgba(18, 11, 9, .2); }
 .painel-marca h2 { font-family: var(--font-marca); font-weight: 500; }
+
+/* Interligação dos dados: as 4 frentes com número, frase e estado da fonte */
+.frentes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+.frente { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--sombra); }
+.frente.vazia { background: var(--soft); box-shadow: none; }
+.frente-titulo { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+.frente-titulo svg { width: 16px; height: 16px; color: var(--red); }
+.frente-numero { font-family: var(--font); font-size: 30px; font-weight: 600; color: var(--ink); letter-spacing: -.01em; line-height: 1.1; margin-top: 4px; }
+.frente.vazia .frente-numero { color: var(--muted); }
+.frente-frase { margin: 0; color: var(--text); font-size: 14px; line-height: 1.45; }
+.frente-link { font-size: 13px; margin-top: auto; padding-top: 6px; }
+.selo-fonte { font-size: 11px; font-weight: 600; letter-spacing: .04em; padding: 3px 9px; border-radius: 999px; white-space: nowrap; border: 1px solid transparent; }
+.selo-fonte.automatico { background: var(--red-soft); color: var(--red); }
+.selo-fonte.parcial { background: var(--card); color: var(--red); border-color: var(--red); }
+.selo-fonte.manual { background: var(--soft); color: var(--ink); border-color: var(--line); }
+.selo-fonte.sem_fonte { background: transparent; color: var(--muted); border: 1px dashed var(--muted); }
+.selo-fonte.nao_se_aplica { background: transparent; color: var(--muted); }
+.mapa-fontes { display: grid; gap: 12px; }
+.mapa-fonte { padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); display: grid; gap: 4px; }
+
+.numero-manual { margin-top: 12px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 16px; background: var(--card); }
+.frente-pagina .frente-numero { font-size: 34px; }
+.frente-sub { font-size: 15px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+.lista-curta { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+.lista-tarefas { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.lista-tarefas li { display: flex; gap: 10px; align-items: center; font-size: 14.5px; }
+.lista-tarefas li.feita span { text-decoration: line-through; color: var(--muted); }
+.lista-tarefas li small { margin-left: auto; white-space: nowrap; }
+.lista-tarefas .atrasada { color: var(--red); font-weight: 600; }
+.mural-numeros { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--sombra); }
+.mural-numeros-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 10px; }
+.mural-numeros-grade > div { display: grid; gap: 2px; }
+.mural-numeros-grade small { color: var(--muted); font-size: 12px; }
+.mural-numeros-grade b { font-size: 24px; color: var(--ink); font-weight: 600; }
+.mural-numeros-rodape { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14px; }
+.mural-numeros-rodape small { color: var(--red); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: 11px; margin-right: 6px; }

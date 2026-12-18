@@ -21,6 +21,8 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { VencidosDaLoja } from "@/components/VencidosDaLoja";
 import { buscarVencidos } from "@/lib/vencidos";
 import { ArquivosDaLoja } from "@/components/ArquivosDaLoja";
+import { QuatroFrentes } from "@/components/QuatroFrentes";
+import { MapaDeFontes } from "@/components/MapaDeFontes";
 import { atrasadosDaEquipe, atrasadosDaLoja, termometroPelaRegra } from "@/lib/vencidos-calculo";
 
 const ABAS = [
@@ -137,8 +139,10 @@ function Ficha({ id }: { id: string }) {
       {aba === "resumo" && (
         <>
           <ProntaCs portalId={id} acompanhada={p.cs_acompanha} aprova={aprova} mudou={atualizar} />
-          <div className="grade g4 mb">
-            <div className="kpi"><small>Vendido no mês</small><b style={{ fontSize: 22 }}>{moeda(f.mes.vendido)}</b><small className="mudo">{f.mes.meta ? `${pct}% de ${moeda(f.mes.meta)}` : "sem meta no Planeje"}</small></div>
+          {/* O estado da loja: as 4 frentes com número, frase e estado da fonte (os mesmos números da loja). */}
+          <div className="secao">Como a loja está</div>
+          <div className="mb"><QuatroFrentes portalId={id} /></div>
+          <div className="grade g3 mb">
             <div className="kpi"><small>Vendas · peças</small><b style={{ fontSize: 22 }}>{f.mes.vendas} · {f.mes.pecas}</b><small className="mudo">{f.mes.dias} dias de caixa lançados</small></div>
             <div className="kpi"><small>Próxima reunião</small><b style={{ fontSize: 16 }}>{f.proxima ? dataHora(f.proxima.data) : "nenhuma marcada"}</b><small className="mudo">{f.proxima?.titulo ?? ""}</small></div>
             <div className="kpi"><small>Leitura da semana</small><b style={{ fontSize: 16 }}>{f.leitura ? (f.leitura.publicada ? "publicada" : "em rascunho") : "nenhuma"}</b><small className="mudo">{f.leitura ? `semana de ${dataCurta(f.leitura.semana)}` : ""}</small></div>
@@ -253,6 +257,8 @@ function Ficha({ id }: { id: string }) {
         <div className="card">
           {/* A CS cria e libera acesso, dá nova senha e cria o login da vendedora aqui mesmo, com registro de quem fez. */}
           <AcessosDaLoja portalId={id} loja={p.loja} />
+          <h3 className="mt">Mapa de fontes</h3>
+          <MapaDeFontes portalId={id} />
           <p className="mudo mt">Para mudar os dados do portal, o passo da jornada ou a Ficha (Contrato de Foco):</p>
           <Link className="btn s peq" href={`/equipe/portal?id=${id}`}>Editar o portal</Link>
         </div>

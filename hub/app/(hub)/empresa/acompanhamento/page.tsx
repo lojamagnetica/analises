@@ -70,7 +70,7 @@ export default function Acompanhamento() {
       else if (faltam.length) al.push({ txt: faltam.length === 1 ? "Falta 1 dia de caixa da semana passada" : `Faltam ${faltam.length} dias de caixa da semana passada`, grave: faltam.length >= 2 });
     }
     const leit = dados.leituras.find((x) => x.portal_id === p.id);
-    // Na segunda o rascunho ainda está para nascer (12h): só vira alerta a partir de terça, e urgente da quarta em diante.
+    // A Leitura nasce no domingo e sai na segunda de manhã: só vira alerta a partir de terça, e urgente da quarta em diante.
     const diaSemana = new Date(`${hoje()}T12:00:00`).getDay();
     if (!leit) { if (diaSemana !== 1) al.push({ txt: "Sem a leitura desta semana", grave: diaSemana !== 2 }); }
     else if (!leit.publicada && leit.pronta) al.push({ txt: "Leitura encaminhada: falta a Camilla publicar", grave: true });
@@ -95,7 +95,7 @@ export default function Acompanhamento() {
         <div className="kpi"><small>Sem reunião individual marcada (planos com reunião)</small><b style={{ fontSize: "var(--fs-numero)" }}>{linhas.filter((l) => !l.prox && l.individual).length}</b></div>
       </div>
       <div className="card mb linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
-        <span><b>Segunda à tarde: as devolutivas.</b> <span className="mudo">Toda segunda às 12h o Hub monta o rascunho da leitura de cada loja com os números. A CS revisa no Início de cada uma e encaminha; a Camilla publica.</span></span>
+        <span><b>Segunda de manhã: as Leituras da semana.</b> <span className="mudo">No domingo o Hub gera a Leitura de cada loja com o caixa completo (sem caixa, entra o aviso) e confere o texto com os dados. Na segunda de manhã a Camilla vê tudo no Resumo da semana, veta ou edita e libera; as retidas pela conferência esperam o olho dela.</span></span>
         <button type="button" className="btn s peq" disabled={montando} onClick={async () => {
           setMontando(true); setMsg("");
           try { const r = await montarRascunho({ todas: true }); setMsg(`Montando os rascunhos de ${r.lojas ?? 0} lojas. Em alguns minutos estão prontos: atualize a página.`); } catch (e) { setMsg((e as Error).message); }

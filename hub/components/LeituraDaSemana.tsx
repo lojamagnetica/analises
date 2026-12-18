@@ -11,7 +11,7 @@ import { dia, hoje, moeda } from "@/lib/formato";
 import { listarEnvios, RELATORIOS_SEMANA, semanaAtual } from "@/lib/rotina";
 import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
 import {
-  buscarLeitura, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, semanaDe, type Leitura,
+  buscarLeitura, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, responderPergunta, semanaDe, type Leitura, type Missao,
 } from "@/lib/leitura";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -39,7 +39,7 @@ function NumerosDaSemana() {
   return (
     <div className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
       <b>Os números da semana de {dia(semana)}</b>
-      <p className="ajuda" style={{ margin: "2px 0 8px" }}>Na segunda, a Camilla analisa a semana das lojas com o caixa 100% lançado e já personaliza o que você precisa fazer. Pegue no seu sistema e mande aqui: leva 1 minuto.</p>
+      <p className="ajuda" style={{ margin: "2px 0 8px" }}>A Leitura da semana sai na segunda de manhã para as lojas que mandaram os números até sábado. Pegue no seu sistema e mande aqui: leva 1 minuto.</p>
       <div className="grade g3" style={{ gap: "0 10px" }}>
         <label className="ajuda" style={{ display: "block" }}>Quanto vendeu (R$)<input type="text" inputMode="decimal" value={f.faturamento} onChange={(e) => setR({ ...f, faturamento: e.target.value })} /></label>
         <label className="ajuda" style={{ display: "block" }}>Quantas vendas<input type="text" inputMode="numeric" value={f.vendas} onChange={(e) => setR({ ...f, vendas: e.target.value })} /></label>
@@ -67,7 +67,7 @@ export function CaixaDaSemana() {
     const lojas = lojaTravada ? [lojaTravada] : portal.lojas?.length > 1 ? portal.lojas : [""];
     const [fontes, dias, anterior, lida, ...envios] = await Promise.all([buscarFontes(portal.id).catch(() => null), caixaDaSemana(portal.id, undefined, lojaTravada), caixaDaSemana(portal.id, semanaPassada(), lojaTravada), buscarLeitura(portal.id, false).catch(() => null),
       ...lojas.map((l) => listarEnvios(portal.id, l, semanaAtual()).catch(() => []))]);
-    return { fontes, dias, anterior, publicadaEm: lida?.leitura?.publicada_em ?? lida?.leitura?.updated_at ?? null, slots: new Set(envios.flat().map((e) => e.slot)) };
+    return { fontes, dias, anterior, publicadaEm: lida?.leitura?.tipo === "aviso" ? null : lida?.leitura?.publicada_em ?? lida?.leitura?.updated_at ?? null, slots: new Set(envios.flat().map((e) => e.slot)) };
   }, [portal.id, semGestao, lojaTravada]);
   if (semGestao) return <NumerosDaSemana />;
   if (!tudo) return null;
@@ -88,21 +88,26 @@ export function CaixaDaSemana() {
   // A análise conta como liberada quando a Camilla publica a leitura depois da sexta da semana falada.
   const sexta = semanaFalada[4]?.dia ?? "";
   const liberada = !!tudo.publicadaEm && tudo.publicadaEm.slice(0, 10) >= sexta;
-  const fecha = (dow === 5 || dow === 6) && !enviado && (faltam > 0 || comErro.length > 0 || (dow === 6 && !dados[5]?.lancado && !dados[5]?.feriado));
+  // Alertas preventivos (padrão novo): quinta lembra, sexta reforça, sábado avisa que sem o envio a Leitura não sai.
+  const fecha = (dow === 4 || dow === 5 || dow === 6) && (dow === 4 || !enviado) && (faltam > 0 || comErro.length > 0 || relFaltam.length > 0 || (dow === 6 && !dados[5]?.lancado && !dados[5]?.feriado));
+  const oQueFalta = [faltam ? `o caixa de ${faltam === 1 ? "1 dia" : `${faltam} dias`}` : "", comErro.length ? `corrigir ${comErro.length === 1 ? "1 dia" : `${comErro.length} dias`} do caixa` : "",
+    ...relFaltam.map((r) => `o relatório: ${r.titulo.toLowerCase()}`), dow === 6 && !dados[5]?.lancado && !dados[5]?.feriado ? "o caixa de hoje" : ""].filter(Boolean).join("; ");
   return (
     <div className={`card mt card-borda`} style={{ ["--c" as string]: faltam || fecha || comErro.length ? "var(--red)" : "var(--feito)" }}>
-      {liberada ? (
+      {fecha ? (
+        <p role="alert" style={{ margin: "0 0 10px", fontWeight: 700 }}>
+          {dow === 4 ? `Lembrete da sua Leitura da semana: ainda falta ${oQueFalta}. Mandando até sábado, a sua Leitura sai na segunda.`
+            : dow === 5 ? `Faltam 2 dias para fechar a semana: ainda falta ${oQueFalta}. Sem o caixa completo até sábado, não tem Leitura na segunda.`
+            : `Hoje é o último dia: ainda falta ${oQueFalta}. Sem o caixa completo até hoje, a sua Leitura da semana não sai na segunda.`}
+        </p>
+      ) : liberada ? (
         <p className="linha entre" style={{ margin: "0 0 10px", fontWeight: 700, gap: 8, flexWrap: "wrap" }}>
-          <span>A Camilla liberou a sua análise da semana.</span>
-          <Link className="btn p peq" href="/leitura">Ver a análise</Link>
+          <span>A sua Leitura da semana saiu.</span>
+          <Link className="btn p peq" href="/leitura">Ver a Leitura</Link>
         </p>
-      ) : enviado ? (
+      ) : enviado && (
         <p style={{ margin: "0 0 10px", fontWeight: 700 }}>
-          Parabéns, você mandou o caixa da semana{fimDeSemana ? "" : " passada"}! Em breve a sua análise será feita e liberada pela Camilla.
-        </p>
-      ) : fecha && (
-        <p style={{ margin: "0 0 10px", fontWeight: 700 }}>
-          {dow === 6 ? "Hoje é o último dia" : "Amanhã (sábado) é o último dia"} para mandar o caixa da semana. Mandando até sábado, a sua análise da semana chega na segunda. Sem isso, ela só vem na próxima semana.
+          Parabéns, você mandou o caixa da semana{fimDeSemana ? "" : " passada"}! A sua Leitura sai na segunda de manhã.
         </p>
       )}
       <div className="linha entre" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -137,16 +142,87 @@ export function CaixaDaSemana() {
         ))}
         {relFaltam.length > 0 && <Link className="btn s peq" href="/envios">Enviar os relatórios</Link>}
       </div>
-      <p className="ajuda" style={{ margin: "8px 0 0" }}>Na segunda, a Camilla analisa a semana das lojas que fecharam o caixa 100% e mandaram os relatórios até sábado, e já personaliza o que você precisa fazer e como melhorar ainda mais o resultado. Caixa incompleto na segunda: a análise vem só na segunda seguinte.{portal.sem_equipe || soCaixa ? "" : " Quer passar isso para alguém da equipe, como o administrativo? Peça à Camilla um acesso só de envios."}</p>
+      <p className="ajuda" style={{ margin: "8px 0 0" }}>A Leitura da semana sai na segunda de manhã para as lojas que fecharam o caixa da semana 100% até sábado. Sem o caixa completo, ela não é feita naquela semana. Os relatórios (estoque, crediário, vendas por produto) deixam a Leitura mais completa: sem eles, ela sai dizendo o que não deu para ler.{portal.sem_equipe || soCaixa ? "" : " Quer passar isso para alguém da equipe, como o administrativo? Peça à Camilla um acesso só de envios."}</p>
     </div>
   );
 }
 
-/** A leitura publicada, como a loja vê (a loja marca as ações). */
+/** O aviso no lugar da Leitura (padrão novo): a semana não teve o caixa completo. Fica no histórico com o que faltou. */
+function AvisoSemLeitura({ l, extra }: { l: Leitura; extra?: React.ReactNode }) {
+  return (
+    <div className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
+      <small className="rotulo-pequeno">Leitura da semana · semana de {dia(l.semana)}</small>
+      <h2 style={{ margin: "6px 0 8px", fontSize: "var(--fs-titulo)" }}>Sua Leitura da semana não foi realizada</h2>
+      <p style={{ margin: "0 0 10px", fontSize: "var(--fs-texto)", whiteSpace: "pre-wrap" }}>{l.texto}</p>
+      {(l.falta ?? []).length > 0 && (
+        <div className="aviso mb"><b>O que faltou:</b>
+          <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{(l.falta ?? []).map((f) => <li key={f}>{f}</li>)}</ul>
+        </div>
+      )}
+      <div className="linha" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+        <Link className="btn p peq" href="/envios">Ver os envios desta semana</Link>
+        {extra}
+      </div>
+    </div>
+  );
+}
+
+/** As perguntas de fechamento: a loja registra o que está dando certo e o que está travando (a próxima Leitura abre por elas). */
+function Perguntas({ l, recarregar, podeResponder }: { l: Leitura; recarregar: () => void; podeResponder: boolean }) {
+  const [resp, setResp] = useState<Record<number, string>>({});
+  const [salvo, setSalvo] = useState<number | null>(null);
+  const [erro, setErro] = useState("");
+  const ps = l.perguntas ?? [];
+  if (!ps.length) return null;
+  return (
+    <div className="mt" style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
+      <b style={{ fontSize: "var(--fs-texto-p)" }}>Para você pensar como gestora</b>
+      <p className="ajuda" style={{ margin: "2px 0 8px" }}>Responda aqui o que está dando certo e o que está travando. A próxima Leitura começa pelas suas respostas.</p>
+      {ps.map((q, i) => {
+        const v = resp[i] ?? q.r ?? "";
+        return (
+          <div key={i} style={{ marginBottom: 12 }}>
+            <p style={{ margin: "0 0 4px", fontWeight: 600 }}>{i + 1}. {q.p}</p>
+            {podeResponder ? (
+              <>
+                <textarea rows={2} value={v} placeholder="Sua resposta" onChange={(e) => { setResp({ ...resp, [i]: e.target.value }); setSalvo(null); }} />
+                {v !== (q.r ?? "") && (
+                  <button type="button" className="btn s peq" onClick={async () => {
+                    setErro("");
+                    try { await responderPergunta(l.id, i, v.trim()); setSalvo(i); recarregar(); } catch (e) { setErro((e as Error).message); }
+                  }}>Salvar a resposta</button>
+                )}
+                {salvo === i && <small className="mudo"> Resposta salva ✓</small>}
+              </>
+            ) : <p className="mudo" style={{ margin: 0 }}>{q.r?.trim() ? `Resposta da loja: ${q.r}` : "A loja ainda não respondeu."}</p>}
+          </div>
+        );
+      })}
+      {erro && <div className="aviso">{erro}</div>}
+    </div>
+  );
+}
+
+/** A missão da semana do time, junto da Leitura (ela sai da análise). */
+function MissaoDaLeitura({ m }: { m: Missao }) {
+  return (
+    <div className="card-borda mt" style={{ ["--c" as string]: "var(--orange)", padding: "12px 14px", borderRadius: 12 }}>
+      <small className="rotulo-pequeno">Missão da semana do time</small>
+      <p style={{ margin: "4px 0", fontWeight: 700 }}>{m.foco} · {m.meta} clientes por pessoa</p>
+      <p style={{ margin: "0 0 4px" }}><b>Quem chamar:</b> {m.criterio}</p>
+      <p className="mudo" style={{ margin: "0 0 8px", whiteSpace: "pre-wrap" }}>{m.mensagem}</p>
+      <Link className="btn s peq" href="/clientes/missoes">Abrir a Missão da semana</Link>
+    </div>
+  );
+}
+
+/** A leitura publicada, como a loja vê (a loja marca as ações e responde as perguntas). */
 function Publicada({ l, recarregar, extra }: { l: Leitura; recarregar: () => void; extra?: React.ReactNode }) {
   const [erro, setErro] = useState("");
   const feitas = l.acoes.filter((a) => a.feita).length;
-  const { portal } = usePortal();
+  const { portal, equipe } = usePortal();
+  const missao = l.rascunho?.missao ?? null;
+  if (l.tipo === "aviso") return <AvisoSemLeitura l={l} extra={extra} />;
   return (
     <div className="card mt" style={{ padding: 0, overflow: "hidden" }}>
       {/* Pele 2026: a Leitura abre em bordô com a foto da loja (ou a seda bordô); o texto fica no marfim, para ler bem. */}
@@ -168,6 +244,8 @@ function Publicada({ l, recarregar, extra }: { l: Leitura; recarregar: () => voi
           ))}
         </>
       )}
+      {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} />}
+      <Perguntas l={l} recarregar={recarregar} podeResponder={!equipe} />
       {erro && <div className="aviso mt">{erro}</div>}
       <div className="linha mt" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
         <Link className="btn s peq" href="/assistente"><Icone nome="chat" /> Falar com a Camilla sobre isso</Link>
@@ -222,7 +300,11 @@ export function LeituraDaSemana() {
           </div>
         )}
         {n?.informados?.obs && <div className="aviso mb"><b>A loja contou:</b> {n.informados.obs}</div>}
+        {r?.tipo === "aviso" && <div className="aviso mb"><b>Sem caixa completo: o AVISO entra no lugar da Leitura.</b> Faltou {(r.falta ?? []).join("; ")}. Se a loja mandou depois, use "Montar de novo".</div>}
+        {r?.retida && <div className="aviso mb" role="alert" style={{ borderColor: "var(--red)" }}><b>Retida pela conferência (não chega à loja assim):</b><div style={{ whiteSpace: "pre-wrap" }}>{r.retida}</div></div>}
+        {r?.vetada && <div className="aviso mb"><b>Vetada por você{r.vetada_motivo ? `: ${r.vetada_motivo}` : ""}.</b></div>}
         {r?.rascunho?.para_camilla && <div className="aviso mb"><b>Para você conferir:</b> {r.rascunho.para_camilla}</div>}
+        {(r?.perguntas ?? []).length > 0 && <div className="aviso mb"><b>Perguntas de fechamento (a loja responde na Leitura publicada):</b><ol style={{ margin: "4px 0 0", paddingLeft: 18 }}>{(r?.perguntas ?? []).map((q, i) => <li key={i}>{q.p}</li>)}</ol></div>}
         <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>A análise da semana (resumo, equipe, produtos, estoque x giro e canais)</b>
           <textarea rows={tx.length > 600 ? 16 : 4} value={tx} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: A semana fechou 18% abaixo do ritmo da meta. O ticket subiu, mas entraram menos clientes: o foco é trazer gente para a loja." />
         </label>

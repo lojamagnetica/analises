@@ -1,4 +1,5 @@
 "use client";
+import { Ampliar } from "@/components/Ampliar";
 
 import { confirmar, avisar } from "@/components/Confirmar";
 import Link from "next/link";
@@ -118,6 +119,7 @@ type Nav = Navigator & { canShare?: (d: { files: File[] }) => boolean };
 function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }) {
   const [msg, setMsg] = useState("");
   const [arqs, setArqs] = useState<(File | null | "erro")[]>(() => urls.map(() => null));
+  const [ver, setVer] = useState<number | null>(null);
   const temVideo = urls.some(ehVideo);
   const nomeDe = (i: number, u: string) => `${nomeBase}-${String(i + 1).padStart(2, "0")}.${ehVideo(u) ? "mp4" : /\.jpe?g($|\?)/i.test(u) ? "jpg" : "png"}`;
   // O GitHub entrega tudo como "application/octet-stream": o tipo certo vem da extensão, senão o vídeo vira .png e não abre.
@@ -182,12 +184,13 @@ function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }
           <div key={u} style={{ display: "grid", gap: 4 }}>
             {ehVideo(u) ? <VideoPronto arquivo={arqs[i]} url={u} /> : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={u} alt={`Slide ${i + 1}`} loading="lazy" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)" }} />
+              <img src={u} alt={`Slide ${i + 1}`} loading="lazy" onClick={() => setVer(i)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", cursor: "zoom-in" }} />
             )}
             <button type="button" className="btn s peq" onClick={() => salvarUma(i)}>{ehVideo(u) ? "Baixar o vídeo" : `Baixar ${i + 1}`}</button>
           </div>
         ))}
       </div>
+      <Ampliar itens={urls.map((u, i) => ({ src: u, video: ehVideo(u), nome: ehVideo(u) ? "Vídeo" : `Slide ${i + 1}` }))} indice={ver} aoMudar={setVer} aoBaixar={salvarUma} />
     </div>
   );
 }

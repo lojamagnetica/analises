@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { BASE } from "@/lib/config";
+import { Ampliar } from "@/components/Ampliar";
 
 // Kit do perfil pessoal da Camilla (@camillaribeiromentora), em alta para baixar.
 // Desde 18/12/2026 a identidade é a do pack Animal Print (paleta e letras abaixo). O kit bordô de 16/12 fica recolhido no fim,
@@ -61,19 +63,24 @@ const CORES = [
 ];
 
 function Grade({ itens }: { itens: Arquivo[] }) {
+  const [ver, setVer] = useState<number | null>(null);
   return (
+    <>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
       {itens.map((i) => (
         <div key={i.arq} className="card" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8, minWidth: 0, gridColumn: i.largo ? "1 / -1" : undefined }}>
           <div style={{ background: "var(--soft)", borderRadius: 10, aspectRatio: i.alto ? "9 / 16" : i.largo ? undefined : "1", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${BASE}${PASTA}/${i.arq}`} alt={i.rotulo} loading="lazy" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+            <img src={`${BASE}${PASTA}/${i.arq}`} alt={i.rotulo} loading="lazy" onClick={() => setVer(itens.indexOf(i))} title="Ver grande" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", cursor: "zoom-in" }} />
           </div>
           <span style={{ fontSize: "var(--fs-apoio)", fontWeight: 600, overflowWrap: "anywhere" }}>{i.rotulo}</span>
           <a className="btn s peq" href={`${BASE}${PASTA}/${i.arq}`} download={i.arq.split("/").pop()}>Baixar</a>
         </div>
       ))}
     </div>
+    <Ampliar itens={itens.map((i) => ({ src: `${BASE}${PASTA}/${i.arq}`, nome: i.rotulo }))} indice={ver} aoMudar={setVer}
+      aoBaixar={(k) => { const a = document.createElement("a"); a.href = `${BASE}${PASTA}/${itens[k].arq}`; a.download = itens[k].arq.split("/").pop() ?? "arquivo.png"; a.click(); }} />
+    </>
   );
 }
 

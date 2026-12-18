@@ -3,6 +3,7 @@
 // Capas de reel da Camilla: editar foto, enquadramento, fundo da identidade e texto, e baixar em 1080×1920.
 import { useEffect, useRef, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
+import { Ampliar } from "@/components/Ampliar";
 import { MinhaArea } from "@/components/MinhaArea";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -11,13 +12,14 @@ import { apagarDoc } from "@/lib/estudio";
 import { guardarFoto, lerFotos, listarFotos, type FotoMini } from "@/lib/conteudo-casa";
 import { CAPA_NOVA, ENSAIO, FUNDOS, fotoNoSite, caixaFoto, desenhar, imagem, listarCapas, prepararFoto, salvarCapa, type Capa, type CapaDoc } from "@/lib/capas-reel";
 
-function Previa({ capa, foto, largura = 150, aoArrastar }: { capa: Capa; foto: string | null; largura?: number; aoArrastar?: (dx: number, dy: number) => void }) {
+function Previa({ capa, foto, largura = 150, aoArrastar, aoAbrir }: { capa: Capa; foto: string | null; largura?: number; aoArrastar?: (dx: number, dy: number) => void; aoAbrir?: (src: string) => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const arrasto = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => { if (ref.current) desenhar(ref.current, capa, foto).catch(() => null); }, [capa, foto]);
   return (
     <canvas ref={ref} width={1080} height={1920} aria-label="Prévia da capa"
-      style={{ width: largura, aspectRatio: "9 / 16", borderRadius: 10, display: "block", touchAction: aoArrastar ? "none" : undefined, cursor: aoArrastar ? "grab" : undefined, background: "#121720" }}
+      style={{ width: largura, maxWidth: "100%", aspectRatio: "9 / 16", borderRadius: 10, display: "block", touchAction: aoArrastar ? "none" : undefined, cursor: aoArrastar ? "grab" : aoAbrir ? "zoom-in" : undefined, background: "#121720" }}
+      onClick={() => { if (aoAbrir && ref.current) aoAbrir(ref.current.toDataURL("image/jpeg", 0.9)); }}
       onPointerDown={(e) => { if (!aoArrastar) return; arrasto.current = { x: e.clientX, y: e.clientY }; (e.target as HTMLElement).setPointerCapture(e.pointerId); }}
       onPointerMove={(e) => { if (!aoArrastar || !arrasto.current) return; const esc = 1080 / largura; aoArrastar((e.clientX - arrasto.current.x) * esc, (e.clientY - arrasto.current.y) * esc); arrasto.current = { x: e.clientX, y: e.clientY }; }}
       onPointerUp={() => { arrasto.current = null; }} />
@@ -32,6 +34,7 @@ function Editor({ doc, fotos, galeria, aoSalvar, aoFechar, aoNovaFoto }: {
   const [ref, setRef] = useState(doc?.ref ?? "");
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [grande, setGrande] = useState<string | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const muda = (p: Partial<Capa>) => setC((a) => ({ ...a, ...p }));
   const foto = c.foto ? fotos[c.foto] ?? null : null;
@@ -67,6 +70,8 @@ function Editor({ doc, fotos, galeria, aoSalvar, aoFechar, aoNovaFoto }: {
         <div>
           <Previa capa={c} foto={foto} largura={280} aoArrastar={arrastar} />
           <canvas ref={canvas} hidden />
+          <button type="button" className="btn s peq" style={{ marginTop: 8 }} onClick={async () => { const cv = document.createElement("canvas"); await desenhar(cv, c, foto); setGrande(cv.toDataURL("image/jpeg", 0.9)); }}>Ver grande</button>
+          <Ampliar itens={grande ? [{ src: grande, nome: "Prévia da capa" }] : []} indice={grande ? 0 : null} aoMudar={(i) => { if (i === null) setGrande(null); }} aoBaixar={() => baixar()} />
           {c.fundo === "foto" && <p className="ajuda" style={{ marginTop: 6 }}>Arraste a foto na prévia para enquadrar. A parte entre as faixas escuras é a que aparece no grid.</p>}
         </div>
         <div>
@@ -130,6 +135,7 @@ export default function CapasReel() {
   const [extras, setExtras] = useState<Record<string, string>>({});
   const [galeriaExtra, setGaleriaExtra] = useState<FotoMini[]>([]);
   const [carregandoFoto, setCarregandoFoto] = useState<Record<string, string>>({});
+  const [grande, setGrande] = useState<{ src: string; nome: string } | null>(null);
 
   // A galeria traz só as miniaturas; a foto inteira vem quando ela é escolhida no editor.
   const fotos = { ...(dados?.fotos ?? {}), ...carregandoFoto, ...extras };
@@ -159,7 +165,7 @@ export default function CapasReel() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 14 }}>
         {dados.capas.map((d) => (
           <div key={d.id} className="card" style={{ padding: 10, display: "grid", gap: 8 }}>
-            <Previa capa={d.capa} foto={d.capa.foto ? fotos[d.capa.foto] ?? null : null} />
+            <Previa capa={d.capa} foto={d.capa.foto ? fotos[d.capa.foto] ?? null : null} aoAbrir={(src) => setGrande({ src, nome: d.ref ?? d.titulo })} />
             <small style={{ fontWeight: 600 }}>{d.ref ?? d.titulo}</small>
             <div className="linha" style={{ gap: 6 }}>
               <button type="button" className="btn p peq" onClick={() => { setAberta(d); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>
@@ -169,6 +175,7 @@ export default function CapasReel() {
         ))}
         {!dados.capas.length && <p className="mudo">Nenhuma capa ainda.</p>}
       </div>
+      <Ampliar itens={grande ? [grande] : []} indice={grande ? 0 : null} aoMudar={(i) => { if (i === null) setGrande(null); }} />
     </>
   );
 }

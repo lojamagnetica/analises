@@ -17,6 +17,7 @@ import { dadosCompletos, liberado, prazoDiagnostico, requisito, emOnboarding } f
 import { buscarMeuContrato, pertoDoFim, tempoDoContrato } from "@/lib/contrato";
 import { Renovacao } from "@/components/Renovacao";
 import { MeuDia } from "@/components/MeuDia";
+import { DirecaoDoDia } from "@/components/DirecaoDoDia";
 import { AvisosDaLoja } from "@/components/AvisosDaLoja";
 import { CaixaDaSemana } from "@/components/LeituraDaSemana";
 import { SeusCombinados } from "@/components/SeusCombinados";
@@ -190,6 +191,8 @@ export default function Inicio() {
   const mesCard = planoAtual ? (mes + 1) % 12 : mes;
   const mesCardIso = planoAtual ? meses.proximo : meses.atual;
   const datasCard = (datas ?? []).filter((d) => d.mes === mesCard);
+  // Direção do dia: para a gestora (não o link gerencial), fora do onboarding e com a Gestão aberta nesta loja.
+  const direcao = !onboarding && !gerente && !trancado("/gestao/caixa") && !escondido("/gestao/caixa");
   const diagnosticoNovo = !!ent?.diagnosticoEm && Date.now() - new Date(ent.diagnosticoEm).getTime() < 15 * 86_400_000;
 
   // Seus atalhos: em algumas lojas (portais.menu_ordem com "inicio-atalhos-topo") vão logo depois do "Hoje na campanha".
@@ -260,10 +263,18 @@ export default function Inicio() {
         )}
       </div>
 
+      {/* Direção do dia (MILA, 18/12/2026): Hoje com a ação nº 1, Sua semana, Suas 4 frentes e Seu mês, logo abaixo do topo.
+          Atalhos, rotina completa, Seu time no mês e atitudes ficam abaixo: são ferramenta e detalhe, não direção. */}
+      {direcao && (
+        <DirecaoDoDia portalId={portal.id} loja={lojaFoco} lojas={portal.lojas ?? []} estoque={pers.get(8)?.respostas} ocultos={ocultos}
+          modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }}
+          mentoria={portal.tipo === "Mentoria"} campanha={campanha?.nome ?? null} equipe={daEquipe} />
+      )}
+
       {!onboarding && <>
       {/* Meu dia logo abaixo do topo (pedido da Camilla, 18/12/2026: aparecer na primeira tela). Primeiro o que fazer hoje (Meu dia), depois os atalhos. Os 7 passos saíram do Hub (MILA, 12/12/2026): o caminho da loja é o Placar dos 90 dias. */}
       {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
-        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha}
+        <div className="mt" id="meu-dia"><MeuDia semPlacar={direcao} portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha}
           acaoUm={campanha && campanha.inicio === hoje() ? { texto: `Hoje começa a campanha ${campanha.nome}`, href: portal.area_campanhas ? "/campanhas" : "/campanha", botao: "Abrir a campanha" } : undefined} atalhos={!atalhosNoTopo ? blocoAtalhos : undefined} /></div>
       ) : <>
         {!consultoria && <SempreComVoce />}
@@ -274,7 +285,7 @@ export default function Inicio() {
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
       {!onboarding && atalhosNoTopo && blocoAtalhos}
       {!equipe && <AvisosDaLoja />}
-      {!onboarding && <CaixaDaSemana />}
+      {!onboarding && <div id="caixa-semana"><CaixaDaSemana /></div>}
 
       {entradaAberta && ent && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
@@ -334,7 +345,8 @@ export default function Inicio() {
       {fimContrato && contrato && <Renovacao portalId={portal.id} faltam={fimContrato.faltam} consultoria={consultoria} pedida={contrato.pedida} />}
 
       {/* Com o quadro do mês, os combinados ficam dentro dele ("O que acelerar"). */}
-      {!onboarding && !quadro && <SeusCombinados portalId={portal.id} />}
+      {/* Com a direção do dia, os combinados estão em "Sua semana" (com o prazo e o Feito): não se repetem aqui. */}
+      {!onboarding && !quadro && !direcao && <SeusCombinados portalId={portal.id} />}
 
       {ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
         <p className="ajuda"><Link className="link-loja" href="/comece">▶ Rever o vídeo de boas-vindas e o passo a passo</Link></p>

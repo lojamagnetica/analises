@@ -92,9 +92,9 @@ async function diasComArquivo(admin: SupabaseClient, portal: string, loja: strin
 async function posVendaDia(admin: SupabaseClient, portal: { id: string; loja: string }, loja: string, dia: string, equipe: { id: string; nome: string; loja: string | null }[]) {
   const vendas = await lerVendas(await arquivos(admin, portal.id, loja, dia), dia);
   const h = hoje();
-  // Aparece para a vendedora no dia seguinte à compra; se já passou (relatório atrasado), aparece hoje.
-  const mostrar = soma(dia, 1) > h ? soma(dia, 1) : h;
-  const deOntem = soma(dia, 1) >= h;
+  // Aparece para a vendedora no dia da compra (janela de 24 horas do método); relatório atrasado aparece hoje.
+  const mostrar = dia > h ? dia : h;
+  const deHoje = dia >= h;
   let feitos = 0;
   for (const v of vendas) {
     if (!v.cliente?.trim()) continue;
@@ -108,11 +108,13 @@ async function posVendaDia(admin: SupabaseClient, portal: { id: string; loja: st
     const nome = cap(v.cliente.trim().split(/\s+/).slice(0, 2).join(" "));
     // A mesma compra não entra duas vezes (nem pelo caixa digitado com "Quem comprou hoje").
     const { data: ja } = await admin.from("loja_chamar").select("id").eq("pessoa_id", pessoa.id).eq("tipo", "pos_venda").ilike("nome", nome)
-      .or(`dia.eq.${soma(dia, 1)},resumo.ilike.%${ddmm(dia)}%`).limit(1);
+      .or(`dia.eq.${dia},dia.eq.${soma(dia, 1)},resumo.ilike.%${ddmm(dia)}%`).limit(1);
     if ((ja ?? []).length) continue;
     const marca = loja || portal.loja;
-    const mensagem = `Oi, ${nome.split(" ")[0]}! Aqui é a ${pessoa.nome.split(" ")[0]}, da ${marca}. Foi um prazer te receber ${deOntem ? "ontem" : "aqui na loja"}. Salva o meu número que eu te aviso das novidades e te ajudo no que precisar :)`;
-    const { error } = await admin.from("loja_chamar").insert({ portal_id: portal.id, pessoa_id: pessoa.id, nome, whatsapp: cad?.whatsapp ?? "", resumo: deOntem ? `Comprou ontem (${ddmm(dia)})` : `Comprou em ${ddmm(dia)}`, comprou: v.produtos ?? "", mensagem, ordem: feitos, tipo: "pos_venda", dia: mostrar });
+    // A mensagem pronta da loja (a que a lojista ajustou na Área da equipe, ou o modelo do método).
+    const { data: daLoja } = await admin.rpc("mensagem_da_loja", { p_portal: portal.id, p_tipo: "pos_venda", p_cliente: nome, p_consultora: pessoa.nome, p_loja: marca });
+    const mensagem = (daLoja as string | null) || `Oi, ${nome.split(" ")[0]}! Aqui é a ${pessoa.nome.split(" ")[0]}, da ${marca}. Foi um prazer te receber. Salva o meu número que eu te aviso das novidades e te ajudo no que precisar :)`;
+    const { error } = await admin.from("loja_chamar").insert({ portal_id: portal.id, pessoa_id: pessoa.id, nome, whatsapp: cad?.whatsapp ?? "", resumo: deHoje ? `Comprou hoje (${ddmm(dia)})` : `Comprou em ${ddmm(dia)}`, comprou: v.produtos ?? "", mensagem, ordem: feitos, tipo: "pos_venda", dia: mostrar });
     if (error) { console.error("pós-venda", portal.id, nome, error.message); continue; }
     feitos++;
   }

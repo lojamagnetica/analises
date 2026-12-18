@@ -6,7 +6,8 @@ import type { ClienteChamar, CotaChamar, MensagemDoDia } from "@/lib/vez";
 /** No link pessoal, todo dia: o pós-venda das clientes que compraram (fica até 5 dias, até ela marcar) e as 10 clientes de resgate da semana, cada lista num card. */
 export function ClientesParaChamar({ lista, marcar, cota, transmissao }: { lista: ClienteChamar[]; marcar: (id: string, feito: boolean) => void; cota?: CotaChamar | null; transmissao?: MensagemDoDia[] }) {
   const pos = lista.filter((c) => c.tipo === "pos_venda");
-  const resgate = lista.filter((c) => c.tipo !== "pos_venda");
+  const aniversario = lista.filter((c) => c.tipo === "aniversario");
+  const resgate = lista.filter((c) => c.tipo !== "pos_venda" && c.tipo !== "aniversario");
   // A cota se refaz a cada "Chamei": o que ela já chamou hoje sai do que falta.
   const feitasHoje = resgate.filter((c) => c.feito).length;
   const faltamAgora = resgate.filter((c) => !c.feito).length;
@@ -15,6 +16,7 @@ export function ClientesParaChamar({ lista, marcar, cota, transmissao }: { lista
     <>
       {(transmissao ?? []).map((m, i) => <MensagemDaCampanha key={i} m={m} />)}
       <ListaChamar titulo="Pós-venda" ajuda="Clientes que compraram com você. Mande hoje, sem oferecer nada: é para ela responder e salvar o seu número. Fica aqui até você marcar." lista={pos} marcar={marcar} />
+      <ListaChamar titulo="Aniversário" ajuda="Clientes suas que fazem aniversário. Mande os parabéns hoje, com a mensagem da loja." lista={aniversario} marcar={marcar} />
       <ListaChamar titulo="Clientes para chamar"
         ajuda={cota
           ? `Hoje: chame ${metaHoje} (${Math.min(feitasHoje, metaHoje)} de ${metaHoje} feitas). Faltam ${faltamAgora} até ${cota.ate.slice(8, 10)}/${cota.ate.slice(5, 7)}. A mensagem já está pronta.`

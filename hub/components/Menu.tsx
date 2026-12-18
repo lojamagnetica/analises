@@ -157,6 +157,7 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       ...(vendaDiaria ? [...lojaNaMao("/gestao/minhas-compras"), ...lojaNaMao("/gestao/estoque-loja")] : []),
     ] },
     { id: "pessoas", rotulo: "Pessoas", icone: "team", itens: [
+      it("/time", "Área da equipe", "team", "pessoas"),
       it("/pessoas", "Equipe e vendedoras", "users", "pessoas"),
       it("/mural#escala", "Escala e folgas", "cal", "loja"),
       it("/gestao/vez", "Lista da vez", "users", "gestao"),

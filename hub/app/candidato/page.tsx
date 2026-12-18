@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { ABERTAS, SITUACOES, VALORES_TRABALHO, type Teste } from "@/lib/contratacao";
 import { NomeHub } from "@/components/NomeHub";
 
+import { Icone } from "@/components/Icone";
 // O teste do candidato pelo link, sem login: uma situação por tela; envia tudo no fim.
 const TOTAL = SITUACOES.length + 2; // situações + valores + perguntas abertas
 
@@ -29,7 +30,7 @@ function TesteCandidato() {
   if (pronto) {
     return (
       <div className="card" style={{ textAlign: "center", padding: 32 }}>
-        <div style={{ fontSize: 40 }}>✅</div>
+        <div><Icone nome="check" className="tranca-grande" /></div>
         <h2 style={{ margin: "8px 0" }}>Pronto, {info?.nome.split(" ")[0]}!</h2>
         <p className="mudo" style={{ margin: 0 }}>Suas respostas foram enviadas para a {info?.loja}. Agradecemos por responder com sinceridade.</p>
       </div>

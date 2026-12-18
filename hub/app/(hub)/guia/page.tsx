@@ -43,9 +43,9 @@ function primeirosPassos(e: Entrada | null, persFaltam: number): PassoGuia[] {
 }
 
 const SELO: Record<Estado, { rotulo: string; classe: string }> = {
-  feito: { rotulo: "✅ feito", classe: "feito" },
+  feito: { rotulo: "feito", classe: "feito" },
   aberto: { rotulo: "🔓 aberto agora", classe: "andamento" },
-  fechado: { rotulo: "🔒 abre depois", classe: "espera" },
+  fechado: { rotulo: "abre depois", classe: "espera" },
 };
 
 export default function Guia() {
@@ -67,7 +67,7 @@ export default function Guia() {
     const r = requisito(href.split("?")[0]);
     if (!r) return { aberta: true, texto: "Sempre aberta" };
     if (!ent || liberado(r, ent)) return { aberta: true, texto: "Aberta" };
-    return { aberta: false, texto: `🔒 Abre quando você ${NOME_REQUISITO[r]}` };
+    return { aberta: false, texto: `Abre quando você ${NOME_REQUISITO[r]}` };
   };
 
   return (
@@ -122,7 +122,7 @@ export default function Guia() {
                 <div key={i.href} className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <div className="linha entre" style={{ gap: 6 }}>
                     <b className="linha" style={{ gap: 8 }}><Icone nome={i.icone} tamanho={18} /> {i.rotulo}{t?.novo && <span className="selo alerta" style={{ fontSize: 10.5 }}>Novo</span>}</b>
-                    <span className={`selo ${q.aberta ? "feito" : "espera"}`} style={{ fontSize: 11 }}>{q.aberta ? q.texto : "🔒 fechada"}</span>
+                    <span className={`selo ${q.aberta ? "feito" : "espera"}`} style={{ fontSize: 11 }}>{q.aberta ? q.texto : "fechada"}</span>
                   </div>
                   {t && <p style={{ margin: 0, fontSize: 14 }}>{t.oque}</p>}
                   {t && t.passos.length > 0 && (

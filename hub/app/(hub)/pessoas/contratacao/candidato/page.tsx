@@ -108,7 +108,7 @@ function PaginaCandidato() {
             {ROTEIRO.filter((q) => q.ponto === p.id).map((q) => (
               <div key={q.id} className="mb">
                 <b style={{ fontSize: 14.5 }}>&quot;{q.pergunta}&quot;</b>
-                <div style={{ fontSize: 13, margin: "4px 0" }}><span>✅ {q.bom}</span><br /><span>⚠️ {q.atencao}</span></div>
+                <div style={{ fontSize: 13, margin: "4px 0" }}><span>{q.bom}</span><br /><span>{q.atencao}</span></div>
                 <textarea rows={2} placeholder="O que a pessoa respondeu" value={e.anotacoes?.[q.id] ?? ""} onChange={(x) => anotar(q.id, x.target.value)} />
               </div>
             ))}

@@ -205,7 +205,7 @@ export default function Inicio() {
               gravarAtalhoVisto(portal.id, a.href, em).catch(() => undefined);
             }}>
             <span className="quadrado"><Icone nome={a.icone} /></span>
-            {a.rotulo}{trancado(a.href) ? " 🔒" : ""}
+            {a.rotulo}{trancado(a.href) ? <> <Icone nome="lock" className="tranca" /></> : null}
             {(comNovidade(a.href) || (analiseNova && a.href === "/conteudo")) && <small className="novidade">tem novidade</small>}
             {/* Lista da vez: os atendimentos de cada vendedora, hoje e no mês. */}
             {/* PLANEJE do mês seguinte: o prazo de envio para a Camilla (dia 20) à vista, ou o enviado ✓. */}
@@ -362,7 +362,7 @@ export default function Inicio() {
         ) : (
           <>
             <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}>
-              <h3>Plano de ação{trancado("/plano") ? " 🔒" : ""}</h3>
+              <h3>Plano de ação{trancado("/plano") ? <> <Icone nome="lock" className="tranca" /></> : null}</h3>
               {trancado("/plano") ? (
                 <p className="mudo">Seu plano é montado a partir do seu Diagnóstico. Ele abre quando o Diagnóstico ficar pronto.</p>
               ) : (

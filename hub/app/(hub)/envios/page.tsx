@@ -162,9 +162,9 @@ export default function Envios() {
         <h3 style={{ margin: 0 }}>Mural da loja e dúvidas</h3>
         <p className="ajuda" style={{ margin: "4px 0 8px" }}>Toda semana, imprima o mural e atualize o que mudou (metas, eventos e valores).</p>
         <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
-          <Link className="btn s peq" href="/mural">🖨️ Imprimir o mural da semana</Link>
-          <Link className="btn s peq" href="/assistente">💬 Fale com a Camilla</Link>
-          <Link className="btn s peq" href="/gestao/caixa">🧾 Fechamento de caixa</Link>
+          <Link className="btn s peq" href="/mural">Imprimir o mural da semana</Link>
+          <Link className="btn s peq" href="/assistente">Fale com a Camilla</Link>
+          <Link className="btn s peq" href="/gestao/caixa">Fechamento de caixa</Link>
         </div>
       </div>
     </>

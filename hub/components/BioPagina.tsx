@@ -102,10 +102,10 @@ export function BioPagina({ p, aoClicar, previa }: { p: BioPublica; aoClicar?: (
             case "link":
               return <div key={b.id}>{link(b, b.titulo || "Link", botao(false))}</div>;
             case "acao":
-              if (!p.acao) return previa ? <div key={b.id} style={{ ...cartao, opacity: 0.6, fontSize: 13.5 }}>🚀 Ação do mês: aparece sozinha quando você tiver uma ação ativa em Vendas › Ações do Mês.</div> : null;
+              if (!p.acao) return previa ? <div key={b.id} style={{ ...cartao, opacity: 0.6, fontSize: 13.5 }}>Ação do mês: aparece sozinha quando você tiver uma ação ativa em Vendas › Ações do Mês.</div> : null;
               return (
                 <div key={b.id} style={cartao}>
-                  <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: m.suave }}>🚀 {b.titulo || "Ação do mês"}</div>
+                  <div style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em", color: m.suave }}>{b.titulo || "Ação do mês"}</div>
                   <div style={{ fontSize: 17, fontWeight: 800, margin: "4px 0" }}>{p.acao.titulo}</div>
                   {(p.acao.oferta || p.acao.resumo) && <p style={{ margin: "0 0 10px", fontSize: 14 }}>{p.acao.oferta || p.acao.resumo}</p>}
                   {link(b, "Quero aproveitar", botao(true), p.acao)}
@@ -114,9 +114,9 @@ export function BioPagina({ p, aoClicar, previa }: { p: BioPublica; aoClicar?: (
             case "local":
               return (
                 <div key={b.id} style={cartao}>
-                  <div style={{ fontWeight: 800, marginBottom: 4 }}>📍 {b.titulo || "Como chegar"}</div>
+                  <div style={{ fontWeight: 800, marginBottom: 4 }}>{b.titulo || "Como chegar"}</div>
                   {b.endereco && <div style={{ fontSize: 14 }}>{b.endereco}</div>}
-                  {b.horario && <div style={{ fontSize: 14, color: m.suave, marginTop: 4, whiteSpace: "pre-wrap" }}>🕒 {b.horario}</div>}
+                  {b.horario && <div style={{ fontSize: 14, color: m.suave, marginTop: 4, whiteSpace: "pre-wrap" }}>{b.horario}</div>}
                   {b.endereco && <div style={{ marginTop: 10 }}>{link(b, "Abrir no mapa", { ...botao(false), background: m.fundo, color: m.texto })}</div>}
                 </div>
               );

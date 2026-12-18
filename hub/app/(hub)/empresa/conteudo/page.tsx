@@ -104,7 +104,7 @@ function Conteudo() {
         <>
           <Titulo titulo="Conteúdo da casa" sub="Planejamento, roteiros e carrosséis prontos da empresa, do seu perfil e o calendário da Claudia." />
           <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
-            <Link className="btn s peq" href="/empresa/conteudo/pautas">🔥 Pautas quentes das lojas →</Link>
+            <Link className="btn s peq" href="/empresa/conteudo/pautas">Pautas quentes das lojas →</Link>
             <Link className="btn s peq" href="/empresa/conteudo/marca">Kit da marca Lojas Magnéticas →</Link>
           </div>
         </>

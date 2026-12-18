@@ -13,12 +13,9 @@ const PASTA = "/marca/camilla-ribeiro";
 const AP = "animal-print";
 
 const AP_DESTAQUES: Arquivo[] = [
-  { arq: `${AP}/destaques/destaque-formacao.png`, rotulo: "Formação", alto: true },
-  { arq: `${AP}/destaques/destaque-destaques.png`, rotulo: "Destaques", alto: true },
-  { arq: `${AP}/destaques/destaque-treinamento.png`, rotulo: "Treinamento", alto: true },
-  { arq: `${AP}/destaques/destaque-novo.png`, rotulo: "Novo", alto: true },
-  { arq: `${AP}/destaques/destaque-comunidade.png`, rotulo: "Comunidade", alto: true },
-];
+  ["comece-aqui", "Comece aqui"], ["quem-sou", "Quem sou"], ["metodo", "Método"],
+  ["formacao", "Formação"], ["resultados", "Resultados"], ["palestras", "Palestras"],
+].map(([a, r]) => ({ arq: `${AP}/destaques/capa-${a}.png`, rotulo: r, alto: true }));
 const AP_FRASES: Arquivo[] = [
   { arq: `${AP}/feed/frase-01-meta-zebra.png`, rotulo: "Frase · Bateu a meta? Comemore." },
   { arq: `${AP}/feed/frase-02-dono-veludo.png`, rotulo: "Frase · Ninguém vai querer mais que o dono." },

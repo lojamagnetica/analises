@@ -31,7 +31,7 @@ const AP_REELS: Arquivo[] = [
   { arq: `${AP}/reels/capa-reel-meta-do-time.png`, rotulo: "Capa de reel · O time sabe a meta de hoje?", alto: true },
 ];
 const AP_HUB: Arquivo[] = [
-  ...Array.from({ length: 7 }, (_, i) => ({ arq: `${AP}/hub/slide-${i + 1}.png`, rotulo: `Por dentro do magnética.hub · ${i + 1}` })),
+  ...Array.from({ length: 8 }, (_, i) => ({ arq: `${AP}/hub/slide-${i + 1}.png`, rotulo: `Hub · 4 frentes da loja · ${i + 1}` })),
   { arq: `${AP}/hub/story-capa.png`, rotulo: "Story · Calendário de conteúdo", alto: true },
 ];
 const CANVA = [

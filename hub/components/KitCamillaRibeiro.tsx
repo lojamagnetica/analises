@@ -1,10 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { BASE } from "@/lib/config";
+import { Ampliar } from "@/components/Ampliar";
 
 // Kit do perfil pessoal da Camilla (@camillaribeiromentora), em alta para baixar.
-// Desde 18/12/2026 a identidade é a do pack Animal Print (paleta e letras abaixo). O kit bordô de 16/12 fica recolhido no fim,
-// só com os stories dos destaques que ainda não foram refeitos no pack.
+// Desde 18/12/2026 a identidade é a do pack Animal Print (paleta e letras abaixo). Os stories dos destaques foram refeitos no pack
+// (os arquivos bordô antigos continuam em /stories, fora da página).
 type Arquivo = { arq: string; rotulo: string; alto?: boolean; largo?: boolean };
 
 const PASTA = "/marca/camilla-ribeiro";
@@ -29,7 +31,7 @@ const AP_REELS: Arquivo[] = [
   { arq: `${AP}/reels/capa-reel-meta-do-time.png`, rotulo: "Capa de reel · O time sabe a meta de hoje?", alto: true },
 ];
 const AP_HUB: Arquivo[] = [
-  ...Array.from({ length: 7 }, (_, i) => ({ arq: `${AP}/hub/slide-${i + 1}.png`, rotulo: `Por dentro do magnética.hub · ${i + 1}` })),
+  ...Array.from({ length: 8 }, (_, i) => ({ arq: `${AP}/hub/slide-${i + 1}.png`, rotulo: `Hub · 4 frentes da loja · ${i + 1}` })),
   { arq: `${AP}/hub/story-capa.png`, rotulo: "Story · Calendário de conteúdo", alto: true },
 ];
 const CANVA = [
@@ -49,7 +51,7 @@ const DESTAQUES: { pasta: string; nome: string; stories: number }[] = [
 const storiesDe = (d: (typeof DESTAQUES)[number]): Arquivo[] =>
   Array.from({ length: d.stories }, (_, i) => {
     const n = String(i + 1).padStart(2, "0");
-    return { arq: `stories/${d.pasta}/${d.pasta}-${n}.png`, rotulo: `${d.nome} · ${n}`, alto: true };
+    return { arq: `${AP}/stories/${d.pasta}/${d.pasta}-${n}.png`, rotulo: `${d.nome} · ${n}`, alto: true };
   });
 
 const CORES = [
@@ -61,19 +63,24 @@ const CORES = [
 ];
 
 function Grade({ itens }: { itens: Arquivo[] }) {
+  const [ver, setVer] = useState<number | null>(null);
   return (
+    <>
     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: 12 }}>
       {itens.map((i) => (
         <div key={i.arq} className="card" style={{ padding: 10, display: "flex", flexDirection: "column", gap: 8, minWidth: 0, gridColumn: i.largo ? "1 / -1" : undefined }}>
           <div style={{ background: "var(--soft)", borderRadius: 10, aspectRatio: i.alto ? "9 / 16" : i.largo ? undefined : "1", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${BASE}${PASTA}/${i.arq}`} alt={i.rotulo} loading="lazy" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+            <img src={`${BASE}${PASTA}/${i.arq}`} alt={i.rotulo} loading="lazy" onClick={() => setVer(itens.indexOf(i))} title="Ver grande" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", cursor: "zoom-in" }} />
           </div>
           <span style={{ fontSize: "var(--fs-apoio)", fontWeight: 600, overflowWrap: "anywhere" }}>{i.rotulo}</span>
           <a className="btn s peq" href={`${BASE}${PASTA}/${i.arq}`} download={i.arq.split("/").pop()}>Baixar</a>
         </div>
       ))}
     </div>
+    <Ampliar itens={itens.map((i) => ({ src: `${BASE}${PASTA}/${i.arq}`, nome: i.rotulo }))} indice={ver} aoMudar={setVer}
+      aoBaixar={(k) => { const a = document.createElement("a"); a.href = `${BASE}${PASTA}/${itens[k].arq}`; a.download = itens[k].arq.split("/").pop() ?? "arquivo.png"; a.click(); }} />
+    </>
   );
 }
 
@@ -105,6 +112,17 @@ export function KitCamillaRibeiro() {
       </div>
 
       <div className="card mb">
+        <h2>Stories dos destaques</h2>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>A sequência de cada destaque refeita no pack (veludo, zebra, arco, polaroid, selo e pastas), 1080×1920, na ordem de postar.</p>
+        {DESTAQUES.map((d) => (
+          <div key={d.pasta}>
+            <h3 style={{ margin: "16px 0 8px" }}>{d.nome}</h3>
+            <Grade itens={storiesDe(d)} />
+          </div>
+        ))}
+      </div>
+
+      <div className="card mb">
         <h2>Posts prontos do feed</h2>
         <h3 style={{ margin: "8px 0 8px" }}>Frases e fixado</h3>
         <Grade itens={AP_FRASES} />
@@ -115,21 +133,11 @@ export function KitCamillaRibeiro() {
       </div>
 
       <div className="card mb">
-        <h2>Carrossel · Por dentro do magnética.hub</h2>
-        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Telas reais do calendário de conteúdo do Hub, com uma loja de exemplo. 7 slides 4:5 e a capa de story.</p>
+        <h2>Carrossel · Hub: 4 frentes da loja</h2>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>As 4 frentes da loja (estoque, pessoas, clientes e conteúdo) com telas reais do Hub e uma loja de exemplo. 8 slides 4:5 e a capa de story.</p>
         <Grade itens={AP_HUB} />
       </div>
 
-      <details className="card">
-        <summary style={{ cursor: "pointer", fontWeight: 700 }}>Kit anterior (bordô, 16/12) · stories dos destaques ainda não refeitos no pack</summary>
-        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)", marginTop: 8 }}>A identidade bordô saiu em 18/12. Os textos destes stories continuam valendo; as artes ainda estão na identidade antiga.</p>
-        {DESTAQUES.map((d) => (
-          <div key={d.pasta}>
-            <h3 style={{ margin: "16px 0 8px" }}>{d.nome}</h3>
-            <Grade itens={storiesDe(d)} />
-          </div>
-        ))}
-      </details>
     </>
   );
 }

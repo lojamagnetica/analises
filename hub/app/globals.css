@@ -1248,3 +1248,5 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
   .dd-lista li { grid-template-columns: 1fr auto; }
   .dd-item-acoes { grid-column: 1 / -1; justify-content: flex-start; }
 }
+/* Capas de reel (Minha área): prévia em cima no celular. */
+@media (max-width: 700px) { .capas-editor { grid-template-columns: 1fr !important; } }

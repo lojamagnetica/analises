@@ -8,6 +8,7 @@ import { Titulo } from "@/components/Titulo";
 const ABAS = [
   { id: "conteudo", rotulo: "Meu conteúdo", href: "/empresa/conteudo?perfil=camilla" },
   { id: "marca", rotulo: "Minha marca", href: "/empresa/conteudo?perfil=camilla&aba=marca" },
+  { id: "capas", rotulo: "Capas de reel", href: "/empresa/estudio/capas" },
   { id: "estudio", rotulo: "Estúdio", href: "/empresa/estudio" },
 ] as const;
 

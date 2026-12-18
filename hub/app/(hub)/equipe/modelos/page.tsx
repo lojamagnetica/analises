@@ -106,13 +106,14 @@ function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
       {d.motivo && <div className="aviso mt" style={nao ? undefined : { opacity: 0.85 }}><b>{nao ? "Por que não é reproduzível:" : "Nota:"}</b> {d.motivo}</div>}
       <div className="lado-a-lado mt">
         <figure><figcaption>Original enviado</figcaption>{d.capa ? <img src={d.capa} alt={`Original: ${d.nome}`} /> : <div className="mudo">Sem imagem</div>}</figure>
-        <figure><figcaption>Modelo montado com uma marca de exemplo</figcaption><PreviaModelo modelo={comoModelo(d)} marca={MARCA_EXEMPLO} largura={300} /></figure>
+        <figure><figcaption>Com marca de exemplo</figcaption><PreviaModelo modelo={comoModelo(d)} marca={MARCA_EXEMPLO} largura={260} /></figure>
+        <figure><figcaption>Com as fotos trocadas pela loja</figcaption><PreviaModelo modelo={comoModelo(d)} marca={MARCA_EXEMPLO} largura={260} fotosDeTeste /></figure>
       </div>
       <small className="mudo">{d.campos.filter((c) => c.tipo !== "foto").length} textos editáveis (já com o texto do design como sugestão) · {d.campos.filter((c) => c.tipo === "foto").length} fotos{(d.zonas ?? []).some((z) => z.tipo === "logo") ? " · lugar da logo (sobre a foto, sai junto com ela quando a loja troca)" : ""}.</small>
       {erro && <div className="aviso mt" style={{ color: "var(--red)" }}>{erro}</div>}
       {d.situacao !== "devolvido" && (
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
-          {nao && <BotaoReconverter d={d} fazer={fazer} />}
+          <BotaoReconverter d={d} fazer={fazer} />
           {confirma ? (
             <><small>Aprovar e liberar na biblioteca das lojas?</small>
               <button type="button" className="btn p peq" onClick={() => fazer(() => decidirModelo(d.id, "aprovado", por))}>Sim, aprovar</button>

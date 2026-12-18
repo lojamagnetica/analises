@@ -112,10 +112,16 @@ export async function listarParaRevisar(): Promise<Design[]> {
 /** Reconverter: o agente lê de novo o mesmo original; a conversão nova entra na fila e a antiga fica "substituida" (nada é apagado). */
 export async function reconverterModelo(d: Pick<Design, "id" | "nome" | "colecao" | "segmento" | "objetivo" | "original" | "capa" | "largura" | "altura" | "ordem">): Promise<Conversao> {
   if (!d.original || !d.capa) throw new Error("Este modelo não guardou o original. Suba o arquivo de novo.");
-  const nova = await chamarAgente({ original: d.original, url: d.capa, largura: d.largura, altura: d.altura, nome: d.nome, ordem: d.ordem ?? 0, segmento: d.segmento, objetivo: d.objetivo ?? "desejo", colecao: d.colecao });
-  if (!nova.id) throw new Error(nova.motivo ?? "O agente não converteu. Tente de novo.");
-  const { data, error } = await sb().from("modelos_design").update({ situacao: "substituido", substituido_por: nova.id }).eq("id", d.id).select("id");
-  if (error || !data?.length) throw new Error("A conversão nova entrou na fila, mas a antiga não saiu dela. Atualize a página.");
+  // A antiga sai da fila antes (libera o nome); se o agente falhar, ela volta como estava.
+  const { data: antes } = await sb().from("modelos_design").select("situacao").eq("id", d.id).maybeSingle();
+  const { data, error } = await sb().from("modelos_design").update({ situacao: "substituido" }).eq("id", d.id).select("id");
+  if (error || !data?.length) throw new Error("Não consegui tirar a conversão antiga da fila. Atualize a página.");
+  const voltar = () => sb().from("modelos_design").update({ situacao: antes?.situacao ?? "devolvido" }).eq("id", d.id);
+  let nova: Conversao;
+  try { nova = await chamarAgente({ original: d.original, url: d.capa, largura: d.largura, altura: d.altura, nome: d.nome, ordem: d.ordem ?? 0, segmento: d.segmento, objetivo: d.objetivo ?? "desejo", colecao: d.colecao }); }
+  catch (e) { await voltar(); throw e; }
+  if (!nova.id) { await voltar(); throw new Error(nova.motivo ?? "O agente não converteu. Tente de novo."); }
+  await sb().from("modelos_design").update({ substituido_por: nova.id }).eq("id", d.id);
   return nova;
 }
 

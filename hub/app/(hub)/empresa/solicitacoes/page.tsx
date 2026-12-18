@@ -9,7 +9,7 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 import {
-  atrasada, buscarSolicitacoes, criarSolicitacao, DONOS, donoPadrao, prazoPadrao, TIPOS, tipoDoTexto,
+  anexosSoNaConversa, arquivarAntigos, atrasada, buscarSolicitacoes, criarSolicitacao, DONOS, donoPadrao, prazoPadrao, TIPOS, tipoDoTexto,
   type Dono, type Solicitacao, type TipoSol,
 } from "@/lib/fila";
 import { roteiroDoTexto } from "@/lib/suporte";
@@ -47,7 +47,10 @@ function Nova({ lojas, criada }: { lojas: { id: string; loja: string }[]; criada
 }
 
 export default function Solicitacoes() {
-  const { aprova } = useEquipe();
+  const { aprova, nome } = useEquipe();
+  // Anexos de loja que ficaram só no chat antes de 18/12: um toque arquiva todos na loja certa, cada um com a sua pendência.
+  const { dados: soNoChat, recarregar: recarregarChat } = useDados(async () => (await anexosSoNaConversa()).length, []);
+  const [arquivando, setArquivando] = useState("");
   const [vista, setVista] = useState<Vista | null>(null);
   const [tipo, setTipo] = useState<TipoSol | "todos">("todos");
   const [busca, setBusca] = useState("");
@@ -92,6 +95,17 @@ export default function Solicitacoes() {
         <div className="kpi"><small>Decisões da Camilla</small><b style={{ fontSize: 28 }}>{conta.camilla}</b></div>
         <div className="kpi"><small>Atrasadas</small><b style={{ fontSize: 28, color: conta.atrasadas ? "var(--red)" : "var(--feito)" }}>{conta.atrasadas}</b></div>
       </div>
+
+      {!!soNoChat && (
+        <div className="aviso mb linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+          <span>{soNoChat} {soNoChat === 1 ? "mensagem tem anexo" : "mensagens têm anexos"} de loja que ficaram só na conversa.</span>
+          <button type="button" className="btn p peq" disabled={!!arquivando} onClick={async () => {
+            setArquivando("Arquivando…");
+            try { const n = await arquivarAntigos((nome ?? "").split(" ")[0]); setArquivando(`${n} arquivos foram para as pastas das lojas.`); recarregarChat(); recarregar(); } catch (e) { setArquivando((e as Error).message); }
+          }}>Arquivar todos nas lojas</button>
+          {arquivando && <small>{arquivando}</small>}
+        </div>
+      )}
 
       {v === "triagem" && conta.triagem > 0 && (
         <div className="aviso mb">Estas chegaram sem dono (as mensagens e lembretes que estavam abertos vieram para cá em 18/12, nenhum foi apagado). Para cada uma: escolha o dono e o prazo, ou marque "Não precisa mais".</div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Carregando, useDados } from "@/lib/hub";
 import { dataHora } from "@/lib/formato";
@@ -45,7 +46,7 @@ export function EncontroEditar() {
           <input type="date" aria-label="Recesso de" value={r.de} style={{ maxWidth: 170 }} onChange={(x) => muda({ recessos: (v.recessos ?? []).map((y, k) => (k === i ? { ...y, de: x.target.value } : y)) })} />
           <span className="mudo">a</span>
           <input type="date" aria-label="Recesso até" value={r.ate} style={{ maxWidth: 170 }} onChange={(x) => muda({ recessos: (v.recessos ?? []).map((y, k) => (k === i ? { ...y, ate: x.target.value } : y)) })} />
-          <button type="button" className="link-loja" onClick={() => { if (confirm("Tirar este recesso?")) muda({ recessos: (v.recessos ?? []).filter((_, k) => k !== i) }); }}>tirar</button>
+          <button type="button" className="link-loja" onClick={async () => { if ((await confirmar("Tirar este recesso?"))) muda({ recessos: (v.recessos ?? []).filter((_, k) => k !== i) }); }}>tirar</button>
         </div>
       ))}
       <button type="button" className="btn s peq" onClick={() => muda({ recessos: [...(v.recessos ?? []), { de: "", ate: "" }] })}>+ Recesso</button>
@@ -55,7 +56,7 @@ export function EncontroEditar() {
       <div className="linha mt" style={{ gap: 8 }}>
         <button className="btn p peq" type="submit">Salvar</button>
         {v.link && <button className="btn s peq" type="button" onClick={async () => {
-          if (!confirm("Tirar o encontro em grupo do Hub? As mentoradas deixam de ver o botão.")) return;
+          if (!(await confirmar("Tirar o encontro em grupo do Hub? As mentoradas deixam de ver o botão."))) return;
           const vazio = { ...v, link: "", primeiro: "" };
           await salvarEncontro(vazio); setE(vazio); setAviso("Encontro em grupo tirado do Hub.");
         }}>Tirar do Hub</button>}

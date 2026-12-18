@@ -5,8 +5,7 @@ import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { ACESSO_GERENTE, Carregando, primeiroNome, useDados, useLojaFoco, usePortal, useHub } from "@/lib/hub";
 import { buscarContratoFoco } from "@/lib/foco";
-import { estiloCapa } from "@/lib/capa";
-import { TrocarFotoDaLoja } from "@/components/TrocarFotoDaLoja";
+import { estiloCapa, fotoDoSegmento, lerFotosSegmento, segmentoDaLoja, type FotosSegmento } from "@/lib/capa";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta, dataHora, dia, hoje, mesAtual, MESES_ABREV } from "@/lib/formato";
 import { buscarPlanos, mesDoPlano, mesesDoInicio, semanaDoDia } from "@/lib/plano-mes";
@@ -27,7 +26,6 @@ import { buscarNovidades, juntarMarcados } from "@/lib/novidades-atalhos";
 import { RankingDoMes } from "@/components/RankingVendedoras";
 import { areaFechada } from "@/lib/bussola";
 import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
-import { CampanhaNoTopo, HojeNaCampanha } from "@/components/HojeNaCampanha";
 import { QuadroDoMes } from "@/components/QuadroDoMes";
 import { gamificacaoLigada } from "@/lib/vez";
 import { analisePendente } from "@/lib/instagram";
@@ -64,6 +62,8 @@ export default function Inicio() {
   const consultoria = portal.tipo === "Consultoria";
   const mes = mesAtual();
   useEffect(() => { document.title = "Início · magnética.hub"; }, []);
+  const [fotosSeg, setFotosSeg] = useState<FotosSegmento | null>(null);
+  useEffect(() => { lerFotosSegmento().then(setFotosSeg).catch(() => setFotosSeg({})); }, []);
   // Atalhos que ficam laranja quando tem novidade que a LOJA ainda não abriu. Só a lojista tira o laranja:
   // a Camilla e o time (inclusive "ver como loja") veem o mesmo laranja que a loja e não marcam nada (MILA, 12/12/2026).
   const visaoEquipe = equipe && !comoLoja;
@@ -103,7 +103,7 @@ export default function Inicio() {
     const { data } = await supabaseBrowser().rpc("responsaveis_das_lojas", { p: portal.id });
     return (data ?? []) as { loja: string; nome: string }[];
   }, [portal.id]);
-  // Modo campanha: com uma campanha valendo (do preparo ao fim), ela sobe para o topo e o time fica recolhido.
+  // Modo campanha: com uma campanha valendo (do preparo ao fim), ela fica no atalho e o time fica recolhido no Meu dia.
   const { dados: camp } = useDados(async () => {
     const c = await buscarCampanhaAtiva(portal.id, undefined, lojaFoco || portal.lojas?.[0] || "").catch(() => null);
     return c ? { c, posts: await buscarPostsDoDia(portal.id, undefined, c.loja).catch(() => []) } : null;
@@ -171,6 +171,7 @@ export default function Inicio() {
   const trancado = (href: string) => { if (!equipe && areaFechada(href)) return true;
     // Área Conteúdo com cadeado nesta loja (Equipe › portal): o atalho da Análise do Instagram mostra o cadeado.
     if (!equipe && href.startsWith("/conteudo") && (portal.menu_trancado ?? []).includes("conteudo")) return true;
+    if (!equipe && (portal.menu_trancado ?? []).includes(href.split(/[?#]/)[0])) return true;
     if (!equipe && href === "/conteudo/montador" && temMontador === false && (portal.menu_trancado ?? []).includes("marca")) return true; const r = requisito(href.split("?")[0]); return !!ent && !!r && !liberado(r, ent); };
   const entradaAberta = !!ent && !ent.livre && !dadosCompletos(ent);
   // Onboarding: o Início mostra só a boas-vindas e o passo a passo de envio.
@@ -205,7 +206,7 @@ export default function Inicio() {
               gravarAtalhoVisto(portal.id, a.href, em).catch(() => undefined);
             }}>
             <span className="quadrado"><Icone nome={a.icone} /></span>
-            {a.rotulo}{trancado(a.href) ? " 🔒" : ""}
+            {a.rotulo}{trancado(a.href) ? <> <Icone nome="lock" className="tranca" /></> : null}
             {(comNovidade(a.href) || (analiseNova && a.href === "/conteudo")) && <small className="novidade">tem novidade</small>}
             {/* Lista da vez: os atendimentos de cada vendedora, hoje e no mês. */}
             {/* PLANEJE do mês seguinte: o prazo de envio para a Camilla (dia 20) à vista, ou o enviado ✓. */}
@@ -232,33 +233,44 @@ export default function Inicio() {
           <Link className="btn s" href="/clientes">Minhas clientes</Link>
         </div>
       )}
-      <div className="heroi mt" style={estiloCapa(portal.foto_capa)}>
-        <div>
-          <h1>{socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}</h1>
-          <p>{portal.lojas?.length > 1
-            ? `Este é o Hub da ${portal.lojas.join(" e ")}. Tudo das suas lojas em um lugar só.`
-            : `Este é o Hub da ${portal.loja}. Tudo da sua loja em um lugar só.`}</p>
+      {/* Topo compacto (Caso 6, ajuste fino): saudação numa linha, foto pequena ao lado e o Contrato de Foco em cartão fino,
+          para o Meu dia e a rotina aparecerem na primeira tela. */}
+      {/* A foto é a oficial do segmento da loja (Empresa › Marca), nunca subida pela loja; sem foto, a seda bordô. */}
+      <div className="heroi compacto mt" style={estiloCapa(fotoDoSegmento(fotosSeg, segmentoDaLoja(portal)))}>
+        <div className="heroi-saudacao">
+          <h1 title={portal.lojas?.length > 1 ? `Hub da ${portal.lojas.join(" e ")}` : `Hub da ${portal.loja}`}>
+            {socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}
+          </h1>
         </div>
         {/* O quadro "Próximo encontro no Meet" saiu do Início (pedido da Camilla, 22/11/2026). */}
-        {!onboarding && campanha && !portal.area_campanhas && <CampanhaNoTopo c={campanha} />}
+        {/* A campanha não aparece no topo: no Início ela fica só no atalho (regra: nada se repete em dois blocos). */}
         {/* Contrato de Foco: faixa larga e baixa logo abaixo do nome (o resultado à esquerda, a meta e o de acordo à direita). */}
         {!onboarding && foco?.resultado && !gerente && (
           <Link href="/painel" className="meet foco" style={{ color: "inherit", textDecoration: "none" }}>
             <div className="foco-texto">
               <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.78)" }}>Contrato de Foco · o resultado nº 1</small>
               {/* No Início vai a versão curta; o contrato completo fica no Diagnóstico. */}
-              <b style={{ display: "block", marginTop: 6, lineHeight: 1.2, fontFamily: "var(--font-marca)", fontSize: 24, fontWeight: 600 }}>{foco.curto?.trim() || foco.resultado}</b>
+              <b style={{ display: "block", marginTop: 2, lineHeight: 1.2, fontFamily: "var(--font-marca)", fontSize: 18, fontWeight: 600 }}>{foco.curto?.trim() || foco.resultado}</b>
             </div>
             <div className="foco-linha">
               <span>{foco.de_acordo_em ? `✓ De acordo em ${dataCurta(foco.de_acordo_em.slice(0, 10))} · ver o contrato` : equipe ? "Esperando o de acordo da loja" : "Falta o seu de acordo · toque para ver"}</span>
             </div>
           </Link>
         )}
-        {!gerente && <TrocarFotoDaLoja />}
       </div>
 
+      {!onboarding && <>
+      {/* Meu dia logo abaixo do topo (pedido da Camilla, 18/12/2026: aparecer na primeira tela). Primeiro o que fazer hoje (Meu dia), depois os atalhos. Os 7 passos saíram do Hub (MILA, 12/12/2026): o caminho da loja é o Placar dos 90 dias. */}
+      {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
+        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha}
+          acaoUm={campanha && campanha.inicio === hoje() ? { texto: `Hoje começa a campanha ${campanha.nome}`, href: portal.area_campanhas ? "/campanhas" : "/campanha", botao: "Abrir a campanha" } : undefined} atalhos={!atalhosNoTopo ? blocoAtalhos : undefined} /></div>
+      ) : <>
+        {!consultoria && <SempreComVoce />}
+        {!atalhosNoTopo && blocoAtalhos}
+      </>}
+      </>}
+
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
-      {!onboarding && campanha && camp && <HojeNaCampanha c={campanha} posts={camp.posts} />}
       {!onboarding && atalhosNoTopo && blocoAtalhos}
       {!equipe && <AvisosDaLoja />}
       {!onboarding && <CaixaDaSemana />}
@@ -280,7 +292,7 @@ export default function Inicio() {
 
       {esperandoDiag && ent && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--green)" }}>
-          <h3 style={{ marginTop: 0 }}>Recebemos tudo! 🎉</h3>
+          <h3 style={{ marginTop: 0 }}>Recebemos tudo!</h3>
           <p className="mudo" style={{ margin: 0 }}>
             Seu Diagnóstico fica pronto na quarta-feira depois de 5 dias úteis do envio{ent.dadosEm ? <>: <b>{dataCurta(prazoDiagnostico(ent.dadosEm))}</b></> : ""}.
             Assim que ele sair, o Plano de Ação e as outras áreas abrem para você.
@@ -291,7 +303,7 @@ export default function Inicio() {
 
       {diagnosticoNovo && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--green)" }}>
-          <h3 style={{ marginTop: 0 }}>Seu Diagnóstico está pronto! 🎉</h3>
+          <h3 style={{ marginTop: 0 }}>Seu Diagnóstico está pronto!</h3>
           <p className="mudo" style={{ margin: 0 }}>Veja como a sua loja está hoje: estoque, compras, linhas, fornecedores e a análise do seu Instagram. O seu Plano de Ação e as ferramentas da mentoria também já abriram.</p>
           <Link className="btn p peq mt" href="/painel">Ver o meu Diagnóstico →</Link>
         </div>
@@ -323,15 +335,6 @@ export default function Inicio() {
       {/* Com o quadro do mês, os combinados ficam dentro dele ("O que acelerar"). */}
       {!onboarding && !quadro && <SeusCombinados portalId={portal.id} />}
 
-      {!onboarding && <>
-      {/* Primeiro o que fazer hoje (Meu dia), depois os atalhos. Os 7 passos saíram do Hub (MILA, 12/12/2026): o caminho da loja é o Placar dos 90 dias. */}
-      {!trancado("/gestao/caixa") && !escondido("/gestao/caixa") ? (
-        <div className="mt"><MeuDia portalId={portal.id} estoque={pers.get(8)?.respostas} modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }} lojas={portal.lojas ?? []} canais={portal.canais ?? []} lateral={<RankingDoMes compacto />} campanha={!!campanha} atalhos={!atalhosNoTopo ? blocoAtalhos : undefined} /></div>
-      ) : <>
-        {!consultoria && <SempreComVoce />}
-        {!atalhosNoTopo && blocoAtalhos}
-      </>}
-      </>}
       {ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
         <p className="ajuda"><Link className="link-loja" href="/comece">▶ Rever o vídeo de boas-vindas e o passo a passo</Link></p>
       )}
@@ -360,7 +363,7 @@ export default function Inicio() {
         ) : (
           <>
             <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}>
-              <h3>Plano de ação{trancado("/plano") ? " 🔒" : ""}</h3>
+              <h3>Plano de ação{trancado("/plano") ? <> <Icone nome="lock" className="tranca" /></> : null}</h3>
               {trancado("/plano") ? (
                 <p className="mudo">Seu plano é montado a partir do seu Diagnóstico. Ele abre quando o Diagnóstico ficar pronto.</p>
               ) : (

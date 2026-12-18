@@ -1,13 +1,14 @@
 "use client";
 
 // O mapa da Camilla no Meu dia: as reuniões de hoje (com o que ela deve a cada loja), tudo o que ela ficou de fazer e o que espera revisão.
+import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Carregando, useDados } from "@/lib/hub";
 import { Recolhivel } from "@/components/Recolhivel";
 import { dataCurta, hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { buscarParaAprovar } from "@/lib/aprovar";
+import { buscarParaAprovar, paraRevisar } from "@/lib/aprovar";
 import { buscarProntas } from "@/lib/pronta";
 
 type Devo = { id: string; portal_id: string; texto: string; prazo: string | null; loja: string };
@@ -31,7 +32,7 @@ async function buscarMapa() {
   const reunioes = ((reun ?? []) as Omit<Reuniao, "loja">[]).map((r) => ({ ...r, loja: r.portal_id ? nome.get(r.portal_id) ?? null : null }));
   const aCaminho = ps.filter((p) => !p.cs_acompanha).length;
   const incompletas = ps.filter((p) => p.cs_acompanha && prontas && (prontas.get(p.id)?.falta.length ?? 0) > 0).length;
-  return { devo, reunioes, revisar: revisar?.itens.length ?? 0, aCaminho, incompletas };
+  return { devo, reunioes, revisar: revisar ? paraRevisar(revisar.itens).length : 0, aCaminho, incompletas };
 }
 
 const hora = (iso: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Recife", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -46,7 +47,7 @@ export function MeuMapa() {
   const lista = todos ? dados.devo : [...atrasados, ...hojeVence].slice(0, 12);
   const feito = async (id: string) => {
     const { error } = await supabaseBrowser().from("loja_combinados").update({ status: "feito", feito_em: new Date().toISOString() }).eq("id", id);
-    if (error) alert(error.message); else recarregar();
+    if (error) avisar(error.message); else recarregar();
   };
   const linha = (c: Devo) => (
     <div key={c.id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
@@ -73,7 +74,7 @@ export function MeuMapa() {
       </Recolhivel>
 
       <Recolhivel id="mapa-devo" cor={atrasados.length ? "var(--red)" : "var(--feito)"} titulo={`2 · O que eu devo · ${dados.devo.length}`} extra={<small className="mudo">{atrasados.length} atrasados · {hojeVence.length} vencem hoje</small>}>
-        {!lista.length && <p className="mudo" style={{ margin: "4px 0 0" }}>{dados.devo.length ? "Nada atrasado nem vencendo hoje. 🎉" : "Você não deve nada às lojas. 🎉"}</p>}
+        {!lista.length && <p className="mudo" style={{ margin: "4px 0 0" }}>{dados.devo.length ? "Nada atrasado nem vencendo hoje." : "Você não deve nada às lojas."}</p>}
         {lista.map(linha)}
         {dados.devo.length > lista.length || todos ? (
           <p style={{ margin: "8px 0 0" }}><button type="button" className="link-loja" onClick={() => setTodos(!todos)}>{todos ? "Mostrar só os atrasados e de hoje" : `Ver todos os ${dados.devo.length}, por prazo`}</button></p>
@@ -81,7 +82,7 @@ export function MeuMapa() {
       </Recolhivel>
 
       <div className="grade g3 mb">
-        <Link href="/equipe/aprovar" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>3 · Para revisar</small><b style={{ display: "block", fontSize: 24 }}>{dados.revisar}</b><small className="mudo">liberar, validar, responder a Claudia</small></Link>
+        <Link href="/equipe/aprovar" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>3 · Revisar e liberar</small><b style={{ display: "block", fontSize: 24 }}>{dados.revisar}</b><small className="mudo">liberar, validar, responder a Claudia</small></Link>
         <Link href="/equipe/lojas" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>A caminho da Claudia</small><b style={{ display: "block", fontSize: 24 }}>{dados.aCaminho}</b><small className="mudo">lojas que ainda estão com você</small></Link>
         <Link href="/equipe/lojas" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>Com a Claudia, mas incompletas</small><b style={{ display: "block", fontSize: 24, color: dados.incompletas ? "var(--orange)" : undefined }}>{dados.incompletas}</b><small className="mudo">veja o que falta em Minhas lojas</small></Link>
       </div>

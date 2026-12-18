@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { dataHora } from "@/lib/formato";
@@ -63,7 +64,7 @@ export function AgenteAnalise({ portalId, instagram, agenteInicial, temAnalise, 
 
   const rodar = async () => {
     setErro("");
-    if (temAnalise && !confirm("O agente vai refazer a análise e substituir o que está no editor. Continuar?")) return;
+    if (temAnalise && !(await confirmar("O agente vai refazer a análise e substituir o que está no editor. Continuar?"))) return;
     setEnviando(true);
     try {
       await rodarAgente(portalId, arroba, prints, obs);
@@ -88,7 +89,7 @@ export function AgenteAnalise({ portalId, instagram, agenteInicial, temAnalise, 
           )}
           {agente.roteiro_video && (
             <div className="linha mt" style={{ gap: 8 }}>
-              <button type="button" className="btn s peq" onClick={() => setTele(true)}>🎬 Abrir o teleprompter do vídeo</button>
+              <button type="button" className="btn s peq" onClick={() => setTele(true)}>Abrir o teleprompter do vídeo</button>
               <Copiar texto={agente.roteiro_video} rotulo="Copiar roteiro do vídeo" />
             </div>
           )}
@@ -112,7 +113,7 @@ export function AgenteAnalise({ portalId, instagram, agenteInicial, temAnalise, 
           <label className="rotulo">Observações para o agente (opcional)</label>
           <textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: a loja abriu filial; o foco agora é a linha masculina." />
           {erro && <div className="aviso mt">{erro}</div>}
-          <button type="button" className="btn p mt" disabled={enviando || !arroba.trim()} onClick={rodar}>{enviando ? "Enviando…" : "✨ Fazer a análise"}</button>
+          <button type="button" className="btn p mt" disabled={enviando || !arroba.trim()} onClick={rodar}>{enviando ? "Enviando…" : "Fazer a análise"}</button>
         </details>
       )}
       {ativo && <p className="ajuda">Pode continuar usando o Hub. Esta tela atualiza sozinha quando a análise ficar pronta.</p>}

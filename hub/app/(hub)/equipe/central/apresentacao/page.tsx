@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -306,7 +307,7 @@ function montarTelas(e: Entrega, nome: string): Tela[] {
             {m.capaUrl
               // eslint-disable-next-line @next/next/no-img-element
               ? <img src={m.capaUrl} alt={m.titulo} style={{ width: "100%", height: 200, objectFit: "contain", background: "var(--red-soft)", borderRadius: 10 }} />
-              : <div style={{ height: 200, borderRadius: 10, background: "var(--red-soft)", display: "grid", placeItems: "center", fontSize: 44 }}>{m.tipo === "imprimir" ? "🖨" : m.tipo === "link" ? "🔗" : "⬇"}</div>}
+              : <div style={{ height: 200, borderRadius: 10, background: "var(--red-soft)", display: "grid", placeItems: "center", color: "var(--red)" }}><Icone nome={m.tipo === "imprimir" ? "note" : m.tipo === "link" ? "link" : "arquivo"} tamanho={44} /></div>}
             <h3 style={{ margin: "10px 0 4px" }}>{m.titulo}</h3>
             {m.texto && <p className="mudo" style={{ margin: 0, fontSize: 15 }}>{m.texto}</p>}
             <small className="mudo">{m.campanha}</small>
@@ -314,7 +315,7 @@ function montarTelas(e: Entrega, nome: string): Tela[] {
         ))}
         {e.bio && (
           <div className="card" style={{ margin: 0 }}>
-            <div style={{ height: 200, borderRadius: 10, background: "var(--red-soft)", display: "grid", placeItems: "center", fontSize: 44 }}>🔗</div>
+            <div style={{ height: 200, borderRadius: 10, background: "var(--red-soft)", display: "grid", placeItems: "center", color: "var(--red)" }}><Icone nome="link" tamanho={44} /></div>
             <h3 style={{ margin: "10px 0 4px" }}>Link da bio</h3>
             <p className="mudo" style={{ margin: 0, fontSize: 15 }}>{e.bio.publicada ? "Publicado." : "Pronto para publicar."} Fica em Conteúdo › Link da Bio.</p>
           </div>
@@ -438,7 +439,7 @@ function Apresentacao() {
       </div>
       {roteiro && (
         <div className="aviso mb" style={{ fontSize: 14.5 }}>
-          🎙 <b>Roteiro desta tela</b> <small className="mudo">(esconda antes de compartilhar a tela)</small>
+          <b>Roteiro desta tela</b> <small className="mudo">(esconda antes de compartilhar a tela)</small>
           <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{tela.roteiro.map((r) => <li key={r}>{r}</li>)}</ul>
         </div>
       )}

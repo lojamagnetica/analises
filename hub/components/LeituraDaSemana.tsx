@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { BASE } from "@/lib/config";
@@ -8,6 +9,7 @@ import { estiloCapa } from "@/lib/capa";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
 import { listarEnvios, RELATORIOS_SEMANA, semanaAtual } from "@/lib/rotina";
+import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
 import {
   buscarLeitura, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, semanaDe, type Leitura,
 } from "@/lib/leitura";
@@ -26,7 +28,7 @@ function NumerosDaSemana() {
   if (dados && !r) {
     return (
       <div className="card mt linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
-        <span>📈 <b>Números da semana de {dia(semana)} enviados</b> <span className="mudo">· {moeda(Number(dados.faturamento))} em {dados.vendas} vendas</span></span>
+        <span><b>Números da semana de {dia(semana)} enviados</b> <span className="mudo">· {moeda(Number(dados.faturamento))} em {dados.vendas} vendas</span></span>
         <button type="button" className="link-loja" onClick={() => setR({ faturamento: String(dados.faturamento), vendas: String(dados.vendas), pecas: String(dados.pecas), obs: dados.obs })}>Editar</button>
       </div>
     );
@@ -62,16 +64,18 @@ export function CaixaDaSemana() {
     if (semGestao) return null;
     // Os relatórios da semana (estoque e crediário), de qualquer loja do portal.
     const lojas = lojaTravada ? [lojaTravada] : portal.lojas?.length > 1 ? portal.lojas : [""];
-    const [dias, anterior, lida, ...envios] = await Promise.all([caixaDaSemana(portal.id, undefined, lojaTravada), caixaDaSemana(portal.id, semanaPassada(), lojaTravada), buscarLeitura(portal.id, false).catch(() => null),
+    const [fontes, dias, anterior, lida, ...envios] = await Promise.all([buscarFontes(portal.id).catch(() => null), caixaDaSemana(portal.id, undefined, lojaTravada), caixaDaSemana(portal.id, semanaPassada(), lojaTravada), buscarLeitura(portal.id, false).catch(() => null),
       ...lojas.map((l) => listarEnvios(portal.id, l, semanaAtual()).catch(() => []))]);
-    return { dias, anterior, publicadaEm: lida?.leitura?.publicada_em ?? lida?.leitura?.updated_at ?? null, slots: new Set(envios.flat().map((e) => e.slot)) };
+    return { fontes, dias, anterior, publicadaEm: lida?.leitura?.publicada_em ?? lida?.leitura?.updated_at ?? null, slots: new Set(envios.flat().map((e) => e.slot)) };
   }, [portal.id, semGestao, lojaTravada]);
   if (semGestao) return <NumerosDaSemana />;
   if (!tudo) return null;
   const dados = tudo.dias;
   const faltam = dados.filter((d) => d.passou && !d.lancado && !d.feriado).length;
   const comErro = dados.filter((d) => d.problemas.length);
-  const relFaltam = RELATORIOS_SEMANA.filter((r) => !tudo.slots.has(r.chave));
+  // Só os relatórios que o mapa de fontes diz que a loja tem.
+  const relSemana = RELATORIOS_SEMANA.filter((r) => esperaRelatorio(tudo.fontes as Parameters<typeof esperaRelatorio>[0], r.chave));
+  const relFaltam = relSemana.filter((r) => !tudo.slots.has(r.chave));
   // Sexta e sábado: a semana fecha no sábado; depois disso a análise só vem na semana seguinte.
   const dow = new Date(`${hoje()}T12:00:00Z`).getUTCDay();
   // Caixa da semana enviado: todo dia de loja lançado (até sábado) e sem número para corrigir.
@@ -88,16 +92,16 @@ export function CaixaDaSemana() {
     <div className={`card mt card-borda`} style={{ ["--c" as string]: faltam || fecha || comErro.length ? "var(--red)" : "var(--feito)" }}>
       {liberada ? (
         <p className="linha entre" style={{ margin: "0 0 10px", fontWeight: 700, gap: 8, flexWrap: "wrap" }}>
-          <span>✅ A Camilla liberou a sua análise da semana.</span>
+          <span>A Camilla liberou a sua análise da semana.</span>
           <Link className="btn p peq" href="/leitura">Ver a análise</Link>
         </p>
       ) : enviado ? (
         <p style={{ margin: "0 0 10px", fontWeight: 700 }}>
-          🎉 Parabéns, você mandou o caixa da semana{fimDeSemana ? "" : " passada"}! Em breve a sua análise será feita e liberada pela Camilla.
+          Parabéns, você mandou o caixa da semana{fimDeSemana ? "" : " passada"}! Em breve a sua análise será feita e liberada pela Camilla.
         </p>
       ) : fecha && (
         <p style={{ margin: "0 0 10px", fontWeight: 700 }}>
-          ⏰ {dow === 6 ? "Hoje é o último dia" : "Amanhã (sábado) é o último dia"} para mandar o caixa da semana. Mandando até sábado, a sua análise da semana chega na segunda. Sem isso, ela só vem na próxima semana.
+          {dow === 6 ? "Hoje é o último dia" : "Amanhã (sábado) é o último dia"} para mandar o caixa da semana. Mandando até sábado, a sua análise da semana chega na segunda. Sem isso, ela só vem na próxima semana.
         </p>
       )}
       <div className="linha entre" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -108,7 +112,7 @@ export function CaixaDaSemana() {
               <span key={d.dia} title={d.feriado ? `${dia(d.dia)} · ${d.feriado} (não precisa lançar)` : d.soArquivo ? `${dia(d.dia)} · arquivos enviados; os números ainda não estão no Hub` : dia(d.dia)} style={{ textAlign: "center", fontSize: 11.5, width: 34 }}>
                 <span style={{ display: "block", width: 22, height: 22, margin: "0 auto 2px", borderRadius: 11, lineHeight: "22px", fontSize: 12,
                   background: d.problemas.length ? "var(--orange)" : d.lancado ? "var(--feito)" : d.feriado ? "var(--soft)" : d.passou ? "var(--red)" : "var(--soft)", color: d.lancado || (d.passou && !d.feriado) ? "#fff" : "var(--text)", border: d.hoje ? "2px solid var(--ink)" : "none" }}>
-                  {d.problemas.length ? "?" : d.soArquivo ? "📎" : d.lancado ? "✓" : d.feriado ? "F" : d.passou ? "!" : ""}
+                  {d.problemas.length ? "?" : d.soArquivo ? <Icone nome="clip" tamanho={12} /> : d.lancado ? "✓" : d.feriado ? "F" : d.passou ? "!" : ""}
                 </span>{DIAS[i]}
               </span>
             ))}
@@ -118,7 +122,7 @@ export function CaixaDaSemana() {
       </div>
       {comErro.length > 0 && (
         <div className="aviso mt" role="alert" style={{ fontWeight: 600 }}>
-          ⚠️ Caixa com número para corrigir:
+          Caixa com número para corrigir:
           <ul style={{ margin: "4px 0 6px", paddingLeft: 18, fontWeight: 400 }}>
             {comErro.map((d) => <li key={d.dia}><b>{dia(d.dia)}</b>: {d.problemas.join("; ")}</li>)}
           </ul>
@@ -127,7 +131,7 @@ export function CaixaDaSemana() {
       )}
       <div className="linha" style={{ gap: 8, flexWrap: "wrap", marginTop: 10, alignItems: "center" }}>
         <small className="mudo">Relatórios da semana (deixam a análise mais completa):</small>
-        {RELATORIOS_SEMANA.map((r) => (
+        {relSemana.map((r) => (
           <span key={r.chave} className={`selo ${tudo.slots.has(r.chave) ? "feito" : "espera"}`}>{tudo.slots.has(r.chave) ? "✓" : "opcional ·"} {r.titulo}</span>
         ))}
         {relFaltam.length > 0 && <Link className="btn s peq" href="/envios">Enviar os relatórios</Link>}
@@ -216,8 +220,8 @@ export function LeituraDaSemana() {
             <div className="kpi"><small>Meta do mês</small><b>{n.meta ? moeda(n.meta) : "—"}</b></div>
           </div>
         )}
-        {n?.informados?.obs && <div className="aviso mb">💬 <b>A loja contou:</b> {n.informados.obs}</div>}
-        {r?.rascunho?.para_camilla && <div className="aviso mb">🔎 <b>Para você conferir:</b> {r.rascunho.para_camilla}</div>}
+        {n?.informados?.obs && <div className="aviso mb"><b>A loja contou:</b> {n.informados.obs}</div>}
+        {r?.rascunho?.para_camilla && <div className="aviso mb"><b>Para você conferir:</b> {r.rascunho.para_camilla}</div>}
         <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>A análise da semana (resumo, equipe, produtos, estoque x giro e canais)</b>
           <textarea rows={tx.length > 600 ? 16 : 4} value={tx} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: A semana fechou 18% abaixo do ritmo da meta. O ticket subiu, mas entraram menos clientes: o foco é trazer gente para a loja." />
         </label>
@@ -241,7 +245,7 @@ export function LeituraDaSemana() {
             setErro(""); setMontando(true);
             try { await montarRascunho({ portal_id: portal.id }); setTexto(null); setAcoes(null); recarregar(); } catch (e) { setErro((e as Error).message); }
             setMontando(false);
-          }}>{montando ? "Montando…" : r ? "✨ Montar de novo" : "✨ Montar o rascunho"}</button>
+          }}>{montando ? "Montando…" : r ? "Montar de novo" : "Montar o rascunho"}</button>
           {editando && <button type="button" className="btn s peq" onClick={() => { setEditando(false); setTexto(null); setAcoes(null); }}>Cancelar</button>}
         </div>
       </div>
@@ -251,7 +255,7 @@ export function LeituraDaSemana() {
   if (!l) {
     return (
       <div className="card mt linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
-        <span>💬 <b>Dúvida, travou em algo?</b> <span className="mudo">Fale com a Camilla: a equipe responde em até 12 horas úteis.</span></span>
+        <span><b>Dúvida, travou em algo?</b> <span className="mudo">Fale com a Camilla: a equipe responde em até 12 horas úteis.</span></span>
         <Link className="btn s peq" href="/assistente">Fale com a Camilla</Link>
       </div>
     );
@@ -262,8 +266,8 @@ export function LeituraDaSemana() {
       {avisar}
       {aprova && <>
         <button type="button" className="link-loja" onClick={() => setEditando(true)}>Editar</button>
-        <button type="button" className="link-loja" onClick={async () => { if (confirm("Tirar a leitura do Início da loja (volta para rascunho)?")) { try { await despublicar(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Voltar para rascunho</button>
-        <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm("Excluir a leitura desta semana?")) { try { await excluirLeitura(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Excluir</button>
+        <button type="button" className="link-loja" onClick={async () => { if ((await confirmar("Tirar a leitura do Início da loja (volta para rascunho)?"))) { try { await despublicar(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Voltar para rascunho</button>
+        <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Excluir a leitura desta semana?"))) { try { await excluirLeitura(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Excluir</button>
       </>}
       {erro && <span className="aviso">{erro}</span>}
     </> : undefined} />

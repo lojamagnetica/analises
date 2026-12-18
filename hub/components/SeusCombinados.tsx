@@ -33,7 +33,7 @@ export function SeusCombinados({ portalId }: { portalId: string }) {
     <>
       <div className="card card-borda mb" style={{ ["--c" as string]: "var(--red)" }}>
         <h3 style={{ marginTop: 0 }}>Seus combinados com a Camilla</h3>
-        <p className="mudo" style={{ marginTop: 0 }}>{abertos ? `${abertos} ${abertos === 1 ? "combinado" : "combinados"} para começar. Marque quando fizer.` : "Você cumpriu tudo o que combinamos. 🎉"}</p>
+        <p className="mudo" style={{ marginTop: 0 }}>{abertos ? `${abertos} ${abertos === 1 ? "combinado" : "combinados"} para começar. Marque quando fizer.` : "Você cumpriu tudo o que combinamos."}</p>
         {/* O que já foi feito sai da lista: fica só o que falta (MILA, 16/12/2026). */}
         {pendentes.map(item)}
         {feitos.length > 0 && (

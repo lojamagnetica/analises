@@ -1,6 +1,7 @@
 "use client";
 
 // Na Caixa do dia: tudo o que está parado esperando uma ação da Camilla ou da CS: aprovações, pedidos das lojas e fases da jornada.
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -30,7 +31,7 @@ function Grupo({ titulo, itens, nome, abrir, aprova, recarregar, vazio }: { titu
             <span className="linha" style={{ gap: 6 }}>
               {i.destino && i.portal ? <button type="button" className="btn s peq" onClick={() => abrir(i.portal as string, i.destino)}>Abrir</button> : i.href && <Link className="btn s peq" href={i.href}>Abrir</Link>}
               {i.liberar && aprova && (
-                <button type="button" className="btn p peq" onClick={async () => { if (!confirm(`Liberar "${i.titulo}" para ${nome(i.portal)}? A loja passa a ver.`)) return; setErro(""); try { await i.liberar!(); recarregar(); } catch (e) { setErro((e as Error).message); } }}>Liberar</button>
+                <button type="button" className="btn p peq" onClick={async () => { if (!(await confirmar(`Liberar "${i.titulo}" para ${nome(i.portal)}? A loja passa a ver.`))) return; setErro(""); try { await i.liberar!(); recarregar(); } catch (e) { setErro((e as Error).message); } }}>Liberar</button>
               )}
             </span>
           </div>
@@ -51,7 +52,7 @@ export function PrecisaDeAcao() {
     <>
       <div className="secao">Precisa de ação · {total}</div>
       <p className="ajuda" style={{ marginTop: 0 }}>O que está parado esperando você ou a Claudia: aprovações, pedidos das lojas e fases da jornada. Fica aqui até ser resolvido, para nenhum mentorado ficar solto.</p>
-      <Grupo titulo="Esperando aprovação" itens={dados.aprovar} nome={nome} abrir={abrirPortal} aprova={aprova} recarregar={recarregar} vazio="Nada esperando aprovação. 🎉" />
+      <Grupo titulo="Esperando aprovação" itens={dados.aprovar} nome={nome} abrir={abrirPortal} aprova={aprova} recarregar={recarregar} vazio="Nada esperando aprovação." />
       <Grupo titulo="Pedidos das lojas (ajustes, dúvidas e avisos)" itens={dados.pedidos} nome={nome} abrir={abrirPortal} aprova={aprova} recarregar={recarregar} vazio="Nenhum pedido esperando resposta." />
       <Grupo titulo="Fases precisando de uma ação (Diagnóstico e Rota de 90 dias)" itens={dados.fases} nome={nome} abrir={abrirPortal} aprova={aprova} recarregar={recarregar} vazio="Nenhuma fase parada em uma ação da Camilla." />
     </>

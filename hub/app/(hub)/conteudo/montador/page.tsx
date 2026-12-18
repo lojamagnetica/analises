@@ -1,11 +1,19 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { ModeloEditor } from "@/components/ModeloEditor";
-import { apagarModelo, listarModelos, subirModelo, type Modelo } from "@/lib/modelos";
-import { comoModelo, doNicho, listarDesigns, type Design } from "@/lib/modelos-design";
+import { MinhaMarca } from "@/components/MinhaMarca";
+import { PreviaModelo } from "@/components/PreviaModelo";
+import { Icone } from "@/components/Icone";
+import { vestirHtml } from "@/lib/avisos";
+import { buscarKit } from "@/lib/kit";
+import { segmentoDaLoja } from "@/lib/capa";
+import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDaLoja, pastasDe, PASTAS, TODOS } from "@/lib/biblioteca";
+import { apagarModelo, guardarHtml, htmlDoModelo, listarModelos, subirModelo, type Modelo } from "@/lib/modelos";
+import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
 import { Titulo } from "@/components/Titulo";
 import { ehPack, PACK } from "@/lib/montador-pack";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -29,7 +37,7 @@ const FORMATOS: { id: Formato; rotulo: string }[] = [
 ];
 const fotoVazia = (altura = 10): Foto => ({ img: null, zoom: 100, altura });
 // ex / ex2: a foto que está no slide ainda é a de exemplo do modelo (a loja precisa trocar pela dela).
-type Slide = SlideModelo & { foto: Foto; foto2: Foto; n?: number; cores?: Cores; ex?: boolean; ex2?: boolean };
+type Slide = SlideModelo & { foto: Foto; foto2: Foto; n?: number; cores?: Cores; ex?: boolean; ex2?: boolean; letra?: number };
 /** Põe as fotos de exemplo do modelo nos slides que ainda estão sem foto. */
 async function comExemplos<T extends Slide>(lista: T[]): Promise<T[]> {
   const fotos = await Promise.all(lista.map((s) => Promise.all([fotoDeExemplo(s.exemplo), fotoDeExemplo(s.exemplo2)])));
@@ -70,7 +78,7 @@ function Subir({ rotulo, foto, mudar, exemplo, dica }: { rotulo: string; foto: F
 function Miniatura({ slide, id, cta, fontes, tick, largura = 84 }: { slide: Slide; id: Identidade; cta: string; fontes: boolean; tick: number; largura?: number | string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) desenhar(ref.current, slide.tipo, { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores }, id);
+    if (ref.current) desenhar(ref.current, slide.tipo, { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores, letra: slide.letra }, id);
   }, [slide, id, cta, fontes, tick]);
   return <canvas ref={ref} style={{ width: largura, height: "auto", display: "block", borderRadius: 4, boxShadow: "0 2px 6px rgba(20,18,16,.15)" }} />;
 }
@@ -143,6 +151,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
   const [cta, setCta] = useState(id.chamada ?? "");
   // Cor trocada pela loja numa área do slide (toque na imagem): fundo, quadros, detalhes ou texto, só com as cores da marca.
   const [coresLivre, setCoresLivre] = useState<Cores>({});
+  const [letraLivre, setLetraLivre] = useState(1);
   const [papel, setPapel] = useState<Papel | null>(null);
   const paleta = coresDaMarca(id);
 
@@ -151,8 +160,11 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
   const slide = modelo ? slides[atual] : null;
   const formatoAtual: Formato = slide ? slide.tipo : formato;
   const dados: Dados = slide
-    ? { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores }
-    : { kic, tit, pre, cta, f1, f2, cores: coresLivre };
+    ? { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores, letra: slide.letra }
+    : { kic, tit, pre, cta, f1, f2, cores: coresLivre, letra: letraLivre };
+  // Letra maior ou menor no slide aberto (texto longo cabe sem travar).
+  const letra = dados.letra ?? 1;
+  const mudarLetra = (n: number) => { const l = Math.min(1.8, Math.max(0.5, +n.toFixed(2))); if (slide) setSlides(slides.map((s, i) => (i === atual ? { ...s, letra: l } : s))); else setLetraLivre(l); };
   const tocar = (e: React.MouseEvent<HTMLCanvasElement>) => {
     const el = e.currentTarget, b = el.getBoundingClientRect();
     setPapel(papelNoPonto(el, ((e.clientX - b.left) * el.width) / b.width, ((e.clientY - b.top) * el.height) / b.height, id, dados.cores));
@@ -201,8 +213,8 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
     if (!modelo) setModelo({ id: "livre", mes: "", segmento: "", ordem: 0, nome: "Seu carrossel", descricao: null, referencia_url: null, referencia_perfil: null, referencia_data: null, curtidas: null, comentarios: null, slides: [], liberado: true });
     setSlides(lista); setAtual(modelo ? atual + 1 : 1); setPapel(null);
   };
-  const tirarSlide = () => {
-    if (slides.length < 2 || !confirm(`Tirar o slide ${atual + 1} do carrossel?`)) return;
+  const tirarSlide = async () => {
+    if (slides.length < 2 || !(await confirmar(`Tirar o slide ${atual + 1} do carrossel?`))) return;
     setSlides(numerar(slides.filter((_, i) => i !== atual))); setAtual(Math.max(0, atual - 1));
   };
   const mudarSlide = (n: Partial<Slide>) => setSlides(slides.map((s, i) => (i === atual ? { ...s, ...n } : s)));
@@ -221,7 +233,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
     if (!cv.current || !modelo) return;
     for (let i = 0; i < slides.length; i++) {
       const s = slides[i];
-      desenhar(cv.current, s.tipo, { kic: s.kic, tit: s.tit, pre: s.pre, cta, f1: s.foto, f2: s.foto2, n: s.n, cores: s.cores }, id);
+      desenhar(cv.current, s.tipo, { kic: s.kic, tit: s.tit, pre: s.pre, cta, f1: s.foto, f2: s.foto2, n: s.n, cores: s.cores, letra: s.letra }, id);
       await baixarCanvas(cv.current, `montador-slide-${i + 1}.png`);
       await new Promise((r) => setTimeout(r, 400));
     }
@@ -360,6 +372,12 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
                 </div>
               </div>
             ) : <small className="mudo">Toque numa área da imagem (fundo, texto ou detalhe) para trocar por outra cor da sua marca.</small>)}
+            <div className="livres" style={{ justifyContent: "center" }}>
+              <span className="livre-par"><small>Letra do slide</small>
+                <button type="button" aria-label="Letra menor" onClick={() => mudarLetra(letra - 0.06)}>A−</button>
+                <button type="button" aria-label="Letra maior" onClick={() => mudarLetra(letra + 0.06)}>A+</button></span>
+              {letra !== 1 && <button type="button" className="livre-volta" onClick={() => mudarLetra(1)}>Letra do modelo</button>}
+            </div>
             <div className="linha" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
               <button type="button" className="btn p" onClick={() => cv.current && baixarCanvas(cv.current, nome())}>Baixar imagem</button>
               {modelo && <button type="button" className="btn s" onClick={baixarTodos}>Baixar todos os slides</button>}
@@ -404,7 +422,7 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
     try { await subirModelo(portalId, f); setMsg(""); carregar(); } catch (e) { setMsg((e as Error).message); }
   };
   const apagar = async (m: Modelo) => {
-    if (!confirm(`Excluir o modelo "${m.nome}"? Os cards que já estão nos posts continuam lá, mas não dá mais para editar.`)) return;
+    if (!(await confirmar(`Excluir o modelo "${m.nome}"? Os cards que já estão nos posts continuam lá, mas não dá mais para editar.`))) return;
     try { await apagarModelo(m); if (aberto?.id === m.id) setAberto(null); carregar(); } catch (e) { setMsg((e as Error).message); }
   };
   return (
@@ -437,29 +455,93 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
 }
 
 
-/** Designs prontos: os kits do Canva, fiéis ao Canva, do nicho da loja. Ela troca textos e fotos e baixa. */
-function DesignsProntos({ segmento, equipe }: { segmento: string | null; equipe: boolean }) {
+/** Mostra o filho só quando entra na tela (as capas montadas pesam). */
+function QuandoVisivel({ children, altura }: { children: React.ReactNode; altura: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [ver, setVer] = useState(false);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const ob = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { setVer(true); ob.disconnect(); } }, { rootMargin: "200px" });
+    ob.observe(el); return () => ob.disconnect();
+  }, []);
+  return <div ref={ref} style={{ minHeight: ver ? undefined : altura }}>{ver ? children : null}</div>;
+}
+
+/** Biblioteca de modelos: pastas por segmento, escolha pelo objetivo e pela capa (o design original montado, já vestido
+ *  com a marca da loja). O modelo abre no editor com a logo, as cores e a letra da Marca. */
+function Biblioteca({ pastaInicial, equipe, kit }: { pastaInicial: string; equipe: boolean; kit: Identidade | null }) {
   const [lista, setLista] = useState<Design[] | null>(null);
+  const [pasta, setPasta] = useState(pastaInicial);
+  const [objetivo, setObjetivo] = useState("");
   const [aberto, setAberto] = useState<Design | null>(null);
-  useEffect(() => { listarDesigns(!equipe).then((l) => setLista(doNicho(l, segmento))).catch(() => setLista([])); }, [segmento, equipe]);
-  if (!lista?.length) return null;
-  const colecoes = Array.from(new Set(lista.map((d) => d.colecao)));
+  const [erro, setErro] = useState("");
+  useEffect(() => { listarDesigns(!equipe).then((l) => setLista(l.filter((d) => !d.categoria && (d.situacao ?? "aprovado") === "aprovado"))).catch((e) => { setErro((e as Error).message); setLista([]); }); }, [equipe]);
+  const chave = kit ? "kit" : "hub";
+  const abrir = async (d: Design) => {
+    setErro("");
+    try {
+      const m = comoModelo(d);
+      guardarHtml(`bib:${d.id}:${chave}`, vestirHtml(await htmlDoModelo(m), kit));
+      setAberto(d);
+      setTimeout(() => document.getElementById("biblioteca-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    } catch (e) { setErro((e as Error).message); }
+  };
+  if (!lista) return <div className="card mb mudo">Carregando a biblioteca de modelos…</div>;
+  const pastas = [...PASTAS.filter((p) => lista.some((d) => pastasDe(d).includes(p.id))).map((p) => p.id)];
+  if (!pastas.includes(pasta) && pasta !== TODOS) pastas.unshift(pasta);
+  const daMinha = daPasta(lista, pasta);
+  const filtrada = daMinha.filter((d) => !objetivo || d.objetivo === objetivo);
   return (
-    <div className="card mb">
-      <h2 style={{ margin: 0 }}>Designs prontos</h2>
-      <p className="mudo" style={{ fontSize: 14, margin: "4px 0 10px" }}>Escolha um design, troque os textos e as fotos de exemplo pelas da sua loja e baixe a imagem.</p>
-      {lista.some((d) => !d.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}
-      {colecoes.map((c) => (
-        <div key={c} className="mt">
-          <small className="mudo" style={{ letterSpacing: ".08em", textTransform: "uppercase" }}>{c}</small>
-          <div className="chips mt">
-            {lista.filter((d) => d.colecao === c).map((d) => (
-              <button key={d.id} type="button" className={`chip${aberto?.id === d.id ? " escolhido" : ""}`} onClick={() => setAberto(aberto?.id === d.id ? null : d)}>{d.nome}</button>
-            ))}
-          </div>
-          {aberto && aberto.colecao === c && <div className="mt"><ModeloEditor key={aberto.id} modelo={comoModelo(aberto)} rotuloSalvar="Baixar" aoFechar={() => setAberto(null)} /></div>}
+    <section className="card mb biblioteca">
+      <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+        <div><h2 style={{ margin: 0 }}>Biblioteca de modelos</h2>
+          <p className="mudo" style={{ margin: "4px 0 0" }}>Escolha pelo objetivo do post. Cada capa é o design original, já com a sua marca.</p></div>
+      </div>
+      <div className="pastas mt" role="tablist" aria-label="Pasta do segmento">
+        {pastas.map((p) => <button key={p} type="button" role="tab" aria-selected={pasta === p} className={`pasta${pasta === p ? " ativa" : ""}`} onClick={() => { setPasta(p); setAberto(null); }}><Icone nome="folder" /> {nomePasta(p)}</button>)}
+      </div>
+      <div className="chips mt">
+        <button type="button" className={`chip${!objetivo ? " escolhido" : ""}`} onClick={() => setObjetivo("")}>Todos os objetivos · {daMinha.length}</button>
+        {OBJETIVOS.map((o) => { const n = daMinha.filter((d) => d.objetivo === o.id).length; return n ? <button key={o.id} type="button" title={o.ajuda} className={`chip${objetivo === o.id ? " escolhido" : ""}`} onClick={() => setObjetivo(o.id)}>{o.nome} · {n}</button> : null; })}
+      </div>
+      {erro && <div className="aviso mt">{erro}</div>}
+      {!filtrada.length ? (
+        <p className="mudo mt">Ainda não há modelos {objetivo ? `para "${nomeObjetivo(objetivo)}" ` : ""}nesta pasta. Veja a pasta &quot;{nomePasta(TODOS)}&quot; ou outro objetivo; a equipe sobe modelos novos todo mês.</p>
+      ) : (
+        <div className="capas mt">
+          {filtrada.map((d) => (
+            <button key={d.id} type="button" className={`capa-modelo${aberto?.id === d.id ? " aberta" : ""}`} onClick={() => abrir(d)} aria-label={`Abrir o modelo ${d.nome}`}>
+              <QuandoVisivel altura={Math.round((180 * d.altura) / d.largura)}>
+                <PreviaModelo modelo={comoModelo(d)} marca={kit} largura={180} />
+              </QuandoVisivel>
+              <span className="capa-nome">{d.nome}</span>
+              <span className="capa-obj">{nomeObjetivo(d.objetivo)}{!d.liberado ? " · rascunho" : ""}</span>
+            </button>
+          ))}
         </div>
-      ))}
+      )}
+      {aberto && (
+        <div id="biblioteca-editor" className="mt">
+          <div className="secao">{aberto.nome}</div>
+          <ModeloEditor key={`${aberto.id}:${chave}`} modelo={{ ...comoModelo(aberto), arquivo: `bib:${aberto.id}:${chave}` }} rotuloSalvar="Baixar" aoFechar={() => setAberto(null)} />
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Painel lateral "Minha marca": a Marca da loja (fonte única) sem sair do Montador. Salvar vale para o Hub inteiro. */
+function PainelMarca({ portalId, loja, fechar, salvou }: { portalId: string; loja: string; fechar: () => void; salvou: () => void }) {
+  return (
+    <div className="painel-marca-fundo" onClick={fechar}>
+      <aside className="painel-marca" role="dialog" aria-label="Minha marca" onClick={(e) => e.stopPropagation()}>
+        <div className="linha entre mb" style={{ gap: 8 }}>
+          <h2 style={{ margin: 0 }}>Minha marca</h2>
+          <button type="button" className="btn s peq" onClick={fechar}>Fechar</button>
+        </div>
+        <p className="mudo" style={{ marginTop: 0 }}>É a mesma Marca da página Minha loja. O que você muda aqui vale para o Hub inteiro: Montador, campanhas e peças.</p>
+        <MinhaMarca portalId={portalId} loja={loja} compacto aoSalvar={salvou} />
+      </aside>
     </div>
   );
 }
@@ -469,12 +551,15 @@ export default function MontadorColecao() {
   const doCadastro = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
   const [nicho, setNicho] = useState<string | null>(null);
   const segmento = nicho ?? doCadastro;
-  const { dados } = useDados(async () => {
-    const [mont, modelos, nichos, datas] = await Promise.all([buscarMontador(portal.id, equipe), buscarModelos(segmento, equipe), listarNichos(equipe), buscarDatas(segmento, equipe)]);
-    return { mont, modelos, nichos, datas };
+  const [painel, setPainel] = useState(false);
+  const { dados, recarregar } = useDados(async () => {
+    const [mont, modelos, nichos, datas, kit] = await Promise.all([buscarMontador(portal.id, equipe), buscarModelos(segmento, equipe), listarNichos(equipe), buscarDatas(segmento, equipe), buscarKit(portal.id)]);
+    return { mont, modelos, nichos, datas, kit };
   }, [portal.id, equipe, segmento]);
   if (!dados) return <Carregando />;
-  const { mont, modelos, nichos, datas } = dados;
+  const { mont, modelos, nichos, datas, kit } = dados;
+  const pastaInicial = pastaDaLoja(segmentoDaLoja(portal), doCadastro);
+  const botaoMarca = <button type="button" className="btn s peq" onClick={() => setPainel(true)}><Icone nome="spark" /> Minha marca</button>;
   const ehKit = !mont || mont.colecao === "Kit da marca";
   const escolherNicho = ehKit && nichos.length > 1 && (
     <div className="card mb">
@@ -489,30 +574,27 @@ export default function MontadorColecao() {
       <Titulo titulo={mont && mont.colecao !== "Kit da marca" ? `Montador de carrossel · ${mont.colecao}` : "Montador de carrossel"}
         sub={mont && mont.colecao !== "Kit da marca" ? "Suba a foto que você fez com IA e baixe a imagem pronta, com as letras e as cores da sua campanha." : "Escolha um carrossel pronto, suba as suas fotos e baixe as imagens com as cores e a logo da sua loja."} />
       <ModelosDaCampanha portalId={portal.id} equipe={equipe} />
-      {ehKit && !mont && !equipe && (portal.menu_trancado ?? []).includes("marca") ? (
-        <div className="card card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
-          <b>O Montador abre junto com a sua marca</b>
-          <p style={{ margin: "6px 0 0" }}>Os carrosséis saem com a logo e as cores do seu Kit da marca, que fica na área Nossa marca. Ela abre na próxima etapa da sua jornada.</p>
-        </div>
-      ) : ehKit && !mont ? (
-        <div className="card card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
-          <b>Primeiro passo: o Kit da marca</b>
-          <p style={{ margin: "6px 0 12px" }}>O Montador abre depois que você cadastra a logo e as cores da sua loja. Assim todos os carrosséis já saem com a cara da sua marca. Leva poucos minutos.</p>
-          <Link className="btn p" href="/conteudo/kit">Cadastrar o Kit da marca</Link>
-        </div>
-      ) : ehKit ? (
+      {painel && <PainelMarca portalId={portal.id} loja={portal.loja} fechar={() => setPainel(false)} salvou={() => { recarregar(); }} />}
+      {ehKit && !mont ? (
+        <div className="card card-borda mb" style={{ ["--c" as string]: "var(--red)" }}>
+          <h2 style={{ marginTop: 0 }}>Primeiro passo: a sua marca</h2>
+          <p className="mudo" style={{ marginTop: 0 }}>Suba a logo e escolha as cores e a letra. Todo modelo do Montador já abre vestido com a sua marca. Leva poucos minutos e fica salvo na página Marca.</p>
+          <MinhaMarca portalId={portal.id} loja={portal.loja} compacto aoSalvar={() => recarregar()} />
+        </div>      ) : ehKit ? (
         <>
-          <div className={`aviso mb${mont ? " ok" : ""}`}>
-            {mont ? <>Os carrosséis saem com as cores e a logo do seu Kit da marca. <Link href="/conteudo/kit">Mudar o kit</Link></>
-              : <>Cadastre as cores e a logo da sua loja no <Link href="/conteudo/kit"><b>Kit da marca</b></Link> e todos os carrosséis passam a sair com a cara da sua marca.</>}
+          <div className="aviso ok mb linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+            <span>Os modelos abrem vestidos com a logo, as cores e a letra da sua Marca.</span>
+            {botaoMarca}
           </div>
+          <Biblioteca pastaInicial={pastaInicial} equipe={equipe} kit={kit?.identidade ?? null} />
           {escolherNicho}
-          <DesignsProntos segmento={segmento} equipe={equipe} />
           <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} datas={datas} />
         </>
       ) : (
         <>
           {equipe && !mont.liberado && <div className="aviso mb">Rascunho: a loja ainda não vê o montador. Libere quando revisar.</div>}
+          <div className="linha mb" style={{ justifyContent: "flex-end" }}>{botaoMarca}</div>
+          <Biblioteca pastaInicial={pastaInicial} equipe={equipe} kit={kit?.identidade ?? null} />
           <Montar id={mont.identidade} modelos={modelos} datas={datas} />
         </>
       )}

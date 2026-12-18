@@ -14,7 +14,7 @@ export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false 
   if (r.length < minimo) return null;
   const max = r[0]?.faturamento || 1;
   const total = r.reduce((t, v) => t + v.faturamento, 0) || 1;
-  const medalha = ["🥇", "🥈", "🥉"];
+  const medalha = ["1º", "2º", "3º"];
   const cores = ["linear-gradient(90deg,#f0b429,#f7d774)", "linear-gradient(90deg,var(--red),#e58b8b)", "linear-gradient(90deg,var(--purple),#b9a3d6)"];
   return (
     <div className={compacto ? "card" : "card mt"} style={compacto ? { padding: 12, height: "100%", boxSizing: "border-box" } : undefined}>

@@ -1,15 +1,17 @@
 "use client";
 
 // Reuniões para revisar: o que o agente tirou das gravações do Tactiq. A Camilla revisa, edita e aprova; nada vai para a loja antes.
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta } from "@/lib/formato";
+import { faltaNoCombinado } from "@/lib/combinados";
 import { aprovarGravada, buscarGravadas, descartarGravada, salvarGravada, type CombinadoRascunho, type Gravada } from "@/lib/gravadas";
 
 type Loja = { id: string; loja: string };
-const QUEM = [["loja", "A loja"], ["claudia", "A Claudia"], ["camilla", "A Camilla"]] as const;
+const QUEM = [["loja", "A loja"], ["claudia", "A Claudia"], ["sistema", "O Hub"], ["camilla", "A Camilla (exceção)"]] as const;
 
 function Cartao({ g0, lojas, csId, recarregar, aoResultado }: { g0: Gravada; lojas: Loja[]; csId: string | null; recarregar: () => void; aoResultado: (m: string) => void }) {
   const { aprova, nome } = useEquipe();
@@ -47,8 +49,10 @@ function Cartao({ g0, lojas, csId, recarregar, aoResultado }: { g0: Gravada; loj
               <div style={{ gridColumn: "span 3" }}><input type="text" value={c.texto} disabled={decidida} onChange={(e) => mudarComb(i, { texto: e.target.value })} /></div>
               <div><label className="rotulo">Prazo</label><input type="date" value={c.prazo ?? ""} disabled={decidida} onChange={(e) => mudarComb(i, { prazo: e.target.value || null })} /></div>
               <div><label className="rotulo">Quem faz</label><select value={c.quem} disabled={decidida} onChange={(e) => mudarComb(i, { quem: e.target.value as CombinadoRascunho["quem"] })}>{QUEM.map(([v, r]) => <option key={v} value={v}>{r}</option>)}</select></div>
-              {c.quem === "loja" && <div><label className="rotulo">Impacta o resultado?</label><select value={c.impacta == null ? "" : c.impacta ? "sim" : "rotina"} disabled={decidida} onChange={(e) => mudarComb(i, { impacta: e.target.value === "" ? null : e.target.value === "sim" })}><option value="">Não sei (Claudia acompanha)</option><option value="sim">Sim · Claudia acompanha</option><option value="rotina">Rotina · o Hub lembra</option></select></div>}
+              {c.quem === "loja" && <div><label className="rotulo">Impacta o resultado?</label><select value={c.impacta == null ? "" : c.impacta ? "sim" : "rotina"} disabled={decidida} onChange={(e) => mudarComb(i, { impacta: e.target.value === "" ? null : e.target.value === "sim" })}><option value="">Escolha (obrigatório)</option><option value="sim">Sim · Claudia acompanha</option><option value="rotina">Rotina · o Hub lembra</option></select></div>}
+              {c.quem === "camilla" && <label className="marcar"><input type="checkbox" checked={!!c.excecao_camilla} disabled={decidida} onChange={(e) => mudarComb(i, { excecao_camilla: e.target.checked })} /><span>Sou eu mesma que faço (exceção)</span></label>}
               {!decidida && <div><button type="button" className="btn s peq" onClick={() => setG({ ...g, combinados: g.combinados.filter((_, j) => j !== i) })}>Tirar</button></div>}
+              {!decidida && c.texto.trim() && faltaNoCombinado(c) && <small style={{ gridColumn: "span 3", color: "var(--red)" }}>{faltaNoCombinado(c)}</small>}
             </div>
           ))}
           {!decidida && <button type="button" className="btn s peq mt" onClick={() => setG({ ...g, combinados: [...g.combinados, { texto: "", quem: "loja", prazo: null }] })}>+ Combinado</button>}
@@ -71,14 +75,14 @@ function Cartao({ g0, lojas, csId, recarregar, aoResultado }: { g0: Gravada; loj
                 <>
                   <label className="marcar"><input type="checkbox" checked={liberar} onChange={(e) => setLiberar(e.target.checked)} /><span>Liberar o resumo para a loja</span></label>
                   <button type="button" className="btn p" onClick={() => tenta(async () => {
-                    if (!confirm("Aprovar? Os combinados entram na loja e os lembretes vão para a Claudia.")) return;
+                    if (!(await confirmar("Aprovar? Os combinados entram na loja e os lembretes vão para a Claudia."))) return;
                     await salvarGravada(g);
                     const feitos = await aprovarGravada(g, { por, liberarResumo: liberar, csId });
                     return `Aprovado: ${feitos.join(", ") || "nada a enviar"}.`;
                   })}>Aprovar</button>
                 </>
               )}
-              <button type="button" className="btn s" onClick={() => tenta(async () => { if (confirm("Descartar esta reunião?")) await descartarGravada(g.id, por); })}>Descartar</button>
+              <button type="button" className="btn s" onClick={() => tenta(async () => { if ((await confirmar("Descartar esta reunião?"))) await descartarGravada(g.id, por); })}>Descartar</button>
               {!aprova && <small className="mudo">Quem aprova é a Camilla.</small>}
             </div>
           )}
@@ -106,7 +110,7 @@ export default function ReunioesParaRevisar() {
     <>
       <Titulo titulo="Reuniões para revisar" sub="O agente lê as gravações do Tactiq e deixa aqui o resumo, os combinados e o que a Claudia acompanha. Você revisa, edita e aprova: nada vai para a loja antes." />
       {resultado && <div className="aviso ok mb">{resultado}</div>}
-      {abertas.length === 0 && <div className="card mudo">Nenhuma reunião esperando revisão. 🎉</div>}
+      {abertas.length === 0 && <div className="card mudo">Nenhuma reunião esperando revisão. Quando o agente ler uma gravação nova do Tactiq, ela aparece aqui.</div>}
       {abertas.map((g) => <Cartao key={g.id + g.status} g0={g} lojas={dados.lojas} csId={dados.csId} recarregar={recarregar} aoResultado={setResultado} />)}
       {decididas.length > 0 && (
         <>

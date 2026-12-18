@@ -1,6 +1,7 @@
 "use client";
 
 // Régua "Pronta para a Claudia" de uma loja: o que já está completo e o que falta antes de passar para a CS.
+import { confirmar, avisar } from "@/components/Confirmar";
 import { useDados } from "@/lib/hub";
 import { Recolhivel } from "@/components/Recolhivel";
 import { buscarProntas } from "@/lib/pronta";
@@ -11,9 +12,9 @@ export function ProntaCs({ portalId, acompanhada, aprova, mudou }: { portalId: s
   if (!dados) return null;
   const pronta = dados.feitos === dados.total;
   const passar = async (sim: boolean) => {
-    if (!confirm(sim ? "Passar esta loja para o acompanhamento da Claudia?" : "Tirar esta loja do acompanhamento da Claudia (volta para você)?")) return;
+    if (!(await confirmar(sim ? "Passar esta loja para o acompanhamento da Claudia?" : "Tirar esta loja do acompanhamento da Claudia (volta para você)?"))) return;
     const { error } = await supabaseBrowser().from("portais").update({ cs_acompanha: sim }).eq("id", portalId);
-    if (error) alert(error.message); else mudou();
+    if (error) avisar(error.message); else mudou();
   };
   return (
     <Recolhivel id="ficha-pronta" cor={pronta ? "var(--feito)" : "var(--orange)"} titulo={`Pronta para a Claudia · ${dados.feitos} de ${dados.total}`}

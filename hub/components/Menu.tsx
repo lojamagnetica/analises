@@ -23,6 +23,11 @@ type Item = { href: string; rotulo: string; icone: string; emBreve?: boolean; po
   /** Só aparece na loja em que a equipe ativou (portais.menu_extra). */ soAtivada?: string };
 export type Grupo = { id: string; rotulo: string; icone: string; itens: Item[] };
 
+// Estacionados (17/12/2026): somem do menu e do "Como usar o Hub", mas as páginas e os dados continuam guardados
+// (e o cadeado de quem abrir pelo link segue valendo). Para reativar, é só tirar daqui: área, grupo ou endereço.
+export const ESTACIONADOS = ["marca", "/notas", "/empresa/historias", "/empresa/webinar"];
+export const estacionado = (i: Item, g: Grupo) => ESTACIONADOS.some((o) => o === g.id || o === i.area || o === i.href.split(/[?#]/)[0]);
+
 /** O grupo do menu a que a página pertence: o item de endereço mais longo que contém a página. */
 export function grupoDaPagina(lista: Grupo[], caminho: string) {
   let melhor: { g: Grupo; n: number } | null = null;
@@ -45,7 +50,10 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       itens: [
         // Meu dia: tem o botão "Ver como a Claudia" e o atalho para a Minha central.
         { href: "/empresa/cs", rotulo: "Meu dia", icone: "target" },
-        ...(aprova ? [{ href: "/equipe/aprovar", rotulo: "Para revisar", icone: "check", soMentora: true }] : []),
+        // Solicitações: todo pedido com tipo, loja, dono e prazo (só decisão é da Camilla).
+        { href: "/empresa/solicitacoes", rotulo: "Solicitações", icone: "inbox" },
+        { href: "/empresa/combinados", rotulo: "Combinados", icone: "note" },
+        ...(aprova ? [{ href: "/equipe/aprovar", rotulo: "Revisar e liberar", icone: "check", soMentora: true }] : []),
         { href: "/equipe/agenda", rotulo: "Agenda", icone: "cal" },
       ],
     });
@@ -67,6 +75,7 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
         { href: "/equipe/leituras", rotulo: "Leituras da semana", icone: "chart" },
         { href: "/equipe/modelos", rotulo: "Modelos de carrossel", icone: "pencil" },
         { href: "/equipe/designs", rotulo: "Designs do Canva", icone: "pencil" },
+        { href: "/equipe/modelos", rotulo: "Modelos para revisar", icone: "check" },
         { href: "/equipe/acoes", rotulo: "Ações do Mês", icone: "bolt", soMentora: true },
         { href: "/equipe/programa", rotulo: "Programa Brasil", icone: "gift" },
         { href: "/equipe/gincanas", rotulo: "Gincanas", icone: "gift", soMentora: true },
@@ -119,9 +128,9 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
   const portal: Grupo[] = [
     { id: "minha-loja", rotulo: "Minha loja", icone: "folder", itens: [
       it("/personalizacao", "Minha loja", "sliders", "loja", { ponto: persFaltam > 0 }),
+      it("/marca", "Marca", "spark", "loja"),
       it("/nossa-historia", "Nossa marca", "book", "marca"),
       it("/guia-marcas", "Guia das marcas", "tag", "marca"),
-      it("/conteudo/kit", "Kit da marca", "spark", "marca"),
       it("/mural", "Mural da loja", "target", "loja"),
     ] },
     { id: "estrategia", rotulo: "Estratégia e plano", icone: "map", itens: [
@@ -172,6 +181,8 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       areaCampanhas ? it("/campanhas", "Campanhas", "gift", "vendas") : it("/acoes", "Campanhas", "gift", "vendas"),
       it("/conteudo", "Análise do Instagram", "insta", "conteudo"),
       it("/conteudo/montador", "Modelos e montador de carrossel", "pencil", "conteudo"),
+      // Gaveta de posts utilitários (horário, contratação, datas, avisos): fora da pauta e do calendário.
+      it("/conteudo/avisos", "Avisos e datas", "note", "conteudo"),
       it("/campanha/calendario", "Calendário de postagens", "cal", "vendas"),
       it("/campanha/planejar", "Planejador de campanha", "bolt", "vendas"),
       it("/conteudo/bio", "Link da Bio", "link", "conteudo"),
@@ -270,7 +281,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
   const caminho = usePathname().replace(/(.)\/$/, "$1");
   const [aberta, setAberta] = useState(false);
   const [busca, setBusca] = useState<string | null>(null);
-  const oculto = (i: Item, g: Grupo) => !!props.ocultos?.some((o) => o === g.id || o === i.area || o === i.href || o === i.href.split(/[?#]/)[0]);
+  const oculto = (i: Item, g: Grupo) => estacionado(i, g) || !!props.ocultos?.some((o) => o === g.id || o === i.area || o === i.href || o === i.href.split(/[?#]/)[0]);
   const lista = grupos(props.equipe, props.temPortal, props.persFaltam, props.consultoria, props.estudio, props.soCurso, props.canais, props.aprova, props.monta, props.conversas, props.calendario,
     { extras: props.extras, areaCampanhas: props.areaCampanhas, vendaDiaria: props.vendaDiaria })
     // A equipe esconde da loja uma área (o id da área) ou uma página só (o endereço dela, ex.: "/gestao/canais").
@@ -283,7 +294,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
     .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || LOJA_NA_MAO.includes(i.href)) } : g))
     .filter((g) => g.itens.length > 0);
   // Cadeado: a área do item (ou do grupo) trancada nesta loja, a etapa da jornada ou o curso fechado.
-  const itemTrancado = (i: Item, g: Grupo) => !!props.trancados?.includes(i.area ?? g.id) || !!props.trava?.(i.href.split(/[?#]/)[0]) || (i.href === "/cursos" && !!props.cursoFechado);
+  const itemTrancado = (i: Item, g: Grupo) => !!props.trancados?.includes(i.area ?? g.id) || !!props.trancados?.includes(i.href.split(/[?#]/)[0]) || !!props.trava?.(i.href.split(/[?#]/)[0]) || (i.href === "/cursos" && !!props.cursoFechado);
   // Dentro de cada parte do grupo (antes e depois de um separador), o que tem cadeado vai para o fim da parte.
   const emOrdem = (g: Grupo) => {
     const partes: Item[][] = [];
@@ -433,7 +444,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
             </Link>
           )}
 
-          {props.equipe && (
+          {props.equipe && !ESTACIONADOS.includes("/empresa/webinar") && (
             <Link href="/empresa/webinar" className={`nav-item ${ativo("/empresa/webinar") ? "ativo" : ""}`}>
               <Icone nome="chart" /> WEBINAR
             </Link>

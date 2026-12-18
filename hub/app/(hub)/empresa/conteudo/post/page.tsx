@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar, avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -33,7 +34,7 @@ function SubirPronto({ p, aoFim }: { p: PostCasa; aoFim: () => void }) {
     catch (e) { setMsg(`Não consegui subir: ${(e as Error).message}`); }
   };
   const tirar = async () => {
-    if (!confirm("Tirar o vídeo e as imagens prontas deste post?")) return;
+    if (!(await confirmar("Tirar o vídeo e as imagens prontas deste post?"))) return;
     try { await salvarPost(p.id, { midias: [] }); aoFim(); } catch (e) { setMsg((e as Error).message); }
   };
   return (
@@ -86,7 +87,7 @@ function Editar({ p, aoSalvar }: { p: PostCasa; aoSalvar: () => void }) {
           } catch (e) { setAviso((e as Error).message); }
         }}>Salvar</button>
         <button type="button" className="btn s" onClick={async () => {
-          if (!confirm("Apagar este post?")) return;
+          if (!(await confirmar("Apagar este post?"))) return;
           await apagarPost(p.id); router.replace(`/empresa/conteudo?perfil=${p.perfil}`);
         }}>Apagar</button>
       </div>
@@ -224,10 +225,10 @@ function Post() {
             {/* Dia e horário salvam na hora: o post vai para a semana escolhida no calendário. */}
             <label className="linha" style={{ gap: 6 }}><span className="mudo" style={{ fontSize: 13.5 }}>Dia</span>
               <input type="date" style={{ width: "auto" }} defaultValue={p.data ?? ""} key={`d${p.data}`}
-                onChange={async (e) => { try { await salvarPost(p.id, { data: e.target.value || null }); recarregar(); } catch (x) { alert((x as Error).message); } }} /></label>
+                onChange={async (e) => { try { await salvarPost(p.id, { data: e.target.value || null }); recarregar(); } catch (x) { avisar((x as Error).message); } }} /></label>
             <label className="linha" style={{ gap: 6 }}><span className="mudo" style={{ fontSize: 13.5 }}>Horário</span>
               <select style={{ width: "auto" }} value={p.horario ?? ""}
-                onChange={async (e) => { try { await salvarPost(p.id, { horario: e.target.value || null }); recarregar(); } catch (x) { alert((x as Error).message); } }}>
+                onChange={async (e) => { try { await salvarPost(p.id, { horario: e.target.value || null }); recarregar(); } catch (x) { avisar((x as Error).message); } }}>
                 <option value="">—</option>{[...new Set([...HORARIOS, p.horario ?? ""])].filter(Boolean).map((h) => <option key={h}>{h}</option>)}
               </select></label>
           </div>

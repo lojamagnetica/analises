@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -64,7 +65,7 @@ function PaginaOnboarding() {
         <div key={f.id} className="card mb" style={{ borderLeft: `4px solid ${f.id === faseHoje ? "var(--red)" : "var(--line)"}` }}>
           <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
             <h3 style={{ margin: 0 }}>{f.titulo}</h3>
-            <small className="mudo">{f.id === faseHoje ? "👉 agora · " : ""}até {dia(dataDaFase(o.inicio, f.ate))}</small>
+            <small className="mudo">{f.id === faseHoje ? "agora · " : ""}até {dia(dataDaFase(o.inicio, f.ate))}</small>
           </div>
           {f.itens.map((it) => (
             <div key={it.id} style={{ borderTop: "1px solid var(--line)", padding: "8px 0" }}>
@@ -107,7 +108,7 @@ function PaginaOnboarding() {
         </label>
       </div>
       <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => {
-        if (!confirm(`Excluir o onboarding de ${pessoa?.nome ?? "esta pessoa"}? A pessoa continua na equipe.`)) return;
+        if (!(await confirmar(`Excluir o onboarding de ${pessoa?.nome ?? "esta pessoa"}? A pessoa continua na equipe.`))) return;
         try { await excluirOnboarding(o.id); router.push(VOLTAR.href); } catch (e) { setErro((e as Error).message); }
       }}>Excluir onboarding</button>
     </>

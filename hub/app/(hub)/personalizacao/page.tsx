@@ -23,7 +23,7 @@ function Personalizacao() {
       <div className="heroi mb" style={{ background: "var(--red)" }}>
         <div style={{ fontSize: 34, fontWeight: 800 }}>{feitas}/{ETAPAS.length}</div>
         <div style={{ flex: 1, minWidth: 200 }}>
-          <b>{proxima ? `Próxima: ${proxima.titulo}` : "Dados da loja completos 🎉"}</b>
+          <b>{proxima ? `Próxima: ${proxima.titulo}` : "Dados da loja completos"}</b>
           <div className="barra mt" style={{ background: "rgba(255,255,255,.3)" }}><i style={{ width: `${(feitas / ETAPAS.length) * 100}%`, background: "#fff" }} /></div>
         </div>
         {proxima && <Link className="btn b" href={`/personalizacao/etapa?n=${proxima.numero}`}>Continuar →</Link>}
@@ -48,7 +48,7 @@ function Personalizacao() {
               <h3>{e.titulo}</h3>
               <p>{e.descricao}</p>
               {fechada
-                ? <span className="ajuda">🔒 Abre quando você concluir a etapa anterior</span>
+                ? <span className="ajuda"><Icone nome="lock" className="tranca" /> Abre quando você concluir a etapa anterior</span>
                 : <Link className="btn-contorno" href={`/personalizacao/etapa?n=${e.numero}`}>{feita ? "Ver minhas respostas" : comeco ? "Conferir e completar" : "Responder"}</Link>}
             </div>
           );

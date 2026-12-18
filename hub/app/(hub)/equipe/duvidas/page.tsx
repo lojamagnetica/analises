@@ -71,8 +71,8 @@ export default function CaixaAssistente() {
                 <button key={c.portal_id} type="button" className={`wa-loja ${atual?.portal_id === c.portal_id ? "on" : ""}`} onClick={() => setEscolhida(c.portal_id)}>
                   <span className="ini">{c.loja.slice(0, 1).toUpperCase()}</span>
                   <span style={{ minWidth: 0 }}>
-                    <b>{c.loja}{c.urgente && " 🔴"}</b>
-                    <small>{ultimaMsg ? (ultimaMsg.da_loja ? "" : "Você: ") + (ultimaMsg.texto || (ultimaMsg.audio ? "🎤 Áudio" : "")) : ""}</small>
+                    <b>{c.loja}</b>{c.urgente && <span className="selo alerta" style={{ marginLeft: 6 }}>urgente</span>}
+                    <small>{ultimaMsg ? (ultimaMsg.da_loja ? "" : "Você: ") + (ultimaMsg.texto || (ultimaMsg.audio ? "Áudio" : "")) : ""}</small>
                   </span>
                   {c.abertas > 0 && <span className="num">{c.abertas}</span>}
                 </button>
@@ -128,7 +128,7 @@ export default function CaixaAssistente() {
               />
             }
           />
-        ) : <div className="aviso ok">Nada esperando resposta. 🎉</div>}
+        ) : <div className="aviso ok">Nada esperando resposta.</div>}
       </div>
     </>
   );

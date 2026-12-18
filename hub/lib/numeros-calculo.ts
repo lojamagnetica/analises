@@ -1,0 +1,111 @@
+// Os números das 4 frentes (interligação dos dados), sem banco: dá para testar.
+// Fonte única: a Início, o Resultado, o Mural e a visão da equipe usam estas contas, para nenhuma tela divergir.
+// Rode com: node --experimental-strip-types lib/numeros-calculo.test.ts
+
+const dia = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const fimDoMes = (mes: string) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10); };
+/** Dias de loja aberta (segunda a sábado) entre duas datas, incluídas. */
+export function diasDeLoja(de: string, ate: string) {
+  let n = 0;
+  for (let t = Date.parse(`${de}T12:00:00Z`); t <= Date.parse(`${ate}T12:00:00Z`); t += 86_400_000) if (new Date(t).getUTCDay() !== 0) n++;
+  return n;
+}
+
+// ───── Vendas × meta ─────
+export type VendaMeta = {
+  mes: string; meta: number | null; vendido: number; ontem: number | null; diaOntem: string;
+  pct: number | null;        // do mês, 0-1
+  esperado: number | null;   // quanto já devia ter vendido até ontem, no ritmo da meta
+  noRitmo: boolean | null;
+  falta: number | null;      // para bater a meta
+  porDia: number | null;     // o que falta dividido pelos dias de loja que restam (hoje incluído)
+  diasRestantes: number;
+};
+/** Venda do mês × meta: tudo o que está lançado no mês (igual ao Resultado); o ritmo é medido até ontem. */
+export function vendaMeta(caixa: { dia: string; faturamento: number }[], meta: number | null, hoje: string): VendaMeta {
+  const mes = hoje.slice(0, 7);
+  const ontem = dia(hoje, -1);
+  const doMes = caixa.filter((c) => c.dia.startsWith(mes) && c.dia <= hoje);
+  const vendido = doMes.reduce((t, c) => t + Number(c.faturamento || 0), 0);
+  const deOntem = caixa.filter((c) => c.dia === ontem);
+  const totalDias = diasDeLoja(`${mes}-01`, fimDoMes(mes));
+  const passados = ontem >= `${mes}-01` ? diasDeLoja(`${mes}-01`, ontem) : 0;
+  const diasRestantes = diasDeLoja(hoje, fimDoMes(mes));
+  const esperado = meta ? (meta * passados) / Math.max(1, totalDias) : null;
+  const falta = meta ? Math.max(0, meta - vendido) : null;
+  return {
+    mes, meta, vendido, diaOntem: ontem,
+    ontem: deOntem.length ? deOntem.reduce((t, c) => t + Number(c.faturamento || 0), 0) : null,
+    pct: meta ? vendido / meta : null, esperado,
+    noRitmo: esperado == null ? null : vendido >= esperado * 0.97,
+    falta, porDia: falta != null ? falta / Math.max(1, diasRestantes) : null, diasRestantes,
+  };
+}
+/** A venda média por mês dos últimos meses fechados (para os meses de estoque). */
+export function mediaMensal(caixa: { dia: string; faturamento: number }[], hoje: string, meses = 3): number | null {
+  const atual = hoje.slice(0, 7);
+  const por = new Map<string, number>();
+  for (const c of caixa) { const m = c.dia.slice(0, 7); if (m < atual) por.set(m, (por.get(m) ?? 0) + Number(c.faturamento || 0)); }
+  const ult = [...por.keys()].sort().reverse().slice(0, meses);
+  return ult.length ? ult.reduce((t, m) => t + (por.get(m) ?? 0), 0) / ult.length : null;
+}
+
+// ───── Estoque ─────
+export type FotoEstoque = { data: string; valor_custo: number | null; valor_venda: number | null; pecas: number | null };
+export type ResumoEstoque = { valor: number | null; base: "custo" | "venda" | null; meses: number | null; variacao: number | null; data: string | null };
+/** Estoque hoje = R$ X = Y meses de venda. Meses pela venda (preço de venda) ou, sem ele, pelo custo (aproximado). */
+export function resumoEstoque(fotos: FotoEstoque[], vendaMediaMes: number | null): ResumoEstoque {
+  const [a, b] = [...fotos].sort((x, y) => y.data.localeCompare(x.data));
+  if (!a) return { valor: null, base: null, meses: null, variacao: null, data: null };
+  const base = a.valor_custo != null ? "custo" : a.valor_venda != null ? "venda" : null;
+  const valor = base === "custo" ? Number(a.valor_custo) : base === "venda" ? Number(a.valor_venda) : null;
+  const paraMeses = a.valor_venda != null ? Number(a.valor_venda) : valor;
+  const ant = b ? (base === "custo" ? b.valor_custo : b.valor_venda) : null;
+  return {
+    valor, base, data: a.data,
+    meses: paraMeses != null && vendaMediaMes ? paraMeses / vendaMediaMes : null,
+    variacao: valor != null && ant != null ? valor - Number(ant) : null,
+  };
+}
+export type Posicao = { produto: string; codigo: string | null; quantidade: number | null; custo: number | null; venda: number | null; ultima_entrada: string | null };
+export type ItemVendido = { produto: string; codigo: string | null; quantidade: number; valor: number; dia: string };
+const chave = (p: { produto: string; codigo: string | null }) => (p.codigo?.trim() || p.produto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim());
+/** Produtos parados: estão no estoque e não venderam nos últimos X dias (só com o detalhe de vendas cobrindo esse período). */
+export function parados(posicao: Posicao[], vendidos: ItemVendido[], hoje: string, dias = 60) {
+  const desde = dia(hoje, -dias);
+  const venderam = new Set(vendidos.filter((v) => v.dia >= desde && v.quantidade > 0).map(chave));
+  const lista = posicao.filter((p) => (p.quantidade ?? 0) > 0 && !venderam.has(chave(p)))
+    .map((p) => ({ ...p, valor: (p.quantidade ?? 0) * (p.custo ?? p.venda ?? 0) }))
+    .sort((a, b) => b.valor - a.valor);
+  return { lista, soma: lista.reduce((t, p) => t + p.valor, 0), base: posicao.some((p) => p.custo != null) ? "custo" as const : "venda" as const };
+}
+/** Campeões: os mais vendidos (em valor) nos últimos X dias. */
+export function campeoes(vendidos: ItemVendido[], hoje: string, dias = 30, n = 10) {
+  const desde = dia(hoje, -dias);
+  const por = new Map<string, { produto: string; quantidade: number; valor: number }>();
+  for (const v of vendidos.filter((x) => x.dia >= desde)) {
+    const k = chave(v); const a = por.get(k) ?? { produto: v.produto, quantidade: 0, valor: 0 };
+    a.quantidade += Number(v.quantidade) || 0; a.valor += Number(v.valor) || 0; por.set(k, a);
+  }
+  return [...por.values()].sort((a, b) => b.valor - a.valor).slice(0, n);
+}
+/** O detalhe de vendas cobre os últimos X dias? (sem isso, "parado" seria falso). */
+export const detalheCobre = (vendidos: ItemVendido[], hoje: string, dias = 60) => vendidos.some((v) => v.dia <= dia(hoje, -dias + 7));
+
+// ───── Crediário ─────
+export type FotoCrediario = { data: string; a_receber: number | null; vencido_1_30: number | null; vencido_31_60: number | null; vencido_60: number | null; recebido_semana: number | null; atrasados: { nome: string; whatsapp: string; valor: number; dias: number }[] };
+/** A regra do crediário: o crediário vendido no mês não passa de 5% do que entrou (a mesma do Fechamento de caixa). */
+export const REGRA_CREDIARIO = 0.05;
+export function resumoCrediario(fotos: FotoCrediario[], crediarioVendidoMes: number | null, faturamentoMes: number) {
+  const [a, b] = [...fotos].sort((x, y) => y.data.localeCompare(x.data));
+  const vencido = a ? [a.vencido_1_30, a.vencido_31_60, a.vencido_60].reduce<number | null>((t, v) => (v == null ? t : (t ?? 0) + Number(v)), null) : null;
+  const pct = crediarioVendidoMes != null && faturamentoMes > 0 ? crediarioVendidoMes / faturamentoMes : null;
+  return {
+    data: a?.data ?? null, aReceber: a?.a_receber != null ? Number(a.a_receber) : null, vencido,
+    faixas: a ? { ate30: a.vencido_1_30, ate60: a.vencido_31_60, mais60: a.vencido_60 } : null,
+    recebidoSemana: a?.recebido_semana != null ? Number(a.recebido_semana) : null,
+    emAtraso: a?.atrasados?.length ?? 0, atrasados: a?.atrasados ?? [],
+    variacao: a?.a_receber != null && b?.a_receber != null ? Number(a.a_receber) - Number(b.a_receber) : null,
+    pctRegra: pct, dentroDaRegra: pct == null ? null : pct <= REGRA_CREDIARIO,
+  };
+}

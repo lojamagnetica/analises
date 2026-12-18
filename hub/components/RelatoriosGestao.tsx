@@ -9,6 +9,8 @@ import {
   RELATORIOS_MES, RELATORIOS_SEMANA, abrirEnvio, excluirEnvio, lerResposta, listarEnvios, responderEnvio, semanaAtual, subirEnvio,
   type Envio, type SlotRelatorio,
 } from "@/lib/rotina";
+import { buscarFontes, esperaRelatorio, frentesManuais } from "@/lib/fontes";
+import { NumeroManual } from "@/components/NumeroManual";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 type PorLoja = Record<string, { sem: Envio[]; mes: Envio[] }>;
@@ -28,17 +30,21 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
   const semana = semanaAtual();
   const mesFechado = somarMes(mesDeHoje(), -1);
   const { dados, recarregar } = useDados(async () => {
-    const pares = await Promise.all(nomes.map(async (l) => [l, { sem: await listarEnvios(portalId, l, semana), mes: await listarEnvios(portalId, l, mesFechado) }] as const));
-    return Object.fromEntries(pares) as PorLoja;
+    const [pares, fontes] = await Promise.all([Promise.all(nomes.map(async (l) => [l, { sem: await listarEnvios(portalId, l, semana), mes: await listarEnvios(portalId, l, mesFechado) }] as const)), buscarFontes(portalId).catch(() => null)]);
+    return { porLoja: Object.fromEntries(pares) as PorLoja, fontes };
   }, [portalId, semana, mesFechado, nomes.join("|")]);
   if (!dados) return null;
+  // Só os relatórios que o mapa de fontes diz que a loja tem; as frentes "manual" pedem um número por semana.
+  const semSlots = RELATORIOS_SEMANA.filter((s) => esperaRelatorio(dados.fontes, s.chave));
+  const mesSlots = RELATORIOS_MES.filter((s) => esperaRelatorio(dados.fontes, s.chave));
+  const manuais = frentesManuais(dados.fontes);
 
   const faltam = (l: string) => {
-    const d = dados[l] ?? { sem: [], mes: [] };
-    return RELATORIOS_SEMANA.filter((s) => !d.sem.some((e) => e.slot === s.chave)).length + RELATORIOS_MES.filter((s) => !d.mes.some((e) => e.slot === s.chave)).length;
+    const d = dados.porLoja[l] ?? { sem: [], mes: [] };
+    return semSlots.filter((s) => !d.sem.some((e) => e.slot === s.chave)).length + mesSlots.filter((s) => !d.mes.some((e) => e.slot === s.chave)).length;
   };
   const total = nomes.reduce((n, l) => n + faltam(l), 0);
-  const atual = dados[lojaSel] ?? { sem: [], mes: [] };
+  const atual = dados.porLoja[lojaSel] ?? { sem: [], mes: [] };
 
   async function enviar(periodo: string, slot: string, arquivo: File, antigo?: Envio) {
     const chave = `${periodo}|${slot}`;
@@ -119,8 +125,9 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
           {nomes.map((l) => <button key={l} type="button" className={`chip ${l === lojaSel ? "escolhido" : ""}`} onClick={() => setLojaSel(l)}>{l}{faltam(l) ? ` · ${faltam(l)}` : ""}</button>)}
         </div>
       )}
-      {Grupo({ titulo: "Da semana", sub: "Vence no sábado. Sem eles, a análise da semana só vem na semana seguinte", slots: RELATORIOS_SEMANA, envios: atual.sem, periodo: semana })}
-      {Grupo({ titulo: `Do mês que fechou · ${nomeMes(mesFechado)}`, sub: "Vence no dia 5", slots: RELATORIOS_MES, envios: atual.mes, periodo: mesFechado })}
+      {Grupo({ titulo: "Da semana", sub: "Vence no sábado. Sem eles, a análise da semana só vem na semana seguinte", slots: semSlots, envios: atual.sem, periodo: semana })}
+      {!soEnviar && manuais.map((f) => <NumeroManual key={f.id} portalId={portalId} frente={f.id} rotulo={f.manual} />)}
+      {Grupo({ titulo: `Do mês que fechou · ${nomeMes(mesFechado)}`, sub: "Vence no dia 5", slots: mesSlots, envios: atual.mes, periodo: mesFechado })}
       {erro && <div className="aviso mt">{erro}</div>}
     </div>
   );

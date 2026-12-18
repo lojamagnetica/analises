@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -37,7 +38,7 @@ export default function Prospeccao() {
           {i < ETAPAS_PROSPECCAO.length - 2 && <button type="button" className="link-loja" onClick={() => tenta(async () => { await salvarCliente(portal.id, c.id, { etapa: ETAPAS_PROSPECCAO[i + 1] }); await registrarContato(portal.id, c.id, c.vendedora, ETAPAS_PROSPECCAO[i + 1]); })}>avançar →</button>}
           {c.etapa !== "Perdido" && <button type="button" className="link-loja" style={{ color: "var(--green)" }} onClick={() => setFechando({ id: c.id, valor: 0 })}>Fez o 1º pedido</button>}
           {c.etapa !== "Perdido" && <button type="button" className="link-loja" onClick={() => tenta(() => salvarCliente(portal.id, c.id, { etapa: "Perdido" }))}>Perdido</button>}
-          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir ${c.nome} da prospecção?`)) tenta(() => excluirCliente(c.id)); }}>Excluir</button>
+          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir ${c.nome} da prospecção?`))) tenta(() => excluirCliente(c.id)); }}>Excluir</button>
         </div>
         {fechando && fechando.id === c.id && (
           <div className="mt">

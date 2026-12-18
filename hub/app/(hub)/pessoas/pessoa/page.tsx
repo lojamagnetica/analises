@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -71,7 +72,7 @@ function Pessoa() {
           {erro && <div className="aviso mt">{erro}</div>}
           <div className="linha mt">
             <button className="btn p" type="submit">Salvar</button>
-            <button className="btn s" type="button" onClick={async () => { if (confirm(`${p.nome} saiu da loja?`)) { await pessoaDesligar(p.id, false); recarregar(); } }}>Saiu da loja</button>
+            <button className="btn s" type="button" onClick={async () => { if ((await confirmar(`${p.nome} saiu da loja?`))) { await pessoaDesligar(p.id, false); recarregar(); } }}>Saiu da loja</button>
           </div>
         </form>
       )}

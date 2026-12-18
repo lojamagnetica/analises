@@ -1,5 +1,7 @@
 "use client";
 
+import { CorrecoesInstagram } from "@/components/CorrecoesInstagram";
+import { Icone } from "@/components/Icone";
 import Link from "next/link";
 import { useState } from "react";
 import { Copiar } from "@/components/Copiar";
@@ -20,7 +22,7 @@ import {
   type Status,
 } from "@/lib/instagram";
 
-const ICONE_STATUS: Record<Status, string> = { Ideia: "💡", Roteiro: "✍️", Gravado: "🎬", Programado: "⏰", Publicado: "✅" };
+const ICONE_STATUS: Record<Status, string> = { Ideia: "spark", Roteiro: "pencil", Gravado: "video", Programado: "cal", Publicado: "check" };
 const plural = (n: number, s: string) => `${n} ${s}${n === 1 ? "" : "s"}`;
 
 /** O mês inteiro: um ponto por post (cor do objetivo, ícone da etapa), datas comerciais e lançamentos. Clicar no dia abre a semana. */
@@ -48,7 +50,7 @@ function Mes({ inicio, posts, datas, lancamentos, aoMudarMes, aoAbrirDia }: {
       </div>
       <div className="linha mt" style={{ gap: 10, fontSize: 12.5 }}>
         {OBJETIVOS.map((o) => <span key={o} className="linha" style={{ gap: 4 }}><i className="mes-ponto" style={{ ["--c" as string]: COR_OBJETIVO[o] }} />{o}</span>)}
-        <span className="mudo">{STATUS.map((x) => `${ICONE_STATUS[x]} ${x}`).join(" · ")}</span>
+        <span className="mudo">{STATUS.map((x, i) => <span key={x} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{i ? " · " : ""}<Icone nome={ICONE_STATUS[x]} tamanho={14} />{x}</span>)}</span>
       </div>
       <div className="mes-grade mt">
         {[1, 2, 3, 4, 5, 6, 0].map((d) => <div key={d} className="mes-cab">{DIAS_SEMANA[d]}</div>)}
@@ -61,7 +63,7 @@ function Mes({ inicio, posts, datas, lancamentos, aoMudarMes, aoAbrirDia }: {
             <button key={d} type="button" className={`mes-dia ${fora ? "fora" : ""} ${d === hoje() ? "hoje" : ""}`} onClick={() => aoAbrirDia(d)} aria-label={`Abrir a semana de ${dia(d)}`}>
               <b>{Number(d.slice(8))}</b>
               <span className="mes-pontos">
-                {ps.map((p) => <span key={p.id} className="mes-ponto" title={`${p.objetivo} · ${p.status} · ${p.gancho || p.tema}`} style={{ ["--c" as string]: COR_OBJETIVO[p.objetivo] }}>{ICONE_STATUS[p.status]}</span>)}
+                {ps.map((p) => <span key={p.id} className="mes-ponto" title={`${p.objetivo} · ${p.status} · ${p.gancho || p.tema}`} style={{ ["--c" as string]: COR_OBJETIVO[p.objetivo] }}><Icone nome={ICONE_STATUS[p.status]} tamanho={14} /></span>)}
               </span>
               {comerciais.map((x) => <small key={x.titulo} className="mes-marca">{x.titulo}</small>)}
               {lanc.map((l) => <small key={l.titulo} className="mes-marca">{l.titulo}</small>)}
@@ -148,7 +150,7 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
       <small className="mudo">{p.tema}</small>
       {(p.imagens?.length ?? 0) > 0 && (faltaNoPost(p)
         ? <div className="mt"><span className="selo andamento" style={{ fontSize: 11 }}>Falta: {faltaNoPost(p)}</span></div>
-        : <div className="mt"><span className="selo feito" style={{ fontSize: 11 }}>✅ Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
+        : <div className="mt"><span className="selo feito" style={{ fontSize: 11 }}>Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
       {temPassoDaLoja(p) && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: 11 }}>Tem um passo para você</span></div>}
       <div className="linha mt" style={{ gap: 6 }}>
         <Link className="btn p peq" href={`/conteudo/post?id=${p.id}`}>Abrir</Link>
@@ -242,6 +244,7 @@ export default function Semana() {
         ))}
       </div>
       {aviso && <div className="aviso ok mb">{aviso}</div>}
+      <CorrecoesInstagram portalId={portal.id} />
       {vista === "semana" && <PostsDeHoje posts={posts} />}
 
       {vista === "mes" ? (
@@ -268,9 +271,9 @@ export default function Semana() {
               const novos = gerarSemana({ m, analise: a, portalId: portal.id, segunda, ajustes: aj, existentes: posts, lancamentos: dados.lancamentos, datas: dados.datas, vars, destaques });
               if (!novos.length) { setAviso("A semana já está montada. Apague um post para o Hub sugerir outro no lugar."); return; }
               await postsCriar(novos); setAviso(`${novos.length} posts na semana. Abra cada um, ajuste com as suas peças e siga o checklist antes de postar.`); recarregar();
-            }}>✨ Montar a minha semana</button>
-            <button type="button" className="btn s" disabled={!daSemana.length} onClick={() => baixar(`posts-${segunda}.ics`, agendaIcs(daSemana, portal.loja))}>📅 Colocar na agenda</button>
-            <button type="button" className="btn s" disabled={!reels.length} onClick={() => setGravacao(!gravacao)}>🎬 Lista de gravação</button>
+            }}>Montar a minha semana</button>
+            <button type="button" className="btn s" disabled={!daSemana.length} onClick={() => baixar(`posts-${segunda}.ics`, agendaIcs(daSemana, portal.loja))}>Colocar na agenda</button>
+            <button type="button" className="btn s" disabled={!reels.length} onClick={() => setGravacao(!gravacao)}>Lista de gravação</button>
           </div>
         </div>
         <div className="linha mt" style={{ gap: 6 }}>
@@ -301,8 +304,8 @@ export default function Semana() {
 
       {(proximas.length > 0 || lancamentos.length > 0) && (
         <div className="aviso mb">
-          {lancamentos.map((l) => <div key={l.titulo}>🚀 {l.titulo} começa a vender em {dia(l.data)}: o Hub coloca stories de espera 3 dias e 1 dia antes.</div>)}
-          {proximas.map((d) => <div key={d.titulo + d.data}>📆 {d.titulo} em {dia(d.data)}: {m.textos.data_antes}</div>)}
+          {lancamentos.map((l) => <div key={l.titulo}>{l.titulo} começa a vender em {dia(l.data)}: o Hub coloca stories de espera 3 dias e 1 dia antes.</div>)}
+          {proximas.map((d) => <div key={d.titulo + d.data}>{d.titulo} em {dia(d.data)}: {m.textos.data_antes}</div>)}
         </div>
       )}
 

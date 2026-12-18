@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { CampoReais } from "@/components/CampoReais";
@@ -111,7 +112,7 @@ export default function Crediario() {
             </div>
             {aberta === c.id && (
               <div className="mt">
-                <ListaParcelas parcelas={c.parcelas} mudar={async (p) => { await marcarParcelas(c.id, p).catch((x) => alert(x.message)); recarregar(); }} />
+                <ListaParcelas parcelas={c.parcelas} mudar={async (p) => { await marcarParcelas(c.id, p).catch((x) => avisar(x.message)); recarregar(); }} />
                 <div className="linha mt" style={{ gap: 14 }}>
                   <button type="button" className="link-loja" onClick={() => { setF({ id: c.id, cliente: clientes.find((x) => x.id === c.cliente_id) ?? { id: c.cliente_id ?? "", nome: c.nome, whatsapp: c.whatsapp, aniversario: null, ultima_compra: null, n_compras: 0, total: 0 }, descricao: c.descricao ?? "", valor: 0, n: 1, primeira: ref, parcelas: c.parcelas }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>
                   <Excluir pergunta={`Excluir a conta de ${c.nome} do crediário? As parcelas somem.`} fazer={() => removerConta(c.id)} aoFim={recarregar} />

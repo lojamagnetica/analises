@@ -2,6 +2,7 @@
 
 // Conferência do caixa: a dona vê, dia a dia, o que foi lançado, quem lançou e quem corrigiu depois.
 // Nos dias que vieram do link de vendas por canal, cada venda aparece com o nome de quem lançou.
+import { confirmar, avisar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
@@ -35,7 +36,7 @@ function SemVendedora({ c, time, link, recarregar }: { c: Caixa & { obs: string 
   const doLinkSemNome = link.filter((v) => !daEquipe(v.quem, time));
   const doSistema = /relat[óo]rio (de vendas )?(com repasse )?do sistema|Ajuste pelo relat/i.test(c.obs ?? "");
   const passar = async (para: Pessoa[]) => {
-    if (!confirm(para.length === 1 ? `Passar ${moeda(sem.faturamento)} para ${para[0].nome}?` : `Dividir ${moeda(sem.faturamento)} por igual entre ${para.map((p) => p.nome).join(", ")}?`)) return;
+    if (!(await confirmar(para.length === 1 ? `Passar ${moeda(sem.faturamento)} para ${para[0].nome}?` : `Dividir ${moeda(sem.faturamento)} por igual entre ${para.map((p) => p.nome).join(", ")}?`))) return;
     setSalvando(true);
     // Divide valor, vendas e peças; o centavo e a sobra de vendas/peças ficam com a primeira.
     const n = para.length, fat = Math.round(Number(sem.faturamento) * 100);
@@ -49,7 +50,7 @@ function SemVendedora({ c, time, link, recarregar }: { c: Caixa & { obs: string 
     });
     const { error } = await supabaseBrowser().from("loja_caixa").update({ vendedoras: nova }).eq("id", c.id);
     setSalvando(false);
-    if (error) { alert(error.message); return; }
+    if (error) { avisar(error.message); return; }
     recarregar();
   };
   return (

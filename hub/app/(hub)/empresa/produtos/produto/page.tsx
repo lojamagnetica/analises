@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -135,7 +136,7 @@ function Area() {
               <label className="ajuda" style={{ flex: 1, minWidth: 130, margin: 0 }}>Tipo<select value={m.tipo} onChange={(e) => mat(i, { tipo: e.target.value as Material["tipo"] })}>{TIPOS_MATERIAL.map((t) => <option key={t.v} value={t.v}>{t.rotulo}</option>)}</select></label>
               <label className="ajuda" style={{ flex: 3, minWidth: 200, margin: 0 }}>Link<input type="url" value={m.link} placeholder="https://" onChange={(e) => mat(i, { link: e.target.value })} /></label>
               {m.link && <a className="btn s peq" href={m.link} target="_blank" rel="noopener">Abrir</a>}
-              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Tirar "${m.titulo || "este material"}"?`)) setR({ ...r, materiais: mats.filter((_, j) => j !== i) }); }}>Tirar</button>
+              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Tirar "${m.titulo || "este material"}"?`))) setR({ ...r, materiais: mats.filter((_, j) => j !== i) }); }}>Tirar</button>
             </div>
           ))}
           <button type="button" className="btn s peq" onClick={() => setR({ ...r, materiais: [...mats, { titulo: "", link: "", tipo: "apresentacao" }] })}>+ Material</button>
@@ -152,7 +153,7 @@ function Area() {
               </label>
               <label className="ajuda" style={{ flex: 1, minWidth: 140, margin: 0 }}>Prazo<input type="date" value={m.prazo} onChange={(e) => proj(i, { prazo: e.target.value })} /></label>
               <label className="ajuda" style={{ flex: 3, minWidth: 200, margin: 0 }}>Observação<input type="text" value={m.obs} onChange={(e) => proj(i, { obs: e.target.value })} /></label>
-              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Tirar "${m.titulo || "este projeto"}"?`)) setR({ ...r, projetos: projs.filter((_, j) => j !== i) }); }}>Tirar</button>
+              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Tirar "${m.titulo || "este projeto"}"?`))) setR({ ...r, projetos: projs.filter((_, j) => j !== i) }); }}>Tirar</button>
             </div>
           ))}
           <button type="button" className="btn s peq" onClick={() => setR({ ...r, projetos: [...projs, { titulo: "", status: "ideia", prazo: "", obs: "" }] })}>+ Projeto</button>
@@ -164,7 +165,7 @@ function Area() {
         {mudou && <button type="button" className="btn s" onClick={() => setR(dados.p)}>Descartar</button>}
         {msg && <small className="mudo">{msg}</small>}
         <button type="button" className="link-loja" style={{ color: "var(--red)", marginLeft: "auto" }} onClick={async () => {
-          if (!confirm(`Excluir o produto "${dados.p!.nome}" com tudo o que tem dentro? Não dá para desfazer.`)) return;
+          if (!(await confirmar(`Excluir o produto "${dados.p!.nome}" com tudo o que tem dentro? Não dá para desfazer.`))) return;
           try { await excluirProduto(r.id); router.replace("/empresa/produtos"); } catch (e) { setMsg((e as Error).message); }
         }}>Excluir produto</button>
       </div>

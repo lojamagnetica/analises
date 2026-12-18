@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
@@ -85,7 +86,7 @@ function Conteudo() {
   const [nova, setNova] = useState({ titulo: "", gancho: "", formato: FORMATOS_CASA[0] });
   const { dados: posts, recarregar } = useDados(() => listarPosts(perfil), [perfil]);
   const [alvo, setAlvo] = useState<string | null>(null);
-  const mover = async (id: string, data: string) => { try { await salvarPost(id, { data }); recarregar(); } catch (e) { alert((e as Error).message); } };
+  const mover = async (id: string, data: string) => { try { await salvarPost(id, { data }); recarregar(); } catch (e) { avisar((e as Error).message); } };
   const cfg = PERFIS[perfil];
 
   const novoPost = async (extra: Partial<PostCasa>) => {
@@ -104,7 +105,7 @@ function Conteudo() {
         <>
           <Titulo titulo="Conteúdo da casa" sub="Planejamento, roteiros e carrosséis prontos da empresa, do seu perfil e o calendário da Claudia." />
           <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
-            <Link className="btn s peq" href="/empresa/conteudo/pautas">🔥 Pautas quentes das lojas →</Link>
+            <Link className="btn s peq" href="/empresa/conteudo/pautas">Pautas quentes das lojas →</Link>
             <Link className="btn s peq" href="/empresa/conteudo/marca">Kit da marca Lojas Magnéticas →</Link>
           </div>
         </>

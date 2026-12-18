@@ -7,7 +7,8 @@ import { novaPendencia } from "@/lib/pendencias";
 
 export type TipoConversa = "Alinhamento" | "Pedido" | "Aviso" | "Urgente";
 export const TIPOS_CONVERSA: TipoConversa[] = ["Alinhamento", "Pedido", "Aviso", "Urgente"];
-export type Anexo = { caminho: string; nome: string; tipo: string; tamanho: number };
+/** arquivado: o caminho do arquivo copiado para os arquivos da loja (relatorios/<portal_id>/...). */
+export type Anexo = { caminho: string; nome: string; tipo: string; tamanho: number; arquivado?: string };
 /** A pergunta da Assistente Magnética para confirmar uma reunião (ver a migração 0169). */
 export type AcaoReuniao = { tipo: "confirmar_reuniao"; reuniao_id: string; estado: "pendente" | "confirmada" | "nao"; minutos?: number; texto?: string; whatsapp?: string | null };
 export type Mensagem = { id: string; acao?: AcaoReuniao | null; arquivos?: Anexo[]; portal_id: string | null; tipo: TipoConversa; texto: string; autor: string | null; autor_nome: string | null; para: string | null; status: "aberta" | "concluida"; created_at: string };
@@ -68,8 +69,12 @@ export async function linkAnexo(caminho: string): Promise<string | null> {
   return data?.signedUrl ?? null;
 }
 
-export const enviarMensagem = (portalId: string | null, tipo: TipoConversa, texto: string, autor: { id: string; nome: string }, para: string | null, arquivos: Anexo[] = []) =>
-  ok(sb().from("equipe_conversas").insert({ portal_id: portalId, tipo, texto: texto.trim(), autor: autor.id, autor_nome: autor.nome, para: para || null, arquivos }));
+/** Envia e devolve o id da mensagem (para ela já nascer como solicitação ou arquivar o anexo na loja). */
+export async function enviarMensagem(portalId: string | null, tipo: TipoConversa, texto: string, autor: { id: string; nome: string }, para: string | null, arquivos: Anexo[] = []) {
+  const { data, error } = await sb().from("equipe_conversas").insert({ portal_id: portalId, tipo, texto: texto.trim(), autor: autor.id, autor_nome: autor.nome, para: para || null, arquivos }).select("id").single();
+  if (error) throw new Error(error.message);
+  return data.id as string;
+}
 export const concluirMensagem = (id: string, concluida: boolean) => ok(sb().from("equipe_conversas").update({ status: concluida ? "concluida" : "aberta" }).eq("id", id));
 
 // ───── O que uma mensagem vira ─────
@@ -79,9 +84,10 @@ export async function virarPendencia(m: Mensagem, por: string) {
   if (!m.portal_id) throw new Error("A pendência é de uma loja: escolha a loja da conversa.");
   await novaPendencia(m.portal_id, m.texto, "Loja", por);
 }
-export const virarCombinado = (m: Mensagem, prazo: string | null, por: string) => {
+export const virarCombinado = (m: Mensagem, prazo: string | null, por: string, impacta: boolean | null) => {
   if (!m.portal_id) throw new Error("O combinado é de uma loja: escolha a loja da conversa.");
-  return ok(sb().from("loja_combinados").insert({ portal_id: m.portal_id, texto: m.texto.trim(), quem: "loja", prazo: prazo || null, origem: "conversa", criado_por: por }));
+  if (impacta == null) throw new Error("Responda se esse passo impacta o resultado antes de salvar.");
+  return ok(sb().from("loja_combinados").insert({ portal_id: m.portal_id, texto: m.texto.trim(), quem: "loja", prazo: prazo || null, impacta, origem: "conversa", criado_por: por }));
 };
 export const virarContato = (m: Mensagem, por: string) => {
   if (!m.portal_id) throw new Error("O contato é de uma loja: escolha a loja da conversa.");

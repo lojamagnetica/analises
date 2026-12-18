@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { Titulo } from "@/components/Titulo";
@@ -59,7 +60,7 @@ export default function Equipe() {
                     className="btn s peq"
                     type="button"
                     onClick={async () => {
-                      if (!confirm(`Tirar ${p.nome ?? p.email} da equipe? A pessoa perde o acesso ao Hub da empresa.`)) return;
+                      if (!(await confirmar(`Tirar ${p.nome ?? p.email} da equipe? A pessoa perde o acesso ao Hub da empresa.`))) return;
                       await equipeRemover(p.id);
                       recarregar();
                     }}

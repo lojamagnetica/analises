@@ -47,6 +47,8 @@ senhas, chaves ou tokens. Dados de clientes ficam só no Supabase.
 - Nunca perguntar à loja o que ela já respondeu (formulário, áudios, reuniões, arquivos, Hub). Todo agente procura a resposta no material antes de perguntar; se está em parte, pergunta só o que falta, no formato "Entendi que você já faz X, porém ainda preciso entender melhor Y". Pergunta repetida soa como desorganização.
 - Roteiros de gravação da Camilla: sempre em formato de teleprompter (só as falas, frases curtas, um bloco por respiração). No Hub, as falas ficam em linhas com "> " para o Teleprompter do Meu estúdio.
 - Notion não é mais usado para nada novo (desde 08/11/2026): nada se grava no Notion e tudo fica no Hub. Os portais e áreas antigas do Notion podem ser consultados (só leitura), para trazer o histórico das lojas para o Hub antes de desativar.
+- Marca da loja = fonte única (`loja_marca_kit`, com a `identidade` do Montador: logo, cores por papel, letra), editada na página Marca (Minha loja), no painel "Minha marca" do Montador e no Comece aqui. Nunca tem cadeado. Montador, campanhas e peças leem dali.
+- Modelos do Montador: biblioteca por pasta de segmento e objetivo (vender, desejo, prova, novidade), escolhida pela capa. Design validado vira modelo pelo agente `modelo-converter` (mapeia sobre o original, nunca redesenha; o que não é fiel sai "não reproduzível" com o motivo) e só entra na biblioteca depois de aprovado em `/equipe/modelos`.
 - Áreas do portal liberadas por etapa: as áreas novas nascem com cadeado (`portais.menu_trancado`; hoje `conteudo` e `marca`) e a Camilla libera uma área coerente com a etapa da loja a cada 15 dias, sempre bem feita antes de abrir.
   - "Nossa marca" (Nossa história + Guia das marcas) abre na semana depois do Diagnóstico.
 - Rotina de gestão = Planner de gestão (`/consultoria/planner`, no lugar da antiga Bússola), montado com o formulário da rotina de gestão (`/consultoria/planner/rotina`, etapa 20, fora dos Dados da loja): o que a loja já faz, quando e como, compras e estoque. Cada demanda leva a situação (já faz, sem constância, começar):
@@ -108,11 +110,12 @@ Detalhes em `.claude/skills/metodo-loja-magnetica/SKILL.md`. Valem para toda res
 - Nossa história: o agente monta o storytelling sem mudar fatos e sem expor o que não é para a equipe (dificuldade financeira atual, desabafos); rascunho até a Camilla aprovar.
 
 ## Padrões do código
+- Cores do Hub = Composição A (Claro limpo, escolhida pela Camilla em 18/12/2026), fixas nos tokens de `:root` em `globals.css`: fundo `#FBF8F5`, cartão `#FFFDFB`, texto `#1C100C`/`#2B1B15`, secundário `#6E5A4E`, bordô `#7A0E24`, borda `#DCC9B8`, barra lateral `#160C09`. Nada de creme/bege como fundo dominante, laranja, branco puro ou cinza frio; não aproximar tom por conta própria.
 - Páginas client (`"use client"`), dados com `useDados` de `lib/hub.tsx`, `usePortal()` no portal e `useEquipe()` na equipe.
 - Classes prontas em `globals.css`: `card`, `card-borda` (com `--c`), `selo feito|andamento|espera|alerta|erro`,
   `btn p|s peq`, `chips/chip`, `aviso ok`, `ajuda`, `mudo`, `linha entre`, `secao`, `grade g3|g4`.
 - Comentários curtos em português, nomes em português.
-- Confirmação sempre na própria tela (aviso com "Sim, …" e "Cancelar"), nunca a janela do navegador (`confirm()`/`alert()`): ela pode vir bloqueada e o botão parece não fazer nada. Código novo ou mexido já segue isso (exemplo: `components/RascunhoReuniao.tsx`).
+- Confirmação sempre na própria tela (aviso com "Sim, …" e "Cancelar"), nunca a janela do navegador (`confirm()`/`alert()`/`prompt()`): ela pode vir bloqueada e o botão parece não fazer nada. Usar `confirmar()`, `avisar()` e `perguntar()` de `components/Confirmar.tsx` (ex.: `if (!(await confirmar("Excluir…?"))) return;`). Nos testes de tela, `aceitarNaTela(page)` de `testes/simulado.mjs`.
 - Recolher, despublicar ou tirar da loja nunca apaga texto: guardar antes no rascunho.
 - Gravação que precisa mudar uma linha confere o retorno (`.select()`): se nada mudou, mostrar erro, nunca sucesso silencioso.
 - Testes de tela: Playwright com Supabase simulado (Chromium já instalado; não rodar `playwright install`).

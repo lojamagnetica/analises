@@ -1,6 +1,6 @@
 // Teste de tela: Diagnóstico de estoque numa página só, com o Guia de compras (OTB). Rode com o `next dev` ligado: node testes/estoque.mjs [porta]
 import { createRequire } from "node:module";
-import { lojaBase, simular } from "./simulado.mjs";
+import { lojaBase, simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
@@ -8,7 +8,7 @@ const ok = (c, msg) => { if (!c) throw new Error("FALHOU: " + msg); console.log(
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1400, height: 1000 } });
 page.on("pageerror", (e) => console.log("erro na página:", e.message));
-page.on("dialog", (d) => d.accept());
+await aceitarNaTela(page);
 const l = lojaBase();
 // Loja de exemplo: estoque de R$ 120 mil a preço de venda, markup 2, faturamento de R$ 20 mil por mês
 const pers = l.tabelas.personalizacao.map((x) => x.etapa === 1 ? { ...x, respostas: { faturamento_medio: "20000" } }

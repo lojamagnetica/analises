@@ -1,5 +1,7 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
+import { confirmar, perguntar } from "@/components/Confirmar";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -157,11 +159,11 @@ function FechamentoCaixa() {
 
   /** Salva o dia como loja fechada (tudo zero e o motivo escrito). */
   async function fecharDia(motivo: string) {
-    const texto = motivo === "Outro motivo" ? prompt("Qual foi o motivo de a loja ficar fechada?")?.trim() : motivo.toLowerCase();
+    const texto = motivo === "Outro motivo" ? (await perguntar("Qual foi o motivo de a loja ficar fechada?"))?.trim() : motivo.toLowerCase();
     if (!texto) return;
     const loja = varias ? f.loja : null;
     const ja = dados!.find((c) => c.dia === f.dia && (c.loja ?? "") === (loja ?? ""));
-    if (ja && !confirm(`Já tem fechamento em ${dia(f.dia)}${loja ? ` na ${loja}` : ""}. Trocar por "loja fechada"?`)) return;
+    if (ja && !(await confirmar(`Já tem fechamento em ${dia(f.dia)}${loja ? ` na ${loja}` : ""}. Trocar por "loja fechada"?`))) return;
     setSalvando(true); setErro("");
     try {
       await salvarCaixa(portal.id, { id: f.id ?? ja?.id, loja, dia: f.dia, faturamento: 0, vendas: 0, pecas: 0, obs: null, pagamentos: null, vendedoras: null, malinha: null, justificativa: `Loja fechada: ${texto}` });
@@ -205,7 +207,7 @@ function FechamentoCaixa() {
   /** Refaz o dia pelos arquivos anexados (a loja trocou o arquivo ou lançou errado). */
   async function refazerComArquivos() {
     if (!f.dia) return;
-    if ((f.faturamento || Object.values(f.vend).some((v) => v.faturamento)) && !confirm(`Trocar os números de ${dia(f.dia)} pelos arquivos do caixa anexados neste dia?`)) return;
+    if ((f.faturamento || Object.values(f.vend).some((v) => v.faturamento)) && !(await confirmar(`Trocar os números de ${dia(f.dia)} pelos arquivos do caixa anexados neste dia?`))) return;
     setErro(""); setSalvando(true); setAviso("Lendo os arquivos do caixa deste dia…");
     let falhou = "";
     const lido = await lerArquivosDoCaixa(portal.id, f.dia, varias ? f.loja : "").catch((x) => { falhou = (x as Error).message; return null; });
@@ -270,7 +272,7 @@ function FechamentoCaixa() {
     if (!id) {
       const ja = dados!.find((c) => c.dia === f.dia && (c.loja ?? "") === (loja ?? ""));
       if (ja) {
-        if (!confirm(`Já tem fechamento em ${dia(f.dia)}${loja ? ` na ${loja}` : ""}. Trocar pelos números novos?`)) return;
+        if (!(await confirmar(`Já tem fechamento em ${dia(f.dia)}${loja ? ` na ${loja}` : ""}. Trocar pelos números novos?`))) return;
         id = ja.id;
       }
     }
@@ -310,7 +312,7 @@ function FechamentoCaixa() {
   }
 
   async function remover(c: Caixa) {
-    if (!confirm(`Tirar o fechamento de ${dia(c.dia)}${c.loja ? ` da ${c.loja}` : ""}?`)) return;
+    if (!(await confirmar(`Tirar o fechamento de ${dia(c.dia)}${c.loja ? ` da ${c.loja}` : ""}?`))) return;
     try {
       await removerCaixa(c.id);
       if (f.id === c.id) setF(novo(f.loja, f.soTotal));
@@ -463,11 +465,11 @@ function FechamentoCaixa() {
           </div>
         )}
         {valor.vendas > 0 && <div className="ajuda mt">Este dia: <Indicadores {...valor} faturamento={valor.faturamento || somaPag} /></div>}
-        {erro && <div className="aviso mt" role="alert" style={{ fontWeight: 700, fontSize: 15.5 }}>⚠️ {erro}</div>}
+        {erro && <div className="aviso mt" role="alert" style={{ fontWeight: 700, fontSize: 15.5 }}>{erro}</div>}
         {aviso && (
           <div className="aviso ok mt linha entre" role="status">
             <span>{aviso}</span>
-            {enviar && <a className="btn p peq" href={enviar} target="_blank" rel="noopener">📲 Enviar no WhatsApp</a>}
+            {enviar && <a className="btn p peq" href={enviar} target="_blank" rel="noopener">Enviar no WhatsApp</a>}
           </div>
         )}
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -600,7 +602,7 @@ function FechamentoCaixa() {
               {c.justificativa && <div className="ajuda" style={{ margin: 0 }}>Fechado com motivo: {c.justificativa}</div>}
             </div>
             <div className="linha" style={{ flexWrap: "nowrap", gap: 6 }}>
-              <a className="btn s peq" href={linkWhats(c, mesAte(c))} target="_blank" rel="noopener" aria-label={`Enviar o fechamento de ${dia(c.dia)} no WhatsApp`}>📲</a>
+              <a className="btn s peq" href={linkWhats(c, mesAte(c))} target="_blank" rel="noopener" aria-label={`Enviar o fechamento de ${dia(c.dia)} no WhatsApp`}><Icone nome="wpp" tamanho={16} /></a>
               {!vendedora && <button type="button" className="btn s peq" onClick={() => editar(c)}>Corrigir</button>}
               {!vendedora && <button type="button" className="btn s peq" aria-label={`Tirar o fechamento de ${dia(c.dia)}`} onClick={() => remover(c)}>✕</button>}
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { PASSOS_FEEDBACK, novaPessoaFeedback, type PessoaFeedback } from "@/lib/reunioes-gestao";
 
 const iniciais = (n: string) => (n.trim()[0] ?? "?").toUpperCase();
@@ -57,7 +58,7 @@ export function FeedbackEditor({ pessoas, mudar }: { pessoas: PessoaFeedback[]; 
           <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
             <input type="text" aria-label="Nome da pessoa" placeholder="Nome (ex.: Thamy)" value={p.nome} onChange={(e) => troca(i, { nome: e.target.value })} style={{ flex: "1 1 180px" }} />
             <input type="text" aria-label="Função" placeholder="Função (ex.: Vendas, Marketing, Gestor)" value={p.funcao} onChange={(e) => troca(i, { funcao: e.target.value })} style={{ flex: "1 1 200px" }} />
-            <button type="button" className="btn s peq" onClick={() => { if (confirm(`Tirar o feedback de ${p.nome || "esta pessoa"}?`)) mudar(pessoas.filter((_, j) => j !== i)); }}>Tirar</button>
+            <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Tirar o feedback de ${p.nome || "esta pessoa"}?`))) mudar(pessoas.filter((_, j) => j !== i)); }}>Tirar</button>
           </div>
           {PASSOS_FEEDBACK.map((x) => (
             <div key={x.chave} className="mt">

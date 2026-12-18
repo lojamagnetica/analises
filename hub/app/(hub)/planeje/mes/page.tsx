@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { MesDaCliente } from "@/components/MesDaCliente";
 import { datasDoMes } from "@/lib/calendario-varejo";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -130,7 +131,7 @@ function Plano({ mes }: { mes: string }) {
 
   return (
     <>
-      <Titulo voltar={{ href: "/planeje", rotulo: "Todos os meses" }} titulo={`🗓️ Plano de ${nomeMes(mes)}`} aba={MESES[nMes]}
+      <Titulo voltar={{ href: "/planeje", rotulo: "Todos os meses" }} titulo={`Plano de ${nomeMes(mes)}`} aba={MESES[nMes]}
         sub={`Monte o plano de ação do mês e mande para a Camilla até ${dia(prazo)}. Tudo salva sozinho enquanto você escreve.`} />
       <div className="linha mb" style={{ gap: 8 }}>
         <span className={`selo ${st.classe}`}>{st.texto}</span>
@@ -232,7 +233,7 @@ function Plano({ mes }: { mes: string }) {
             </div>
           );
         })}
-        {d.acoes.map((a, i) => naoEhAcao(a.titulo) && <p key={`n${i}`} id={`nao-acao-${i}`} className="aviso" style={{ margin: "0 0 8px" }}>⚠️ &quot;{a.titulo.slice(0, 60)}&quot; não é uma ação de venda. A meta e a premiação ficam no passo da meta, e o horário da loja nas observações: assim o calendário e as semanas ficam certos.</p>)}
+        {d.acoes.map((a, i) => naoEhAcao(a.titulo) && <p key={`n${i}`} id={`nao-acao-${i}`} className="aviso" style={{ margin: "0 0 8px" }}>&quot;{a.titulo.slice(0, 60)}&quot; não é uma ação de venda. A meta e a premiação ficam no passo da meta, e o horário da loja nas observações: assim o calendário e as semanas ficam certos.</p>)}
         <button type="button" className="btn s peq" onClick={() => muda({ acoes: [...d.acoes, { titulo: "", inicio: "" }] })}>+ Ação deste mês</button>
         {base.opcoes.some((o) => !d.acoes.some((a) => a.acao_id === o.id)) && (
           <div className="mt">
@@ -285,11 +286,11 @@ function Plano({ mes }: { mes: string }) {
       </Passo>
 
       <Passo n={5} titulo="As 4 semanas" sub="O foco de cada semana, o conteúdo e a exposição da loja. O foco aparece no seu Início como lembrete, e o conteúdo vai para a Programação da semana.">
-        <button type="button" className="btn p peq mb" onClick={() => {
+        <button type="button" className="btn p peq mb" onClick={async () => {
           const temTexto = d.semanas.some((s) => s.foco.trim() || s.conteudo.trim() || s.exposicao.trim());
-          if (temTexto && !confirm("Trocar o que já está escrito nas semanas pela sugestão do Hub?")) return;
+          if (temTexto && !(await confirmar("Trocar o que já está escrito nas semanas pela sugestão do Hub?"))) return;
           muda({ semanas: sugerirSemanas(mes, d) });
-        }}>✨ Sugerir as semanas pelo que você respondeu</button>
+        }}>Sugerir as semanas pelo que você respondeu</button>
         <div className="grade g2">
           {semanas.map((s, i) => {
             const sem = d.semanas[i];

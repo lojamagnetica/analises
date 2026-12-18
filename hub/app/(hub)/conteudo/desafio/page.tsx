@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -49,7 +50,7 @@ export default function Desafio() {
 
   return (
     <>
-      <Titulo titulo={`🔥 ${d.nome}`} sub={d.sub} />
+      <Titulo titulo={`${d.nome}`} sub={d.sub} />
       {aviso && <div className="aviso ok mb">{aviso}</div>}
 
       <div className="card mb card-borda" style={{ ["--c" as string]: "var(--accent)" }}>
@@ -69,10 +70,10 @@ export default function Desafio() {
               <span className={`selo ${completos === 21 ? "feito" : "andamento"}`}>{completos}/21 dias cumpridos</span>
             </div>
             <div style={{ height: 10, borderRadius: 99, background: "var(--soft)", marginTop: 10 }}><div style={{ height: 10, borderRadius: 99, width: `${(completos / 21) * 100}%`, background: "var(--grad)" }} /></div>
-            {completos === 21 && <div className="aviso ok mt">🏅 {m.textos.selo}</div>}
+            {completos === 21 && <div className="aviso ok mt">{m.textos.selo}</div>}
             <div className="linha mt" style={{ gap: 8 }}>
-              {[1, 2, 3].map((s) => <button key={s} type="button" className="btn s peq" disabled={somarDias(ds.inicio!, s * 7 - 1) < hoje()} onClick={() => programarSemana(s)}>📅 Semana {s} na programação</button>)}
-              <button type="button" className="btn s peq" onClick={() => { if (confirm("Recomeçar o desafio do zero?")) salvar({}); }}>Recomeçar</button>
+              {[1, 2, 3].map((s) => <button key={s} type="button" className="btn s peq" disabled={somarDias(ds.inicio!, s * 7 - 1) < hoje()} onClick={() => programarSemana(s)}>Semana {s} na programação</button>)}
+              <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar("Recomeçar o desafio do zero?"))) salvar({}); }}>Recomeçar</button>
             </div>
           </>
         )}

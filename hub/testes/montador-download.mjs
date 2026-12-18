@@ -3,7 +3,7 @@
 // node testes/montador-download.mjs [porta]
 import { createRequire } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
-import { URL_SUPABASE, conteudoLiberado, lojaBase, simular } from "./simulado.mjs";
+import { URL_SUPABASE, conteudoLiberado, lojaBase, simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
@@ -28,7 +28,7 @@ html,body{margin:0}
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } });
 page.on("pageerror", (e) => console.log("erro na página:", e.message));
-page.on("dialog", (d) => d.accept());
+await aceitarNaTela(page);
 const l = lojaBase();
 const post = (id, extra) => ({ id, portal_id: l.portal, data: hoje, hora: "19:00", formato: "Carrossel", objetivo: "Vender", tema: "Tema " + id, gancho: "Gancho " + id, roteiro: "", legenda: "", cta: "", origem: "manual", status: "Roteiro", fazer: "", created_at: "2026-10-01T00:00:00Z", ...extra });
 const valores = { kicker: "Live · quarta · 09.12 · às 19h", titulo: "Presente de brechó?\n*Com etiqueta, sim.*", subtitulo: "A arara com etiqueta, ao vivo." };

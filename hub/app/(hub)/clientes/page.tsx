@@ -1,5 +1,7 @@
 "use client";
 
+import { FrenteCrediario } from "@/components/FrenteCrediario";
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -45,6 +47,9 @@ export default function MinhasClientes() {
   return (
     <>
       <Titulo titulo="Minhas clientes" sub="Carteira ativa: quem compra com você, quando comprou pela última vez e quanto já gastou. O Hub separa cada cliente por tipo para você saber com quem falar." />
+
+      {/* Crediário: dos relatórios de contas a receber (some quando a loja não vende a prazo). */}
+      <FrenteCrediario portalId={portal.id} />
 
       <div className="grade g3 mb" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
         {([
@@ -153,7 +158,7 @@ export default function MinhasClientes() {
                     <td style={{ whiteSpace: "nowrap", textAlign: "right" }}>
                       <button type="button" className="btn s peq" onClick={() => { setEditando(c); setImportando(false); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>{" "}
                       <button type="button" className="btn s peq" aria-label={`Remover ${c.nome}`}
-                        onClick={async () => { if (confirm(`Remover ${c.nome} da base?`)) { await clienteRemover(c.id); recarregar(); } }}>✕</button>
+                        onClick={async () => { if ((await confirmar(`Remover ${c.nome} da base?`))) { await clienteRemover(c.id); recarregar(); } }}>✕</button>
                     </td>
                   </tr>
                 );

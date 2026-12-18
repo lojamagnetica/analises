@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -62,10 +63,10 @@ export default function Projecao() {
         <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
           <select value={vend} onChange={(e) => setVend(e.target.value)} style={{ width: "auto", margin: 0 }}><option value="">Todas as vendedoras</option>{vendedoras.map((v) => <option key={v}>{v}</option>)}</select>
           <select value={sit} onChange={(e) => setSit(e.target.value as Situacao | "")} style={{ width: "auto", margin: 0 }}><option value="">Todas as situações</option>{(["ativo", "risco", "parado", "sem"] as Situacao[]).map((s) => <option key={s} value={s}>{SITUACOES[s].nome}</option>)}</select>
-          <button type="button" className="btn s peq" onClick={() => {
-            if (!confirm("Preencher a projeção dos lojistas da lista que estão sem valor, com a sugestão do Hub (ativo: a média por pedido; em risco: metade; parado: zero)?")) return;
+          <button type="button" className="btn s peq" onClick={async () => {
+            if (!(await confirmar("Preencher a projeção dos lojistas da lista que estão sem valor, com a sugestão do Hub (ativo: a média por pedido; em risco: metade; parado: zero)?"))) return;
             const n = { ...edit }; for (const c of lista) if (!Number(c.projecao) && n[c.id] == null) n[c.id] = sugerir(c); setEdit(n);
-          }}>✨ Sugerir projeção</button>
+          }}>Sugerir projeção</button>
         </div>
         {!cs.length && <p className="mudo">Importe a carteira para projetar por cliente.</p>}
         <div className="tabela-wrap"><table className="tabela">

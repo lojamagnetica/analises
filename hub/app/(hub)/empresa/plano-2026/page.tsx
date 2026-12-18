@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -231,7 +232,7 @@ function CartaoLoja({ l, txt, salvo }: { l: LinhaPlano; txt: (t: string | null |
             <div key={m.id} className="linha" style={{ gap: 6, marginBottom: 6 }}>
               <input type="date" value={m.data ?? ""} onChange={(e) => { const v = e.target.value || null; mudarMarco(m.id, { data: v, quando: v ? `${v.slice(8, 10)}/${v.slice(5, 7)}` : "" }); }} style={{ width: 150 }} />
               <input type="text" value={m.texto} onChange={(e) => mudarMarco(m.id, { texto: e.target.value })} style={{ flex: 1 }} />
-              <button className="btn s peq" title="Tirar o marco" onClick={() => { if (confirm("Tirar este marco?")) setRasc({ ...rasc, marcos: rasc.marcos.filter((x) => x.id !== m.id) }); }}>✕</button>
+              <button className="btn s peq" title="Tirar o marco" onClick={async () => { if ((await confirmar("Tirar este marco?"))) setRasc({ ...rasc, marcos: rasc.marcos.filter((x) => x.id !== m.id) }); }}>✕</button>
             </div>
           ))}
           <button className="btn s peq" onClick={() => setRasc({ ...rasc, marcos: [...rasc.marcos, { id: Math.random().toString(36).slice(2, 10), data: null, quando: "", texto: "", feito: false }] })}>+ Marco</button>

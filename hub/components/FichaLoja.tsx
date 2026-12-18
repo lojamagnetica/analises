@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { Termometro } from "@/components/Termometro";
 import { useState } from "react";
 import { useDados } from "@/lib/hub";
@@ -126,7 +127,7 @@ export function FichaLoja({ portalId }: { portalId: string }) {
         </div>
         <details className="mt">
           <summary style={{ cursor: "pointer" }}><b>Fundamentos do Método</b> · {f?.fundamentos.length ?? 0} de 16 implantados{f?.fundamentos_trabalhando?.length ? ` · ${f.fundamentos_trabalhando.length} trabalhando agora` : ""}</summary>
-          <p className="ajuda" style={{ margin: "6px 0" }}>⚪ Ainda não · 🟡 Trabalhando agora (o que está no Contrato de Foco e no Plano do mês) · 🟢 Implantado (virou rotina na loja). O placar conta só os implantados.</p>
+          <p className="ajuda" style={{ margin: "6px 0" }}>Ainda não · Trabalhando agora (o que está no Contrato de Foco e no Plano do mês) · Implantado (virou rotina na loja). O placar conta só os implantados.</p>
           <div className="grade g2 mt" style={{ gap: "4px 16px" }}>
             {FUNDAMENTOS.map((x) => {
               const v = f?.fundamentos.includes(x) ? "implantado" : f?.fundamentos_trabalhando?.includes(x) ? "trabalhando" : "nao";
@@ -134,9 +135,9 @@ export function FichaLoja({ portalId }: { portalId: string }) {
                 <label key={x} className="linha entre" style={{ gap: 8, padding: "4px 0", borderBottom: "1px solid var(--line)" }}>
                   <span>{x}</span>
                   <select name={`fund:${x}`} defaultValue={v} style={{ maxWidth: 190 }}>
-                    <option value="nao">⚪ Ainda não</option>
-                    <option value="trabalhando">🟡 Trabalhando agora</option>
-                    <option value="implantado">🟢 Implantado</option>
+                    <option value="nao">Ainda não</option>
+                    <option value="trabalhando">Trabalhando agora</option>
+                    <option value="implantado">Implantado</option>
                   </select>
                 </label>
               );
@@ -164,7 +165,7 @@ export function FichaLoja({ portalId }: { portalId: string }) {
               {c.arquivo && (
                 <div className="linha" style={{ gap: 8, marginBottom: 8 }}>
                   <button className="btn s peq" type="button" onClick={() => abrirContratoAssinado(c.arquivo!)}>Abrir o anexado</button>
-                  <button className="btn s peq" type="button" onClick={() => { if (confirm("Remover o contrato assinado? A cliente deixa de ver.")) fazer(() => contratoRemoverAnexo(c.id, c.arquivo!), "Contrato assinado removido."); }}>Remover</button>
+                  <button className="btn s peq" type="button" onClick={async () => { if ((await confirmar("Remover o contrato assinado? A cliente deixa de ver."))) fazer(() => contratoRemoverAnexo(c.id, c.arquivo!), "Contrato assinado removido."); }}>Remover</button>
                 </div>
               )}
               <input type="file" accept=".pdf,image/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) fazer(() => contratoAnexar(portalId, c.id, f, c.arquivo), c.arquivo ? "Contrato assinado trocado." : "Contrato assinado anexado. A cliente já vê."); }} />

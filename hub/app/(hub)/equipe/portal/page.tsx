@@ -1,5 +1,7 @@
 "use client";
 
+import { confirmar, avisar } from "@/components/Confirmar";
+import { SEGMENTOS, segmentoDaLoja } from "@/lib/capa";
 import Link from "next/link";
 import { NovaTarefaPlano } from "@/components/NovaTarefaPlano";
 import { Suspense, useEffect, useState } from "react";
@@ -28,6 +30,7 @@ import {
 } from "@/lib/acoes";
 
 
+import { Icone } from "@/components/Icone";
 // Exclui o portal e tudo o que é dele (plano, reuniões, fichas, contratos...). Pede o nome da loja para confirmar.
 function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
   const router = useRouter();
@@ -262,6 +265,23 @@ function EditarPortal() {
       </div>
 
       <div className="card mb">
+        <h2 style={{ marginTop: 0 }}>Foto do topo do Início</h2>
+        <p className="ajuda" style={{ marginTop: -4 }}>A loja não sobe essa foto: ela usa a foto oficial do segmento (Empresa › Marca). Hoje: <b>{SEGMENTOS.find((x) => x.id === segmentoDaLoja(p))?.nome}</b>{p.segmento_capa ? "" : " (deduzido pelo segmento e pelo nome)"}.</p>
+        <div className="chips">
+          {SEGMENTOS.map((sg) => {
+            const escolhido = segmentoDaLoja(p) === sg.id;
+            return (
+              <button key={sg.id} type="button" className={`chip ${escolhido ? "escolhido" : ""}`} onClick={async () => {
+                const { data, error } = await supabaseBrowser().from("portais").update({ segmento_capa: sg.id }).eq("id", p.id).select("id");
+                setAviso(error ? { erro: error.message } : !data?.length ? { erro: "Não salvou: nada mudou no banco." } : { ok: `Topo da loja com a foto de ${sg.nome.toLowerCase()}.` });
+                recarregar();
+              }}>{sg.nome}</button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card mb">
         <h2 style={{ marginTop: 0 }}>Áreas com cadeado</h2>
         <p className="ajuda" style={{ marginTop: -4 }}>A área continua no menu da loja com cadeado e as páginas mostram que ela abre em breve. Desmarque para liberar.</p>
         <div className="chips">
@@ -275,7 +295,7 @@ function EditarPortal() {
                   setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${nome} ficou com cadeado para a loja.` : `${nome} foi liberada para a loja.` });
                   recarregar();
                 }} />
-                {trancada ? "🔒 " : ""}{nome}
+                {trancada ? <><Icone nome="lock" className="tranca" /> </> : null}{nome}
               </label>
             );
           })}
@@ -283,7 +303,7 @@ function EditarPortal() {
       </div>
 
       <div className="grade g2">
-        <form className="card" action={async (f) => { setSalvo(false); try { await atualizarPortal(p.id, f); setSalvo(true); recarregar(); } catch (e) { alert(`Não salvou: ${(e as Error).message}`); } }}>
+        <form className="card" action={async (f) => { setSalvo(false); try { await atualizarPortal(p.id, f); setSalvo(true); recarregar(); } catch (e) { avisar(`Não salvou: ${(e as Error).message}`); } }}>
           <h2>Dados do portal</h2>
           <CamposPortal p={p} />
           <div className="grade g2" style={{ gap: 12 }}>
@@ -368,7 +388,7 @@ function EditarPortal() {
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}>Link fixo</button>
                   <button className="btn s peq" type="button" onClick={async () => {
-                    if (!confirm(`Trocar o link fixo de ${u.nome ?? "a vendedora"}? O link antigo deixa de valer.`)) return;
+                    if (!(await confirmar(`Trocar o link fixo de ${u.nome ?? "a vendedora"}? O link antigo deixa de valer.`))) return;
                     try { setAviso({ fixo: { nome: u.nome ?? "a vendedora", link: await linkFixoVendedora(u.id, true) } }); } catch (e) { setAviso({ erro: (e as Error).message }); }
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}>Trocar link</button>
@@ -423,7 +443,7 @@ function EditarPortal() {
               {dados.plano.filter((i) => i.mes === m).map((i) => (
                 <div key={i.id} className="linha entre marcar" style={{ cursor: "default", flexWrap: "nowrap" }}>
                   <span style={{ textDecoration: i.feito ? "line-through" : undefined }}>{i.feito ? "✓ " : ""}{i.texto}</span>
-                  <button className="btn s peq" type="button" aria-label="Apagar" onClick={async () => { if (!confirm("Apagar esta tarefa do plano?")) return; try { await planoApagar(i.id); recarregar(); } catch (e) { alert((e as Error).message); } }}>✕</button>
+                  <button className="btn s peq" type="button" aria-label="Apagar" onClick={async () => { if (!(await confirmar("Apagar esta tarefa do plano?"))) return; try { await planoApagar(i.id); recarregar(); } catch (e) { avisar((e as Error).message); } }}>✕</button>
                 </div>
               ))}
               <NovaTarefaPlano portalId={p.id} mes={m} rotuloMes={tituloMes(m, p.plano_titulos)} aoIncluir={recarregar} />

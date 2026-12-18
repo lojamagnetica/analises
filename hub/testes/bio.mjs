@@ -1,6 +1,6 @@
 // Teste de tela: Link da Bio (editor, página pública e cliques em Resultados). Rode com o `next dev` ligado: node testes/bio.mjs [porta]
 import { createRequire } from "node:module";
-import { conteudoLiberado, lojaBase, simular } from "./simulado.mjs";
+import { conteudoLiberado, lojaBase, simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
@@ -30,7 +30,7 @@ const rpc = {
 
 const page = await browser.newPage();
 page.on("pageerror", (e) => console.log("erro na página:", e.message));
-page.on("dialog", (d) => d.accept());
+await aceitarNaTela(page);
 const banco = await simular(page, { tabelas, rpc });
 await page.goto(`${BASE}/conteudo/bio/`);
 await page.getByRole("heading", { name: "Perfil" }).waitFor();
@@ -45,7 +45,7 @@ await page.getByLabel("Link", { exact: true }).last().fill("loja.exemplo.com");
 await page.getByLabel("Tipo de bloco").selectOption("faq");
 await page.getByRole("button", { name: "+ Adicionar bloco" }).click();
 ok(await page.locator(".bio-celular details").count() === 1, "adiciona pergunta frequente");
-await page.getByRole("button", { name: "Excluir" }).last().click();
+await page.getByRole("button", { name: "Excluir" }).last().click(); await page.waitForTimeout(400);
 ok(await page.locator(".bio-celular details").count() === 0, "exclui bloco com confirmação");
 await page.getByRole("button", { name: "Subir bloco" }).last().click();
 ok((await page.locator(".bio-celular").innerText()).indexOf("Meu link") < (await page.locator(".bio-celular").innerText()).indexOf("Como chegar"), "ordena os blocos");

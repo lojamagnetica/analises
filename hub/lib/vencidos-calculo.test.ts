@@ -1,6 +1,6 @@
 // Rode com: node --experimental-strip-types lib/vencidos-calculo.test.ts
 import assert from "node:assert/strict";
-import { calcularVencidos, resumoVencidos, termometroPelaRegra } from "./vencidos-calculo.ts";
+import { atrasadosDaEquipe, atrasadosDaLoja, calcularVencidos, resumoVencidos, termometroPelaRegra } from "./vencidos-calculo.ts";
 
 const v = calcularVencidos({
   hoje: "2026-12-17",
@@ -32,7 +32,11 @@ assert.deepEqual(v.map((x) => x.id), ["r5", "c6", "r2", "c1", "p1"]);
 assert.equal(v.find((x) => x.id === "r5")?.detalhe, "resumo em rascunho, falta liberar");
 assert.equal(resumoVencidos(v), "1 tarefa do plano, 2 combinados e 2 reuniões sem resumo");
 assert.equal(resumoVencidos([]), "");
-assert.equal(termometroPelaRegra(v), "Vermelho");
-assert.equal(termometroPelaRegra(v.filter((x) => x.id !== "c6")), "Amarelo");
+// Termômetro justo: só o atraso da loja conta. c6 é da Camilla: pendência da equipe, não sinal contra a loja.
+assert.equal(termometroPelaRegra(v), "Amarelo");
+assert.deepEqual(atrasadosDaLoja(v).map((x) => x.id), ["c1"]);
+assert.deepEqual(atrasadosDaEquipe(v).map((x) => x.id), ["c6"]);
+assert.equal(termometroPelaRegra(v.filter((x) => x.id !== "c1")), null);
+assert.equal(termometroPelaRegra([...v, { tipo: "combinado", id: "c9", texto: "Outro", desde: "2026-12-02", quem: "loja" }]), "Vermelho");
 assert.equal(termometroPelaRegra([]), null);
 console.log("vencidos-calculo: ok");

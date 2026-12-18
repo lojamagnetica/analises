@@ -1,6 +1,6 @@
 // Teste de tela: Modelos de carrossel da equipe (lote do mês por nicho; só a Camilla libera). Rode com o `next dev` ligado: node testes/modelos-carrossel.mjs [porta]
 import { createRequire } from "node:module";
-import { simular } from "./simulado.mjs";
+import { simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
@@ -14,7 +14,7 @@ const browser = await chromium.launch();
 {
   const page = await browser.newPage({ viewport: { width: 1280, height: 1000 }, deviceScaleFactor: 2 });
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
-  page.on("dialog", (d) => d.accept());
+  await aceitarNaTela(page);
   const banco = await simular(page, { usuario: { id: "u-ca", email: "ca@teste.com" }, tabelas: {
     perfis: [{ id: "u-ca", nome: "Camilla", email: "ca@teste.com", papel: "equipe", portal_id: null, aprova: true, monta: true }], modelos_mes: modelos() } });
   await page.goto(`${BASE}/equipe/modelos/`);

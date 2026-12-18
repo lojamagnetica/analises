@@ -74,7 +74,7 @@ export default function Indique() {
 
   return (
     <>
-      <Titulo titulo="Indique uma loja 🎁" sub="Conhece uma lojista que ia gostar da mentoria? Indique aqui e a equipe chama ela para conversar." />
+      <Titulo titulo="Indique uma loja" sub="Conhece uma lojista que ia gostar da mentoria? Indique aqui e a equipe chama ela para conversar." />
       {equipe && <ConfigPremio texto={dados.premio} aoSalvar={recarregar} />}
       {dados.premio && (
         <div className="card card-borda mb" style={{ ["--c" as string]: "var(--orange)", maxWidth: 760 }}>

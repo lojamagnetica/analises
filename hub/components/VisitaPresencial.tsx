@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { salvarEstrutura, type DadosConsultoria, type DiaVisita, type ItemVisita } from "@/lib/consultoria";
 
@@ -20,7 +21,7 @@ function Lista({ titulo, itens, editavel, marcar, aoMudar }: { titulo: string; i
                 onChange={() => aoMudar(itens.map((x) => (x.id === it.id ? { ...x, feito: !x.feito } : x)))} />
             : <span aria-hidden="true">•</span>}
           <span style={{ flex: 1, textDecoration: it.feito ? "line-through" : undefined, opacity: it.feito ? 0.6 : 1 }}>{it.texto}</span>
-          {editavel && <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={() => { if (confirm(`Tirar "${it.texto}"?`)) aoMudar(itens.filter((x) => x.id !== it.id)); }}>Tirar</button>}
+          {editavel && <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => { if ((await confirmar(`Tirar "${it.texto}"?`))) aoMudar(itens.filter((x) => x.id !== it.id)); }}>Tirar</button>}
         </div>
       ))}
       {editavel && (
@@ -99,10 +100,10 @@ export function VisitaPresencial({ portalId, c, equipe, aoSalvar }: { portalId: 
               {equipe && (
                 <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
                   <button className={`btn ${d.titulo ? "s" : "p"} peq`} type="button" onClick={() => setEditando(d.id)}>{d.titulo ? "Editar" : "Montar o dia"}</button>
-                  <button className="btn s peq" type="button" onClick={() => { if (confirm(`Excluir o dia ${d.data}?`)) salvar(dias.filter((x) => x.id !== d.id)); }}>Excluir</button>
+                  <button className="btn s peq" type="button" onClick={async () => { if ((await confirmar(`Excluir o dia ${d.data}?`))) salvar(dias.filter((x) => x.id !== d.id)); }}>Excluir</button>
                   {!d.titulo ? null : d.liberado
                     ? <button className="btn s peq" type="button" onClick={() => gravar({ ...d, liberado: false })}>Voltar para rascunho</button>
-                    : <button className="btn p peq" type="button" onClick={() => { if (confirm("Liberar este dia para a loja?")) gravar({ ...d, liberado: true }); }}>Liberar</button>}
+                    : <button className="btn p peq" type="button" onClick={async () => { if ((await confirmar("Liberar este dia para a loja?"))) gravar({ ...d, liberado: true }); }}>Liberar</button>}
                 </div>
               )}
             </div>

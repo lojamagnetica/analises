@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -134,7 +135,7 @@ function Editor({ portalId, lojas, lojaFoco, tipo, r, aoFim }: { portalId: strin
 function Registro({ r, equipe, aoEditar, aoMudar }: { r: ReuniaoGestao; equipe: boolean; aoEditar: () => void; aoMudar: () => void }) {
   const [aberto, setAberto] = useState(false);
   const campos = CAMPOS_DO[r.tipo];
-  const validar = async (v: boolean) => { try { await reuniaoGestaoSalvar("", r.id, r.tipo, r.data, { ...r.dados, validado: v }); aoMudar(); } catch (x) { alert((x as Error).message); } };
+  const validar = async (v: boolean) => { try { await reuniaoGestaoSalvar("", r.id, r.tipo, r.data, { ...r.dados, validado: v }); aoMudar(); } catch (x) { avisar((x as Error).message); } };
   return (
     <div className="card mb">
       <div className="linha entre" style={{ flexWrap: "wrap", gap: 8 }}>

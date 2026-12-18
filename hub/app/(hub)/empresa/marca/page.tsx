@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Copiar } from "@/components/Copiar";
 import { GeradorCracha } from "@/components/GeradorCracha";
+import { FotosDoTopo } from "@/components/FotosDoTopo";
 import { KitLojasMagneticas } from "@/components/KitLojasMagneticas";
 import { Titulo } from "@/components/Titulo";
 import { BASE } from "@/lib/config";
@@ -38,6 +39,9 @@ const INSTAGRAM: Arquivo[] = [
   { arq: "simulacao-feed-magnetica-hub.png", rotulo: "Simulação do feed", alto: true },
 ];
 
+/** Reativar a marca antiga da magnética.hub nesta página: true. */
+const MARCA_ANTIGA = false;
+
 const CORES = [
   { nome: "Preto", hex: "#1A1A18", papel: "Cor principal: fundos fortes, títulos, botões, logo", texto: "#F4F2EC" },
   { nome: "Grafite", hex: "#3A3A36", papel: "Texto e fundos escuros de apoio", texto: "#F4F2EC" },
@@ -69,9 +73,10 @@ export default function Marca() {
   useEquipe();
   return (
     <>
-      <Titulo titulo="Marca" sub="Lojas Magnéticas (@lojasmagneticas): logos, símbolos, destaques, estampa e cores em alta para baixar. Mais abaixo, o crachá de boas-vindas e as artes antigas da magnética.hub." />
+      <Titulo titulo="Marca" sub="Lojas Magnéticas (@lojasmagneticas): logos, símbolos, destaques, estampa e cores em alta para baixar. Mais abaixo, o crachá de boas-vindas." />
+      <FotosDoTopo />
       <KitLojasMagneticas />
-      <h2 style={{ marginTop: 32 }}>Crachá e artes antigas da magnética.hub</h2>
+      <h2 style={{ marginTop: 32 }}>Crachá de boas-vindas da casa</h2>
 
       <div className="card mb">
         <h2>Crachá de boas-vindas</h2>
@@ -80,6 +85,10 @@ export default function Marca() {
         <GeradorCracha />
       </div>
 
+      {/* Marca antiga da magnética.hub (logos, Instagram, cores e regras): estacionada em 17/12/2026, a vigente é o kit
+          acima. Os arquivos continuam em public/marca; os crachás seguem em uso no post de entrada da Central. */}
+      {MARCA_ANTIGA && (
+        <>
       <div className="card mb">
         <h2>Logos</h2>
         <p className="mudo" style={{ fontSize: 14 }}>Arquivos com fundo transparente. Use o black sobre fundo claro e o off-white sobre fundo escuro. O laranja é para detalhe. O símbolo é sempre de uma cor só.</p>
@@ -121,6 +130,8 @@ export default function Marca() {
           </ul>
         </div>
       </div>
+        </>
+      )}
     </>
   );
 }

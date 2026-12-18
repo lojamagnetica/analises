@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -84,7 +85,7 @@ function Fundamento() {
         <Titulo voltar={voltar} titulo={`${f.codigo} · ${f.titulo}`} />
         <div className="mb-hero" style={{ gridTemplateColumns: "1fr" }}>
           <div className="mb-hero-txt">
-            <span className="mb-olho">🔒 Ainda fechado</span>
+            <span className="mb-olho"><Icone nome="lock" className="tranca" /> Ainda fechado</span>
             <h1>Este fundamento abre <b>depois da prova anterior</b></h1>
             <p>Regra de ouro do curso: só avança quando entrega a prova.{atual ? ` Agora o seu foco é ${atual.codigo} · ${atual.titulo}.` : ""}</p>
             {atual && <div className="mb-hero-acoes"><Link className="btn-play" href={`/cursos/fundamento?c=${atual.codigo}`}><Icone nome="play" /> Ir para {atual.codigo}</Link></div>}
@@ -204,7 +205,7 @@ function Fundamento() {
               <>
                 <p>Quando cumprir a missão e tiver a prova em mãos, marque aqui. É autoavaliação: vale a sua palavra.</p>
                 <div>
-                  <button className="btn-play" type="button" onClick={() => { if (confirm(`Você entregou a prova?\n\n${f.prova}`)) fazer(() => marcarProva(portal.id, f.codigo, true)); }}>
+                  <button className="btn-play" type="button" onClick={async () => { if ((await confirmar(`Você entregou a prova?\n\n${f.prova}`))) fazer(() => marcarProva(portal.id, f.codigo, true)); }}>
                     <Icone nome="check" /> Entreguei a prova
                   </button>
                 </div>

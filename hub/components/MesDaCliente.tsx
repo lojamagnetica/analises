@@ -15,8 +15,8 @@ export function MesDaCliente({ mes, datas }: { mes: string; datas?: { dia: numbe
     <div className="card card-borda mt" style={{ ["--c" as string]: "var(--orange)" }}>
       <b>O mês na cabeça da cliente</b>
       <p style={{ margin: "4px 0 8px" }}>{g.busca}</p>
-      {fortes.length > 0 && <p style={{ margin: "0 0 6px" }}>★ <b>Data forte do varejo:</b> {fortes.join(", ")}. Comece a campanha antes da data.</p>}
-      {g.rapido && <p style={{ margin: "0 0 6px" }}>💰 <b>Caixa rápido:</b> {g.rapido}</p>}
+      {fortes.length > 0 && <p style={{ margin: "0 0 6px" }}><b>Data forte do varejo:</b> {fortes.join(", ")}. Comece a campanha antes da data.</p>}
+      {g.rapido && <p style={{ margin: "0 0 6px" }}><b>Caixa rápido:</b> {g.rapido}</p>}
       <b style={{ fontSize: 14 }}>Ideias de campanha</b>
       <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{g.ideias.map((x) => <li key={x}>{x}</li>)}</ul>
     </div>

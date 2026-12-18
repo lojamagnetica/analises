@@ -1,5 +1,7 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -64,7 +66,7 @@ function PaginaCandidato() {
         <div className="linha" style={{ gap: 8 }}>
           <button type="button" className="btn p peq" disabled={!f.nome.trim()} onClick={() => salvar({ nome: f.nome.trim(), whatsapp: f.whatsapp.trim(), obs: f.obs }, "Dados salvos.")}>Salvar</button>
           <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => {
-            if (!confirm(`Excluir o candidato ${c.nome}? Não dá para desfazer.`)) return;
+            if (!(await confirmar(`Excluir o candidato ${c.nome}? Não dá para desfazer.`))) return;
             try { await excluirCandidato(c.id); router.push(voltar.href); } catch (x) { setErro((x as Error).message); }
           }}>Excluir candidato</button>
         </div>
@@ -86,7 +88,7 @@ function PaginaCandidato() {
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 10 }}>
               {res!.map((r) => (
                 <div key={r.id} style={{ background: "var(--soft)", borderRadius: 12, padding: 10 }}>
-                  <div className="linha entre"><b style={{ fontSize: 14 }}>{r.icone} {r.nome}</b><span className={`selo ${NIVEL[r.nivel].classe}`}>{NIVEL[r.nivel].txt}</span></div>
+                  <div className="linha entre"><b style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}><Icone nome={r.icone} tamanho={16} />{r.nome}</b><span className={`selo ${NIVEL[r.nivel].classe}`}>{NIVEL[r.nivel].txt}</span></div>
                   {r.nivel === "atencao" && <p style={{ margin: "6px 0 0", fontSize: 13 }}>{r.perguntar}</p>}
                 </div>
               ))}
@@ -108,7 +110,7 @@ function PaginaCandidato() {
             {ROTEIRO.filter((q) => q.ponto === p.id).map((q) => (
               <div key={q.id} className="mb">
                 <b style={{ fontSize: 14.5 }}>&quot;{q.pergunta}&quot;</b>
-                <div style={{ fontSize: 13, margin: "4px 0" }}><span>✅ {q.bom}</span><br /><span>⚠️ {q.atencao}</span></div>
+                <div style={{ fontSize: 13, margin: "4px 0" }}><span>{q.bom}</span><br /><span>{q.atencao}</span></div>
                 <textarea rows={2} placeholder="O que a pessoa respondeu" value={e.anotacoes?.[q.id] ?? ""} onChange={(x) => anotar(q.id, x.target.value)} />
               </div>
             ))}
@@ -149,7 +151,7 @@ function PaginaCandidato() {
               <label className="ajuda" style={{ display: "block" }}>Primeiro dia<input type="date" value={contrato.inicio} onChange={(x) => setContrato({ ...contrato, inicio: x.target.value })} /></label>
             </div>
             <button type="button" className="btn p" disabled={!contrato.inicio} onClick={async () => {
-              if (!confirm(`Contratar ${c.nome}? A pessoa entra na equipe e o onboarding começa.`)) return;
+              if (!(await confirmar(`Contratar ${c.nome}? A pessoa entra na equipe e o onboarding começa.`))) return;
               setErro("");
               try { const o = await contratar(c, contrato.funcao.trim(), contrato.inicio); router.push(`/pessoas/contratacao/onboarding?id=${o}`); }
               catch (x) { setErro((x as Error).message); }

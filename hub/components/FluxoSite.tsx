@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { CampoReais } from "@/components/CampoReais";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -66,10 +67,10 @@ export function FluxoSite({ fluxo, etapas, resumo }: {
         {msg && !i.telefone && <div><small className="mudo">Sem WhatsApp para avisar.</small></div>}
         <div className="linha" style={{ gap: 8, flexWrap: "wrap", marginTop: 6 }}>
           {idx > 0 && <button type="button" className="link-loja" onClick={() => mover(i, fluxo.etapas[idx - 1])}>← voltar</button>}
-          {proxima && <button type="button" className="link-loja" onClick={() => { if (faltaCheck && !confirm("O checklist ainda não está completo. Avançar mesmo assim?")) return; mover(i, proxima); }}>{proxima} →</button>}
+          {proxima && <button type="button" className="link-loja" onClick={async () => { if (faltaCheck && !(await confirmar("O checklist ainda não está completo. Avançar mesmo assim?"))) return; mover(i, proxima); }}>{proxima} →</button>}
           {fluxo.finais.map((f) => <button key={f} type="button" className="link-loja" onClick={() => mover(i, f)}>{f}</button>)}
           <button type="button" className="link-loja" onClick={() => setEd(i)}>Editar</button>
-          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir ${i.nome || "este item"}?`)) tenta(() => excluirItemFluxo(i.id)); }}>Excluir</button>
+          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir ${i.nome || "este item"}?`))) tenta(() => excluirItemFluxo(i.id)); }}>Excluir</button>
         </div>
       </div>
     );
@@ -127,7 +128,7 @@ export function FluxoSite({ fluxo, etapas, resumo }: {
               <span className="linha" style={{ gap: 10 }}>
                 {Number(i.valor) > 0 && <b>{moeda(Number(i.valor))}</b>}
                 <button type="button" className="link-loja" onClick={() => mover(i, colunas[colunas.length - 1])}>Reabrir</button>
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir ${i.nome || "este item"}?`)) tenta(() => excluirItemFluxo(i.id)); }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir ${i.nome || "este item"}?`))) tenta(() => excluirItemFluxo(i.id)); }}>Excluir</button>
               </span>
             </div>
           ))}

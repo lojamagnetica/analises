@@ -1,0 +1,45 @@
+"use client";
+
+// O topo do Mural nasce do caixa e do plano (número nunca é digitado): venda de ontem e do mês × meta (a mesma conta
+// do Resultado), o ritmo, a campanha da semana e o foco. O que a loja escreve à mão continua abaixo, como recado.
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { useDados } from "@/lib/hub";
+import { hoje, moeda } from "@/lib/formato";
+import { numerosDeVenda } from "@/lib/frentes";
+
+export function NumerosDoMural({ portalId, loja }: { portalId: string; loja?: string }) {
+  const { dados: d } = useDados(async () => {
+    const hj = hoje();
+    const [v, camp, ficha] = await Promise.all([
+      numerosDeVenda(portalId, loja || undefined),
+      supabaseBrowser().from("loja_campanhas").select("nome, chamada, inicio, fim").eq("portal_id", portalId).lte("inicio", hj).gte("fim", hj).order("inicio", { ascending: false }).limit(1),
+      supabaseBrowser().from("fichas").select("foco_curto").eq("portal_id", portalId).maybeSingle(),
+    ]);
+    return { v, campanha: (camp.data?.[0] ?? null) as { nome: string; chamada: string | null } | null, foco: (ficha.data?.foco_curto as string | null) ?? null };
+  }, [portalId, loja]);
+  if (!d) return null;
+  const vm = d.v.vm;
+  return (
+    <section className="mural-numeros mb">
+      <div className="linha entre" style={{ gap: 8 }}>
+        <b>Os números de hoje</b>
+        <small className="mudo">vêm do caixa e do plano, não se digitam</small>
+      </div>
+      {!d.v.temCaixa ? (
+        <p className="mudo" style={{ margin: "6px 0 0" }}>Assim que o caixa do dia for lançado no Fechamento, a venda e a meta aparecem aqui sozinhas.</p>
+      ) : (
+        <div className="mural-numeros-grade">
+          <div><small>Ontem</small><b>{vm.ontem != null ? moeda(vm.ontem) : "sem caixa"}</b></div>
+          <div><small>No mês</small><b>{moeda(vm.vendido)}</b>{vm.meta ? <small>{Math.round((vm.pct ?? 0) * 100)}% de {moeda(vm.meta)}</small> : <small>sem meta no plano</small>}</div>
+          {vm.meta ? <div><small>{vm.noRitmo ? "No ritmo da meta" : "Para bater a meta"}</small><b>{vm.noRitmo ? "Segue assim" : `${moeda(vm.porDia ?? 0)}/dia`}</b><small>{vm.falta ? `faltam ${moeda(vm.falta)}` : "meta batida"}</small></div> : null}
+        </div>
+      )}
+      {(d.campanha || d.foco) && (
+        <div className="mural-numeros-rodape">
+          {d.campanha && <span><small>Campanha da semana</small> {d.campanha.nome}</span>}
+          {d.foco && <span><small>Foco</small> {d.foco}</span>}
+        </div>
+      )}
+    </section>
+  );
+}

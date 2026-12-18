@@ -1,5 +1,7 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
+import { confirmar } from "@/components/Confirmar";
 import { SITE_HUB } from "@/lib/config";
 import { useState } from "react";
 import Link from "next/link";
@@ -36,7 +38,7 @@ function QuemFaz({ b, mudar }: { b: Bloco; mudar: (b: Bloco) => void }) {
   const [v, setV] = useState(b.quem);
   return (
     <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 13 }}>
-      👤
+      <Icone nome="users" tamanho={16} />
       <input type="text" placeholder="Quem faz?" value={v} onChange={(e) => setV(e.target.value)}
         onBlur={() => { if (v.trim() !== b.quem) mudar({ ...b, quem: v.trim() }); }}
         style={{ margin: 0, padding: "6px 8px", fontSize: 13, borderColor: b.quem ? undefined : "var(--red)" }} />
@@ -68,7 +70,7 @@ function Cartao({ b, mudar, tirar, frentes }: { b: Bloco; mudar: (b: Bloco) => v
         <textarea rows={5} placeholder="Como fazer: um passo por linha" value={b.como} onChange={(e) => mudar({ ...b, como: e.target.value })} />
         <div className="linha" style={{ gap: 6 }}>
           <button type="button" className="btn p peq" disabled={!b.titulo.trim()} onClick={() => setEditando(false)}>Pronto</button>
-          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm("Excluir esta demanda do planner?")) tirar(); }}>Excluir</button>
+          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Excluir esta demanda do planner?"))) tirar(); }}>Excluir</button>
         </div>
       </div>
     );
@@ -165,8 +167,8 @@ export default function PlannerGestao() {
             ? <><b>A loja respondeu o formulário da rotina.</b> <Link className="link-loja" href="/consultoria/planner/rotina">Ver as respostas</Link></>
             : <><b>A loja ainda não respondeu o formulário da rotina.</b> <span className="mudo">Mande o link da loja (abre sem login):</span></>}</span>
           {portal.rotina_token && <Copiar texto={`${SITE_HUB}/analises/portal/rotina?t=${portal.rotina_token}`} rotulo="Copiar o link do formulário" />}
-          {pers.get(20)?.concluida && <button type="button" className="btn s peq" onClick={() => {
-            if (confirm("Montar o planner de novo com as respostas da loja? As demandas atuais são trocadas pelas da sugestão.")) salvar({ ...modelo(), liberado: atual.liberado, feitos: atual.feitos }, "Planner montado com as respostas da loja.");
+          {pers.get(20)?.concluida && <button type="button" className="btn s peq" onClick={async () => {
+            if ((await confirmar("Montar o planner de novo com as respostas da loja? As demandas atuais são trocadas pelas da sugestão."))) salvar({ ...modelo(), liberado: atual.liberado, feitos: atual.feitos }, "Planner montado com as respostas da loja.");
           }}>Montar com as respostas da loja</button>}
         </div>
       )}
@@ -174,7 +176,7 @@ export default function PlannerGestao() {
         <div className={`aviso mb ${atual.liberado ? "ok" : ""}`}>
           {atual.liberado
             ? <>A loja já vê este planner. <button type="button" className="link-loja" onClick={() => salvar({ ...atual, liberado: false }, "Voltou para rascunho.")}>Voltar para rascunho</button></>
-            : <>Rascunho: só a equipe vê. Ajuste as demandas e os dias e libere quando estiver pronto. {aprova ? <button type="button" className="btn p peq" style={{ marginLeft: 8 }} onClick={() => { if (confirm("Liberar o planner para a loja?")) salvar({ ...atual, liberado: true }, "Liberado para a loja."); }}>Liberar para a loja</button> : <small className="mudo">Só a Camilla libera para a loja.</small>}</>}
+            : <>Rascunho: só a equipe vê. Ajuste as demandas e os dias e libere quando estiver pronto. {aprova ? <button type="button" className="btn p peq" style={{ marginLeft: 8 }} onClick={async () => { if ((await confirmar("Liberar o planner para a loja?"))) salvar({ ...atual, liberado: true }, "Liberado para a loja."); }}>Liberar para a loja</button> : <small className="mudo">Só a Camilla libera para a loja.</small>}</>}
         </div>
       )}
       {erro && <div className="aviso mb">{erro}</div>}
@@ -195,7 +197,7 @@ export default function PlannerGestao() {
                 <label key={b.id} className="marcar" style={{ gap: 10 }}>
                   <input type="checkbox" checked={ok} onChange={(e) => marcar(b.id, e.target.checked)} />
                   <span style={ok ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>
-                    <b>{b.titulo}</b>{b.quem ? <small> · 👤 {b.quem}</small> : ""}
+                    <b>{b.titulo}</b>{b.quem ? <small> · quem faz: {b.quem}</small> : ""}
                   </span>
                 </label>
               );

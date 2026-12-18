@@ -74,7 +74,9 @@ function Casca({ children }: { children: React.ReactNode }) {
         { extras: hub.portal.menu_extra ?? [], areaCampanhas: !!hub.portal.area_campanhas, vendaDiaria: !!hub.portal.venda_diaria }), caminho)
     : undefined;
   const areaTrancada = !equipe && hub.portal && areaFechada(caminho) ? { rotulo: areaFechada(caminho)! }
-    : area && hub.portal?.menu_trancado?.includes(area.id) ? area : null;
+    : area && hub.portal?.menu_trancado?.includes(area.id) ? area
+    // Cadeado de um item só (a área aberta, menos este item): menu_trancado guarda o caminho da página.
+    : !equipe && hub.portal?.menu_trancado?.includes(caminho.replace(/\/$/, "")) ? { rotulo: "Esta página" } : null;
 
   const trava = (href: string) => {
     if (!equipe && hub.portal && areaFechada(href)) return true;
@@ -92,7 +94,7 @@ function Casca({ children }: { children: React.ReactNode }) {
         </div>
         {hub.equipe && (
           <div className="faixa equipe">
-            👁 {hub.gerente ? <>Você está vendo o link gerencial de {hub.portal?.loja}: Início, Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.</>
+            {hub.gerente ? <>Você está vendo o link gerencial de {hub.portal?.loja}: Início, Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.</>
               : hub.vendedora ? <>Você está vendo o login pessoal de uma vendedora da {hub.lojaTravada}: Meu dia (meta, objetivo, lista da vez e clientes para chamar) e Fale com a Camilla.</>
               : <>Você está vendo como o acesso de envios{hub.veConteudo ? " com Conteúdo" : ""} de {hub.portal?.loja}. É o que a pessoa vê, sem o resto do portal.</>}
             {!hub.vendedora && !hub.gerente && <button type="button" onClick={() => hub.verComoEnvios(hub.veConteudo ? "1" : "c")}>{hub.veConteudo ? "Ver sem o Conteúdo" : "Ver com o Conteúdo"}</button>}
@@ -123,7 +125,7 @@ function Casca({ children }: { children: React.ReactNode }) {
       <div className="main">
         {hub.comoCs && (
           <div className="faixa equipe">
-            👁 Você está vendo o Hub como a Claudia: só as demandas que você aprovou, sem a fila de aprovação.
+            Você está vendo o Hub como a Claudia: só as demandas que você aprovou, sem a fila de aprovação.
             <button type="button" onClick={() => hub.verComoCs(false)}>Voltar para a minha visão</button>
           </div>
         )}
@@ -131,15 +133,15 @@ function Casca({ children }: { children: React.ReactNode }) {
           <button type="button" className="sair-apresentacao" onClick={() => hub.modoApresentacao(false)} title="Sair do modo apresentação (Esc)">✕</button>
         ) : hub.comoLoja && hub.portal ? (
           <div className="faixa equipe">
-            👁 Você está vendo exatamente o que {hub.portal.loja} vê. O que você marcar aqui fica na conta da loja.
-            <button type="button" onClick={() => hub.modoApresentacao(true)}>🎥 Modo apresentação</button>
-            <button type="button" onClick={() => hub.verComoEnvios("1")}>👁 Ver como acesso de envios</button>
+            Você está vendo exatamente o que {hub.portal.loja} vê. O que você marcar aqui fica na conta da loja.
+            <button type="button" onClick={() => hub.modoApresentacao(true)}>Modo apresentação</button>
+            <button type="button" onClick={() => hub.verComoEnvios("1")}>Ver como acesso de envios</button>
             <button type="button" onClick={() => hub.verComoLoja(false)}>Voltar para a visão da equipe</button>
           </div>
         ) : hub.equipe && hub.portal ? (
           <div className="faixa equipe">
             Você está no portal de {hub.portal.loja} como equipe
-            <button type="button" onClick={() => hub.verComoLoja(true)}>👁 Ver 100% como a loja</button>
+            <button type="button" onClick={() => hub.verComoLoja(true)}>Ver 100% como a loja</button>
             <Link href="/empresa/carteira">Trocar portal</Link>
             <button type="button" onClick={() => hub.abrirPortal(null)}>Voltar para a empresa</button>
           </div>

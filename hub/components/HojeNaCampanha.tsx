@@ -1,6 +1,7 @@
 "use client";
 
 // Modo campanha do Início: a campanha no topo (dentro do herói) e o "Hoje na campanha".
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { dataCurta, hoje } from "@/lib/formato";
@@ -42,7 +43,7 @@ export function CampanhaNoTopo({ c: inicial }: { c: Campanha }) {
     setEnviando(false);
   };
   const tirar = async () => {
-    if (!confirm("Tirar a foto da campanha?")) return;
+    if (!(await confirmar("Tirar a foto da campanha?"))) return;
     setErro("");
     try { await tirarFotoCampanha(c); setC({ ...c, foto: null }); } catch (e) { setErro((e as Error).message); }
   };

@@ -22,7 +22,7 @@ function Quiz({ e, token }: { e: Estudo; token: string }) {
   if (fim) {
     return (
       <div>
-        <h2 style={{ margin: "0 0 6px" }}>Você acertou {fim.acertos} de {fim.total} {fim.acertos === fim.total ? "🎉" : ""}</h2>
+        <h2 style={{ margin: "0 0 6px" }}>Você acertou {fim.acertos} de {fim.total}</h2>
         {fim.erros.length > 0 && <>
           <p className="mudo">Reveja estas:</p>
           {fim.erros.map((x, k) => <p key={k} style={{ fontSize: 14, margin: "6px 0" }}>{x.pergunta}<br /><b>Resposta: {x.certa}</b></p>)}

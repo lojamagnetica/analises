@@ -14,7 +14,7 @@ export function EncontroGrupo() {
   return (
     <div className="card card-borda mt linha entre" style={{ ["--c" as string]: p.hoje ? "var(--red)" : "var(--purple)", gap: 10 }}>
       <span>
-        👥 <b>{e.titulo}</b>
+        <b>{e.titulo}</b>
         <span className="mudo"> · {quinzena}</span>
         <div style={{ textTransform: "capitalize" }}>
           {p.agora ? <b style={{ color: "var(--red)" }}>Acontecendo agora</b> : p.hoje ? <b style={{ color: "var(--red)" }}>Hoje · {dataHora(p.iso)}</b> : <>Próximo: <b>{dataHora(p.iso)}</b></>}
@@ -24,7 +24,7 @@ export function EncontroGrupo() {
         ))}
       </span>
       <span className="linha" style={{ gap: 6 }}>
-        <a className="btn s peq" href={linkAgenda(e)} target="_blank" rel="noopener">📅 Colocar na agenda</a>
+        <a className="btn s peq" href={linkAgenda(e)} target="_blank" rel="noopener">Colocar na agenda</a>
         <a className="btn p peq" href={e.link} target="_blank" rel="noopener">Entrar na sala</a>
       </span>
     </div>

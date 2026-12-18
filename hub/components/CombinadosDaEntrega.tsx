@@ -2,12 +2,11 @@
 
 // Combinados da loja, registrados pela equipe no fim da reunião de entrega (ou de qualquer reunião individual).
 // "Liberar o acompanhamento" grava os combinados e passa a loja para o acompanhamento da CS.
+import { confirmar, avisar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
-import { SUGESTOES, buscarCombinados, excluirCombinado, liberarAcompanhamento, type NovoCombinado, type Quem } from "@/lib/combinados";
-
-const QUEM: { v: Quem; rotulo: string }[] = [{ v: "loja", rotulo: "A loja" }, { v: "claudia", rotulo: "A Claudia" }, { v: "camilla", rotulo: "A Camilla" }];
+import { QUEM_OPCOES as QUEM, SUGESTOES, VINCULOS, buscarCombinados, excluirCombinado, faltaNoCombinado, liberarAcompanhamento, type NovoCombinado, type Quem } from "@/lib/combinados";
 
 export function CombinadosDaEntrega({ portalId, loja }: { portalId: string; loja: string }) {
   const { nome } = useEquipe();
@@ -22,9 +21,9 @@ export function CombinadosDaEntrega({ portalId, loja }: { portalId: string; loja
   const mudar = (chave: string, parte: Partial<NovoCombinado>) => setItens((l) => l.map((i) => (i.chave === chave ? { ...i, ...parte } : i)));
   const acrescentar = () => { const t = livre.trim(); if (!t || marcado(t)) return; setItens((l) => [...l, { chave: t, texto: t, quem: "loja", prazo: null }]); setLivre(""); };
   const liberar = async () => {
-    if (!confirm(`Registrar ${itens.length} ${itens.length === 1 ? "combinado" : "combinados"} e passar ${loja} para o acompanhamento da CS?`)) return;
+    if (!(await confirmar(`Registrar ${itens.length} ${itens.length === 1 ? "combinado" : "combinados"} e passar ${loja} para o acompanhamento da CS?`))) return;
     setSalvando(true);
-    try { await liberarAcompanhamento(portalId, itens.map(({ texto, quem, prazo }) => ({ texto, quem, prazo })), nome?.split(" ")[0] ?? ""); setItens([]); recarregar(); } catch (e) { alert((e as Error).message); }
+    try { await liberarAcompanhamento(portalId, itens.map(({ chave: _c, ...i }) => i), nome?.split(" ")[0] ?? ""); setItens([]); recarregar(); } catch (e) { avisar((e as Error).message); }
     setSalvando(false);
   };
   return (
@@ -37,7 +36,7 @@ export function CombinadosDaEntrega({ portalId, loja }: { portalId: string; loja
           {dados.map((c) => (
             <div key={c.id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
               <span><span className={`selo ${c.status === "feito" ? "feito" : c.prazo && c.prazo < hoje() ? "alerta" : "espera"}`}>{c.status === "feito" ? "feito" : c.prazo ? `até ${dataCurta(c.prazo)}` : "sem prazo"}</span> {c.texto} <span className="mudo">· {QUEM.find((q) => q.v === c.quem)?.rotulo}</span></span>
-              <button type="button" className="btn s peq" onClick={async () => { if (confirm("Remover este combinado?")) { await excluirCombinado(c.id); recarregar(); } }}>Remover</button>
+              <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar("Remover este combinado?"))) { await excluirCombinado(c.id); recarregar(); } }}>Remover</button>
             </div>
           ))}
         </div>
@@ -56,12 +55,24 @@ export function CombinadosDaEntrega({ portalId, loja }: { portalId: string; loja
           <div style={{ gridColumn: "span 3" }}><b>{i.texto}</b></div>
           <div><label className="rotulo">Prazo</label><input type="date" value={i.prazo ?? ""} onChange={(e) => mudar(i.chave, { prazo: e.target.value || null })} /></div>
           <div><label className="rotulo">Quem faz</label><select value={i.quem} onChange={(e) => mudar(i.chave, { quem: e.target.value as Quem })}>{QUEM.map((q) => <option key={q.v} value={q.v}>{q.rotulo}</option>)}</select></div>
+          <div><label className="rotulo">Fecha sozinho quando liberar</label><select value={i.vinculo_origem ?? ""} onChange={(e) => mudar(i.chave, { vinculo_origem: e.target.value || null })}><option value="">Nada (fecha na mão)</option>{VINCULOS.map((v) => <option key={v.v} value={v.v}>{v.rotulo}</option>)}</select></div>
+          {i.quem === "loja" && (
+            <div style={{ gridColumn: "span 2" }} role="group" aria-label="Esse passo impacta o resultado?"><label className="rotulo">Impacta o resultado? (obrigatório)</label>
+              <span className="chips" style={{ margin: 0 }}>
+                <button type="button" className={`chip${i.impacta === true ? " escolhido" : ""}`} aria-pressed={i.impacta === true} onClick={() => mudar(i.chave, { impacta: true })}>Sim · Claudia acompanha</button>
+                <button type="button" className={`chip${i.impacta === false ? " escolhido" : ""}`} aria-pressed={i.impacta === false} onClick={() => mudar(i.chave, { impacta: false })}>Rotina · o Hub lembra</button>
+              </span></div>
+          )}
+          {i.quem === "camilla" && (
+            <label className="marcar" style={{ gridColumn: "span 2" }}><input type="checkbox" checked={!!i.excecao_camilla} onChange={(e) => mudar(i.chave, { excecao_camilla: e.target.checked })} /><span>Sou eu mesma que faço (exceção consciente)</span></label>
+          )}
           <div><button type="button" className="btn s peq" onClick={() => setItens((l) => l.filter((x) => x.chave !== i.chave))}>Tirar</button></div>
+          {faltaNoCombinado(i) && <small style={{ gridColumn: "span 3", color: "var(--red)" }}>{faltaNoCombinado(i)}</small>}
         </div>
       ))}
 
       <div className="linha mt">
-        <button type="button" className="btn p" disabled={salvando || (!itens.length && !dados.length)} onClick={liberar}>{salvando ? "Salvando…" : "Liberar o acompanhamento"}</button>
+        <button type="button" className="btn p" disabled={salvando || (!itens.length && !dados.length) || itens.some((i) => !!faltaNoCombinado(i))} onClick={liberar}>{salvando ? "Salvando…" : "Liberar o acompanhamento"}</button>
       </div>
     </div>
   );

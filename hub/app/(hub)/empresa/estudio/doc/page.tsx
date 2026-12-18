@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -106,7 +107,7 @@ function Editor({ d, aoSalvar, aoFechar }: { d: DocEstudio; aoSalvar: () => void
         }}>Salvar</button>
         <button type="button" className="btn s" onClick={aoFechar}>Cancelar</button>
         <button type="button" className="btn s" style={{ marginLeft: "auto" }} onClick={async () => {
-          if (!confirm("Apagar este documento? Não dá para desfazer.")) return;
+          if (!(await confirmar("Apagar este documento? Não dá para desfazer."))) return;
           await apagarDoc(d.id); router.replace("/empresa/estudio");
         }}>Apagar</button>
       </div>

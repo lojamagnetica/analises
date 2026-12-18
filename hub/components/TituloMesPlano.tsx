@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import { useState } from "react";
 import { salvarTituloMes } from "@/lib/acoes";
 import { tituloMes } from "@/lib/conteudo";
@@ -12,7 +13,7 @@ export function TituloMesPlano({ portalId, mes, titulos, editar, aoSalvar }: { p
   if (!editar) return <h3 style={{ marginBottom: 2 }}>{tituloMes(mes, titulos)}</h3>;
   const salvar = async () => {
     if (texto.trim() === atual.trim()) return;
-    try { await salvarTituloMes(portalId, mes, texto); setSalvo(true); setTimeout(() => setSalvo(false), 2000); aoSalvar(); } catch (e) { alert((e as Error).message); }
+    try { await salvarTituloMes(portalId, mes, texto); setSalvo(true); setTimeout(() => setSalvo(false), 2000); aoSalvar(); } catch (e) { avisar((e as Error).message); }
   };
   return (
     <div style={{ marginBottom: 2 }}>

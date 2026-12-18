@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar, avisar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -74,7 +75,7 @@ export default function ModelosContrato() {
   useEffect(() => { const p = new URLSearchParams(window.location.search).get("plano"); if (p) setPlanoId(p); }, []);
   const salvar = async (m: { titulo: string; texto: string; aprovado: boolean }, ok: string) => {
     try { await salvarModelo({ plano_id: planoId, ...m }, nome); setMsg(ok); recarregar(); }
-    catch (e) { setMsg(""); alert(`Não deu para salvar: ${(e as Error).message}`); }
+    catch (e) { setMsg(""); avisar(`Não deu para salvar: ${(e as Error).message}`); }
   };
   useEffect(() => { setTitulo(atual?.titulo ?? ""); setTexto(atual?.texto ?? ""); setAprovado(atual?.aprovado ?? false); }, [planoId, atual?.updated_at]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!dados) return <Carregando />;
@@ -115,7 +116,7 @@ export default function ModelosContrato() {
       )}
       {planoId && atual && (
         <Historico planoId={planoId} mudou={atual.updated_at} voltar={async (v) => {
-          if (!confirm(`Voltar o modelo para a versão de ${dataHora(v.created_at)} (${v.por_nome ?? "alguém"})? A versão atual continua guardada no histórico.`)) return;
+          if (!(await confirmar(`Voltar o modelo para a versão de ${dataHora(v.created_at)} (${v.por_nome ?? "alguém"})? A versão atual continua guardada no histórico.`))) return;
           await salvar({ titulo: v.titulo ?? "Contrato", texto: v.texto ?? "", aprovado: false }, "Modelo voltou para a versão escolhida e ficou para revisar. Confira e marque como aprovado.");
         }} />
       )}

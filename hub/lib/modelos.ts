@@ -14,6 +14,8 @@ export type Campo = { chave: string; rotulo: string; tipo: TipoCampo; valor: str
 export type Modelo = {
   id: string; portal_id: string; nome: string; grupo: string; largura: number; altura: number;
   arquivo: string; campos: Campo[]; ordem: number;
+  /** Logo inicial definida pela equipe na liberação ("" como no modelo, "sem", ou um canto). A loja ainda pode mudar. */
+  logo_preset?: string;
 };
 export type Valores = Record<string, string>;
 
@@ -29,6 +31,8 @@ export async function lerModelo(id: string): Promise<Modelo | null> {
 }
 
 const cacheHtml = new Map<string, string>();
+/** Guarda um HTML já pronto (ex.: o design vestido com o Kit da marca em Avisos e datas) para o editor abrir por este arquivo. */
+export const guardarHtml = (arquivo: string, html: string) => { cacheHtml.set(arquivo, html); };
 export async function htmlDoModelo(m: Modelo): Promise<string> {
   const c = cacheHtml.get(m.arquivo); if (c) return c;
   // Designs da biblioteca (kits do Canva): o HTML mora na linha de modelos_design.
@@ -74,7 +78,7 @@ export async function apagarModelo(m: Modelo) {
   await sb().storage.from(BALDE).remove([m.arquivo]).catch(() => null);
 }
 
-export const valoresPadrao = (m: Modelo): Valores => Object.fromEntries(m.campos.map((c) => [c.chave, c.valor ?? ""]));
+export const valoresPadrao = (m: Modelo): Valores => ({ ...Object.fromEntries(m.campos.map((c) => [c.chave, c.valor ?? ""])), ...(m.logo_preset ? { __logo: m.logo_preset } : {}) });
 
 /** Põe os valores nos elementos com data-campo, dentro do documento do modelo. */
 /** Ajuste da foto (posição e zoom), guardado no valor "<campo>__ajuste" como "x,y,zoom" (x e y de 0 a 100; zoom 1 a 3). */
@@ -82,6 +86,29 @@ export const chaveAjuste = (campo: string) => `${campo}__ajuste`;
 export function lerAjuste(v: Valores, campo: string): { x: number; y: number; z: number } | null {
   const n = (v[chaveAjuste(campo)] ?? "").split(",").map(Number);
   return n.length === 3 && n.every((x) => Number.isFinite(x)) ? { x: n[0], y: n[1], z: n[2] } : null;
+}
+/** Liberdade no editor: mover (dx, dy em px do design), ampliar/reduzir o elemento (s) e a letra (fs).
+ *  Guardado em "<campo>__livre" como "dx,dy,s,fs". Vale na prévia e na imagem baixada (mesmo aplicar). */
+export const chaveLivre = (campo: string) => `${campo}__livre`;
+export type Livre = { dx: number; dy: number; s: number; fs: number };
+export const LIVRE0: Livre = { dx: 0, dy: 0, s: 1, fs: 1 };
+export function lerLivre(v: Valores, campo: string): Livre {
+  const n = (v[chaveLivre(campo)] ?? "").split(",").map(Number);
+  return n.length === 4 && n.every((x) => Number.isFinite(x)) ? { dx: n[0], dy: n[1], s: n[2], fs: n[3] } : LIVRE0;
+}
+export const gravarLivre = (l: Livre) => `${Math.round(l.dx)},${Math.round(l.dy)},${+l.s.toFixed(2)},${+l.fs.toFixed(2)}`;
+function aplicarLivre(el: HTMLElement, l: Livre, texto: boolean) {
+  // Guarda o estilo que o design já trazia (tamanho da letra e transform do próprio design): nada do original se perde.
+  el.dataset.fsi ??= el.style.fontSize;
+  el.dataset.tri ??= el.style.transform;
+  el.dataset.toi ??= el.style.transformOrigin;
+  if (texto) {
+    el.dataset.fs0 ??= getComputedStyle(el).fontSize;
+    el.style.fontSize = l.fs === 1 ? el.dataset.fsi : `${parseFloat(el.dataset.fs0) * l.fs}px`;
+  }
+  const mexe = l.dx || l.dy || l.s !== 1;
+  el.style.transform = mexe ? `translate(${l.dx}px, ${l.dy}px) scale(${l.s}) ${el.dataset.tri}`.trim() : el.dataset.tri;
+  el.style.transformOrigin = mexe ? "center" : el.dataset.toi;
 }
 /** Posição original da foto no modelo (em %), para o ajuste começar de onde a arte já estava. */
 export function posicaoDoModelo(doc: Document, campo: string): { x: number; y: number } {
@@ -193,6 +220,7 @@ export function aplicar(doc: Document, m: Modelo, v: Valores): Promise<void> {
       const some = sem || (c.tipo !== "foto" && !val.trim());
       el.style.display = sem ? "none" : "";
       acompanhantes(doc, el, c.chave).forEach((a) => { a.style.display = some ? "none" : ""; });
+      aplicarLivre(el, lerLivre(v, c.chave), c.tipo !== "foto");
       if (c.tipo === "foto") {
         if (el.tagName === "IMG") { if (val) (el as HTMLImageElement).src = val; return; }
         // Sem foto (ou foto tirada): volta ao fundo do próprio modelo.
@@ -232,7 +260,41 @@ export function aplicar(doc: Document, m: Modelo, v: Valores): Promise<void> {
       }
     });
   }
+  remendarLogo(doc, v);
   return Promise.all(esperas).then(() => undefined);
+}
+
+/** "Sem logo" num modelo com a logo carimbada sobre a foto de exemplo (ex.: "SUA LOJA" em cima da foto): enquanto a loja
+ *  não troca essa foto, o lugar da logo é coberto com um pedaço da própria foto, logo acima dela, com as bordas esfumadas.
+ *  Trocou a foto ou voltou a logo: o remendo sai. */
+function remendarLogo(doc: Document, v: Valores) {
+  doc.querySelectorAll(".remendo-logo").forEach((r) => r.remove());
+  if ((v.__logo ?? "") !== "sem") return;
+  const base = doc.querySelector<HTMLImageElement>("img.base");
+  if (!base?.src) return;
+  const W = doc.body.clientWidth, H = doc.body.clientHeight;
+  doc.querySelectorAll<HTMLElement>(".foto .logo-na-foto").forEach((logo) => {
+    const foto = logo.closest<HTMLElement>(".foto");
+    if (!foto || foto.style.backgroundImage) return;
+    const f = { x: foto.offsetLeft, y: foto.offsetTop, w: foto.offsetWidth, h: foto.offsetHeight };
+    const pc = (k: "left" | "top" | "width" | "height") => (parseFloat(logo.style[k]) || 0) / 100;
+    const folga = 0.25;
+    let w = pc("width") * f.w, h = pc("height") * f.h, x = f.x + pc("left") * f.w, y = f.y + pc("top") * f.h;
+    x -= w * folga / 2; y -= h * folga; w *= 1 + folga; h *= 1 + folga * 2;
+    // O pedaço vem de cima da logo (ou de baixo, se não houver espaço em cima), dentro da mesma foto.
+    const deY = y - h >= f.y ? y - h : Math.min(y + h, f.y + f.h - h);
+    const r = doc.createElement("div");
+    r.className = "remendo-logo";
+    // Bordas esfumadas nos quatro lados (duas máscaras que se cruzam).
+    const borda = "linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)";
+    Object.assign(r.style, {
+      position: "absolute", left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, pointerEvents: "none",
+      backgroundImage: `url("${base.src}")`, backgroundSize: `${W}px ${H}px`, backgroundPosition: `${-x}px ${-deY}px`,
+    });
+    r.style.setProperty("mask-image", borda); r.style.setProperty("-webkit-mask-image", borda);
+    r.style.setProperty("mask-composite", "intersect"); r.style.setProperty("-webkit-mask-composite", "source-in");
+    foto.after(r);
+  });
 }
 
 /** Monta o modelo num iframe (fora da tela ou de prévia), aplica os valores e espera as letras. */

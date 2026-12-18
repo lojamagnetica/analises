@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -29,7 +30,7 @@ function Rodar({ p, parada, rotulo, ocupado, pode, aoPedir }: { p: Preparo | nul
         </label>
       )}
       <button type="button" className="btn p peq" disabled={ocupado || !pode} onClick={() => aoPedir(feito ? ajuste : "")}>
-        {ocupado ? "O agente está trabalhando…" : feito ? `Refazer: ${rotulo}` : `✨ ${rotulo}`}
+        {ocupado ? "O agente está trabalhando…" : feito ? `Refazer: ${rotulo}` : `${rotulo}`}
       </button>
     </div>
   );
@@ -85,10 +86,10 @@ function Preparar({ portalId }: { portalId: string }) {
       <Titulo titulo={`Preparar o diagnóstico · ${dados.loja}`} sub={`O agente prepara, você estuda, revisa e decide em cada parada. Nada daqui vai para ${dados.responsavel || "a loja"} sem você liberar.`} />
       {ag?.estado && (
         <div className={`aviso mb${ag.estado === "pronto" ? " ok" : ""}`}>
-          {ag.estado === "trabalhando" && !caiu && <>⏳ O agente está fazendo <b>{NOMES[ag.parada ?? "raiox"]}</b> (começou {dataHora(ag.inicio)}). Costuma levar de 5 a 20 minutos (com muito material, pode passar disso). Pode fechar a tela: ele continua, e a resposta fica guardada aqui.</>}
-          {caiu && <>⚠️ {NOMES[ag.parada ?? "raiox"]} parou no meio. Peça de novo no botão da parada.</>}
+          {ag.estado === "trabalhando" && !caiu && <>O agente está fazendo <b>{NOMES[ag.parada ?? "raiox"]}</b> (começou {dataHora(ag.inicio)}). Costuma levar de 5 a 20 minutos (com muito material, pode passar disso). Pode fechar a tela: ele continua, e a resposta fica guardada aqui.</>}
+          {caiu && <>{NOMES[ag.parada ?? "raiox"]} parou no meio. Peça de novo no botão da parada.</>}
           {ag.estado === "pronto" && <>✓ <b>{NOMES[ag.parada ?? "raiox"]}</b> pronto em {dataHora(ag.fim)}.</>}
-          {ag.estado === "erro" && <>⚠️ {NOMES[ag.parada ?? "raiox"]}: {ag.msg}</>}
+          {ag.estado === "erro" && <>{NOMES[ag.parada ?? "raiox"]}: {ag.msg}</>}
           {(ag.avisos ?? []).length > 0 && <div style={{ marginTop: 4 }}><small>Arquivos: {ag.avisos!.join(" · ")}</small></div>}
         </div>
       )}
@@ -104,7 +105,7 @@ function Preparar({ portalId }: { portalId: string }) {
             <span style={{ wordBreak: "break-all" }}>{semPrefixo(a.nome)} <small className="mudo">· {kb(a.tamanho)}</small></span>
             <span className="linha" style={{ gap: 8 }}>
               <button type="button" className="link-loja" onClick={async () => { const u = await linkArquivo(portalId, a.nome); if (u) window.open(u, "_blank"); }}>Abrir</button>
-              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir "${semPrefixo(a.nome)}"? A loja também deixa de ver.`)) { await apagarArquivo(portalId, a.nome); recarregar(); } }}>Excluir</button>
+              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir "${semPrefixo(a.nome)}"? A loja também deixa de ver.`))) { await apagarArquivo(portalId, a.nome); recarregar(); } }}>Excluir</button>
             </span>
           </div>
         ))}
@@ -193,7 +194,7 @@ function Preparar({ portalId }: { portalId: string }) {
             <details className="mb"><summary className="ajuda" style={{ cursor: "pointer" }}>Ler a pesquisa completa</summary><div className="mt" style={{ whiteSpace: "pre-wrap" }}>{p.mercado.texto}</div></details>
             {p.mercado.fontes && <details className="mb"><summary className="ajuda" style={{ cursor: "pointer" }}>Fontes</summary><div className="ajuda" style={{ whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{p.mercado.fontes}</div></details>}
             <button type="button" className="btn s peq" onClick={async () => {
-              if (!confirm("Levar a pesquisa para o Diagnóstico da loja? Ela entra escondida da loja; você revisa e marca \"Mostrar esta pesquisa para a loja\" quando quiser.")) return;
+              if (!(await confirmar("Levar a pesquisa para o Diagnóstico da loja? Ela entra escondida da loja; você revisa e marca \"Mostrar esta pesquisa para a loja\" quando quiser."))) return;
               try { await levarMercado(portalId, p.mercado!); setMsg("Pesquisa levada ao Diagnóstico da loja ✓ Ela está escondida da loja até você liberar."); } catch (x) { setMsg((x as Error).message); }
             }}>Levar para o Diagnóstico da loja (escondida da loja)</button>{" "}
             <button type="button" className="link-loja" onClick={() => abrirPortal(portalId, "/painel")}>Ver no Diagnóstico da loja</button>
@@ -218,7 +219,7 @@ function Preparar({ portalId }: { portalId: string }) {
           {p?.perguntas_liberadas
             ? <button type="button" className="link-loja" onClick={() => salvar({ perguntas_liberadas: false })}>Tirar da Claudia</button>
             : !aprova ? <small className="mudo">A Camilla confere e libera as perguntas para mandar.</small>
-            : <button type="button" className="btn p peq" disabled={!!perg} onClick={() => { if (confirm("Liberar as perguntas para a Claudia mandar para a loja?")) salvar({ perguntas_liberadas: true }, "Liberado ✓ A Claudia vê as perguntas na ficha da loja, na Jornada das clientes."); }}>Liberar para a Claudia mandar</button>}
+            : <button type="button" className="btn p peq" disabled={!!perg} onClick={async () => { if ((await confirmar("Liberar as perguntas para a Claudia mandar para a loja?"))) salvar({ perguntas_liberadas: true }, "Liberado ✓ A Claudia vê as perguntas na ficha da loja, na Jornada das clientes."); }}>Liberar para a Claudia mandar</button>}
         </div>}
         {p?.perguntas_liberadas && <p className="ajuda">A Claudia vê as perguntas na ficha da loja (Jornada das clientes) e cola aqui as respostas quando a loja mandar.</p>}
         {pergs.length > 0 && <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>Respostas da loja</b> (a Claudia cola, ou você)
@@ -266,7 +267,7 @@ function Preparar({ portalId }: { portalId: string }) {
               {(h.alertas ?? []).length > 0 && <><b>Alertas ({h.alertas!.length})</b><ul>{h.alertas!.map((a, i) => <li key={i}><b>{a.alerta}</b> → {a.acao}</li>)}</ul></>}
               <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
                 <button type="button" className="btn p peq" onClick={async () => {
-                  if (!confirm("Aplicar esta versão no Diagnóstico da loja? O rascunho que está lá hoje é trocado por esta. A loja só vê depois que você liberar.")) return;
+                  if (!(await confirmar("Aplicar esta versão no Diagnóstico da loja? O rascunho que está lá hoje é trocado por esta. A loja só vê depois que você liberar."))) return;
                   try { const foi = await aplicarHub(portalId, p.hub!); setMsg(foi ? "Aplicado ✓ O Contrato de Foco foi para a ficha (só os campos vazios). Abra o Diagnóstico para revisar e liberar." : "Aplicado ✓ Abra o Diagnóstico para revisar e liberar."); } catch (x) { setMsg((x as Error).message); }
                 }}>Aplicar no Diagnóstico da loja</button>
                 <button type="button" className="btn s peq" onClick={() => abrirPortal(portalId, "/painel")}>Abrir o Diagnóstico atual</button>
@@ -301,7 +302,7 @@ function Preparar({ portalId }: { portalId: string }) {
               {aprova && (
                 <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
                   <button type="button" className="btn p peq" onClick={async () => {
-                    if (!confirm("Aplicar no Plano de Ação da loja? Os temas dos meses são trocados por estes e as tarefas entram junto com as que já existem (tarefa igual não repete). A loja passa a ver.")) return;
+                    if (!(await confirmar("Aplicar no Plano de Ação da loja? Os temas dos meses são trocados por estes e as tarefas entram junto com as que já existem (tarefa igual não repete). A loja passa a ver."))) return;
                     try { const n = await aplicarPlano(portalId, pl); setMsg(`Aplicado ✓ ${n} ${n === 1 ? "tarefa nova" : "tarefas novas"} no Plano de Ação.`); } catch (x) { setMsg((x as Error).message); }
                   }}>Aplicar no Plano de Ação</button>
                   <button type="button" className="btn s peq" onClick={() => abrirPortal(portalId, "/plano")}>Abrir o Plano de Ação atual</button>
@@ -313,7 +314,7 @@ function Preparar({ portalId }: { portalId: string }) {
         <Rodar p={p} parada="plano" rotulo="Montar o Plano de Ação" ocupado={ocupado} pode={!!p?.escolha} aoPedir={pedir("plano")} />
       </div>
 
-      <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm("Apagar toda a preparação desta loja (Raio-X, escolha, perguntas e solução)? Os arquivos e o Diagnóstico do Hub ficam.")) { await excluirPreparo(portalId); recarregar(); } }}>Apagar a preparação</button>
+      <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Apagar toda a preparação desta loja (Raio-X, escolha, perguntas e solução)? Os arquivos e o Diagnóstico do Hub ficam."))) { await excluirPreparo(portalId); recarregar(); } }}>Apagar a preparação</button>
     </>
   );
 }

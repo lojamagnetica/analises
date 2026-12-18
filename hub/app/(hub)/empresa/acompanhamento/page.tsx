@@ -99,14 +99,14 @@ export default function Acompanhamento() {
           setMontando(true); setMsg("");
           try { const r = await montarRascunho({ todas: true }); setMsg(`Montando os rascunhos de ${r.lojas ?? 0} lojas. Em alguns minutos estão prontos: atualize a página.`); } catch (e) { setMsg((e as Error).message); }
           setMontando(false);
-        }}>{montando ? "Pedindo…" : "✨ Montar os rascunhos agora"}</button>
+        }}>{montando ? "Pedindo…" : "Montar os rascunhos agora"}</button>
         {msg && <small className="mudo" style={{ width: "100%" }}>{msg}</small>}
       </div>
       <div className="chips mb">
         <button type="button" className={`chip${filtro === "atencao" ? " escolhido" : ""}`} onClick={() => setFiltro("atencao")}>Precisam de atenção</button>
         <button type="button" className={`chip${filtro === "todas" ? " escolhido" : ""}`} onClick={() => setFiltro("todas")}>Todas as lojas</button>
       </div>
-      {!mostrar.length && <div className="card mudo">Nenhuma loja com alerta agora. 🎉</div>}
+      {!mostrar.length && <div className="card mudo">Nenhuma loja com alerta agora.</div>}
       <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
         {mostrar.map(({ p, ultimo, prox, al, graves, plano, individual }) => (
           <div key={p.id} className="card card-borda" style={{ ["--c" as string]: graves ? "var(--red)" : "var(--line)" }}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import Link from "next/link";
 import { ConsultoriaEvolucao } from "@/components/ConsultoriaEvolucao";
@@ -210,7 +211,7 @@ export default function Consultoria() {
                         {STATUS_ENTREGA.map((s) => <option key={s}>{s}</option>)}
                       </select>
                       <button type="button" className="btn s peq" aria-label={`Tirar "${e.entrega}" do plano`}
-                        onClick={async () => { if (confirm(`Tirar "${e.entrega}" do plano?`)) { await entregaRemover(e.id); recarregar(); } }}>✕</button>
+                        onClick={async () => { if ((await confirmar(`Tirar "${e.entrega}" do plano?`))) { await entregaRemover(e.id); recarregar(); } }}>✕</button>
                     </div>
                   ) : (
                     <span className={`selo ${classeStatus(e.status)}`}>{e.status}</span>

@@ -1,7 +1,9 @@
 "use client";
 
 // Ficha da loja: um lugar só para cada cliente. Resumo, conversas (com o histórico inteiro), jornada, reuniões e planos, acesso.
+import { confirmar, avisar } from "@/components/Confirmar";
 import Link from "next/link";
+import { AcessosDaLoja } from "@/components/AcessosDaLoja";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Titulo } from "@/components/Titulo";
@@ -13,23 +15,28 @@ import { buscarLojas, linhaDoTempo } from "@/lib/contatos";
 import { linkZap } from "@/lib/cs";
 import { ProntaCs } from "@/components/ProntaCs";
 import { Recolhivel } from "@/components/Recolhivel";
-import { excluirCombinado, marcarImpacto } from "@/lib/combinados";
+import { excluirCombinado, faltaNoCombinado, marcarImpacto, QUEM_OPCOES } from "@/lib/combinados";
+import { ParaProximaReuniao } from "@/components/ParaProximaReuniao";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { VencidosDaLoja } from "@/components/VencidosDaLoja";
 import { buscarVencidos } from "@/lib/vencidos";
-import { termometroPelaRegra } from "@/lib/vencidos-calculo";
+import { ArquivosDaLoja } from "@/components/ArquivosDaLoja";
+import { QuatroFrentes } from "@/components/QuatroFrentes";
+import { MapaDeFontes } from "@/components/MapaDeFontes";
+import { atrasadosDaEquipe, atrasadosDaLoja, termometroPelaRegra } from "@/lib/vencidos-calculo";
 
 const ABAS = [
   { id: "resumo", rotulo: "Resumo" },
   { id: "conversas", rotulo: "Conversas e histórico" },
   { id: "jornada", rotulo: "Jornada" },
   { id: "reunioes", rotulo: "Reuniões e planos" },
+  { id: "arquivos", rotulo: "Arquivos" },
   { id: "acesso", rotulo: "Acesso e dados" },
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
 const COR_TERM: Record<string, string> = { Verde: "var(--feito)", Amarelo: "var(--orange)", Vermelho: "var(--red)" };
-const QUEM_C: Record<string, string> = { loja: "a loja", claudia: "a Claudia", camilla: "você (Camilla)" };
+const QUEM_C: Record<string, string> = { loja: "a loja", claudia: "a Claudia", camilla: "você (Camilla)", sistema: "o Hub" };
 const ROTULO = { contato: "Contato", combinado: "Combinado", conversa: "Conversa interna", reuniao: "Reunião", entrega: "Entrega" } as const;
 const diaDe = (iso: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Recife", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date(iso));
 
@@ -68,11 +75,21 @@ function Ficha({ id }: { id: string }) {
   const ir = (a: Aba) => router.replace(`/equipe/loja?id=${id}&aba=${a}`);
   const atualizar = () => { recarregar(); recarregarLinha(); recarregarVencidos(); };
   const mudar = async (ids: string[], status: "aberto" | "feito") => {
-    const { error } = await supabaseBrowser().from("loja_combinados").update(status === "feito" ? { status, feito_em: new Date().toISOString() } : { status }).in("id", ids);
-    if (error) alert(error.message); else atualizar();
+    const { data, error } = await supabaseBrowser().from("loja_combinados").update(status === "feito" ? { status, feito_em: new Date().toISOString() } : { status }).in("id", ids).select("id, status");
+    if (error) { avisar(error.message); return; }
+    // A regra de origem segura no rascunho o que ainda não tem "impacta" ou dono executável: nunca sucesso silencioso.
+    const presos = (data ?? []).filter((c) => c.status !== status).length;
+    if (!data?.length) avisar("Não salvou: nada mudou no banco.");
+    else if (presos) avisar(`${presos} ${presos === 1 ? "combinado continua" : "combinados continuam"} em rascunho: responda se impacta o resultado e quem faz.`);
+    atualizar();
   };
-  const excluir = async (id: string) => { const { error } = await excluirCombinado(id); if (error) alert(error.message); else atualizar(); };
-  const impacto = async (id: string, v: boolean) => { const { error } = await marcarImpacto(id, v); if (error) alert(error.message); else atualizar(); };
+  // Trocar o dono de um rascunho (dono executável) ou marcar a exceção da Camilla.
+  const mudarDono = async (cid: string, parte: { quem?: string; excecao_camilla?: boolean }) => {
+    const { data, error } = await supabaseBrowser().from("loja_combinados").update(parte).eq("id", cid).select("id");
+    if (error || !data?.length) avisar(error?.message ?? "Não salvou: nada mudou no banco."); else atualizar();
+  };
+  const excluir = async (id: string) => { const { error } = await excluirCombinado(id); if (error) avisar(error.message); else atualizar(); };
+  const impacto = async (id: string, v: boolean) => { const { data, error } = await marcarImpacto(id, v); if (error || !data?.length) avisar(error?.message ?? "Não salvou: nada mudou no banco."); else atualizar(); };
   // A pergunta de todo combinado da loja: vira o resultado (a Claudia acompanha) ou é rotina (o Hub lembra a loja)?
   const Impacto = ({ c }: { c: { id: string; quem: string; impacta: boolean | null } }) => c.quem !== "loja" ? null : (
     <span className="linha" style={{ gap: 4, flexWrap: "wrap", marginTop: 4 }} role="group" aria-label="Esse passo impacta o resultado?">
@@ -106,7 +123,12 @@ function Ficha({ id }: { id: string }) {
 
       {revisarTermo && vencidos && (
         <div className="aviso mb">
-          O termômetro está {termo ? `marcado à mão como ${termo}` : "sem cor"}, mas a loja tem {vencidos.filter((v) => v.tipo === "combinado").length} {vencidos.filter((v) => v.tipo === "combinado").length === 1 ? "combinado atrasado" : "combinados atrasados"}: pela regra, ela está {pelaRegra}. <Link href={`/equipe/portal?id=${id}`}>Revisar o termômetro</Link>
+          O termômetro está {termo ? `marcado à mão como ${termo}` : "sem cor"}, mas a loja tem {atrasadosDaLoja(vencidos).length} {atrasadosDaLoja(vencidos).length === 1 ? "combinado atrasado dela" : "combinados atrasados dela"}: pela regra, ela está {pelaRegra}. <Link href={`/equipe/portal?id=${id}`}>Revisar o termômetro</Link>
+        </div>
+      )}
+      {vencidos && atrasadosDaEquipe(vencidos).length > 0 && (
+        <div className="aviso mb">
+          Pendência da equipe: {atrasadosDaEquipe(vencidos).length} {atrasadosDaEquipe(vencidos).length === 1 ? "combinado atrasado é nosso" : "combinados atrasados são nossos"} (Camilla, Claudia ou Hub). Não conta contra a loja no termômetro.
         </div>
       )}
 
@@ -117,8 +139,10 @@ function Ficha({ id }: { id: string }) {
       {aba === "resumo" && (
         <>
           <ProntaCs portalId={id} acompanhada={p.cs_acompanha} aprova={aprova} mudou={atualizar} />
-          <div className="grade g4 mb">
-            <div className="kpi"><small>Vendido no mês</small><b style={{ fontSize: 22 }}>{moeda(f.mes.vendido)}</b><small className="mudo">{f.mes.meta ? `${pct}% de ${moeda(f.mes.meta)}` : "sem meta no Planeje"}</small></div>
+          {/* O estado da loja: as 4 frentes com número, frase e estado da fonte (os mesmos números da loja). */}
+          <div className="secao">Como a loja está</div>
+          <div className="mb"><QuatroFrentes portalId={id} /></div>
+          <div className="grade g3 mb">
             <div className="kpi"><small>Vendas · peças</small><b style={{ fontSize: 22 }}>{f.mes.vendas} · {f.mes.pecas}</b><small className="mudo">{f.mes.dias} dias de caixa lançados</small></div>
             <div className="kpi"><small>Próxima reunião</small><b style={{ fontSize: 16 }}>{f.proxima ? dataHora(f.proxima.data) : "nenhuma marcada"}</b><small className="mudo">{f.proxima?.titulo ?? ""}</small></div>
             <div className="kpi"><small>Leitura da semana</small><b style={{ fontSize: 16 }}>{f.leitura ? (f.leitura.publicada ? "publicada" : "em rascunho") : "nenhuma"}</b><small className="mudo">{f.leitura ? `semana de ${dataCurta(f.leitura.semana)}` : ""}</small></div>
@@ -140,16 +164,25 @@ function Ficha({ id }: { id: string }) {
               </div>
             ))}
           </div>
+          <ParaProximaReuniao portalId={id} proxima={f.proxima} mudou={atualizar} />
           {f.rascunhos.length > 0 && aprova && (
             <Recolhivel id="ficha-rascunhos" cor="var(--orange)" titulo={`Combinados para revisar · ${f.rascunhos.length}`}
-              extra={<button className="btn s peq" onClick={() => mudar(f.rascunhos.map((c) => c.id), "aberto")}>Liberar todos</button>}>
+              extra={<button className="btn s peq" disabled={!f.rascunhos.some((c) => !faltaNoCombinado(c))} onClick={() => mudar(f.rascunhos.filter((c) => !faltaNoCombinado(c)).map((c) => c.id), "aberto")}>Liberar os prontos</button>}>
               <p className="ajuda" style={{ marginTop: 2 }}>Vieram da reunião gravada ou do histórico antigo. A loja só vê depois que você libera.</p>
               {f.rascunhos.map((c) => (
                 <div key={c.id} className="linha entre" style={{ padding: "6px 0", borderTop: "1px solid var(--line)", gap: 8 }}>
-                  <span>{c.texto} <small className="mudo">· {QUEM_C[c.quem] ?? c.quem}{c.prazo ? ` · até ${dataCurta(c.prazo)}` : ""}</small><br /><Impacto c={c} /></span>
+                  <span>{c.texto} <small className="mudo">· {c.prazo ? `até ${dataCurta(c.prazo)}` : "sem prazo"}</small>
+                    <span className="linha" style={{ gap: 6, flexWrap: "wrap", marginTop: 4 }}>
+                      <small className="mudo">Quem faz</small>
+                      <select aria-label="Quem faz" value={c.quem} onChange={(e) => mudarDono(c.id, { quem: e.target.value })} style={{ width: "auto" }}>{QUEM_OPCOES.map((q) => <option key={q.v} value={q.v}>{q.rotulo}</option>)}</select>
+                      {c.quem === "camilla" && <label className="marcar"><input type="checkbox" checked={!!c.excecao_camilla} onChange={(e) => mudarDono(c.id, { excecao_camilla: e.target.checked })} /><span>Sou eu mesma que faço</span></label>}
+                    </span>
+                    <Impacto c={c} />
+                    {faltaNoCombinado(c) && <small style={{ display: "block", color: "var(--red)" }}>{faltaNoCombinado(c)}</small>}
+                  </span>
                   <span style={{ whiteSpace: "nowrap" }}>
-                    <button className="btn p peq" onClick={() => mudar([c.id], "aberto")}>Liberar</button>{" "}
-                    <button className="btn s peq" onClick={() => { if (confirm("Excluir este combinado?")) excluir(c.id); }}>Excluir</button>
+                    <button className="btn p peq" disabled={!!faltaNoCombinado(c)} onClick={() => mudar([c.id], "aberto")}>Liberar</button>{" "}
+                    <button className="btn s peq" onClick={async () => { if ((await confirmar("Excluir este combinado?"))) excluir(c.id); }}>Excluir</button>
                   </span>
                 </div>
               ))}
@@ -204,6 +237,7 @@ function Ficha({ id }: { id: string }) {
         </div>
       )}
 
+      {aba === "reunioes" && <ParaProximaReuniao portalId={id} proxima={f.proxima} mudou={atualizar} />}
       {aba === "reunioes" && (
         <div className="card">
           <p style={{ marginTop: 0 }}>Última reunião: {f.ultima ? `${f.ultima.titulo} · ${dataCurta(f.ultima.data)}` : "nenhuma registrada"}. Próxima: {f.proxima ? `${f.proxima.titulo} · ${dataHora(f.proxima.data)}` : "nenhuma marcada"}.</p>
@@ -217,18 +251,16 @@ function Ficha({ id }: { id: string }) {
         </div>
       )}
 
+      {aba === "arquivos" && <ArquivosDaLoja portalId={id} />}
+
       {aba === "acesso" && (
         <div className="card">
-          <b>Quem acessa</b>
-          {!f.acessos.length && <p className="mudo">Ninguém com acesso ainda.</p>}
-          {f.acessos.map((a, i) => (
-            <div key={i} style={{ padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-              <b>{a.nome ?? "—"}</b> <span className="mudo">· {a.email} · {a.ultimo_acesso ? `entrou ${haQuanto(a.ultimo_acesso)}` : "nunca entrou"}</span>
-              {a.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>só envios e caixa</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
-            </div>
-          ))}
-          <p className="mudo mt">Para criar acesso, dar nova senha, mudar os dados do portal, o passo da jornada ou a Ficha (Contrato de Foco):</p>
-          <Link className="btn p peq" href={`/equipe/portal?id=${id}`}>Editar o portal</Link>
+          {/* A CS cria e libera acesso, dá nova senha e cria o login da vendedora aqui mesmo, com registro de quem fez. */}
+          <AcessosDaLoja portalId={id} loja={p.loja} />
+          <h3 className="mt">Mapa de fontes</h3>
+          <MapaDeFontes portalId={id} />
+          <p className="mudo mt">Para mudar os dados do portal, o passo da jornada ou a Ficha (Contrato de Foco):</p>
+          <Link className="btn s peq" href={`/equipe/portal?id=${id}`}>Editar o portal</Link>
         </div>
       )}
     </>

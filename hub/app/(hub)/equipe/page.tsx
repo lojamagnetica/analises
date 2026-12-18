@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -30,7 +31,7 @@ export default function Painel() {
   if (!dados) return <Carregando />;
   const mudar = async (id: string, campos: Record<string, unknown>) => {
     const { error } = await supabaseBrowser().from("portais").update(campos).eq("id", id);
-    if (error) alert(error.message); else recarregar();
+    if (error) avisar(error.message); else recarregar();
   };
 
   const semana = new Date(Date.now() + 7 * 86_400_000).toISOString();
@@ -73,7 +74,7 @@ export default function Painel() {
                   <Link className="btn s peq" href={`/equipe/portal?id=${l.id}`}>Editar</Link>
                 </div>
                 {/* Portal pronto: o roteiro da reunião de entrega, montado com os dados da loja. */}
-                <Link className="link-loja" style={{ fontSize: 12.5 }} href={`/equipe/entrega?id=${l.id}`}>{l.entrega === "entregue" ? "📋 Roteiro da entrega e combinados" : "📋 Combinados"}</Link>
+                <Link className="link-loja" style={{ fontSize: 12.5 }} href={`/equipe/entrega?id=${l.id}`}>{l.entrega === "entregue" ? "Roteiro da entrega e combinados" : "Combinados"}</Link>
                 <div className="mudo" style={{ fontSize: 12.5 }}>{l.tipo}{l.pendentes ? <> · <span className="selo alerta">{l.pendentes} {l.pendentes === 1 ? "dúvida" : "dúvidas"}</span></> : null}</div>
               </td>
               <td>

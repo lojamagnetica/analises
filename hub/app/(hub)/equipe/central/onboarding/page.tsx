@@ -130,7 +130,7 @@ function PortalAoVivo({ portalId }: { portalId: string }) {
   return (
     <div className="mt">
       {!aberto ? (
-        <button type="button" className="btn s" onClick={() => setAberto(true)}>👁 Mostrar o portal dela ao vivo</button>
+        <button type="button" className="btn s" onClick={() => setAberto(true)}>Mostrar o portal dela ao vivo</button>
       ) : (
         <div className="linha" style={{ gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
           <div style={{ width: 300, height: 600, borderRadius: 36, border: "10px solid #141210", overflow: "hidden", background: "#fff", boxShadow: "0 10px 30px rgba(0,0,0,.2)", flexShrink: 0 }}>
@@ -285,12 +285,12 @@ function Apresentacao() {
       corpo: (
         <div className="grade g3" style={{ gap: 12 }}>
           {[
-            ["☰ Menu", "No celular, o menu abre no botão do canto de cima. Cada área tem as suas ferramentas dentro."],
-            ["🏠 Início", "Sempre mostra o seu próximo passo, o que falta e o seu próximo encontro."],
-            ["🔍 Busca", "Digite o nome do que procura (ex.: metas, clientes) e vá direto."],
-            ["💬 Fale com a Camilla", "Dúvidas e pedidos para a equipe. A resposta chega no próprio Hub."],
-            ["🟠 Ponto laranja", "Mostra onde ainda falta algo seu. Some quando você completa."],
-            ["❓ Como usar o Hub", "Um guia rápido, no fim do menu, sempre que precisar."],
+            ["Menu", "No celular, o menu abre no botão do canto de cima. Cada área tem as suas ferramentas dentro."],
+            ["Início", "Sempre mostra o seu próximo passo, o que falta e o seu próximo encontro."],
+            ["Busca", "Digite o nome do que procura (ex.: metas, clientes) e vá direto."],
+            ["Fale com a Camilla", "Dúvidas e pedidos para a equipe. A resposta chega no próprio Hub."],
+            ["Ponto laranja", "Mostra onde ainda falta algo seu. Some quando você completa."],
+            ["Como usar o Hub", "Um guia rápido, no fim do menu, sempre que precisar."],
           ].map(([t, d]) => <div key={t} className="card" style={{ margin: 0 }}><b>{t}</b><p className="mudo" style={{ margin: "4px 0 0" }}>{d}</p></div>)}
         </div>
       ),
@@ -362,7 +362,7 @@ function Apresentacao() {
         </div>
         <p className="ajuda" style={{ margin: "6px 0 0" }}>Os nomes vêm do cadastro. Pode trocar aqui na hora: muda só nos slides, não no cadastro.</p>
       </div>
-      {roteiro && <div className="aviso mb" style={{ fontSize: 14 }}>🎙 <b>Roteiro:</b> {tela.roteiro} <small className="mudo">(esconda antes de compartilhar a tela)</small></div>}
+      {roteiro && <div className="aviso mb" style={{ fontSize: 14 }}><b>Roteiro:</b> {tela.roteiro} <small className="mudo">(esconda antes de compartilhar a tela)</small></div>}
       <div className="card" style={{ minHeight: 460, padding: "28px 32px" }}>
         <small className="mudo">{i + 1} de {total}</small>
         <h1 style={{ margin: "6px 0 18px" }}>{tela.titulo}</h1>

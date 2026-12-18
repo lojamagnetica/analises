@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Icone } from "@/components/Icone";
+import { AjustesDoModelo } from "@/components/AjustesDoModelo";
 import { PreviaModelo, MARCA_EXEMPLO } from "@/components/PreviaModelo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
@@ -110,6 +111,7 @@ function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
         <figure><figcaption>Com as fotos trocadas pela loja</figcaption><PreviaModelo modelo={comoModelo(d)} marca={MARCA_EXEMPLO} largura={260} fotosDeTeste /></figure>
       </div>
       <small className="mudo">{d.campos.filter((c) => c.tipo !== "foto").length} textos editáveis (já com o texto do design como sugestão) · {d.campos.filter((c) => c.tipo === "foto").length} fotos{(d.zonas ?? []).some((z) => z.tipo === "logo") ? " · lugar da logo (sobre a foto, sai junto com ela quando a loja troca)" : ""}.</small>
+      {d.situacao === "revisar" && <AjustesDoModelo d={d} />}
       {erro && <div className="aviso mt" style={{ color: "var(--red)" }}>{erro}</div>}
       {d.situacao !== "devolvido" && (
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>

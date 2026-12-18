@@ -1000,6 +1000,7 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 
 /* Modelos para revisar: original × modelo montado, lado a lado. */
 .lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
+.ajustes-modelo { padding: 14px 16px; border-radius: 16px; background: var(--soft); }
 .lado-a-lado figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
 .lado-a-lado figcaption { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .lado-a-lado img { width: 260px; max-width: 100%; border-radius: 14px; box-shadow: var(--sombra); }

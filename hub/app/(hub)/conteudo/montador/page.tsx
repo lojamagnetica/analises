@@ -11,7 +11,7 @@ import { Icone } from "@/components/Icone";
 import { vestirHtml } from "@/lib/avisos";
 import { buscarKit } from "@/lib/kit";
 import { segmentoDaLoja } from "@/lib/capa";
-import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDaLoja, pastaDe, PASTAS, TODOS } from "@/lib/biblioteca";
+import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDaLoja, pastasDe, PASTAS, TODOS } from "@/lib/biblioteca";
 import { apagarModelo, guardarHtml, htmlDoModelo, listarModelos, subirModelo, type Modelo } from "@/lib/modelos";
 import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
 import { Titulo } from "@/components/Titulo";
@@ -487,7 +487,7 @@ function Biblioteca({ pastaInicial, equipe, kit }: { pastaInicial: string; equip
     } catch (e) { setErro((e as Error).message); }
   };
   if (!lista) return <div className="card mb mudo">Carregando a biblioteca de modelos…</div>;
-  const pastas = [...PASTAS.filter((p) => lista.some((d) => pastaDe(d.segmento) === p.id)).map((p) => p.id)];
+  const pastas = [...PASTAS.filter((p) => lista.some((d) => pastasDe(d).includes(p.id))).map((p) => p.id)];
   if (!pastas.includes(pasta) && pasta !== TODOS) pastas.unshift(pasta);
   const daMinha = daPasta(lista, pasta);
   const filtrada = daMinha.filter((d) => !objetivo || d.objetivo === objetivo);

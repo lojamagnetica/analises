@@ -49,8 +49,10 @@ export function pastaDaLoja(segmentoPortal: string | null | undefined, doCadastr
   return p === TODOS ? "feminino" : p;
 }
 
-/** Modelos da pasta: os do segmento e os que valem para todos. */
-export const daPasta = (lista: Design[], pasta: string) => lista.filter((d) => { const p = pastaDe(d.segmento); return p === pasta || p === TODOS; });
+/** As pastas de um modelo: a do segmento dele e as que a equipe marcou a mais (segmentos_extra). */
+export const pastasDe = (d: Pick<Design, "segmento" | "segmentos_extra">) => [pastaDe(d.segmento), ...(d.segmentos_extra ?? []).map(pastaDe)];
+/** Modelos da pasta: os do segmento, os marcados também nele e os que valem para todos. */
+export const daPasta = (lista: Design[], pasta: string) => lista.filter((d) => { const ps = pastasDe(d); return ps.includes(pasta) || ps[0] === TODOS; });
 
 // ───── Equipe: subir o print ou o link do Canva e revisar ─────
 export const SITUACOES: Record<string, string> = { revisar: "Para revisar", aprovado: "Aprovado", devolvido: "Devolvido", nao_reproduzivel: "Não reproduzível" };
@@ -103,7 +105,7 @@ async function mensagemDoErro(e: unknown): Promise<string> {
 }
 
 export async function listarParaRevisar(): Promise<Design[]> {
-  const { data, error } = await sb().from("modelos_design").select("id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,revisado_por,revisado_em,zonas")
+  const { data, error } = await sb().from("modelos_design").select("id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,revisado_por,revisado_em,zonas,logo_preset,segmentos_extra")
     .in("situacao", ["revisar", "nao_reproduzivel", "devolvido"]).order("criado_em", { ascending: true }).order("ordem");
   if (error) throw new Error(error.message);
   return (data ?? []) as Design[];
@@ -132,6 +134,11 @@ export async function decidirModelo(id: string, decisao: "aprovado" | "devolvido
   const { data, error } = await sb().from("modelos_design").update(mudar).eq("id", id).select("id");
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
+}
+/** O que a equipe define na aprovação/liberação: a logo inicial (a loja ainda pode mudar) e outros segmentos. */
+export async function ajustarModelo(id: string, mudar: { logo_preset?: string; segmentos_extra?: string[] }) {
+  const { data, error } = await sb().from("modelos_design").update(mudar).eq("id", id).select("id");
+  if (error || !data?.length) throw new Error(error?.message ?? "Não salvou: nada mudou no banco.");
 }
 export async function mudarObjetivo(id: string, objetivo: Objetivo) {
   const { data, error } = await sb().from("modelos_design").update({ objetivo }).eq("id", id).select("id");

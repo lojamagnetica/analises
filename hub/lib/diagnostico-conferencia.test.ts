@@ -65,3 +65,13 @@ assert.equal(r.bloqueia, false);
 assert.deepEqual(r.semLastro.map((m) => m.valor), ["R$ 318"]);
 
 console.log("diagnostico-conferencia: ok");
+
+// Conta na escala do texto (mil) e faixas de tempo do roteiro não são falso alarme.
+{
+  const r2 = conferir({ roteiro: [{ tempo: "50–70", bloco: "Mapa" }], total: "R$ 83,4 mil" }, {
+    corpus: "jan 30500 fev 27500 mar 25400", outras: [],
+    contas: [{ valor: "R$ 83,4 mil", conta: "30,5 + 27,5 + 25,4" }],
+  });
+  if (r2.bloqueia || r2.semLastro.length) throw new Error(`escala: ${JSON.stringify(r2)}`);
+  console.log("diagnostico-conferencia (escala): ok");
+}

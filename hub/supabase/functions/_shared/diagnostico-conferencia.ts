@@ -158,7 +158,7 @@ export function textos(x: unknown, onde = ""): { onde: string; texto: string }[]
   if (Array.isArray(x)) return x.flatMap((v, i) => textos(v, `${onde}[${i}]`));
   if (x && typeof x === "object") {
     return Object.entries(x as Record<string, unknown>).flatMap(([k, v]) =>
-      k === "contas" || k === "fonte" || k === "fontes" || k === "nota" && typeof v === "number" ? [] : textos(v, onde ? `${onde}.${k}` : k));
+      k === "contas" || k === "fonte" || k === "fontes" || k === "tempo" || k === "nota" && typeof v === "number" ? [] : textos(v, onde ? `${onde}.${k}` : k));
   }
   return [];
 }
@@ -253,12 +253,14 @@ export function conferir(saida: unknown, ctx: { corpus: string; outras: OutraLoj
     const calculado = avaliar(c.conta);
     if (!declarado || calculado === null) { bloqueios.push({ tipo: "conta", texto: "Conta que não dá para refazer", valor: `${c.valor} = ${c.conta}` }); continue; }
     const tol = Math.max(declarado.tolerancia, Math.abs(declarado.valor) * 0.002);
-    const calc = declarado.pct && Math.abs(calculado) <= 1.5 && declarado.valor > 1.5 ? calculado * 100 : calculado;
+    // Conta escrita na mesma escala do texto ("R$ 83,4 mil = 30,5 + 27,5 + 25,4"): os números da conta estão em mil.
+    const escala = [1, 1e3, 1e6].find((e) => Math.abs(calculado * e - declarado.valor) <= tol) ?? 1;
+    const calc = declarado.pct && Math.abs(calculado) <= 1.5 && declarado.valor > 1.5 ? calculado * 100 : calculado * escala;
     if (Math.abs(calc - declarado.valor) > tol) {
       bloqueios.push({ tipo: "conta", texto: `A conta não bate: dá ${calc.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`, valor: `${c.valor} = ${c.conta}` });
       continue;
     }
-    const usados = numerosDoTexto(c.conta.replace(/[()+\-*/×÷]/g, " "));
+    const usados = numerosDoTexto(c.conta.replace(/[()+\-*/×÷]/g, " ")).map((u) => ({ ...u, valor: u.valor * escala, tolerancia: u.tolerancia * escala }));
     const faltam = usados.filter((u) => !u.isento && !temNoLastro(lastro, u.valor, u.tolerancia) && !contasOk.some((k) => Math.abs(k.valor - u.valor) <= k.tolerancia) && ![100, 12, 30, 7].includes(u.valor));
     if (faltam.length) semLastro.push({ tipo: "fonte", texto: "Conta com número que não está nos dados da loja", valor: `${c.valor} = ${c.conta} (sem fonte: ${faltam.map((f) => f.bruto).join(", ")})` });
     contasOk.push({ valor: declarado.valor, tolerancia: tol });

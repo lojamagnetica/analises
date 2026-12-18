@@ -5,8 +5,8 @@ import { BASE } from "@/lib/config";
 import { Ampliar } from "@/components/Ampliar";
 
 // Kit do perfil pessoal da Camilla (@camillaribeiromentora), em alta para baixar.
-// Desde 18/12/2026 a identidade é a do pack Animal Print (paleta e letras abaixo). O kit bordô de 16/12 fica recolhido no fim,
-// só com os stories dos destaques que ainda não foram refeitos no pack.
+// Desde 18/12/2026 a identidade é a do pack Animal Print (paleta e letras abaixo). Os stories dos destaques foram refeitos no pack
+// (os arquivos bordô antigos continuam em /stories, fora da página).
 type Arquivo = { arq: string; rotulo: string; alto?: boolean; largo?: boolean };
 
 const PASTA = "/marca/camilla-ribeiro";
@@ -51,7 +51,7 @@ const DESTAQUES: { pasta: string; nome: string; stories: number }[] = [
 const storiesDe = (d: (typeof DESTAQUES)[number]): Arquivo[] =>
   Array.from({ length: d.stories }, (_, i) => {
     const n = String(i + 1).padStart(2, "0");
-    return { arq: `stories/${d.pasta}/${d.pasta}-${n}.png`, rotulo: `${d.nome} · ${n}`, alto: true };
+    return { arq: `${AP}/stories/${d.pasta}/${d.pasta}-${n}.png`, rotulo: `${d.nome} · ${n}`, alto: true };
   });
 
 const CORES = [
@@ -112,6 +112,17 @@ export function KitCamillaRibeiro() {
       </div>
 
       <div className="card mb">
+        <h2>Stories dos destaques</h2>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>A sequência de cada destaque refeita no pack (veludo, zebra, arco, polaroid, selo e pastas), 1080×1920, na ordem de postar.</p>
+        {DESTAQUES.map((d) => (
+          <div key={d.pasta}>
+            <h3 style={{ margin: "16px 0 8px" }}>{d.nome}</h3>
+            <Grade itens={storiesDe(d)} />
+          </div>
+        ))}
+      </div>
+
+      <div className="card mb">
         <h2>Posts prontos do feed</h2>
         <h3 style={{ margin: "8px 0 8px" }}>Frases e fixado</h3>
         <Grade itens={AP_FRASES} />
@@ -122,21 +133,11 @@ export function KitCamillaRibeiro() {
       </div>
 
       <div className="card mb">
-        <h2>Carrossel · Por dentro do magnética.hub</h2>
-        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Telas reais do calendário de conteúdo do Hub, com uma loja de exemplo. 7 slides 4:5 e a capa de story.</p>
+        <h2>Carrossel · Hub: 4 frentes da loja</h2>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>As 4 frentes da loja (estoque, pessoas, clientes e conteúdo) com telas reais do Hub e uma loja de exemplo. 8 slides 4:5 e a capa de story.</p>
         <Grade itens={AP_HUB} />
       </div>
 
-      <details className="card">
-        <summary style={{ cursor: "pointer", fontWeight: 700 }}>Kit anterior (bordô, 16/12) · stories dos destaques ainda não refeitos no pack</summary>
-        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)", marginTop: 8 }}>A identidade bordô saiu em 18/12. Os textos destes stories continuam valendo; as artes ainda estão na identidade antiga.</p>
-        {DESTAQUES.map((d) => (
-          <div key={d.pasta}>
-            <h3 style={{ margin: "16px 0 8px" }}>{d.nome}</h3>
-            <Grade itens={storiesDe(d)} />
-          </div>
-        ))}
-      </details>
     </>
   );
 }

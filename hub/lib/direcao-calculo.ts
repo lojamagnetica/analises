@@ -201,3 +201,29 @@ export function fraseDoMes(p: { meta: number | null; vendido: number; projecao: 
   if (p.projecao >= p.meta) return `No ritmo atual, fecha em ${brl(p.projecao)}: acima da meta de ${brl(p.meta)}. Mantenha o ritmo.`;
   return `No ritmo atual, fecha em ${brl(p.projecao)}. Faltam ${brl(p.porDia ?? 0)} por dia para a meta de ${brl(p.meta)}.`;
 }
+
+// ───── Curva do mês (Seu mês) ─────
+
+export type DiaCurva = { dia: string; valor: number; domingo: boolean; futuro: boolean; hoje: boolean; abaixo: boolean };
+/** Venda de cada dia do mês × o ritmo esperado (a meta dividida pelos dias de loja aberta; domingo não conta).
+ *  `abaixo` marca o dia de loja aberta, já fechado, que vendeu menos que o ritmo. */
+export function curvaDoMes(p: { hoje: string; caixa: { dia: string; faturamento: number }[]; meta: number | null }) {
+  const mes = p.hoje.slice(0, 7);
+  const [a, m] = mes.split("-").map(Number);
+  const total = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  const porDia = new Map<string, number>();
+  for (const c of p.caixa) if (c.dia.startsWith(mes)) porDia.set(c.dia, (porDia.get(c.dia) ?? 0) + (Number(c.faturamento) || 0));
+  const dias: DiaCurva[] = [];
+  let abertos = 0;
+  for (let i = 1; i <= total; i++) {
+    const dia = `${mes}-${String(i).padStart(2, "0")}`;
+    const domingo = new Date(`${dia}T12:00:00Z`).getUTCDay() === 0;
+    if (!domingo) abertos++;
+    dias.push({ dia, valor: Math.round(porDia.get(dia) ?? 0), domingo, futuro: dia > p.hoje, hoje: dia === p.hoje, abaixo: false });
+  }
+  const alvo = p.meta && abertos ? Math.round(p.meta / abertos) : null;
+  if (alvo) for (const d of dias) d.abaixo = !d.domingo && d.dia < p.hoje && d.valor < alvo;
+  const teto = Math.max(alvo ?? 0, ...dias.map((d) => d.valor), 1);
+  return { dias, alvo, teto, diasAbaixo: dias.filter((d) => d.abaixo).length, diasFechados: dias.filter((d) => !d.domingo && d.dia < p.hoje).length };
+}
+export type Curva = ReturnType<typeof curvaDoMes>;

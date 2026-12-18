@@ -1,6 +1,6 @@
 // Rode com: node --experimental-strip-types lib/direcao-calculo.test.ts
 import assert from "node:assert/strict";
-import { acaoNumeroUm, filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type EstadoDia, type EntradaFrentes } from "./direcao-calculo.ts";
+import { acaoNumeroUm, curvaDoMes, filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type EstadoDia, type EntradaFrentes } from "./direcao-calculo.ts";
 
 const base: EstadoDia = {
   hoje: "2026-12-18", caixaFaltam: [], numerosFaltam: false, vendaDiaria: false, focoSemAcordo: false, relatorios: [],
@@ -57,4 +57,21 @@ assert.equal(projecaoDoMes({ ate: 0, ritmo: null, restantes: 10 }), null);
 assert.ok(fraseDoMes({ meta: 60000, vendido: 30000, projecao: 50000, porDia: 3000 }).includes("fecha em"));
 assert.ok(fraseDoMes({ meta: 60000, vendido: 61000, projecao: 70000, porDia: 0 }).startsWith("Meta do mês batida"));
 
+
+// Curva do mês: dezembro de 2026 tem 27 dias de loja aberta (4 domingos).
+const curva = curvaDoMes({ hoje: "2026-12-03", meta: 27000, caixa: [
+  { dia: "2026-12-01", faturamento: 1500 }, { dia: "2026-12-01", faturamento: 200 }, { dia: "2026-12-02", faturamento: 400 }, { dia: "2026-12-03", faturamento: 300 }, { dia: "2026-11-30", faturamento: 9999 },
+] });
+assert.equal(curva.dias.length, 31);
+assert.equal(curva.alvo, 1000);
+assert.equal(curva.dias[0].valor, 1700); // soma as linhas do mesmo dia
+assert.equal(curva.dias[0].abaixo, false);
+assert.equal(curva.dias[1].abaixo, true); // 400 < 1000
+assert.equal(curva.dias[2].abaixo, false); // hoje ainda está aberto
+assert.equal(curva.dias[2].hoje, true);
+assert.equal(curva.dias[5].domingo, true); // 06/12/2026 é domingo
+assert.equal(curva.dias[10].futuro, true);
+assert.equal(curva.diasAbaixo, 1);
+assert.equal(curva.teto, 1700);
+assert.equal(curvaDoMes({ hoje: "2026-12-03", meta: null, caixa: [] }).alvo, null);
 console.log("direcao-calculo: tudo certo");

@@ -18,7 +18,7 @@ import { buscarVencidos } from "@/lib/vencidos";
 import { buscarPendencias, aberta } from "@/lib/pendencias";
 import { buscarAtalhosVistos } from "@/lib/atalho-visto";
 import { chaveDoAtalho, maisRecente, lerVisto, temNovidade } from "@/lib/atalho-novo";
-import { filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type Pend } from "@/lib/direcao-calculo";
+import { curvaDoMes, filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type Pend } from "@/lib/direcao-calculo";
 
 const sb = () => supabaseBrowser();
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -163,6 +163,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     frentes: frentes.map(destino),
     mes: {
       meta: p.meta, vendido: p.vendido, esperado: p.esperado, projecao, restantes: p.restantes,
+      curva: curvaDoMes({ hoje: hj, caixa: d.caixa, meta: p.meta }),
       frase: fraseDoMes({ meta: p.meta, vendido: p.vendido, projecao, porDia: p.metaHoje }),
       leitura: lida ? { semana: lida.semana as string, nova: temNovidade((lida.publicada_em ?? lida.updated_at) as string | null, visto) } : null,
       reuniao,

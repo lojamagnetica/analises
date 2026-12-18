@@ -159,7 +159,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
       <CicloNoMeuDia portalId={portalId} />
       <div className="mb" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
       <div className="card card-borda" style={{ ["--c" as string]: "var(--green)", flex: "1 1 260px", maxWidth: 440, minWidth: 0, padding: 10, fontSize: 12.5 }}>
-        <h3 style={{ marginTop: 0, marginBottom: 2, fontSize: 14 }}>✅ Sua rotina de hoje</h3>
+        <h3 style={{ marginTop: 0, marginBottom: 2, fontSize: 14 }}>Sua rotina de hoje</h3>
         {/* O que já foi marcado sai da lista: fica só o que falta (MILA, 14/12/2026). */}
         {!pendPlanner.length && !pendLista.length && <p className="mudo" style={{ margin: 0 }}>{feitosTotal ? "Tudo feito hoje. Bom trabalho! ✨" : "Nada pendente hoje. Bom trabalho!"}</p>}
         {!modo.solo && new Date(`${d.agora}T12:00:00Z`).getUTCDay() !== 0 && (

@@ -42,7 +42,7 @@ export default function ConversasDaEquipe() {
       <Titulo titulo="Conversas da equipe" sub="O canal só da Camilla e da CS. Cada conversa fica ligada a uma loja e vira lembrete, pendência, combinado ou contato com 1 toque." />
 
       <div className="card mb">
-        <b>📱 App no celular</b>
+        <b>App no celular</b>
         <p className="mudo" style={{ margin: "4px 0 0" }}>Abra <b>/conversas</b> deste Hub no celular e use "Adicionar à tela inicial": vira um app separado, só desta conversa, com o seu próprio ícone. Dá para falar a mensagem (🎙) e anexar fotos e arquivos (📎).</p>
         <Link className="btn s peq mt" href="/conversas">Abrir o app</Link>
       </div>

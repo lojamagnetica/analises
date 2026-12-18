@@ -12,7 +12,7 @@ export function DesafioDoDia({ token, lista, aoMudar }: { token: string; lista: 
     <>
       {lista.map((d) => (
         <div key={d.id} className="card mb" style={{ border: "2px solid var(--orange)", background: "var(--orange-soft)" }}>
-          <small style={{ fontWeight: 800, letterSpacing: ".06em", textTransform: "uppercase", color: "var(--orange)" }}>🔥 Desafio de hoje · vale ponto para todo mundo</small>
+          <small style={{ fontWeight: 800, letterSpacing: ".06em", textTransform: "uppercase", color: "var(--orange)" }}>Desafio de hoje · vale ponto para todo mundo</small>
           <div style={{ fontSize: 22, fontWeight: 800, lineHeight: 1.15, margin: "4px 0" }}>{d.titulo}</div>
           {d.descricao && <p style={{ margin: "0 0 6px" }}>{d.descricao}</p>}
           <p style={{ margin: 0 }}><b>{d.pontos} pontos</b> por {d.unidade}.{d.limite ? ` Até ${d.limite} vezes hoje.` : ""}</p>

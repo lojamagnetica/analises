@@ -37,7 +37,7 @@ export default function Materiais() {
               {doMes.map((m) => (
                 <Link key={m.id} href={`/consultoria/materiais/ver?id=${m.id}`} className="card" style={{ textDecoration: "none", color: "inherit" }}>
                   <div className="linha entre" style={{ alignItems: "flex-start", gap: 8 }}>
-                    <b style={{ fontSize: 15 }}>📄 {m.titulo}</b>
+                    <b style={{ fontSize: 15 }}>{m.titulo}</b>
                     {equipe && !m.liberado && <span className="selo espera">rascunho</span>}
                   </div>
                   <small className="mudo">{m.arquivo ? "Com planilha ou arquivo anexo · " : ""}atualizado em {dia(m.updated_at.slice(0, 10))}</small>

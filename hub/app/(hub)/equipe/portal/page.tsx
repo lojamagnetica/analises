@@ -262,7 +262,7 @@ function EditarPortal() {
       </div>
 
       <div className="card mb">
-        <h2 style={{ marginTop: 0 }}>🔒 Áreas com cadeado</h2>
+        <h2 style={{ marginTop: 0 }}>Áreas com cadeado</h2>
         <p className="ajuda" style={{ marginTop: -4 }}>A área continua no menu da loja com cadeado e as páginas mostram que ela abre em breve. Desmarque para liberar.</p>
         <div className="chips">
           {AREAS_MENU.map(([id, nome]) => {

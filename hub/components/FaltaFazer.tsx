@@ -17,11 +17,11 @@ export function FaltaFazer({ missoes, desafios, chamar, semana }: { missoes: num
     if (precisa > 0) itens.push({ icone: "📋", texto: <>Marque o resultado de mais <b>{precisa} {precisa === 1 ? "atendimento" : "atendimentos"}</b> e garanta <b>+5 ⭐</b> da semana.</> });
   }
   if (itens.length === 0) {
-    return <div className="card mb" style={{ border: "2px solid #2E9D57", background: "rgba(46,157,87,.1)" }}><b>Tudo em dia hoje! 🎉</b><div className="mudo" style={{ fontSize: 14 }}>Você completou o que dá para ganhar agora. Volte quando chegar um novo desafio.</div></div>;
+    return <div className="card mb" style={{ border: "2px solid var(--red)", background: "var(--red-soft)" }}><b>Tudo em dia hoje! 🎉</b><div className="mudo" style={{ fontSize: 14 }}>Você completou o que dá para ganhar agora. Volte quando chegar um novo desafio.</div></div>;
   }
   return (
     <div className="card mb" style={{ border: "2px solid var(--orange)" }}>
-      <b style={{ color: "var(--orange)" }}>⚡ Complete hoje para acumular pontos</b>
+      <b style={{ color: "var(--orange)" }}>Complete hoje para acumular pontos</b>
       {itens.map((i, k) => (
         <div key={k} style={{ display: "flex", gap: 10, alignItems: "flex-start", marginTop: 8, fontSize: 15.5 }}>
           <span className="vez-pisca-icone" style={{ flex: "0 0 auto" }}>{i.icone}</span><span>{i.texto}</span>

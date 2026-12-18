@@ -375,7 +375,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
           {props.temPortal && !props.soCurso && !props.soEnvio && !props.ocultos?.includes("/consultoria/planner") && (
             <div className="nav-linha">
               <Link href="/consultoria/planner" className={`nav-item ${ativo("/consultoria/planner") ? "ativo" : ""}`}>
-                <Icone nome="cal" /> PLANNER DE GESTÃO{props.trava?.("/consultoria/planner") ? " 🔒" : ""}
+                <Icone nome="cal" /> PLANNER DE GESTÃO{props.trava?.("/consultoria/planner") ? <Icone nome="lock" className="tranca" /> : null}
               </Link>
             </div>
           )}
@@ -406,7 +406,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
                 aria-expanded={!!abertos[g.id]}
                 onClick={() => setAbertos((a) => ({ ...a, [g.id]: !a[g.id] }))}
               >
-                <Icone nome={g.icone} /> {g.rotulo}{grupoTrancado(g) ? " 🔒" : ""}
+                <Icone nome={g.icone} /> {g.rotulo}{grupoTrancado(g) ? <Icone nome="lock" className="tranca" /> : null}
                 <Icone nome="chevron" className="seta" />
               </button>
               {abertos[g.id] && (
@@ -416,7 +416,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
                       {i.separador && todos.slice(0, n).some((x) => !x.separador) && <small className="nav-separador">{i.separador}</small>}
                       <Link href={i.href} className={ativo(i.href) ? "ativo" : ""}>
                         <Icone nome={i.icone} /> {i.rotulo}
-                        {itemTrancado(i, g) ? <span className="em-breve" title="Abre depois da etapa anterior">🔒</span>
+                        {itemTrancado(i, g) ? <span title="Abre em outra etapa" style={{ marginLeft: "auto", display: "inline-flex" }}><Icone nome="lock" className="tranca" /></span>
                           : i.emBreve ? <span className="em-breve">EM BREVE</span> : null}
                         {i.ponto && <span className="ponto" />}
                       </Link>
@@ -429,7 +429,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
 
           {(!props.temPortal || props.soCurso) && (props.temPortal || props.equipe) && !props.soEnvio && (
             <Link href="/cursos" className={`nav-item ${ativo("/cursos") ? "ativo" : ""}`}>
-              <Icone nome="play" /> CURSO{props.cursoFechado ? " 🔒" : ""}
+              <Icone nome="play" /> CURSO{props.cursoFechado ? <Icone nome="lock" className="tranca" /> : null}
             </Link>
           )}
 
@@ -441,8 +441,8 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
 
           {props.temPortal && !props.soCurso && !props.soEnvio && (
             <Link href="/indique" className={`nav-item ${ativo("/indique") ? "ativo" : ""}`}>
-              <Icone nome="gift" /> Indique uma loja 🎁
-              {props.trava?.("/indique") && <span className="em-breve" title="Abre depois da etapa anterior">🔒</span>}
+              <Icone nome="gift" /> Indique uma loja
+              {props.trava?.("/indique") && <span title="Abre em outra etapa" style={{ marginLeft: "auto", display: "inline-flex" }}><Icone nome="lock" className="tranca" /></span>}
             </Link>
           )}
 

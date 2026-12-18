@@ -86,7 +86,7 @@ function CartaoAssunto({ g, nome, recarregar, aprov }: { g: GrupoAlerta; nome: s
   return (
     <div className="card card-borda mb" style={{ ["--c" as string]: COR_GRUPO[g.cor] }}>
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-        <b style={{ fontSize: 16 }}>{verde ? "🎉 " : ""}{g.lojas.length} {g.lojas.length === 1 ? "loja" : "lojas"} · {g.titulo}</b>
+        <b style={{ fontSize: 16 }}>{g.lojas.length} {g.lojas.length === 1 ? "loja" : "lojas"} · {g.titulo}</b>
         <BotaoAprovar a={aprov} />
         <span className={`selo ${verde ? "feito" : g.cor === "vermelho" ? "erro" : "alerta"}`}>{verde ? `${g.ok} de ${g.total} fizeram` : `${g.ok} de ${g.total} em dia`}</span>
       </div>

@@ -114,13 +114,13 @@ export const notaTotal = (e: Entrevista) => PONTOS_ENTREVISTA.reduce((s, p) => s
 
 export type Dimensao = "equipe" | "justica" | "iniciativa" | "prioridades" | "ambicao" | "desafio" | "cobranca";
 export const DIMENSOES: { id: Dimensao; nome: string; icone: string; perguntar: string }[] = [
-  { id: "equipe", nome: "Trabalho em equipe", icone: "🤝", perguntar: "Pergunte: \"Uma colega está com muitas clientes e você está livre. O que você faz?\" e \"Já teve conflito com alguém? Como resolveu?\"" },
-  { id: "justica", nome: "Senso de justiça", icone: "⚖️", perguntar: "Pergunte: \"Se você visse um colega fazendo algo errado no trabalho, o que faria?\" Ouça se a pessoa separa amizade de certo e errado." },
-  { id: "iniciativa", nome: "Iniciativa", icone: "🚀", perguntar: "Pergunte: \"Conta uma vez em que você resolveu algo sem ninguém pedir\" e \"A loja está vazia e você já fez tudo. O que você faz?\"" },
-  { id: "prioridades", nome: "Prioridades", icone: "📌", perguntar: "Pergunte: \"Me conta de uma vez em que você teve que escolher entre o trabalho e algo pessoal. Como decidiu?\"" },
-  { id: "ambicao", nome: "Ambição", icone: "📈", perguntar: "Pergunte: \"O que você quer estar fazendo daqui a 2 anos?\"" },
-  { id: "desafio", nome: "Gosto por desafio", icone: "🔥", perguntar: "Pergunte: \"Qual foi a coisa mais difícil que você já aprendeu? Como foi?\"" },
-  { id: "cobranca", nome: "Aceitar ser cobrado", icone: "🎯", perguntar: "Pergunte: \"Me conta de um erro seu. O que aconteceu depois?\" e \"Como você lida com alguém te corrigindo?\"" },
+  { id: "equipe", nome: "Trabalho em equipe", icone: "team", perguntar: "Pergunte: \"Uma colega está com muitas clientes e você está livre. O que você faz?\" e \"Já teve conflito com alguém? Como resolveu?\"" },
+  { id: "justica", nome: "Senso de justiça", icone: "check", perguntar: "Pergunte: \"Se você visse um colega fazendo algo errado no trabalho, o que faria?\" Ouça se a pessoa separa amizade de certo e errado." },
+  { id: "iniciativa", nome: "Iniciativa", icone: "spark", perguntar: "Pergunte: \"Conta uma vez em que você resolveu algo sem ninguém pedir\" e \"A loja está vazia e você já fez tudo. O que você faz?\"" },
+  { id: "prioridades", nome: "Prioridades", icone: "note", perguntar: "Pergunte: \"Me conta de uma vez em que você teve que escolher entre o trabalho e algo pessoal. Como decidiu?\"" },
+  { id: "ambicao", nome: "Ambição", icone: "chart", perguntar: "Pergunte: \"O que você quer estar fazendo daqui a 2 anos?\"" },
+  { id: "desafio", nome: "Gosto por desafio", icone: "bolt", perguntar: "Pergunte: \"Qual foi a coisa mais difícil que você já aprendeu? Como foi?\"" },
+  { id: "cobranca", nome: "Aceitar ser cobrado", icone: "target", perguntar: "Pergunte: \"Me conta de um erro seu. O que aconteceu depois?\" e \"Como você lida com alguém te corrigindo?\"" },
 ];
 
 type Opcao = { t: string; p: number };
@@ -210,7 +210,7 @@ export const ABERTAS = [
 
 export type Teste = { respostas: Record<string, number>; valores: string[]; abertas: Partial<Record<(typeof ABERTAS)[number]["id"], string>> };
 
-/** O resultado por ponto: 🟢 forte, 🟡 médio, 🔴 atenção. */
+/** O resultado por ponto: forte, médio ou atenção (a cor vem do selo). */
 export function resultadoTeste(t: Teste) {
   return DIMENSOES.map((d) => {
     const qs = SITUACOES.filter((s) => s.dim === d.id);
@@ -219,7 +219,7 @@ export function resultadoTeste(t: Teste) {
     return { ...d, pontos, max: qs.length * 3, nivel: (r >= 0.75 ? "forte" : r >= 0.45 ? "medio" : "atencao") as "forte" | "medio" | "atencao" };
   });
 }
-export const NIVEL = { forte: { txt: "🟢 forte", classe: "feito" }, medio: { txt: "🟡 médio", classe: "andamento" }, atencao: { txt: "🔴 atenção", classe: "erro" } };
+export const NIVEL = { forte: { txt: "forte", classe: "feito" }, medio: { txt: "médio", classe: "andamento" }, atencao: { txt: "atenção", classe: "erro" } };
 
 // ───── Etapa 7: onboarding (aprovado pela Camilla) ─────
 

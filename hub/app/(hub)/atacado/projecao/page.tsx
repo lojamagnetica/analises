@@ -66,7 +66,7 @@ export default function Projecao() {
           <button type="button" className="btn s peq" onClick={async () => {
             if (!(await confirmar("Preencher a projeção dos lojistas da lista que estão sem valor, com a sugestão do Hub (ativo: a média por pedido; em risco: metade; parado: zero)?"))) return;
             const n = { ...edit }; for (const c of lista) if (!Number(c.projecao) && n[c.id] == null) n[c.id] = sugerir(c); setEdit(n);
-          }}>✨ Sugerir projeção</button>
+          }}>Sugerir projeção</button>
         </div>
         {!cs.length && <p className="mudo">Importe a carteira para projetar por cliente.</p>}
         <div className="tabela-wrap"><table className="tabela">

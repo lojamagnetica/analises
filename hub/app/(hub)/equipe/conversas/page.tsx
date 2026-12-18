@@ -55,7 +55,7 @@ export default function ConversasDaEquipe() {
 
       <div className="card mb">
         <b>App no celular</b>
-        <p className="mudo" style={{ margin: "4px 0 0" }}>Abra <b>/conversas</b> deste Hub no celular e use "Adicionar à tela inicial": vira um app separado, só desta conversa, com o seu próprio ícone. Dá para falar a mensagem (🎙) e anexar fotos e arquivos (📎).</p>
+        <p className="mudo" style={{ margin: "4px 0 0" }}>Abra <b>/conversas</b> deste Hub no celular e use "Adicionar à tela inicial": vira um app separado, só desta conversa, com o seu próprio ícone. Dá para falar a mensagem pelo microfone e anexar fotos e arquivos pelo clipe.</p>
         <Link className="btn s peq mt" href="/conversas">Abrir o app</Link>
       </div>
 

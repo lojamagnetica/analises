@@ -121,7 +121,7 @@ function Resultado() {
             <div key={m.nome} style={{ marginTop: 10 }}>
               <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
                 <span>{m.nome ? <b>{m.nome}</b> : null}{m.nome ? " · " : ""}{moeda(m.vendido)} de {moeda(m.meta)}</span>
-                <span className="mudo">{Math.round((m.vendido / m.meta) * 100)}% da meta{m.vendido < m.meta ? ` · faltam ${moeda(m.meta - m.vendido)}` : " · meta batida 🎉"}</span>
+                <span className="mudo">{Math.round((m.vendido / m.meta) * 100)}% da meta{m.vendido < m.meta ? ` · faltam ${moeda(m.meta - m.vendido)}` : " · meta batida"}</span>
               </div>
               <div className="barra mt" aria-hidden><i style={{ width: `${Math.min(100, (m.vendido / m.meta) * 100)}%`, background: m.vendido >= m.meta ? "var(--feito)" : undefined }} /></div>
             </div>

@@ -57,7 +57,7 @@ export default function Recompra() {
             </div>
           ))}
           <div className="card">
-            <div className="linha entre"><h3 style={{ margin: 0 }}>Aniversariantes do mês 🎂</h3><small className="mudo">{aniv.length}</small></div>
+            <div className="linha entre"><h3 style={{ margin: 0 }}>Aniversariantes do mês</h3><small className="mudo">{aniv.length}</small></div>
             {!aniv.length && <small className="mudo">Ninguém com aniversário pendente neste mês.</small>}
             {aniv.map((c) => <Linha key={c.id} c={c} etapa={`aniv-${hoje().slice(0, 4)}`} texto={MSG_ANIVERSARIO} />)}
           </div>

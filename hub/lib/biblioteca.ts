@@ -109,6 +109,16 @@ export async function listarParaRevisar(): Promise<Design[]> {
   return (data ?? []) as Design[];
 }
 
+/** Reconverter: o agente lê de novo o mesmo original; a conversão nova entra na fila e a antiga fica "substituida" (nada é apagado). */
+export async function reconverterModelo(d: Pick<Design, "id" | "nome" | "colecao" | "segmento" | "objetivo" | "original" | "capa" | "largura" | "altura" | "ordem">): Promise<Conversao> {
+  if (!d.original || !d.capa) throw new Error("Este modelo não guardou o original. Suba o arquivo de novo.");
+  const nova = await chamarAgente({ original: d.original, url: d.capa, largura: d.largura, altura: d.altura, nome: d.nome, ordem: d.ordem ?? 0, segmento: d.segmento, objetivo: d.objetivo ?? "desejo", colecao: d.colecao });
+  if (!nova.id) throw new Error(nova.motivo ?? "O agente não converteu. Tente de novo.");
+  const { data, error } = await sb().from("modelos_design").update({ situacao: "substituido", substituido_por: nova.id }).eq("id", d.id).select("id");
+  if (error || !data?.length) throw new Error("A conversão nova entrou na fila, mas a antiga não saiu dela. Atualize a página.");
+  return nova;
+}
+
 /** Aprovar: entra na biblioteca das lojas. Devolver: sai da fila com a nota. Nada é apagado. */
 export async function decidirModelo(id: string, decisao: "aprovado" | "devolvido", por: string, nota?: string) {
   const mudar: Record<string, unknown> = { situacao: decisao, liberado: decisao === "aprovado", revisado_por: por, revisado_em: new Date().toISOString() };

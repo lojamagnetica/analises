@@ -941,6 +941,13 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .acesso-novo .btn svg { width: 15px; height: 15px; vertical-align: -2px; }
 .anexo-arquivado { display: flex; gap: 5px; align-items: center; font-size: 12px; color: var(--muted); margin-top: 2px; }
 .anexo-arquivado svg { width: 14px; height: 14px; color: var(--red); }
+[id^="m-"]:target > div:last-child > div { box-shadow: 0 0 0 2px var(--red); }
+.arquivos-loja { display: grid; gap: 10px; }
+.arquivo-loja { display: flex; gap: 12px; align-items: center; padding: 14px 16px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.arquivo-loja .arq-icone { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--red-soft); color: var(--red); }
+.arquivo-loja .arq-icone svg { width: 20px; height: 20px; }
+.arquivo-loja .arq-nome { font-weight: 600; word-break: break-all; }
+.arquivo-loja .arq-acoes { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .virou-solicitacao { display: inline-flex; gap: 5px; align-items: center; margin-top: 4px; font-size: 12px; font-weight: 600; color: var(--red); background: var(--accent-soft, var(--soft)); border-radius: 999px; padding: 3px 9px; text-decoration: none; }
 .virou-solicitacao svg { width: 13px; height: 13px; }
 .virou-solicitacao.vencida { background: var(--red); color: var(--sobre-red); }

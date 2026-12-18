@@ -30,7 +30,7 @@ export const SECOES: Secao[] = [
         { id: "a.2.1", rotulo: "2.1 O que o método tem de ÚNICO ou DIFERENTE?" },
         { id: "a.2.2", rotulo: "2.2 Que PROVA ou RESULTADO valida isso? (escolha uma: clientes com resultado, seu resultado, benefício surpreendente)" },
       ] },
-      { id: "b3", titulo: "Apresentação pessoal (slide 2)", dica: "⚠️ Só use \"reconhecida como\" ou \"considerada\" se puder dizer POR QUEM.", campos: [
+      { id: "b3", titulo: "Apresentação pessoal (slide 2)", dica: "Só use \"reconhecida como\" ou \"considerada\" se puder dizer POR QUEM.", campos: [
         { id: "a.3.1", rotulo: "3.1 Nome", tipo: "linha" },
         { id: "a.3.2", rotulo: "3.2 Credencial principal (especialista em..., há X anos com isso, formação, ex-cargo)" },
         { id: "a.3.3", rotulo: "3.3 Como você gostaria de ser apresentada num palco para 1.000 clientes ideais?" },

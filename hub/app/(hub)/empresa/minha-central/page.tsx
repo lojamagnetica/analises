@@ -77,7 +77,7 @@ export default function MinhaCentral() {
 
       <div className="card mb" id="aprovar">
         <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}><h2 style={{ margin: 0 }}>Esperando a sua aprovação</h2><Link className="btn s peq" href="/equipe/aprovar">Abrir Para aprovar</Link></div>
-        {!paraAprovar && <p className="mudo">Nada esperando por você agora. 🎉</p>}
+        {!paraAprovar && <p className="mudo">Nada esperando por você agora.</p>}
         {dados.historias.map((h) => (
           <div key={h.id} className="linha entre marcar" style={{ cursor: "default" }}>
             <span><b>{h.loja}</b> · storytelling da Nossa história, encaminhado pela equipe</span>
@@ -107,7 +107,7 @@ export default function MinhaCentral() {
             <span><b>{c.loja}</b> <small className="mudo">· {etapa}{c.dia != null ? ` · dia ${c.dia}` : ""}</small><br />{k.texto}</span>
             <span className="linha" style={{ gap: 8 }}>
               {prazo && <span className={`selo ${atraso ? "erro" : "espera"}`}>{atraso ? "atrasado · " : "até "}{dia(prazo)}</span>}
-              {c.etapa === 2 && <Link className="btn s peq" href={`/empresa/minha-central/diagnostico?p=${c.id}`}>✨ Preparar com o agente</Link>}
+              {c.etapa === 2 && <Link className="btn s peq" href={`/empresa/minha-central/diagnostico?p=${c.id}`}>Preparar com o agente</Link>}
               <Link className="btn s peq" href={`/equipe/central/cliente?id=${c.id}`}>Abrir</Link>
               <button type="button" className="btn p peq" onClick={async () => { setErro(""); try { await marcarCheck(c.id, k.chave, { feito: true }, nome); recarregar(); } catch (x) { setErro((x as Error).message); } }}>Feito</button>
             </span>

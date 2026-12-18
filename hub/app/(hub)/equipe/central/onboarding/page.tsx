@@ -285,12 +285,12 @@ function Apresentacao() {
       corpo: (
         <div className="grade g3" style={{ gap: 12 }}>
           {[
-            ["☰ Menu", "No celular, o menu abre no botão do canto de cima. Cada área tem as suas ferramentas dentro."],
-            ["🏠 Início", "Sempre mostra o seu próximo passo, o que falta e o seu próximo encontro."],
-            ["🔍 Busca", "Digite o nome do que procura (ex.: metas, clientes) e vá direto."],
-            ["💬 Fale com a Camilla", "Dúvidas e pedidos para a equipe. A resposta chega no próprio Hub."],
+            ["Menu", "No celular, o menu abre no botão do canto de cima. Cada área tem as suas ferramentas dentro."],
+            ["Início", "Sempre mostra o seu próximo passo, o que falta e o seu próximo encontro."],
+            ["Busca", "Digite o nome do que procura (ex.: metas, clientes) e vá direto."],
+            ["Fale com a Camilla", "Dúvidas e pedidos para a equipe. A resposta chega no próprio Hub."],
             ["Ponto laranja", "Mostra onde ainda falta algo seu. Some quando você completa."],
-            ["❓ Como usar o Hub", "Um guia rápido, no fim do menu, sempre que precisar."],
+            ["Como usar o Hub", "Um guia rápido, no fim do menu, sempre que precisar."],
           ].map(([t, d]) => <div key={t} className="card" style={{ margin: 0 }}><b>{t}</b><p className="mudo" style={{ margin: "4px 0 0" }}>{d}</p></div>)}
         </div>
       ),

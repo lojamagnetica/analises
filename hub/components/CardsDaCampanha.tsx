@@ -32,7 +32,7 @@ function CardDoMes() {
           <div style={{ fontSize: 11, letterSpacing: ".2em", color: OURO, fontWeight: 800 }}>PROGRAMA LOJA MAGNÉTICA · BRASIL</div>
           <div style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.05, margin: "8px 0 4px" }}>Card do Mês<br /><span style={{ color: OURO, fontStyle: "italic" }}>{nomeMes}</span> {mes.slice(0, 4)}</div>
           <div style={{ height: 3, background: LARANJA, margin: "12px 0" }} />
-          <div style={{ fontSize: 11, letterSpacing: ".16em", color: OURO, fontWeight: 800 }}>LOJA MAGNÉTICA DO MÊS 🏆</div>
+          <div style={{ fontSize: 11, letterSpacing: ".16em", color: OURO, fontWeight: 800 }}>LOJA MAGNÉTICA DO MÊS</div>
           <div style={{ fontSize: 26, fontWeight: 800, margin: "4px 0 14px" }}>{ganhadora ? ganhadora.loja : "Será que é você?"}</div>
           <div style={{ fontSize: 11, letterSpacing: ".16em", color: OURO, fontWeight: 800 }}>PLACAR BRASIL</div>
           {ranking.length === 0 && <p style={{ color: "#CFC5BB", fontSize: 14 }}>Nenhuma loja pontuou neste mês.</p>}

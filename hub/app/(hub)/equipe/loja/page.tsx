@@ -20,6 +20,7 @@ import { ParaProximaReuniao } from "@/components/ParaProximaReuniao";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { VencidosDaLoja } from "@/components/VencidosDaLoja";
 import { buscarVencidos } from "@/lib/vencidos";
+import { ArquivosDaLoja } from "@/components/ArquivosDaLoja";
 import { atrasadosDaEquipe, atrasadosDaLoja, termometroPelaRegra } from "@/lib/vencidos-calculo";
 
 const ABAS = [
@@ -27,6 +28,7 @@ const ABAS = [
   { id: "conversas", rotulo: "Conversas e histórico" },
   { id: "jornada", rotulo: "Jornada" },
   { id: "reunioes", rotulo: "Reuniões e planos" },
+  { id: "arquivos", rotulo: "Arquivos" },
   { id: "acesso", rotulo: "Acesso e dados" },
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
@@ -244,6 +246,8 @@ function Ficha({ id }: { id: string }) {
           </div>
         </div>
       )}
+
+      {aba === "arquivos" && <ArquivosDaLoja portalId={id} />}
 
       {aba === "acesso" && (
         <div className="card">

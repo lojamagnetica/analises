@@ -98,7 +98,7 @@ export function CaixaDaSemana() {
         </p>
       ) : fecha && (
         <p style={{ margin: "0 0 10px", fontWeight: 700 }}>
-          ⏰ {dow === 6 ? "Hoje é o último dia" : "Amanhã (sábado) é o último dia"} para mandar o caixa da semana. Mandando até sábado, a sua análise da semana chega na segunda. Sem isso, ela só vem na próxima semana.
+          {dow === 6 ? "Hoje é o último dia" : "Amanhã (sábado) é o último dia"} para mandar o caixa da semana. Mandando até sábado, a sua análise da semana chega na segunda. Sem isso, ela só vem na próxima semana.
         </p>
       )}
       <div className="linha entre" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -109,7 +109,7 @@ export function CaixaDaSemana() {
               <span key={d.dia} title={d.feriado ? `${dia(d.dia)} · ${d.feriado} (não precisa lançar)` : d.soArquivo ? `${dia(d.dia)} · arquivos enviados; os números ainda não estão no Hub` : dia(d.dia)} style={{ textAlign: "center", fontSize: 11.5, width: 34 }}>
                 <span style={{ display: "block", width: 22, height: 22, margin: "0 auto 2px", borderRadius: 11, lineHeight: "22px", fontSize: 12,
                   background: d.problemas.length ? "var(--orange)" : d.lancado ? "var(--feito)" : d.feriado ? "var(--soft)" : d.passou ? "var(--red)" : "var(--soft)", color: d.lancado || (d.passou && !d.feriado) ? "#fff" : "var(--text)", border: d.hoje ? "2px solid var(--ink)" : "none" }}>
-                  {d.problemas.length ? "?" : d.soArquivo ? "📎" : d.lancado ? "✓" : d.feriado ? "F" : d.passou ? "!" : ""}
+                  {d.problemas.length ? "?" : d.soArquivo ? <Icone nome="clip" tamanho={12} /> : d.lancado ? "✓" : d.feriado ? "F" : d.passou ? "!" : ""}
                 </span>{DIAS[i]}
               </span>
             ))}
@@ -242,7 +242,7 @@ export function LeituraDaSemana() {
             setErro(""); setMontando(true);
             try { await montarRascunho({ portal_id: portal.id }); setTexto(null); setAcoes(null); recarregar(); } catch (e) { setErro((e as Error).message); }
             setMontando(false);
-          }}>{montando ? "Montando…" : r ? "✨ Montar de novo" : "✨ Montar o rascunho"}</button>
+          }}>{montando ? "Montando…" : r ? "Montar de novo" : "Montar o rascunho"}</button>
           {editando && <button type="button" className="btn s peq" onClick={() => { setEditando(false); setTexto(null); setAcoes(null); }}>Cancelar</button>}
         </div>
       </div>

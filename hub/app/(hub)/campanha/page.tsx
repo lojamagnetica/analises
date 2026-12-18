@@ -111,7 +111,7 @@ function Antes({ c, marcar }: { c: Campanha; marcar: (chave: string, feito: bool
   return (
     <div className="card card-borda" style={{ ["--c" as string]: feitos === total ? "var(--feito)" : "var(--red)" }}>
       <div className="linha entre" style={{ alignItems: "center" }}>
-        <h3 style={{ margin: 0 }}>{feitos === total ? "Tudo pronto para começar! 🎉" : "Faça uma vez, antes da semana 1"}</h3>
+        <h3 style={{ margin: 0 }}>{feitos === total ? "Tudo pronto para começar!" : "Faça uma vez, antes da semana 1"}</h3>
         <span className={`selo ${feitos === total ? "feito" : "andamento"}`}>{feitos} de {total}</span>
       </div>
       <div className="barra" style={{ margin: "10px 0 4px" }}><i style={{ width: `${total ? (feitos / total) * 100 : 0}%` }} /></div>
@@ -262,7 +262,7 @@ function Materiais({ lista }: { lista: MaterialCampanha[] }) {
       {erro && <div className="aviso">{erro}</div>}
       {lista.map((m) => (
         <div key={m.id} className="item-c">
-          <span className="num-c" style={{ cursor: "default", flexBasis: 26, width: 26, height: 26, fontSize: 13 }} aria-hidden>{m.tipo === "imprimir" ? "🖨" : m.tipo === "link" ? "🔗" : "⬇"}</span>
+          <span className="num-c" style={{ cursor: "default", flexBasis: 26, width: 26, height: 26, fontSize: 13 }} aria-hidden><Icone nome={m.tipo === "imprimir" ? "note" : m.tipo === "link" ? "link" : "arquivo"} tamanho={14} /></span>
           <div className="t"><span>{m.titulo}</span>{m.texto && <small>{m.texto}</small>}</div>
           {m.arquivo
             ? <button className="btn s peq" onClick={() => baixar(m)}>{m.botao || "Baixar"}</button>

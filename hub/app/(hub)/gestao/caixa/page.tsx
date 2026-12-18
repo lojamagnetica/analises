@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import { confirmar, perguntar } from "@/components/Confirmar";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
@@ -601,7 +602,7 @@ function FechamentoCaixa() {
               {c.justificativa && <div className="ajuda" style={{ margin: 0 }}>Fechado com motivo: {c.justificativa}</div>}
             </div>
             <div className="linha" style={{ flexWrap: "nowrap", gap: 6 }}>
-              <a className="btn s peq" href={linkWhats(c, mesAte(c))} target="_blank" rel="noopener" aria-label={`Enviar o fechamento de ${dia(c.dia)} no WhatsApp`}>📲</a>
+              <a className="btn s peq" href={linkWhats(c, mesAte(c))} target="_blank" rel="noopener" aria-label={`Enviar o fechamento de ${dia(c.dia)} no WhatsApp`}><Icone nome="wpp" tamanho={16} /></a>
               {!vendedora && <button type="button" className="btn s peq" onClick={() => editar(c)}>Corrigir</button>}
               {!vendedora && <button type="button" className="btn s peq" aria-label={`Tirar o fechamento de ${dia(c.dia)}`} onClick={() => remover(c)}>✕</button>}
             </div>

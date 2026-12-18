@@ -2,6 +2,7 @@
 
 // Crachá do destaque da loja no mês, no estilo do crachá de boas-vindas da magnética: fita com o padrão de ímãs e cartão azul-noite.
 // Sem valor do prêmio: serve de base para o post do Instagram.
+import { Icone } from "@/components/Icone";
 import { fotoDoPremio } from "@/lib/lojinha";
 
 const NOITE = "#141210", FERRUGEM = "#BC4914", AMBAR = "#D6AA54", OFF = "#F5F0EA";
@@ -41,7 +42,7 @@ export function CrachaDestaque({ mes, nome, loja, estrelas, foto, anterior }: { 
           <div style={{ fontSize: 11, letterSpacing: ".16em", fontWeight: 800, color: AMBAR, textAlign: "center" }}>DESTAQUE DA LOJA</div>
           <div style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.1, textAlign: "center", margin: "4px 0" }}>{aberto ? "Será que é você?" : nome}</div>
           <div style={{ textAlign: "center", fontSize: 15, color: "#C9BFB4" }}>{aberto ? "Ainda ninguém somou estrelas neste mês." : `${loja ? `${loja} · ` : ""}${nomeDoMes(mes)} ${mes.slice(3)}`}</div>
-          <div style={{ textAlign: "center", fontSize: 40, marginTop: 8 }} aria-hidden>🏆</div>
+          <div style={{ textAlign: "center", marginTop: 8 }} aria-hidden><Icone nome="star" tamanho={40} /></div>
         </div>
         <div style={{ marginTop: 12, fontSize: 15, fontWeight: 700, color: FERRUGEM }}>{aberto ? "Some estrelas e entre na disputa." : "Ou pode ser você: some estrelas e dispute."}</div>
         {anterior && <div style={{ marginTop: 14, fontSize: 14, color: "#5C534D" }}>Destaque de {nomeDoMes(`${anterior.mes.slice(5, 7)}`)}: <b>{anterior.nome}</b></div>}

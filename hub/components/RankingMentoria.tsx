@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import { useState } from "react";
 import { Carregando, useDados } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
@@ -45,7 +46,7 @@ export function RankingMentoria() {
         {!br ? <Carregando /> : br.ranking.length === 0 ? <p className="mudo">Ninguém somou estrelas neste mês ainda.</p>
           : br.ranking.map((r, i) => (
             <div key={r.pessoa_id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-              <span><b>{i + 1}º {r.nome}</b> <span className="mudo">· {r.loja ?? "loja"}</span></span><b>{r.estrelas} ⭐</b>
+              <span><b>{i + 1}º {r.nome}</b> <span className="mudo">· {r.loja ?? "loja"}</span></span><b>{r.estrelas} <Icone nome="star" tamanho={14} /></b>
             </div>
           ))}
         {br && br.premios.length > 0 && (
@@ -53,7 +54,7 @@ export function RankingMentoria() {
             <small className="mudo">Prêmios a pagar</small>
             {br.premios.map((p) => (
               <div key={`${p.mes}-${p.pessoa_id}`} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-                <span><b>{p.loja_equipe?.nome.split(" ")[0] ?? "Pessoa"}</b> <span className="mudo">· {p.loja_equipe?.loja ?? ""} · {p.mes.slice(5)}/{p.mes.slice(0, 4)} · {p.estrelas} ⭐ · {brl(p.valor)}</span></span>
+                <span><b>{p.loja_equipe?.nome.split(" ")[0] ?? "Pessoa"}</b> <span className="mudo">· {p.loja_equipe?.loja ?? ""} · {p.mes.slice(5)}/{p.mes.slice(0, 4)} · {p.estrelas} estrelas · {brl(p.valor)}</span></span>
                 <button type="button" className={`btn ${p.pago ? "s" : "p"} peq`} onClick={async () => { await destaqueBrasilPago(p.mes, p.pessoa_id, !p.pago); recarregarBr(); }}>{p.pago ? "Pago ✓ (desfazer)" : "Marcar como pago"}</button>
               </div>
             ))}

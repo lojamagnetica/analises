@@ -2,6 +2,7 @@
 
 // Mural da loja: as folhas da parede (missão/visão/valores, versículo, cartaz de valores, metas da semana e calendário).
 // Cada folha tem Imprimir; cada texto tem Copiar. O texto de cada loja fica no banco.
+import { Icone as IconeLinha } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -574,7 +575,7 @@ function EscalaDoMes({ portalId, varias, d, guardar }: { portalId: string; loja:
       {nomes.length > 0 && (
         <div className="mt mu-edita">
           <b>{alertas.length ? `Conferência das regras · ${erros ? `${erros} para corrigir` : "só avisos"}` : "✓ A escala segue todas as regras"}</b>
-          {alertas.map((x, i) => <p key={i} style={{ margin: "4px 0", color: x.erro ? "var(--red)" : undefined }}>{x.erro ? "⚠️" : "ℹ️"} <b>{x.regra}:</b> {x.texto}</p>)}
+          {alertas.map((x, i) => <p key={i} style={{ margin: "4px 0", color: x.erro ? "var(--red)" : undefined }}><span style={{ verticalAlign: "-2px" }}><IconeLinha nome={x.erro ? "alerta" : "help"} tamanho={14} /></span> <b>{x.regra}:</b> {x.texto}</p>)}
         </div>
       )}
       <p className="ajuda mu-edita" style={{ marginBottom: 0 }}>Toque no dia para trocar: T (trabalha), F (folga), FE (feriado) e FS (férias). Loja fechada já sai como folga e feriado nacional como FE. Salva sozinho. A conferência segue a transição do fim da escala 6x1 (PEC 221/2019); a convenção coletiva da sua categoria pode ter regras próprias para domingo, feriado e banco de horas: confirme com o seu contador.</p>

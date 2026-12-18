@@ -146,7 +146,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
                 </>
               );
             })()}
-            <small>{p.vendido >= p.meta ? "Meta do mês batida! 🎉" : <>Faltam <b>{moeda(p.meta - p.vendido)}</b> em <b>{p.restantes} {p.restantes === 1 ? "dia" : "dias"}</b></>}</small>
+            <small>{p.vendido >= p.meta ? "Meta do mês batida!" : <>Faltam <b>{moeda(p.meta - p.vendido)}</b> em <b>{p.restantes} {p.restantes === 1 ? "dia" : "dias"}</b></>}</small>
           </div>
           <div className="card card-borda" style={{ ["--c" as string]: p.abaixo ? "var(--orange)" : "var(--green)" }}>
             <small className="mudo">Ritmo</small>
@@ -168,7 +168,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
           </div>
         )}
         {/* O que já foi marcado sai da lista: fica só o que falta (MILA, 14/12/2026). */}
-        {!acaoUm && !pendPlanner.length && !pendLista.length && <p className="mudo" style={{ margin: 0 }}>{feitosTotal ? "Tudo feito hoje. Bom trabalho! ✨" : "Nada pendente hoje. Bom trabalho!"}</p>}
+        {!acaoUm && !pendPlanner.length && !pendLista.length && <p className="mudo" style={{ margin: 0 }}>{feitosTotal ? "Tudo feito hoje. Bom trabalho!" : "Nada pendente hoje. Bom trabalho!"}</p>}
         {!modo.solo && new Date(`${d.agora}T12:00:00Z`).getUTCDay() !== 0 && (
           <details className="mt" style={{ marginBottom: 6 }}>
             <summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 600 }}>Mensagem de direção de hoje, pronta para o grupo</summary>

@@ -45,7 +45,7 @@ function Vez() {
   };
   return (
     <div className="card" style={{ maxWidth: 420 }}>
-      <h1 style={{ margin: "0 0 6px", fontSize: 24 }}>Oi, {acesso.nome}! 👋</h1>
+      <h1 style={{ margin: "0 0 6px", fontSize: 24 }}>Oi, {acesso.nome}!</h1>
       {criar
         ? <p style={{ marginTop: 0 }}>Este é o seu acesso ao Hub{acesso.loja ? `, da ${acesso.loja}` : ""}: os seus números, o objetivo do dia e a Lista da vez. <b>Crie a sua senha</b> para entrar. Depois, neste celular, você não precisa digitar de novo.</p>
         : <p style={{ marginTop: 0 }}>Digite a sua senha para entrar neste celular. Depois ele fica conectado.</p>}

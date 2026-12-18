@@ -98,7 +98,7 @@ export function BioPagina({ p, aoClicar, previa }: { p: BioPublica; aoClicar?: (
             case "whatsapp":
               return <div key={b.id}>{link(b, <><Icone nome="wpp" tamanho={20} /> {b.titulo || "WhatsApp"}</>, botao(true))}</div>;
             case "destaque":
-              return <div key={b.id}>{link(b, <>✨ {b.titulo || "Destaque"}</>, botao(true))}</div>;
+              return <div key={b.id}>{link(b, <>{b.titulo || "Destaque"}</>, botao(true))}</div>;
             case "link":
               return <div key={b.id}>{link(b, b.titulo || "Link", botao(false))}</div>;
             case "acao":

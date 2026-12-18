@@ -72,7 +72,7 @@ function Missao() {
           <Contador campo="respostas" rotulo="Responderam" />
           <Contador campo="vendas" rotulo="Compraram" />
         </div>
-        {m.enviadas >= m.meta && <p style={{ margin: "10px 0 0", textAlign: "center" }}>Meta da semana batida! 🎉</p>}
+        {m.enviadas >= m.meta && <p style={{ margin: "10px 0 0", textAlign: "center" }}>Meta da semana batida!</p>}
       </div>
     </>
   );

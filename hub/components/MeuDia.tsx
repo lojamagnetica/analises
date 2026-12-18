@@ -30,7 +30,7 @@ function dobra(campanha: boolean, conteudo: React.ReactNode) {
 }
 
 /** O norte do dia no Início: placar, rotina, o time e as atitudes de atração, tudo a partir dos números. */
-export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], lateral, campanha = false, atalhos, acaoUm }: { lateral?: React.ReactNode; atalhos?: React.ReactNode; campanha?: boolean; acaoUm?: { texto: string; href: string; botao: string }; portalId: string; estoque: Respostas | undefined; modo?: Modo; lojas?: string[]; canais?: string[] }) {
+export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], lateral, campanha = false, atalhos, acaoUm, semPlacar = false }: { semPlacar?: boolean; lateral?: React.ReactNode; atalhos?: React.ReactNode; campanha?: boolean; acaoUm?: { texto: string; href: string; botao: string }; portalId: string; estoque: Respostas | undefined; modo?: Modo; lojas?: string[]; canais?: string[] }) {
   // Mais de uma loja: vale a loja em foco do portal inteiro (seletor no topo).
   const [loja] = useLojaFoco();
   // Loja com o Planner escondido do menu: o "como fazer" não leva para uma página que ela não acha.
@@ -117,7 +117,8 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
       {lojaPlanner === null && <p className="ajuda mb">Cada loja tem o seu planner de gestão: escolha a loja no topo para ver as demandas de hoje dela.</p>}
       {erro && <div className="aviso mb">{erro}</div>}
 
-      {!p.meta ? (
+      {/* Com a direção do dia no Início, a meta de hoje, o mês e o ritmo ficam lá em cima (Hoje e Seu mês): aqui não se repetem. */}
+      {semPlacar ? null : !p.meta ? (
         <Link href={`/planeje/mes?m=${d.agora.slice(0, 7)}`} className="card card-borda mb linha entre" style={{ ["--c" as string]: "var(--red)", textDecoration: "none", color: "inherit" }}>
           <span><b>Sem meta para este mês.</b> Monte o plano do mês no PLANEJE AQUI e o Hub calcula a sua meta de cada dia.</span>
           <span className="btn s peq">Definir a meta</span>
@@ -196,7 +197,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
       {campanha && lateral && <div className="mt" style={{ maxWidth: 400 }}>{lateral}</div>}
       {vs.length > 0 && (
         <>
-          <div className="linha entre">
+          <div className="linha entre" id="seu-time">
             <div className="secao">Seu time no mês</div>
             <Link className="link-loja" style={{ fontSize: 13.5 }} href={`/planeje/mes?m=${d.agora.slice(0, 7)}`}>Ajustar a meta de cada vendedora →</Link>
           </div>

@@ -1,0 +1,172 @@
+"use client";
+
+// Direção do dia no Início da loja: busca o estado da loja e monta os 4 blocos (Hoje, Sua semana, Suas 4 frentes, Seu mês).
+// As contas ficam em direcao-calculo.ts. Os números de venda são os do Meu dia (placar) e do Resultado: fonte única.
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { hoje } from "@/lib/formato";
+import { somarDias } from "@/lib/acoes-mes";
+import { pmDoEstoque, somarMes } from "@/lib/caixa";
+import type { Respostas } from "@/lib/conteudo";
+import { buscarMeuDia, meuDiaDaLoja, placar, vendedoras, type Modo } from "@/lib/meu-dia";
+import { buscarContratoFoco } from "@/lib/foco";
+import { buscarFontes, esperaRelatorio, FRENTES } from "@/lib/fontes";
+import { buscarCrediario, buscarEstoqueDetalhe } from "@/lib/frentes";
+import { buscarLeitura, buscarNumerosSemana, caixaDaSemana, semanaDe } from "@/lib/leitura";
+import { RELATORIOS_MES, RELATORIOS_SEMANA, listarEnvios, semanaAtual } from "@/lib/rotina";
+import { buscarCombinados } from "@/lib/combinados";
+import { buscarVencidos } from "@/lib/vencidos";
+import { buscarPendencias, aberta } from "@/lib/pendencias";
+import { buscarAtalhosVistos } from "@/lib/atalho-visto";
+import { chaveDoAtalho, maisRecente, lerVisto, temNovidade } from "@/lib/atalho-novo";
+import { filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type Pend } from "@/lib/direcao-calculo";
+
+const sb = () => supabaseBrowser();
+const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+export type OpcoesDirecao = {
+  portalId: string; loja: string; lojas: string[]; modo: Modo; estoque: Respostas | undefined;
+  /** Áreas que a equipe tirou do menu desta loja (portais.menu_oculto). */
+  ocultos: string[];
+  mentoria: boolean; campanha: string | null; equipe: boolean;
+};
+
+export async function buscarDirecao(o: OpcoesDirecao) {
+  const hj = hoje();
+  const semGestao = o.ocultos.includes("gestao");
+  const lojasEnvio = o.loja ? [o.loja] : o.lojas.length ? o.lojas : [""];
+  const mesFechado = somarMes(hj.slice(0, 7), -1);
+  const lojaPlanner = o.lojas.length > 1 ? (o.loja || null) : "";
+  const [md, semana, numeros, foco, fontes, envios, combinados, vencidos, pendencias, chamar, posts, leitura, vistos, reuniao, est, cred] = await Promise.all([
+    buscarMeuDia(o.portalId, o.modo, lojaPlanner),
+    semGestao ? Promise.resolve([]) : caixaDaSemana(o.portalId, undefined, o.loja).catch(() => []),
+    semGestao ? buscarNumerosSemana(o.portalId).catch(() => null) : Promise.resolve(null),
+    buscarContratoFoco(o.portalId, o.loja).catch(() => null),
+    buscarFontes(o.portalId).catch(() => null),
+    semGestao ? Promise.resolve([]) : Promise.all(lojasEnvio.map(async (l) => ({ sem: await listarEnvios(o.portalId, l, semanaAtual()).catch(() => []), mes: await listarEnvios(o.portalId, l, mesFechado).catch(() => []) }))),
+    buscarCombinados(o.portalId).catch(() => []),
+    buscarVencidos(o.portalId).catch(() => []),
+    buscarPendencias(o.portalId).catch(() => []),
+    sb().from("loja_chamar").select("tipo, dia, ate").eq("portal_id", o.portalId).is("chamado_em", null).then((r) => (r.data ?? []) as { tipo: string | null; dia: string | null; ate: string | null }[]),
+    sb().from("loja_posts").select("data, status").eq("portal_id", o.portalId).gte("data", somarDias(hj, -6)).lte("data", hj).then((r) => (r.data ?? []) as { data: string; status: string | null }[]),
+    buscarLeitura(o.portalId, false).catch(() => null),
+    buscarAtalhosVistos(o.portalId).catch(() => ({} as Record<string, string>)),
+    sb().from("reunioes").select("titulo, data, meet_url, selecionar").eq("portal_id", o.portalId).gte("data", new Date().toISOString()).neq("selecionar", "Adiado").order("data").limit(1).maybeSingle()
+      .then((r) => (r.data ?? null) as { titulo: string; data: string; meet_url: string | null } | null),
+    buscarEstoqueDetalhe(o.portalId).catch(() => null),
+    buscarCrediario(o.portalId).catch(() => null),
+  ]);
+
+  // ── Hoje: o placar do Meu dia (os mesmos números do Resultado) ──
+  const d = meuDiaDaLoja(md, o.loja);
+  const p = placar(d);
+  const vs = o.modo.solo ? [] : vendedoras(d, pmDoEstoque(o.estoque)?.valor ?? null);
+
+  // ── Pendências da semana (o espelho do que a equipe cobra da loja) ──
+  const lista: Pend[] = [];
+  const faltamCaixa = (semana as { dia: string; passou: boolean; lancado: boolean; feriado?: string | null }[]).filter((x) => x.passou && !x.lancado && !x.feriado).map((x) => x.dia);
+  if (faltamCaixa.length) lista.push({
+    chave: "caixa", tipo: "caixa", prazo: faltamCaixa[0],
+    texto: o.modo.vendaDiaria ? "Registrar as vendas dos dias que faltam" : faltamCaixa.length === 1 ? `Lançar o caixa de ${ddmm(faltamCaixa[0])}` : `Lançar o caixa de ${faltamCaixa.length} dias da semana`,
+    detalhe: faltamCaixa.length > 1 ? faltamCaixa.map(ddmm).join(", ") : undefined,
+    href: o.modo.vendaDiaria ? "/gestao/vendas" : "/gestao/caixa", botao: o.modo.vendaDiaria ? "Registrar" : "Lançar",
+  });
+  const numerosFaltam = semGestao && !numeros;
+  if (numerosFaltam) lista.push({ chave: "numeros", tipo: "numeros", prazo: semanaDe(), texto: "Mandar os números da semana passada", href: "/inicio#caixa-semana", botao: "Mandar" });
+  const focoSemAcordo = !!foco?.resultado && !foco.de_acordo_em;
+  if (focoSemAcordo) lista.push({ chave: "foco", tipo: "foco", prazo: hj, texto: "Dar o de acordo no Contrato de Foco", href: "/painel", botao: "Ver o contrato" });
+  // Relatórios: só os que o mapa de fontes diz que a loja tem. Semana vence no sábado; mês, no dia 5.
+  const sabado = somarDias(semanaAtual(), 5);
+  const prazoMes = `${hj.slice(0, 7)}-05`;
+  const relatorios: { titulo: string; prazo: string; mensal?: boolean }[] = [];
+  if (!semGestao) {
+    for (const [i, l] of lojasEnvio.entries()) {
+      const e = (envios as { sem: { slot: string }[]; mes: { slot: string }[] }[])[i] ?? { sem: [], mes: [] };
+      const sufixo = lojasEnvio.length > 1 && l ? ` · ${l}` : "";
+      for (const r of RELATORIOS_SEMANA) if (esperaRelatorio(fontes, r.chave) && !e.sem.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: sabado });
+      for (const r of RELATORIOS_MES) if (esperaRelatorio(fontes, r.chave) && !e.mes.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: prazoMes, mensal: true });
+    }
+  }
+  for (const r of relatorios) lista.push({ chave: `rel_${r.titulo}_${r.prazo}`, tipo: "relatorio", prazo: r.prazo, texto: `Enviar: ${r.titulo}`, href: "/envios", botao: "Enviar" });
+  // Combinados da loja (abertos), com o prazo combinado.
+  for (const c of combinados.filter((x) => x.quem === "loja" && x.status === "aberto")) {
+    const link = (c as { link?: string | null }).link;
+    lista.push({ chave: `comb_${c.id}`, tipo: "combinado", prazo: c.prazo, texto: c.texto, detalhe: "Combinado com a Camilla", href: link || "", botao: link ? "Resolver" : "", combinadoId: c.id });
+  }
+  // Tarefas do Plano de Ação que passaram do mês delas (as mesmas que a ficha da equipe mostra como vencidas).
+  if (!o.ocultos.includes("/plano")) for (const v of vencidos.filter((x) => x.tipo === "plano")) lista.push({ chave: `plano_${v.id}`, tipo: "plano", prazo: v.desde, texto: v.texto, detalhe: v.detalhe, href: "/plano", botao: "Abrir o plano" });
+  // Plano do próximo mês: a partir do dia 15, vence no dia 20 (mentoria).
+  const prox = somarMes(hj.slice(0, 7), 1);
+  if (o.mentoria && Number(hj.slice(8)) >= 15 && !o.ocultos.includes("/planeje") && !(md.planoProx && ["enviado", "ok"].includes(md.planoProx.status)))
+    lista.push({ chave: "planeje", tipo: "planeje", prazo: `${hj.slice(0, 7)}-20`, texto: "Planejar o próximo mês e enviar para a Camilla", href: `/planeje/mes?m=${prox}`, botao: "Planejar" });
+  // O que ainda falta para o portal ficar completo (pendências da loja que a equipe acompanha).
+  // A equipe lê o andamento direto; a loja, pela função pendencias_da_loja (sem as observações internas).
+  // Sem o andamento (função ainda não aplicada), nada entra: melhor não listar do que cobrar o que a equipe já dispensou.
+  const andamento = o.equipe ? null : await sb().rpc("pendencias_da_loja", { p: o.portalId }).then((r) => (r.error ? undefined : (r.data ?? []) as { chave: string; texto: string; status: string; manual: boolean }[]));
+  if (andamento !== undefined) {
+    const doPortal = (pendencias[0]?.pendencias ?? []).map((x) => {
+      const a = andamento?.find((y) => y.chave === x.chave);
+      return a ? { ...x, status: a.status as typeof x.status } : x;
+    });
+    const manuais = (andamento ?? []).filter((y) => y.manual && !doPortal.some((x) => x.chave === y.chave))
+      .map((y) => ({ chave: y.chave, texto: y.texto, quem: "Loja" as const, status: y.status as "pendente", detalhe: undefined, onde: undefined }));
+    for (const x of [...doPortal, ...manuais].filter((y) => y.quem === "Loja" && aberta(y as Parameters<typeof aberta>[0]) && y.chave !== "caixa"))
+      lista.push({ chave: `pend_${x.chave}`, tipo: "dados", prazo: null, texto: x.texto, detalhe: x.detalhe, href: (x.onde ?? "/assistente/").replace(/\/(\?|$)/, "$1"), botao: "Resolver" });
+  }
+
+  // ── Clientes para chamar (Carteira): as listas de resgate com prazo que a gestora distribuiu ao time.
+  // O pós-venda do dia fica no link de cada vendedora (não é tarefa da gestora no Início).
+  const pendChamar = chamar.filter((c) => c.tipo !== "pos_venda" && (!c.ate || c.ate >= hj));
+  const vencendo = pendChamar.filter((c) => !!c.ate && c.ate <= somarDias(hj, 1));
+  const prazoChamar = vencendo.map((c) => c.ate).filter(Boolean).sort()[0] ?? null;
+
+  // ── Conteúdo da semana ──
+  const publicado = (s: string | null) => (s ?? "").toLowerCase() === "publicado";
+  const conteudo = { planejados: posts.length, publicados: posts.filter((x) => publicado(x.status)).length, atrasados: posts.filter((x) => x.data < hj && !publicado(x.status)).length };
+
+  const fila = filaDoDia({
+    hoje: hj, caixaFaltam: faltamCaixa, numerosFaltam, vendaDiaria: !!o.modo.vendaDiaria, focoSemAcordo,
+    // Na fila do dia, só o relatório que vence até amanhã (ou já venceu); na lista da semana, todos.
+    relatorios: relatorios.filter((r) => r.prazo <= somarDias(hj, 1)),
+    meta: p.meta ? { metaHoje: p.metaHoje ?? 0, ontem: p.ontem, metaOntem: p.metaOntem, abaixo: p.abaixo } : null,
+    chamar: { pendentes: pendChamar.length, vencendo: vencendo.length, prazo: prazoChamar },
+    conteudoAtrasado: conteudo.atrasados,
+  });
+
+  // ── As 4 frentes ──
+  const fonteE = fontes?.estoque, fonteC = fontes?.crediario;
+  const valorE = est?.resumo.valor ?? (est?.manual ? Number(est.manual.valor) : null);
+  const mesesE = est?.resumo.valor != null ? est.resumo.meses : valorE != null && est?.media ? valorE / est.media : null;
+  const credR = cred?.resumo;
+  const credManual = cred?.manual ? Number(cred.manual.valor) : null;
+  const frentes = frentesDoDia({
+    estoque: { semFonte: fonteE?.estado === "sem_fonte", naoSeAplica: fonteE?.estado === "nao_se_aplica", valor: valorE, meses: mesesE ?? null,
+      parados: est?.parados ? { n: est.parados.lista.length, soma: est.parados.soma } : null, ativar: FRENTES.find((f) => f.id === "estoque")!.ativar },
+    pessoas: { solo: !!o.modo.solo, vendedoras: vs.filter((v) => !v.dono).map((v) => ({ nome: v.nome, problema: v.problema, faltaRitmo: v.faltaRitmo ?? null, vendas: v.vendas })) },
+    clientes: {
+      crediario: { semFonte: fonteC?.estado === "sem_fonte", naoSeAplica: fonteC?.estado === "nao_se_aplica", vencido: credR?.vencido ?? null, aReceber: credR?.aReceber ?? credManual, emAtraso: credR?.emAtraso ?? null },
+      chamar: pendChamar.length, ativar: FRENTES.find((f) => f.id === "crediario")!.ativar,
+    },
+    conteudo: { planejados: conteudo.planejados, publicados: conteudo.publicados, campanha: o.campanha },
+  });
+
+  // ── Seu mês ──
+  const projecao = projecaoDoMes({ ate: p.ate, ritmo: p.ritmo, restantes: p.restantes });
+  const lida = leitura?.leitura ?? null;
+  const visto = maisRecente(vistos[chaveDoAtalho("/leitura")], o.equipe ? null : lerVisto(o.portalId, "/leitura"));
+  // Página escondida nesta loja (menu_oculto): o botão leva para onde ela resolve a mesma coisa.
+  const escondida = (h: string) => o.ocultos.includes(h.split(/[?#]/)[0]);
+  const destino = <T extends { href: string }>(x: T): T => (escondida(x.href) ? { ...x, href: x.href.startsWith("/gestao/vez") ? "/clientes/reconquista" : "/plano" } : x);
+  const filaFinal = fila.map(destino);
+  return {
+    hoje: hj, placar: p, acao: filaFinal[0] ?? null, fila: filaFinal,
+    semana: ordenarSemana(lista).map((x) => (x.href ? destino(x) : x)),
+    frentes: frentes.map(destino),
+    mes: {
+      meta: p.meta, vendido: p.vendido, esperado: p.esperado, projecao, restantes: p.restantes,
+      frase: fraseDoMes({ meta: p.meta, vendido: p.vendido, projecao, porDia: p.metaHoje }),
+      leitura: lida ? { semana: lida.semana as string, nova: temNovidade((lida.publicada_em ?? lida.updated_at) as string | null, visto) } : null,
+      reuniao,
+    },
+  };
+}
+export type Direcao = Awaited<ReturnType<typeof buscarDirecao>>;

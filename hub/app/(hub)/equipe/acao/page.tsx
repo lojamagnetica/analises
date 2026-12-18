@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -108,7 +109,7 @@ function EditarAcao() {
               <CamposEtapa e={e} />
               <div className="linha mt">
                 <button className="btn p peq" type="submit">Salvar</button>
-                <button className="btn s peq" type="button" onClick={() => { if (confirm("Apagar esta etapa?")) fazer(() => etapaApagar(e.id), "Etapa apagada."); }}>Apagar</button>
+                <button className="btn s peq" type="button" onClick={async () => { if ((await confirmar("Apagar esta etapa?"))) fazer(() => etapaApagar(e.id), "Etapa apagada."); }}>Apagar</button>
               </div>
             </form>
           </details>
@@ -127,7 +128,7 @@ function EditarAcao() {
               <CamposMaterial m={m} />
               <div className="linha mt">
                 <button className="btn p peq" type="submit">Salvar</button>
-                <button className="btn s peq" type="button" onClick={() => { if (confirm("Apagar este material?")) fazer(() => materialApagar(m.id), "Material apagado."); }}>Apagar</button>
+                <button className="btn s peq" type="button" onClick={async () => { if ((await confirmar("Apagar este material?"))) fazer(() => materialApagar(m.id), "Material apagado."); }}>Apagar</button>
               </div>
             </form>
           </details>

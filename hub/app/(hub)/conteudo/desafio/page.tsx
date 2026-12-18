@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -72,7 +73,7 @@ export default function Desafio() {
             {completos === 21 && <div className="aviso ok mt">{m.textos.selo}</div>}
             <div className="linha mt" style={{ gap: 8 }}>
               {[1, 2, 3].map((s) => <button key={s} type="button" className="btn s peq" disabled={somarDias(ds.inicio!, s * 7 - 1) < hoje()} onClick={() => programarSemana(s)}>Semana {s} na programação</button>)}
-              <button type="button" className="btn s peq" onClick={() => { if (confirm("Recomeçar o desafio do zero?")) salvar({}); }}>Recomeçar</button>
+              <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar("Recomeçar o desafio do zero?"))) salvar({}); }}>Recomeçar</button>
             </div>
           </>
         )}

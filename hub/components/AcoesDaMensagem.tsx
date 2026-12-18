@@ -1,6 +1,7 @@
 "use client";
 
 // As ações de 1 toque de uma mensagem das Conversas da equipe: lembrete, pendência da loja, combinado, contato e concluir.
+import { avisar } from "@/components/Confirmar";
 import { useState } from "react";
 import { hoje } from "@/lib/formato";
 import { concluirMensagem, criarLembrete, virarCombinado, virarContato, virarPendencia, type Mensagem, type Pessoa } from "@/lib/conversas";
@@ -9,7 +10,7 @@ export function AcoesDaMensagem({ m, pessoas, por, aoFeito }: { m: Mensagem; pes
   const [aberto, setAberto] = useState<"lembrete" | "combinado" | null>(null);
   const [quando, setQuando] = useState("");
   const [quem, setQuem] = useState(m.para ?? "");
-  const tenta = async (fn: () => Promise<void>, fechar = true) => { try { await fn(); if (fechar) setAberto(null); aoFeito(); } catch (e) { alert((e as Error).message); } };
+  const tenta = async (fn: () => Promise<void>, fechar = true) => { try { await fn(); if (fechar) setAberto(null); aoFeito(); } catch (e) { avisar((e as Error).message); } };
   return (
     <div style={{ marginTop: 6 }}>
       <div className="linha" style={{ gap: 6, flexWrap: "wrap" }}>

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar, avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -43,18 +44,18 @@ function GerarContrato() {
       await marcarCheck(c.id, "contrato", { feito: true }, nome);
       recarregar();
       setMsg("Contrato baixado e marcado como gerado no checklist. Agora é só subir no Autentique e mandar para a assinatura.");
-    } catch (e) { alert(`Não deu para baixar: ${(e as Error).message}`); }
+    } catch (e) { avisar(`Não deu para baixar: ${(e as Error).message}`); }
   };
   // Aceite no Hub: a cliente lê e aceita em Contrato e renovação, sem assinar por fora.
   const mandarAceite = async () => {
-    if (/[\[]PREENCHER/.test(texto) && !confirm("Ainda há campos [PREENCHER] no texto. Mandar assim mesmo?")) return;
-    if (!confirm(`Mandar este contrato para ${c.loja} aceitar no Hub? Ela vê em Contrato e renovação.`)) return;
+    if (/[\[]PREENCHER/.test(texto) && !(await confirmar("Ainda há campos [PREENCHER] no texto. Mandar assim mesmo?"))) return;
+    if (!(await confirmar(`Mandar este contrato para ${c.loja} aceitar no Hub? Ela vê em Contrato e renovação.`))) return;
     try {
       await enviarParaAceite(c.id, c.plano, texto, nome);
       await marcarCheck(c.id, "contrato", { feito: true }, nome);
       recarregar();
       setMsg("Contrato enviado para o aceite no Hub. A cliente vê em Contrato e renovação, e você recebe o aviso quando ela aceitar. Mande para ela a mensagem com o link do Hub.");
-    } catch (e) { alert(`Não deu para mandar: ${(e as Error).message}`); }
+    } catch (e) { avisar(`Não deu para mandar: ${(e as Error).message}`); }
   };
 
   return (
@@ -84,7 +85,7 @@ function GerarContrato() {
                 {g.aceite_em ? <span className="selo feito" style={{ marginLeft: 8 }}>Aceito no Hub em {dataHora(g.aceite_em)} por {g.aceite_nome}</span>
                   : g.status === "Enviado" ? <span className="selo andamento" style={{ marginLeft: 8 }}>Esperando o aceite da cliente</span>
                   : g.status ? ` · ${g.status.toLowerCase()}` : ""}</span>
-              <button type="button" className="btn s peq" onClick={() => baixarPdf(`${titulo} · ${g.created_at.slice(0, 10)}`, g.texto, registroDoAceite({ aceite_em: g.aceite_em ?? null, aceite_nome: g.aceite_nome ?? null, aceite_email: g.aceite_email ?? null, aceite_ip: g.aceite_ip ?? null, aceite_codigo: g.aceite_codigo ?? null })).catch((e) => alert(`Não deu para baixar: ${(e as Error).message}`))}>{g.aceite_em ? "Baixar com o registro do aceite" : "Baixar em PDF"}</button>
+              <button type="button" className="btn s peq" onClick={() => baixarPdf(`${titulo} · ${g.created_at.slice(0, 10)}`, g.texto, registroDoAceite({ aceite_em: g.aceite_em ?? null, aceite_nome: g.aceite_nome ?? null, aceite_email: g.aceite_email ?? null, aceite_ip: g.aceite_ip ?? null, aceite_codigo: g.aceite_codigo ?? null })).catch((e) => avisar(`Não deu para baixar: ${(e as Error).message}`))}>{g.aceite_em ? "Baixar com o registro do aceite" : "Baixar em PDF"}</button>
             </div>
           ))}
         </div>

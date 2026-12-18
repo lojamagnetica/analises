@@ -91,8 +91,8 @@ ok(await page.locator("#montar canvas").count() === 4, "próximo slide monta um 
 const s3 = await imagem();
 await page.getByRole("button", { name: "Slide 1", exact: true }).click(); await page.waitForTimeout(200);
 ok(await imagem() !== s3, "a ficha 1 e a ficha 3 saem numeradas diferentes");
-page.once("dialog", (d) => d.accept());
-await page.getByRole("button", { name: "Tirar este slide" }).click(); await page.waitForTimeout(200);
+await page.getByRole("button", { name: "Tirar este slide" }).click();
+await page.locator(".confirmar-caixa").getByRole("button", { name: "Sim, tirar" }).click(); await page.waitForTimeout(200);
 ok(await page.locator("#montar canvas").count() === 3, "tirar um slide deixa 2 páginas");
 await page.screenshot({ path: (process.env.SHOTS ?? "/tmp") + "/montador.png", fullPage: true });
 await browser.close();

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { Titulo } from "@/components/Titulo";
@@ -57,7 +58,7 @@ function Linha({ a, recarregar }: { a: Acesso; recarregar: () => void }) {
             : <small className="mudo">sem senha guardada</small>}
           <button type="button" className="link-loja" onClick={() => setEd({ id: a.id, ferramenta: a.ferramenta, link: a.link, login: a.login, obs: a.obs, senha: "", trocarSenha: !a.segredo })}>Editar</button>
           <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => {
-            if (!confirm(`Excluir o acesso "${a.ferramenta}" e a senha guardada? Não dá para desfazer.`)) return;
+            if (!(await confirmar(`Excluir o acesso "${a.ferramenta}" e a senha guardada? Não dá para desfazer.`))) return;
             try { await excluirAcesso(a.id); recarregar(); } catch (x) { setErro((x as Error).message); }
           }}>Excluir</button>
         </div>

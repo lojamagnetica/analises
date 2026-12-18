@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar, avisar } from "@/components/Confirmar";
 import { SEGMENTOS, segmentoDaLoja } from "@/lib/capa";
 import Link from "next/link";
 import { NovaTarefaPlano } from "@/components/NovaTarefaPlano";
@@ -302,7 +303,7 @@ function EditarPortal() {
       </div>
 
       <div className="grade g2">
-        <form className="card" action={async (f) => { setSalvo(false); try { await atualizarPortal(p.id, f); setSalvo(true); recarregar(); } catch (e) { alert(`Não salvou: ${(e as Error).message}`); } }}>
+        <form className="card" action={async (f) => { setSalvo(false); try { await atualizarPortal(p.id, f); setSalvo(true); recarregar(); } catch (e) { avisar(`Não salvou: ${(e as Error).message}`); } }}>
           <h2>Dados do portal</h2>
           <CamposPortal p={p} />
           <div className="grade g2" style={{ gap: 12 }}>
@@ -387,7 +388,7 @@ function EditarPortal() {
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}>Link fixo</button>
                   <button className="btn s peq" type="button" onClick={async () => {
-                    if (!confirm(`Trocar o link fixo de ${u.nome ?? "a vendedora"}? O link antigo deixa de valer.`)) return;
+                    if (!(await confirmar(`Trocar o link fixo de ${u.nome ?? "a vendedora"}? O link antigo deixa de valer.`))) return;
                     try { setAviso({ fixo: { nome: u.nome ?? "a vendedora", link: await linkFixoVendedora(u.id, true) } }); } catch (e) { setAviso({ erro: (e as Error).message }); }
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}>Trocar link</button>
@@ -442,7 +443,7 @@ function EditarPortal() {
               {dados.plano.filter((i) => i.mes === m).map((i) => (
                 <div key={i.id} className="linha entre marcar" style={{ cursor: "default", flexWrap: "nowrap" }}>
                   <span style={{ textDecoration: i.feito ? "line-through" : undefined }}>{i.feito ? "✓ " : ""}{i.texto}</span>
-                  <button className="btn s peq" type="button" aria-label="Apagar" onClick={async () => { if (!confirm("Apagar esta tarefa do plano?")) return; try { await planoApagar(i.id); recarregar(); } catch (e) { alert((e as Error).message); } }}>✕</button>
+                  <button className="btn s peq" type="button" aria-label="Apagar" onClick={async () => { if (!(await confirmar("Apagar esta tarefa do plano?"))) return; try { await planoApagar(i.id); recarregar(); } catch (e) { avisar((e as Error).message); } }}>✕</button>
                 </div>
               ))}
               <NovaTarefaPlano portalId={p.id} mes={m} rotuloMes={tituloMes(m, p.plano_titulos)} aoIncluir={recarregar} />

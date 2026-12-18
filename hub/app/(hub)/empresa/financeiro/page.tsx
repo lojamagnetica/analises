@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados } from "@/lib/hub";
@@ -74,7 +75,7 @@ function Tabela({ itens, entrada, recarregar, editar }: { itens: Lanc[]; entrada
                 <td><input type="checkbox" checked={l.pago} aria-label="Pago" onChange={async (e) => { try { await salvarLanc({ ...l, pago: e.target.checked }); recarregar(); } catch (x) { setErro((x as Error).message); } }} /></td></>}
             <td style={{ whiteSpace: "nowrap" }}>
               <button type="button" className="link-loja" onClick={() => editar(l)}>Editar</button>{" "}
-              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir "${l.descricao}" deste mês?`)) { try { await excluirLanc(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Excluir</button>
+              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir "${l.descricao}" deste mês?`))) { try { await excluirLanc(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Excluir</button>
             </td>
           </tr>
         ))}</tbody>
@@ -133,7 +134,7 @@ function Socios({ config, recarregar }: { config: Config; recarregar: () => void
         <div key={i} className="linha mb" style={{ gap: 8, alignItems: "flex-end" }}>
           <label className="ajuda" style={{ flex: 2, margin: 0 }}>Nome<input type="text" value={s.nome} onChange={(e) => setR({ ...r, socios: r.socios.map((x, j) => (j === i ? { ...x, nome: e.target.value } : x)) })} /></label>
           <label className="ajuda" style={{ flex: 1, margin: 0 }}>% do lucro<input type="number" min={0} max={100} value={s.pct} onChange={(e) => setR({ ...r, socios: r.socios.map((x, j) => (j === i ? { ...x, pct: Number(e.target.value) } : x)) })} /></label>
-          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Tirar ${s.nome || "este sócio"} da divisão?`)) setR({ ...r, socios: r.socios.filter((_, j) => j !== i) }); }}>Tirar</button>
+          <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Tirar ${s.nome || "este sócio"} da divisão?`))) setR({ ...r, socios: r.socios.filter((_, j) => j !== i) }); }}>Tirar</button>
         </div>
       ))}
       <button type="button" className="btn s peq mb" onClick={() => setR({ ...r, socios: [...r.socios, { nome: "", pct: 0 }] })}>+ Sócio</button>
@@ -229,7 +230,7 @@ export default function Financeiro() {
               <td>{f.pagador}</td><td>{parcelaNoMes(f, hoje().slice(0, 7)) ?? "não entra"}</td>
               <td style={{ whiteSpace: "nowrap" }}>
                 <button type="button" className="link-loja" onClick={() => setFormFixa(f)}>Editar</button>{" "}
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir "${f.nome}" do cadastro? Os meses já lançados ficam como estão.`)) { await excluirFixa(f.id); recarregar(); } }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir "${f.nome}" do cadastro? Os meses já lançados ficam como estão.`))) { await excluirFixa(f.id); recarregar(); } }}>Excluir</button>
               </td>
             </tr>
           ))}</tbody>

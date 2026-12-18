@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { BASE } from "@/lib/config";
@@ -262,8 +263,8 @@ export function LeituraDaSemana() {
       {avisar}
       {aprova && <>
         <button type="button" className="link-loja" onClick={() => setEditando(true)}>Editar</button>
-        <button type="button" className="link-loja" onClick={async () => { if (confirm("Tirar a leitura do Início da loja (volta para rascunho)?")) { try { await despublicar(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Voltar para rascunho</button>
-        <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm("Excluir a leitura desta semana?")) { try { await excluirLeitura(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Excluir</button>
+        <button type="button" className="link-loja" onClick={async () => { if ((await confirmar("Tirar a leitura do Início da loja (volta para rascunho)?"))) { try { await despublicar(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Voltar para rascunho</button>
+        <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Excluir a leitura desta semana?"))) { try { await excluirLeitura(l.id); recarregar(); } catch (x) { setErro((x as Error).message); } } }}>Excluir</button>
       </>}
       {erro && <span className="aviso">{erro}</span>}
     </> : undefined} />

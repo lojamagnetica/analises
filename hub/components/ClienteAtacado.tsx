@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { dia, moeda } from "@/lib/formato";
 import {
@@ -58,7 +59,7 @@ export function LinhaLojista({ c, contatos, portalId, recarregar, reativacao, cu
           {!editando ? (
             <div className="linha mt" style={{ gap: 12 }}>
               <button type="button" className="link-loja" onClick={() => setEditando(true)}>Editar dados</button>
-              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir ${c.nome} da carteira?`)) { try { await excluirCliente(c.id); recarregar(); } catch (e) { setErro((e as Error).message); } } }}>Excluir</button>
+              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir ${c.nome} da carteira?`))) { try { await excluirCliente(c.id); recarregar(); } catch (e) { setErro((e as Error).message); } } }}>Excluir</button>
             </div>
           ) : (
             <div className="mt">

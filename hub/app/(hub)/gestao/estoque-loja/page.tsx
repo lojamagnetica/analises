@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar, perguntar as perguntarNaTela } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { CampoReais } from "@/components/CampoReais";
@@ -42,11 +43,11 @@ export default function EstoqueDaLoja() {
   }
 
   async function perguntar(texto: string, fazer: (n: number) => Promise<unknown>) {
-    const r = prompt(texto);
+    const r = (await perguntarNaTela(texto));
     if (r == null) return;
     const n = Number(r.replace(",", "."));
-    if (!Number.isFinite(n) || n < 0) { alert("Escreva só o número."); return; }
-    try { await fazer(n); recarregar(); } catch (x) { alert((x as Error).message); }
+    if (!Number.isFinite(n) || n < 0) { avisar("Escreva só o número."); return; }
+    try { await fazer(n); recarregar(); } catch (x) { avisar((x as Error).message); }
   }
 
   return (

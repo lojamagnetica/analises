@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import { RegrasDosPontos } from "@/components/PontosDaVez";
 import { useRef } from "react";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -59,7 +60,7 @@ export function PontosGestao() {
               <div className="linha mb" style={{ gap: 8, alignItems: "center" }}>
                 <input ref={arqFoto} type="file" accept="image/*" hidden onChange={async (e) => {
                   const f = e.target.files?.[0]; if (!f) return;
-                  try { const caminho = await subirFotoMarca(portal.id, f); await supabaseBrowser().from("loja_equipe").update({ foto: caminho }).eq("id", l.id); recarregar(); } catch (x) { alert((x as Error).message); }
+                  try { const caminho = await subirFotoMarca(portal.id, f); await supabaseBrowser().from("loja_equipe").update({ foto: caminho }).eq("id", l.id); recarregar(); } catch (x) { avisar((x as Error).message); }
                   e.target.value = "";
                 }} />
                 <button type="button" className="btn s peq" onClick={() => arqFoto.current?.click()}>{l.foto ? "Trocar a foto" : "Subir a foto"} de {l.nome.split(" ")[0]}</button>

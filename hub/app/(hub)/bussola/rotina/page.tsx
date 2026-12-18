@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import { AbasBussola } from "@/components/AbasBussola";
 import { Titulo } from "@/components/Titulo";
@@ -41,7 +42,7 @@ export default function Rotina() {
     try { await salvarBussola(portal.id, { ...dados!.b, dispo, blocos: novos }); setBlocos(novos); setAviso("Salvo."); } catch (e) { setErro((e as Error).message); }
   }
   async function montar() {
-    if (blocos.length && !confirm("Montar de novo vai trocar a rotina que você já tem. Continuar?")) return;
+    if (blocos.length && !(await confirmar("Montar de novo vai trocar a rotina que você já tem. Continuar?"))) return;
     if (d.dias.length === 0) return setErro("Marque pelo menos um dia em que você está na loja.");
     if (d.fim <= d.inicio) return setErro("O horário de terminar precisa ser depois do de começar.");
     await gravar(montarRotina(d, dados!.comTime));
@@ -117,7 +118,7 @@ export default function Rotina() {
                   <div key={b.id} className="linha entre" style={{ padding: "4px 0" }}>
                     <span><b>{b.hora}</b> · {b.titulo} <small className="mudo">({b.minutos} min)</small></span>
                     <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }}
-                      onClick={() => { if (confirm(`Tirar “${b.titulo}” de ${DIAS_NOME[n].toLowerCase()}?`)) gravar(blocos.filter((x) => x.id !== b.id)); }}>Remover</button>
+                      onClick={async () => { if ((await confirmar(`Tirar “${b.titulo}” de ${DIAS_NOME[n].toLowerCase()}?`))) gravar(blocos.filter((x) => x.id !== b.id)); }}>Remover</button>
                   </div>
                 ))}
               </div>
@@ -131,7 +132,7 @@ export default function Rotina() {
                   <div key={b.id} className="linha entre" style={{ padding: "4px 0" }}>
                     <span><b>{b.dia === 0 ? "Último dia" : `Dia ${b.dia}`}</b> · {b.titulo} <small className="mudo">({b.hora}, {b.minutos} min)</small></span>
                     <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }}
-                      onClick={() => { if (confirm(`Tirar “${b.titulo}” da rotina do mês?`)) gravar(blocos.filter((x) => x.id !== b.id)); }}>Remover</button>
+                      onClick={async () => { if ((await confirmar(`Tirar “${b.titulo}” da rotina do mês?`))) gravar(blocos.filter((x) => x.id !== b.id)); }}>Remover</button>
                   </div>
                 ))}
               </div>

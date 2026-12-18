@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -66,7 +67,7 @@ function ContratoAssinado({ portalId }: { portalId: string }) {
               {subindo ? "Enviando…" : ct.arquivo ? "Trocar o arquivo" : "Anexar o contrato assinado"}
               <input type="file" accept=".pdf,image/*" disabled={subindo} style={{ display: "none" }} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) fazer(() => contratoAnexar(portalId, ct.id, f, ct.arquivo), "Contrato assinado anexado. A cliente já vê no portal."); }} />
             </label>
-            {ct.arquivo && <button type="button" className="btn s peq" disabled={subindo} onClick={() => { if (confirm("Remover o contrato assinado? A cliente deixa de ver.")) fazer(() => contratoRemoverAnexo(ct.id, ct.arquivo!), "Contrato assinado removido."); }}>Remover</button>}
+            {ct.arquivo && <button type="button" className="btn s peq" disabled={subindo} onClick={async () => { if ((await confirmar("Remover o contrato assinado? A cliente deixa de ver."))) fazer(() => contratoRemoverAnexo(ct.id, ct.arquivo!), "Contrato assinado removido."); }}>Remover</button>}
           </div>
         </>
       )}

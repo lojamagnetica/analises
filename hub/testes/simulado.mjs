@@ -170,3 +170,10 @@ export function conteudoLiberado(portal) {
     loja_conteudo: [{ portal_id: portal, feitas: [], ajustes: {}, desafio: {} }],
   };
 }
+
+/** Aceita a confirmação na tela (components/Confirmar.tsx), como antes aceitava a janela do navegador. */
+export async function aceitarNaTela(page) {
+  await page.addInitScript(() => {
+    setInterval(() => { const b = document.querySelector(".confirmar-caixa .btn.p"); if (b) b.click(); }, 50);
+  });
+}

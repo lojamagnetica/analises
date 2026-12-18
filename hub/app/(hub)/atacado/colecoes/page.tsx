@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { CampoReais } from "@/components/CampoReais";
@@ -53,7 +54,7 @@ export default function Colecoes() {
               <span><b style={{ fontSize: 16 }}>{col.nome}</b> {vigente && <span className="selo andamento">vendendo agora</span>}<br /><small className="mudo">{dia(col.inicio)} a {dia(col.fim)}</small></span>
               <span className="linha" style={{ gap: 12 }}>
                 <button type="button" className="link-loja" onClick={() => setEd(col)}>Editar</button>
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir a coleção ${col.nome}?`)) { await excluirColecao(col.id); recarregar(); } }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir a coleção ${col.nome}?`))) { await excluirColecao(col.id); recarregar(); } }}>Excluir</button>
               </span>
             </div>
             <div className="grade g3 mt">

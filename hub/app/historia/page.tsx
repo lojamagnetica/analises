@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Simbolo } from "@/components/Simbolo";
@@ -153,8 +154,8 @@ function Formulario() {
               <div style={{ flex: 1, minWidth: 0 }}>
                 <input type="text" inputMode="numeric" placeholder="Ano (ex.: 2012)" value={f.ano} onChange={(e) => mudarFoto(f.caminho, { ano: e.target.value.slice(0, 10) })} style={{ marginTop: 0 }} />
                 <input type="text" placeholder="Uma frase sobre a foto" value={f.legenda} onChange={(e) => mudarFoto(f.caminho, { legenda: e.target.value.slice(0, 200) })} />
-                <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={() => {
-                  if (confirm("Tirar esta foto da sua história?")) { const novo = { ...r, fotos: r.fotos.filter((x) => x.caminho !== f.caminho) }; setR(novo); salvar(false, novo); }
+                <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => {
+                  if ((await confirmar("Tirar esta foto da sua história?"))) { const novo = { ...r, fotos: r.fotos.filter((x) => x.caminho !== f.caminho) }; setR(novo); salvar(false, novo); }
                 }}>Tirar foto</button>
               </div>
             </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -24,7 +25,7 @@ function Editor({ m, portalId, aoSalvar, aoCancelar }: { m: Partial<Marca>; port
             setSubindo(false);
           }} />
         </label>
-        {r.foto && <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm("Tirar a foto desta ficha?")) setR({ ...r, foto: null }); }}>tirar foto</button>}
+        {r.foto && <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Tirar a foto desta ficha?"))) setR({ ...r, foto: null }); }}>tirar foto</button>}
       </div>
       <div className="grade g2" style={{ gap: "0 12px" }}>
         {CAMPOS_MARCA.map((c) => (
@@ -95,7 +96,7 @@ export default function GuiaMarcas() {
       <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
         {dados.filter((m) => m.id !== editando?.id).map((m) => (
           <Ficha key={m.id} m={m} editar={() => { setEditando(m); window.scrollTo(0, 0); }} excluir={async () => {
-            if (!confirm(`Excluir a ficha de ${m.nome}? Não dá para desfazer.`)) return;
+            if (!(await confirmar(`Excluir a ficha de ${m.nome}? Não dá para desfazer.`))) return;
             try { await excluirMarca(m); recarregar(); } catch (e) { setErro((e as Error).message); }
           }} />
         ))}

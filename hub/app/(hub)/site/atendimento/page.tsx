@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -80,7 +81,7 @@ export default function AtendimentoSite() {
                 ? <button type="button" className="link-loja" onClick={async () => { await salvarAtendimento(portal.id, a.id, { status: "resolvido", resolvido_em: hoje() }); recarregar(); }}>Marcar como resolvido</button>
                 : <button type="button" className="link-loja" onClick={async () => { await salvarAtendimento(portal.id, a.id, { status: "aberto", resolvido_em: null }); recarregar(); }}>Reabrir</button>}
               <button type="button" className="link-loja" onClick={() => setEd(a)}>Editar</button>
-              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm("Excluir este atendimento?")) { await excluirAtendimento(a.id); recarregar(); } }}>Excluir</button>
+              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Excluir este atendimento?"))) { await excluirAtendimento(a.id); recarregar(); } }}>Excluir</button>
             </div>
           </div>
         ))}

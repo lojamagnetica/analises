@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { buscarTextos, salvarTextos, type Secao } from "@/lib/varejo";
@@ -34,7 +35,7 @@ export function TextosSecoes({ chave, padrao, copiar }: { chave: string; padrao:
             <>
               <div className="linha" style={{ gap: 8 }}>
                 <input type="text" value={s.titulo} placeholder="Título" style={{ fontWeight: 700 }} onChange={(e) => troca(i, { titulo: e.target.value })} />
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Tirar "${s.titulo || "sem título"}"?`)) setSecoes(secoes.filter((_, j) => j !== i)); }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Tirar "${s.titulo || "sem título"}"?`))) setSecoes(secoes.filter((_, j) => j !== i)); }}>Excluir</button>
               </div>
               <textarea rows={5} value={s.texto} onChange={(e) => troca(i, { texto: e.target.value })} />
             </>

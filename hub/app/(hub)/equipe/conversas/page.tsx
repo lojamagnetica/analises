@@ -1,6 +1,7 @@
 "use client";
 
 // Conversas da equipe: o canal interno só da Camilla e da CS, por loja. Cada mensagem vira lembrete, pendência, combinado ou contato.
+import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -35,7 +36,7 @@ export default function ConversasDaEquipe() {
   const tudo = () => { recarregarMsgs(); recarregarAbertas(); recarregarLembretes(); };
   const enviar = async () => {
     if (!texto.trim()) return;
-    try { await enviarMensagem(loja === "geral" ? null : loja, tipo, texto, { id: userId, nome: nome.split(" ")[0] }, para || null); setTexto(""); tudo(); } catch (e) { alert((e as Error).message); }
+    try { await enviarMensagem(loja === "geral" ? null : loja, tipo, texto, { id: userId, nome: nome.split(" ")[0] }, para || null); setTexto(""); tudo(); } catch (e) { avisar((e as Error).message); }
   };
   return (
     <>

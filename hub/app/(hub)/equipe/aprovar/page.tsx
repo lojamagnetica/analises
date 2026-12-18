@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -52,7 +53,7 @@ export default function Aprovar() {
                   : i.href && <Link className="btn s peq" href={i.href}>{i.tipo === "Pedido da CS" ? "Abrir a ficha" : "Abrir para revisar"}</Link>}
                 {i.liberar && aprova && (
                   <button type="button" className="btn p peq" onClick={async () => {
-                    if (!confirm(i.acao ? `${i.acao}: "${i.titulo}"?` : `Liberar "${i.titulo}" para ${nome(i.portal)}? A loja passa a ver.`)) return;
+                    if (!(await confirmar(i.acao ? `${i.acao}: "${i.titulo}"?` : `Liberar "${i.titulo}" para ${nome(i.portal)}? A loja passa a ver.`))) return;
                     setErro("");
                     try { await i.liberar!(); recarregar(); } catch (e) { setErro((e as Error).message); }
                   }}>{i.acao ?? "Liberar"}</button>

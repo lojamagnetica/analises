@@ -1,6 +1,6 @@
 // Teste de tela: Pautas quentes (equipe escreve e libera; loja usa na semana). Rode com o `next dev` ligado: node testes/pautas.mjs [porta]
 import { createRequire } from "node:module";
-import { conteudoLiberado, lojaBase, simular } from "./simulado.mjs";
+import { conteudoLiberado, lojaBase, simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
@@ -15,7 +15,7 @@ const l = lojaBase();
   // Equipe: escreve, edita, libera e exclui
   const page = await browser.newPage();
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
-  page.on("dialog", (x) => x.accept());
+  await aceitarNaTela(page);
   const banco = await simular(page, { usuario: { id: "u-eq", email: "eq@teste.com" }, tabelas: {
     perfis: [{ id: "u-eq", nome: "Equipe Teste", email: "eq@teste.com", papel: "equipe", portal_id: null }], pautas: [],
   } });

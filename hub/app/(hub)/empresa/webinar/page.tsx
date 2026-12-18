@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar, perguntar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Copiar } from "@/components/Copiar";
@@ -51,7 +52,7 @@ function Funis({ cfg, parceiros, cliques, leads, recarregar, setMsg }: { cfg: Co
                   <td>{p && (
                     <span className="linha" style={{ gap: 8 }}>
                       <button type="button" className="link-loja" onClick={() => setEd(p)}>Editar</button>
-                      <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir o parceiro ${p.nome}? O link dele para de contar.`)) fazer(() => excluirParceiro(p.id), "Parceiro excluído."); }}>Excluir</button>
+                      <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir o parceiro ${p.nome}? O link dele para de contar.`))) fazer(() => excluirParceiro(p.id), "Parceiro excluído."); }}>Excluir</button>
                     </span>
                   )}</td>
                 </tr>
@@ -141,7 +142,7 @@ function Leads({ parceiros, leads, recarregar, setMsg }: { parceiros: Parceiro[]
                   <td>{l.whatsapp ?? "—"}</td><td>{l.email ?? "—"}</td>
                   <td><select value={l.origem} onChange={async (e) => { await mudarOrigem(l.id, e.target.value); recarregar(); }}>{[...new Set([...origens, l.origem])].map((o) => <option key={o} value={o}>{nomeDe(o)}</option>)}</select></td>
                   <td><small>{l.respondido_em ? dataHora(l.respondido_em) : "—"}</small></td>
-                  <td><button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm("Excluir este lead?")) { await excluirLead(l.id); recarregar(); } }}>Excluir</button></td>
+                  <td><button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Excluir este lead?"))) { await excluirLead(l.id); recarregar(); } }}>Excluir</button></td>
                 </tr>
               ))}
             </tbody>
@@ -188,8 +189,8 @@ function Criativos({ setMsg }: { setMsg: (s: string) => void }) {
             <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
               <button type="button" className="btn s peq" onClick={() => abrir(c)}>Abrir</button>
               {c.arquivo && <button type="button" className="btn s peq" onClick={() => abrir(c, true)}>Baixar</button>}
-              <button type="button" className="link-loja" onClick={async () => { const t = prompt("Nome do criativo:", c.titulo); if (t == null) return; const o = prompt("Observação (para quem, legenda...):", c.obs) ?? c.obs; await renomearCriativo(c.id, t.trim() || c.titulo, o); recarregar(); }}>Editar</button>
-              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir "${c.titulo}"?`)) { await excluirCriativo(c); recarregar(); } }}>Excluir</button>
+              <button type="button" className="link-loja" onClick={async () => { const t = (await perguntar("Nome do criativo:", c.titulo)); if (t == null) return; const o = (await perguntar("Observação (para quem, legenda...):", c.obs)) ?? c.obs; await renomearCriativo(c.id, t.trim() || c.titulo, o); recarregar(); }}>Editar</button>
+              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir "${c.titulo}"?`))) { await excluirCriativo(c); recarregar(); } }}>Excluir</button>
             </div>
           </div>
         ))}

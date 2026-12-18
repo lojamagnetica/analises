@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar, perguntar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -61,13 +62,13 @@ export default function Areas() {
               <span><b>{a.cidade}{a.uf ? `/${a.uf}` : ""}</b> <span className={`selo ${POTENCIAIS[a.potencial]?.classe ?? "espera"}`} style={{ fontSize: 11 }}>potencial {POTENCIAIS[a.potencial]?.nome.toLowerCase()}</span> <small className="mudo">· {STATUS_AREA[a.status] ?? a.status} · {a.responsavel || "sem responsável"} · {prospectsEm(a)} em prospecção</small></span>
               <span className="linha" style={{ gap: 12 }}>
                 <button type="button" className="link-loja" onClick={async () => {
-                  const nome = prompt(`Nome da loja para prospectar em ${a.cidade}:`); if (!nome?.trim()) return;
+                  const nome = (await perguntar(`Nome da loja para prospectar em ${a.cidade}:`)); if (!nome?.trim()) return;
                   await salvarCliente(portal.id, null, { nome: nome.trim(), cidade: a.cidade, uf: a.uf, vendedora: a.responsavel, tipo: "prospect", etapa: ETAPAS_PROSPECCAO[0] });
                   if (a.status === "mapeada") await salvarArea(portal.id, a.id, { status: "prospectando" });
                   recarregar();
                 }}>+ Lojista para prospectar</button>
                 <button type="button" className="link-loja" onClick={() => setEd(a)}>Editar</button>
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir a área ${a.cidade}?`)) { await excluirArea(a.id); recarregar(); } }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir a área ${a.cidade}?`))) { await excluirArea(a.id); recarregar(); } }}>Excluir</button>
               </span>
             </div>
             {a.motivo && <small className="mudo">{a.motivo}</small>}

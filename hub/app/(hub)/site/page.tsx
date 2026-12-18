@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -108,7 +109,7 @@ export default function PainelSite() {
               {x.obs && <small className="mudo">{x.obs}</small>}
               <div className="linha" style={{ gap: 12 }}>
                 <button type="button" className="link-loja" onClick={() => { const { portal_id: _p, ...r } = x; setEd(r); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir os números de ${nomeMes(x.mes)}?`)) { await excluirMes(portal.id, x.mes); recarregar(); } }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir os números de ${nomeMes(x.mes)}?`))) { await excluirMes(portal.id, x.mes); recarregar(); } }}>Excluir</button>
               </div>
             </div>
           ))}

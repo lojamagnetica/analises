@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useRef, useState } from "react";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -69,7 +70,7 @@ export function LojinhaGestao() {
               <span><b>{dados.nomes.get(p.pessoa_id) ?? "Alguém"}</b> pediu {p.premio_nome} <span className="mudo">· {p.pontos} pontos</span></span>
               <span className="linha" style={{ gap: 6 }}>
                 <button type="button" className="btn p peq" onClick={async () => { await pedidoEntregue(p.id); recarregar(); }}>Entreguei</button>
-                <button type="button" className="btn s peq" onClick={async () => { if (confirm(`Cancelar o pedido e devolver ${p.pontos} pontos?`)) { await pedidoCancelar(p.id); recarregar(); } }}>Cancelar</button>
+                <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Cancelar o pedido e devolver ${p.pontos} pontos?`))) { await pedidoCancelar(p.id); recarregar(); } }}>Cancelar</button>
               </span>
             </div>
           ))}
@@ -85,7 +86,7 @@ export function LojinhaGestao() {
             <div style={{ color: "var(--orange)", fontWeight: 800 }}>{p.pontos} pontos{p.ativo ? "" : " · escondido"}</div>
             <div className="linha" style={{ gap: 6, marginTop: 6 }}>
               <button type="button" className="btn s peq" onClick={() => setEditando(p)}>Editar</button>
-              <button type="button" className="btn s peq" onClick={async () => { if (confirm(`Excluir "${p.nome}" da lojinha?`)) { await premioExcluir(p); recarregar(); } }}>Excluir</button>
+              <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Excluir "${p.nome}" da lojinha?`))) { await premioExcluir(p); recarregar(); } }}>Excluir</button>
             </div>
           </div>
         ))}

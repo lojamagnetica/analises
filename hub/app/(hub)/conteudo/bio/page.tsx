@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import { BioPagina } from "@/components/BioPagina";
 import { Copiar } from "@/components/Copiar";
@@ -118,7 +119,7 @@ export default function LinkDaBio() {
                       try { mudar({ perfil: { ...p.perfil, foto: await fotoPequena(f) } }); } catch (x) { setAviso({ ok: false, texto: (x as Error).message }); }
                     }} />
                   </label>
-                  {p.perfil.foto && <button type="button" className="link-loja" style={{ fontSize: 13.5, color: "var(--red)" }} onClick={() => { if (confirm("Tirar a foto da página?")) mudar({ perfil: { ...p.perfil, foto: null } }); }}>Tirar a foto</button>}
+                  {p.perfil.foto && <button type="button" className="link-loja" style={{ fontSize: 13.5, color: "var(--red)" }} onClick={async () => { if ((await confirmar("Tirar a foto da página?"))) mudar({ perfil: { ...p.perfil, foto: null } }); }}>Tirar a foto</button>}
                 </div>
                 <div className="grade g2" style={{ gap: "0 12px" }}>
                   <div><label className="rotulo" htmlFor="bio-nome">Nome</label><input id="bio-nome" type="text" value={p.perfil.nome} onChange={(e) => mudar({ perfil: { ...p.perfil, nome: e.target.value } })} /></div>

@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Copiar } from "@/components/Copiar";
@@ -37,7 +38,7 @@ export default function CaixaDoDia() {
   const lista = dados.filter((i) => filtro === "feitos" ? feito(i) : filtro === "abertos" ? !feito(i) : filtro === "claudia" ? !feito(i) && i.delegar_para === "Claudia" : !feito(i) && !i.delegar_para);
   const marcar = async (i: Item, s: string) => {
     const { error } = await supabaseBrowser().from("caixa_dia").update({ status: s, updated_at: new Date().toISOString() }).eq("id", i.id);
-    if (error) alert(error.message); else recarregar();
+    if (error) avisar(error.message); else recarregar();
   };
 
   return (

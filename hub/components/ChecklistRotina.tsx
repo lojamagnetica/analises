@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -42,7 +43,7 @@ export function ChecklistRotina({ area, freqs, padrao, titulo, sub, comeco }: {
                 <small className="mudo">{i.responsavel || "sem responsável"}{i.feito_em ? ` · feito ${dia(i.feito_em)}` : ""}</small>
                 <span className="linha" style={{ gap: 10 }}>
                   <button type="button" className="link-loja" onClick={() => setEd(i)}>Editar</button>
-                  <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir “${i.item}”?`)) { await excluirItem(i.id); recarregar(); } }}>Excluir</button>
+                  <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir “${i.item}”?`))) { await excluirItem(i.id); recarregar(); } }}>Excluir</button>
                 </span>
               </div>
             ))}

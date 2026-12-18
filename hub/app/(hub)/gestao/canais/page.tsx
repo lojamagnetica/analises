@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar, perguntar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Copiar } from "@/components/Copiar";
@@ -64,7 +65,7 @@ function Resultado({ m, regs: todos, recarregar, setMsg }: { m: Medicao; regs: R
   const dmCurto = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
   const corrigir = async (x: Registro) => {
     const atual = x.tipo === "venda" ? String(x.valor).replace(".", ",") : String(x.minutos);
-    const v = prompt(x.tipo === "venda" ? "Valor certo da venda (R$):" : "Minutos certos:", atual);
+    const v = (await perguntar(x.tipo === "venda" ? "Valor certo da venda (R$):" : "Minutos certos:", atual));
     if (v == null) return;
     const n = Number(v.replace(/\./g, "").replace(",", "."));
     if (!(n >= 0)) return;
@@ -108,7 +109,7 @@ function Resultado({ m, regs: todos, recarregar, setMsg }: { m: Medicao; regs: R
             <span>{dm(x.dia)} · <b>{x.canal}</b> · {x.tipo === "venda" ? `${moeda(x.valor)} · ${x.pecas} pç` : `tempo ${rotuloTempo(x.minutos)}`}{x.quem && <small className="mudo"> · {x.quem}</small>}</span>
             <span className="linha" style={{ gap: 8 }}>
               <button type="button" className="link-loja" onClick={() => corrigir(x)}>Corrigir</button>
-              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm("Excluir este lançamento?")) { await excluirRegistro(x.id); recarregar(); } }}>Excluir</button>
+              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Excluir este lançamento?"))) { await excluirRegistro(x.id); recarregar(); } }}>Excluir</button>
             </span>
           </div>
         ))}
@@ -163,9 +164,9 @@ export default function VendasPorCanal() {
                   <span className="linha" style={{ gap: 8 }}>
                     <button type="button" className="btn s peq" onClick={() => setEd(true)}>Editar</button>
                     {m.ativa
-                      ? <button type="button" className="btn s peq" onClick={() => { if (confirm("Encerrar a medição? O link para de aceitar lançamentos.")) fazer(() => salvarMedicao(m.id, { ativa: false }), "Medição encerrada ✓"); }}>Encerrar</button>
+                      ? <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar("Encerrar a medição? O link para de aceitar lançamentos."))) fazer(() => salvarMedicao(m.id, { ativa: false }), "Medição encerrada ✓"); }}>Encerrar</button>
                       : <button type="button" className="btn s peq" onClick={() => fazer(() => salvarMedicao(m.id, { ativa: true }), "Medição reaberta ✓")}>Reabrir</button>}
-                    <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm("Excluir esta medição e todos os lançamentos dela?")) fazer(async () => { await excluirMedicao(m.id); setEscolhida(null); }, "Medição excluída."); }}>Excluir</button>
+                    <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Excluir esta medição e todos os lançamentos dela?"))) fazer(async () => { await excluirMedicao(m.id); setEscolhida(null); }, "Medição excluída."); }}>Excluir</button>
                   </span>
                 </div>
                 {m.ativa && (

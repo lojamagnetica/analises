@@ -2,6 +2,7 @@
 
 // Página do post da loja, no mesmo jeito do calendário da Camilla:
 // o que falta fazer (quando falta) → arquivos prontos para baixar → roteiro → legenda → postado → resultado.
+import { confirmar } from "@/components/Confirmar";
 import { faltaNoPost } from "@/lib/post-pronto";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -236,7 +237,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
     catch (e) { setMsg((e as Error).message); }
   };
   const tirar = async (i: ImagemPost) => {
-    if (!confirm("Tirar este arquivo do post? Não dá para desfazer.")) return;
+    if (!(await confirmar("Tirar este arquivo do post? Não dá para desfazer."))) return;
     try { await postImagemTirar(i); await salvarLista(itens.filter((x) => x.path !== i.path)); } catch (e) { setMsg((e as Error).message); }
   };
   const mover = async (k: number, d: -1 | 1) => {
@@ -397,7 +398,7 @@ function BlocoTexto({ titulo, texto, copiar, borda, ajuda, lista, aoSalvar, vazi
         <span className="linha" style={{ gap: 10 }}>
           {texto && edit === null && copiar && <Copiar texto={texto} rotulo={copiar} />}
           {edit === null && <button type="button" className="link-loja" style={{ fontSize: 13.5 }} onClick={() => setEdit(texto)}>{texto ? "editar" : "escrever"}</button>}
-          {texto && edit === null && <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }} onClick={() => { if (confirm(`Excluir o texto de "${titulo}"? Não dá para desfazer.`)) salvar(""); }}>excluir</button>}
+          {texto && edit === null && <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }} onClick={async () => { if ((await confirmar(`Excluir o texto de "${titulo}"? Não dá para desfazer.`))) salvar(""); }}>excluir</button>}
         </span>
       </div>
       {ajuda && edit === null && texto && <p className="ajuda">{ajuda}</p>}
@@ -451,7 +452,7 @@ function Editar({ p, aoSalvar }: { p: Post; aoSalvar: () => void }) {
       <div className="linha mt" style={{ gap: 6 }}>
         <button type="button" className="btn p peq" onClick={salvar}>Salvar</button>
         <button type="button" className="btn s peq" onClick={async () => {
-          if (!confirm("Apagar este post da programação? Não dá para desfazer.")) return;
+          if (!(await confirmar("Apagar este post da programação? Não dá para desfazer."))) return;
           await postApagar(p.id); router.replace("/conteudo/semana");
         }}>Apagar</button>
       </div>

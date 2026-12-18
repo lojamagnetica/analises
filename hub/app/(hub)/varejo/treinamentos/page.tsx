@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -38,7 +39,7 @@ export default function Treinamentos() {
         <button type="button" className="btn s peq" onClick={async () => {
           const ultimo = l[l.length - 1]?.dia;
           const inicio = ultimo && ultimo >= hj ? new Date(Date.parse(ultimo) + 7 * 86_400_000).toISOString().slice(0, 10) : hj;
-          if (!confirm(`Programar 4 semanas de treinamento a partir de ${dia(inicio)}?`)) return;
+          if (!(await confirmar(`Programar 4 semanas de treinamento a partir de ${dia(inicio)}?`))) return;
           for (const t of sugerirTreinos(inicio, dados.marcas)) await salvarTreinamento(portal.id, null, { ...t, participantes: "Todo o time de vendas" });
           recarregar();
         }}>✨ Sugerir as próximas 4 semanas</button>
@@ -77,7 +78,7 @@ export default function Treinamentos() {
                 {t.material && <a className="link-loja" href={t.material} target="_blank" rel="noopener">Material</a>}
                 <button type="button" className={`btn ${t.feito ? "s" : "p"} peq`} onClick={async () => { await salvarTreinamento(portal.id, t.id, { feito: !t.feito }); recarregar(); }}>{t.feito ? "Desfazer" : "Feito"}</button>
                 <button type="button" className="link-loja" onClick={() => setEd(t)}>Editar</button>
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir o treinamento "${t.tema}"?`)) { await excluirTreinamento(t.id); recarregar(); } }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir o treinamento "${t.tema}"?`))) { await excluirTreinamento(t.id); recarregar(); } }}>Excluir</button>
               </span>
             </div>
             {t.obs && <small className="mudo">{t.obs}</small>}

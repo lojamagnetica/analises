@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -100,7 +101,7 @@ function CartaoAssunto({ g, nome, recarregar, aprov }: { g: GrupoAlerta; nome: s
       ))}
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
         {g.grupo && <button type="button" className="btn s peq" onClick={() => copiar(`${g.chave}-grupo`, g.grupo as string)}>{copiada === `${g.chave}-grupo` ? "Copiado ✓" : "Copiar o parabéns para o grupo"}</button>}
-        <button type="button" className="btn p peq" disabled={salvando} onClick={async () => { setSalvando(true); try { await registrarEmLote(g, nome); recarregar(); } catch (e) { alert((e as Error).message); } setSalvando(false); }}>{verde ? "Parabenizei todas" : "Falei com todas"}</button>
+        <button type="button" className="btn p peq" disabled={salvando} onClick={async () => { setSalvando(true); try { await registrarEmLote(g, nome); recarregar(); } catch (e) { avisar((e as Error).message); } setSalvando(false); }}>{verde ? "Parabenizei todas" : "Falei com todas"}</button>
       </div>
     </div>
   );
@@ -118,7 +119,7 @@ export default function InicioCs() {
   const { dados: lembretes, recarregar: recarregarLembretes } = useDados(async () => (conversas ? (await buscarLembretes(null)).filter((l) => (!l.responsavel || l.responsavel === idDaVisao) && (!l.quando || l.quando <= hoje())) : []), [conversas, idDaVisao]);
   if (!dados || !aprovadas) return <Carregando />;
 
-  const trocar = (chaves: string[], sim: boolean) => async () => { try { await aprovar(chaves, sim, nome ?? ""); recarregarAprov(); } catch (e) { alert((e as Error).message); } };
+  const trocar = (chaves: string[], sim: boolean) => async () => { try { await aprovar(chaves, sim, nome ?? ""); recarregarAprov(); } catch (e) { avisar((e as Error).message); } };
   const aprovGrupo = (g: GrupoAlerta): Aprov | undefined => (aprova ? { ok: aprovadas.has(chaveGrupo(g)), trocar: trocar([chaveGrupo(g)], !aprovadas.has(chaveGrupo(g))) } : undefined);
   const aprovLoja = (id: string) => (aprova ? (alerta: string): Aprov => { const k = chaveAlerta(id, alerta); return { ok: aprovadas.has(k), trocar: trocar([k], !aprovadas.has(k)) }; } : undefined);
   const lojas: LojaCs[] = aprova ? dados.lojas : dados.lojas.map((l) => {
@@ -211,7 +212,7 @@ export default function InicioCs() {
                 {pd.direcao.map((d) => (
                   <div key={d.id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
                     <span>{d.loja} {d.ligada ? <span className="selo feito">liberada</span> : <span className="selo espera">desligada</span>}</span>
-                    <button type="button" className={`btn ${d.ligada ? "s" : "p"} peq`} onClick={async () => { try { await liberarDirecao(d.id, !d.ligada); recarregarPd(); } catch (e) { alert((e as Error).message); } }}>{d.ligada ? "Desligar" : "Liberar"}</button>
+                    <button type="button" className={`btn ${d.ligada ? "s" : "p"} peq`} onClick={async () => { try { await liberarDirecao(d.id, !d.ligada); recarregarPd(); } catch (e) { avisar((e as Error).message); } }}>{d.ligada ? "Desligar" : "Liberar"}</button>
                   </div>
                 ))}
               </details>

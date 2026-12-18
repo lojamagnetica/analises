@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { AbasBussola } from "@/components/AbasBussola";
@@ -63,7 +64,7 @@ export default function Bussola() {
         {t.link && <Link className="link-loja" href={t.link}>Abrir</Link>}
         {t.tipo === "extra" && (
           <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }}
-            onClick={() => { if (confirm(`Tirar “${t.titulo}” de hoje?`)) mudarReg({ extras: reg.extras.filter((x) => x.id !== t.chave) }); }}>Remover</button>
+            onClick={async () => { if ((await confirmar(`Tirar “${t.titulo}” de hoje?`))) mudarReg({ extras: reg.extras.filter((x) => x.id !== t.chave) }); }}>Remover</button>
         )}
       </span>
     </div>

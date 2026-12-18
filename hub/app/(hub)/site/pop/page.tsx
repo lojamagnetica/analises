@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -34,7 +35,7 @@ export default function PopAtendimento() {
             <>
               <div className="linha" style={{ gap: 8 }}>
                 <input type="text" value={s.titulo} placeholder="Título da seção" style={{ fontWeight: 700 }} onChange={(e) => setSecoes(secoes.map((x, j) => (j === i ? { ...x, titulo: e.target.value } : x)))} />
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Tirar a seção "${s.titulo || "sem título"}"?`)) setSecoes(secoes.filter((_, j) => j !== i)); }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Tirar a seção "${s.titulo || "sem título"}"?`))) setSecoes(secoes.filter((_, j) => j !== i)); }}>Excluir</button>
               </div>
               <textarea rows={7} value={s.texto} onChange={(e) => setSecoes(secoes.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)))} />
             </>

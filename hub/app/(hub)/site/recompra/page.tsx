@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -99,7 +100,7 @@ export default function Recompra() {
               <span><b>{c.nome}</b> <small className="mudo">{c.telefone || "sem telefone"}{c.ultima_compra ? ` · última compra ${dia(c.ultima_compra)}` : ""}{c.aniversario ? ` · aniversário ${dia(c.aniversario).slice(0, 5)}` : ""}</small></span>
               <span className="linha" style={{ gap: 12 }}>
                 <button type="button" className="link-loja" onClick={() => setEd(c)}>Editar</button>
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Excluir ${c.nome} da base?`)) { await excluirClienteSite(c.id); recarregar(); } }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir ${c.nome} da base?`))) { await excluirClienteSite(c.id); recarregar(); } }}>Excluir</button>
               </span>
             </div>
           ))}

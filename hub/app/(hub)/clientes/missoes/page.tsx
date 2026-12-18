@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { SITE_HUB } from "@/lib/config";
 import { useState } from "react";
 import { Copiar } from "@/components/Copiar";
@@ -109,7 +110,7 @@ function BlocoMissao({ loja, dados: tudo, recarregar }: { loja: string; dados: D
               <span className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
                 {atual && <a className="btn p peq" href={`https://wa.me/?text=${encodeURIComponent(mensagemGrupo(m, ls, linkMissao))}`} target="_blank" rel="noopener">Mandar no grupo do time</a>}
                 {atual && <button type="button" className="btn s peq" onClick={() => setEd({ foco: m.foco, criterio: m.criterio, mensagem: m.mensagem, meta: m.meta, obs: m.obs, produto: "" })}>Editar</button>}
-                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm("Excluir esta missão e os números dela?")) { await excluirMissao(m.id); recarregar(); } }}>Excluir</button>
+                <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar("Excluir esta missão e os números dela?"))) { await excluirMissao(m.id); recarregar(); } }}>Excluir</button>
               </span>
             </div>
             <div className="grade g4 mt">
@@ -125,7 +126,7 @@ function BlocoMissao({ loja, dados: tudo, recarregar }: { loja: string; dados: D
                   <td><b>{p.pessoa_nome.split(" ")[0]}</b></td>
                   <td style={{ color: p.enviadas < m.meta ? "var(--red)" : undefined }}>{p.enviadas} / {m.meta}</td>
                   <td>{p.respostas}</td><td>{p.vendas}</td><td>{pct(p.vendas, p.enviadas)}</td>
-                  <td>{atual && <span className="linha" style={{ gap: 8 }}><Copiar texto={linkMissao(p.token)} rotulo="Link" /><button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if (confirm(`Tirar ${p.pessoa_nome.split(" ")[0]} desta missão?`)) { await tirarPessoa(p.id); recarregar(); } }}>Tirar</button></span>}</td>
+                  <td>{atual && <span className="linha" style={{ gap: 8 }}><Copiar texto={linkMissao(p.token)} rotulo="Link" /><button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Tirar ${p.pessoa_nome.split(" ")[0]} desta missão?`))) { await tirarPessoa(p.id); recarregar(); } }}>Tirar</button></span>}</td>
                 </tr>
               ))}</tbody>
             </table></div>

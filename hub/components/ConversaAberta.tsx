@@ -2,6 +2,7 @@
 
 // A conversa da equipe sempre aberta na Central do Cliente, como um chat de WhatsApp no canto da tela.
 // Só a Camilla e a CS veem. Dá para recolher, e ela lembra se estava aberta ou fechada.
+import { avisar } from "@/components/Confirmar";
 import { TextoComLinks } from "@/components/TextoComLinks";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -109,7 +110,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
       const subidos = await Promise.all(anexos.map((f) => subirAnexo(f, userId)));
       await enviarMensagem(loja === "geral" ? null : loja, urgente ? "Urgente" : "Alinhamento", texto.trim() ? (falado ? "🎙 " : "") + texto : "", { id: userId, nome: nome.split(" ")[0] }, null, subidos);
       setTexto(""); setUrgente(false); setFalado(false); setAnexos([]); carregar();
-    } catch (e) { alert((e as Error).message); }
+    } catch (e) { avisar((e as Error).message); }
     setEnviando(false);
   };
 
@@ -140,7 +141,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
         <div className="aviso" style={{ margin: 0, borderRadius: 0, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
           {avisos === "instalar" ? <span>Para receber aviso no celular, instale este app: Compartilhar › Adicionar à Tela de Início.</span>
             : avisos === "bloqueado" ? <span>Os avisos estão bloqueados. Libere nas configurações do aparelho.</span>
-            : <><span>Receba o aviso com som quando chegar mensagem.</span><button type="button" className="btn p peq" onClick={async () => { try { await ativarAvisos(); setAvisos("ativo"); } catch (e) { alert((e as Error).message); } }}>Ativar avisos</button></>}
+            : <><span>Receba o aviso com som quando chegar mensagem.</span><button type="button" className="btn p peq" onClick={async () => { try { await ativarAvisos(); setAvisos("ativo"); } catch (e) { avisar((e as Error).message); } }}>Ativar avisos</button></>}
         </div>
       )}
       {vendo === "lista" ? (

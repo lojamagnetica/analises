@@ -1,6 +1,7 @@
 "use client";
 
 // Meu dia: o que antes ficava em outras telas e agora entra aqui (novidades das lojas e o caixa do dia dos agentes).
+import { confirmar, avisar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useDados } from "@/lib/hub";
@@ -30,7 +31,7 @@ export function NovidadesDoDia() {
               {" "}<small className="mudo">· {haQuanto(n.created_at)}</small>
               {n.portal_id && <> · <Link href={`/equipe/loja?id=${n.portal_id}`} style={{ fontSize: 13 }}>ficha</Link></>}
             </span>
-            <button type="button" className="link-loja" style={{ fontSize: 12.5, color: "var(--red)", flexShrink: 0 }} onClick={async () => { if (!confirm("Tirar esta novidade da lista?")) return; try { await excluirNovidade(n.id); recarregar(); } catch (e) { alert((e as Error).message); } }}>Tirar</button>
+            <button type="button" className="link-loja" style={{ fontSize: 12.5, color: "var(--red)", flexShrink: 0 }} onClick={async () => { if (!(await confirmar("Tirar esta novidade da lista?"))) return; try { await excluirNovidade(n.id); recarregar(); } catch (e) { avisar((e as Error).message); } }}>Tirar</button>
           </div>
         );
       })}

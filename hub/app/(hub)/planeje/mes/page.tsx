@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { MesDaCliente } from "@/components/MesDaCliente";
 import { datasDoMes } from "@/lib/calendario-varejo";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -285,9 +286,9 @@ function Plano({ mes }: { mes: string }) {
       </Passo>
 
       <Passo n={5} titulo="As 4 semanas" sub="O foco de cada semana, o conteúdo e a exposição da loja. O foco aparece no seu Início como lembrete, e o conteúdo vai para a Programação da semana.">
-        <button type="button" className="btn p peq mb" onClick={() => {
+        <button type="button" className="btn p peq mb" onClick={async () => {
           const temTexto = d.semanas.some((s) => s.foco.trim() || s.conteudo.trim() || s.exposicao.trim());
-          if (temTexto && !confirm("Trocar o que já está escrito nas semanas pela sugestão do Hub?")) return;
+          if (temTexto && !(await confirmar("Trocar o que já está escrito nas semanas pela sugestão do Hub?"))) return;
           muda({ semanas: sugerirSemanas(mes, d) });
         }}>✨ Sugerir as semanas pelo que você respondeu</button>
         <div className="grade g2">

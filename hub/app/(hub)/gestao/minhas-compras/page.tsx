@@ -1,5 +1,6 @@
 "use client";
 
+import { avisar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { CampoReais } from "@/components/CampoReais";
@@ -132,7 +133,7 @@ export default function MinhasCompras() {
             </div>
             {aberta === c.id && (
               <div className="mt">
-                <ListaParcelas parcelas={c.parcelas} mudar={async (p) => { await marcarParcelasCompra(c.id, p).catch((x) => alert(x.message)); recarregar(); }} />
+                <ListaParcelas parcelas={c.parcelas} mudar={async (p) => { await marcarParcelasCompra(c.id, p).catch((x) => avisar(x.message)); recarregar(); }} />
                 <div className="linha mt" style={{ gap: 14 }}>
                   <button type="button" className="link-loja" onClick={() => { setF({ id: c.id, dia: c.dia, fornecedor: c.fornecedor, categoria: c.categoria ?? "", linha: c.linha ?? "", pecas: c.pecas ? String(c.pecas) : "", valor: c.valor, aVista: false, n: 1, primeira: ref, obs: c.obs ?? "", parcelas: c.parcelas }); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>
                   <Excluir pergunta={`Excluir a compra de ${moeda(c.valor)} de ${c.fornecedor}?`} fazer={() => removerCompra(c.id)} aoFim={recarregar} />

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import Link from "next/link";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
@@ -59,7 +60,7 @@ export function ContratoFoco() {
           <p className="mudo" style={{ margin: "0 0 8px" }}>Esse é o resultado que vamos buscar juntas nos próximos 90 dias. Ao confirmar, ele vira o norte do seu Plano de Ação.</p>
           <button type="button" className="btn p" onClick={async () => {
             setErro("");
-            if (!confirm("Confirmar o seu de acordo com este Contrato de Foco?")) return;
+            if (!(await confirmar("Confirmar o seu de acordo com este Contrato de Foco?"))) return;
             try { await aceitarContratoFoco(portal.id, loja); recarregar(); } catch (e) { setErro((e as Error).message); }
           }}>Estou de acordo</button>
           {erro && <div className="aviso mt">{erro}</div>}

@@ -3,6 +3,7 @@
 // O painel do link pessoal da vendedora (meta, objetivo, lista da vez e clientes para chamar).
 // Usado no /vez (link pessoal) e no Meu dia do login de vendedora.
 
+import { confirmar } from "@/components/Confirmar";
 import { TextoComLinks } from "@/components/TextoComLinks";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -237,12 +238,12 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
               ? <div style={{ background: `${COR.verde}22`, border: `2px solid ${COR.verde}`, borderRadius: 14, padding: 12, textAlign: "center", fontWeight: 800, fontSize: 20 }}>É a sua vez! 🙌</div>
               : <div style={{ textAlign: "center", fontSize: 17 }}>Você é a <b>{minha}ª</b> da fila. Falta{minha - 1 === 1 ? "" : "m"} {minha - 1} na sua frente.</div>}
             <button type="button" className={`vez-btn mt ${minha === 1 ? "verde" : "cinza"}`} disabled={ocupado}
-              onClick={() => { if (minha === 1 || confirm("Ainda não é a sua vez. Atender mesmo assim?")) agir(() => vezAtender(token)); }}>
+              onClick={async () => { if (minha === 1 || (await confirmar("Ainda não é a sua vez. Atender mesmo assim?"))) agir(() => vezAtender(token)); }}>
               {minha === 1 ? "Vou atender agora" : "Atender fora da vez"}
             </button>
             <div className="linha" style={{ gap: 8, marginTop: 8 }}>
               <button type="button" className="btn s" style={{ flex: 1 }} disabled={ocupado} onClick={() => agir(() => vezPassar(token))}>Passar a vez</button>
-              <button type="button" className="btn s" style={{ flex: 1 }} disabled={ocupado} onClick={() => { if (confirm("Sair da lista?")) agir(() => vezSair(token)); }}>Sair da lista</button>
+              <button type="button" className="btn s" style={{ flex: 1 }} disabled={ocupado} onClick={async () => { if ((await confirmar("Sair da lista?"))) agir(() => vezSair(token)); }}>Sair da lista</button>
             </div>
           </div>
         )}

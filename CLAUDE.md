@@ -112,7 +112,7 @@ Detalhes em `.claude/skills/metodo-loja-magnetica/SKILL.md`. Valem para toda res
 - Classes prontas em `globals.css`: `card`, `card-borda` (com `--c`), `selo feito|andamento|espera|alerta|erro`,
   `btn p|s peq`, `chips/chip`, `aviso ok`, `ajuda`, `mudo`, `linha entre`, `secao`, `grade g3|g4`.
 - Comentários curtos em português, nomes em português.
-- Confirmação sempre na própria tela (aviso com "Sim, …" e "Cancelar"), nunca a janela do navegador (`confirm()`/`alert()`): ela pode vir bloqueada e o botão parece não fazer nada. Código novo ou mexido já segue isso (exemplo: `components/RascunhoReuniao.tsx`).
+- Confirmação sempre na própria tela (aviso com "Sim, …" e "Cancelar"), nunca a janela do navegador (`confirm()`/`alert()`/`prompt()`): ela pode vir bloqueada e o botão parece não fazer nada. Usar `confirmar()`, `avisar()` e `perguntar()` de `components/Confirmar.tsx` (ex.: `if (!(await confirmar("Excluir…?"))) return;`). Nos testes de tela, `aceitarNaTela(page)` de `testes/simulado.mjs`.
 - Recolher, despublicar ou tirar da loja nunca apaga texto: guardar antes no rascunho.
 - Gravação que precisa mudar uma linha confere o retorno (`.select()`): se nada mudou, mostrar erro, nunca sucesso silencioso.
 - Testes de tela: Playwright com Supabase simulado (Chromium já instalado; não rodar `playwright install`).

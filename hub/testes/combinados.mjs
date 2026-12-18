@@ -1,7 +1,7 @@
 // Teste de tela: combinados da loja (Início da loja com check, "Claudia acompanha você") e o que chega para a CS.
 // Rode com o site servido: node testes/combinados.mjs [porta]
 import { createRequire } from "node:module";
-import { lojaBase, simular } from "./simulado.mjs";
+import { lojaBase, simular, aceitarNaTela } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
 const ok = (c, msg) => { if (!c) throw new Error("FALHOU: " + msg); console.log("✓", msg); };
@@ -58,7 +58,7 @@ const browser = await chromium.launch();
 {
   const page = await browser.newPage({ viewport: { width: 1100, height: 1000 } });
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
-  page.on("dialog", (d) => d.accept());
+  await aceitarNaTela(page);
   const l = lojaBase();
   const banco = await simular(page, { usuario: { id: "u-eq", email: "e@e.com" }, tabelas: { ...l.tabelas,
     perfis: [{ id: "u-eq", nome: "Camilla Teste", email: "e@e.com", papel: "equipe", portal_id: null, aprova: true, monta: true, foto: null }],

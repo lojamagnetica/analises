@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
@@ -201,8 +202,8 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
     if (!modelo) setModelo({ id: "livre", mes: "", segmento: "", ordem: 0, nome: "Seu carrossel", descricao: null, referencia_url: null, referencia_perfil: null, referencia_data: null, curtidas: null, comentarios: null, slides: [], liberado: true });
     setSlides(lista); setAtual(modelo ? atual + 1 : 1); setPapel(null);
   };
-  const tirarSlide = () => {
-    if (slides.length < 2 || !confirm(`Tirar o slide ${atual + 1} do carrossel?`)) return;
+  const tirarSlide = async () => {
+    if (slides.length < 2 || !(await confirmar(`Tirar o slide ${atual + 1} do carrossel?`))) return;
     setSlides(numerar(slides.filter((_, i) => i !== atual))); setAtual(Math.max(0, atual - 1));
   };
   const mudarSlide = (n: Partial<Slide>) => setSlides(slides.map((s, i) => (i === atual ? { ...s, ...n } : s)));
@@ -404,7 +405,7 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
     try { await subirModelo(portalId, f); setMsg(""); carregar(); } catch (e) { setMsg((e as Error).message); }
   };
   const apagar = async (m: Modelo) => {
-    if (!confirm(`Excluir o modelo "${m.nome}"? Os cards que já estão nos posts continuam lá, mas não dá mais para editar.`)) return;
+    if (!(await confirmar(`Excluir o modelo "${m.nome}"? Os cards que já estão nos posts continuam lá, mas não dá mais para editar.`))) return;
     try { await apagarModelo(m); if (aberto?.id === m.id) setAberto(null); carregar(); } catch (e) { setMsg((e as Error).message); }
   };
   return (

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { Termometro } from "@/components/Termometro";
 import { useState } from "react";
 import { useDados } from "@/lib/hub";
@@ -164,7 +165,7 @@ export function FichaLoja({ portalId }: { portalId: string }) {
               {c.arquivo && (
                 <div className="linha" style={{ gap: 8, marginBottom: 8 }}>
                   <button className="btn s peq" type="button" onClick={() => abrirContratoAssinado(c.arquivo!)}>Abrir o anexado</button>
-                  <button className="btn s peq" type="button" onClick={() => { if (confirm("Remover o contrato assinado? A cliente deixa de ver.")) fazer(() => contratoRemoverAnexo(c.id, c.arquivo!), "Contrato assinado removido."); }}>Remover</button>
+                  <button className="btn s peq" type="button" onClick={async () => { if ((await confirmar("Remover o contrato assinado? A cliente deixa de ver."))) fazer(() => contratoRemoverAnexo(c.id, c.arquivo!), "Contrato assinado removido."); }}>Remover</button>
                 </div>
               )}
               <input type="file" accept=".pdf,image/*" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) fazer(() => contratoAnexar(portalId, c.id, f, c.arquivo), c.arquivo ? "Contrato assinado trocado." : "Contrato assinado anexado. A cliente já vê."); }} />

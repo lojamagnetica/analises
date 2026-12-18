@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import { Excluir } from "@/components/Excluir";
 import { Carregando, useDados } from "@/lib/hub";
@@ -122,7 +123,7 @@ export function KitMarcaCompleto({ portalId }: { portalId: string }) {
                 <div className="linha entre">
                   <input type="text" value={c.hex} aria-label="Código da cor" style={{ width: 96, fontFamily: "monospace" }}
                     onChange={(e) => mudar({ cores: kit.cores.map((x, j) => j === i ? { ...x, hex: e.target.value } : x) })} />
-                  <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={() => { if (confirm("Tirar esta cor da paleta?")) mudar({ cores: kit.cores.filter((_, j) => j !== i) }); }}>Remover</button>
+                  <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => { if ((await confirmar("Tirar esta cor da paleta?"))) mudar({ cores: kit.cores.filter((_, j) => j !== i) }); }}>Remover</button>
                 </div>
               </div>
             </div>
@@ -140,7 +141,7 @@ export function KitMarcaCompleto({ portalId }: { portalId: string }) {
               onChange={(e) => mudar({ fontes: kit.fontes.map((x, j) => j === i ? { ...x, nome: e.target.value } : x) })} />
             <input type="text" value={f.uso} placeholder="Onde usa (ex.: títulos)" aria-label="Onde usa a fonte" style={{ flex: "1 1 180px" }}
               onChange={(e) => mudar({ fontes: kit.fontes.map((x, j) => j === i ? { ...x, uso: e.target.value } : x) })} />
-            <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={() => { if (confirm("Tirar esta fonte do kit?")) mudar({ fontes: kit.fontes.filter((_, j) => j !== i) }); }}>Remover</button>
+            <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => { if ((await confirmar("Tirar esta fonte do kit?"))) mudar({ fontes: kit.fontes.filter((_, j) => j !== i) }); }}>Remover</button>
           </div>
         ))}
         <button type="button" className="btn s peq" onClick={() => mudar({ fontes: [...kit.fontes, { nome: "", uso: "" }] })}>+ Adicionar fonte</button>

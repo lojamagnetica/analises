@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -204,7 +205,7 @@ function Fundamento() {
               <>
                 <p>Quando cumprir a missão e tiver a prova em mãos, marque aqui. É autoavaliação: vale a sua palavra.</p>
                 <div>
-                  <button className="btn-play" type="button" onClick={() => { if (confirm(`Você entregou a prova?\n\n${f.prova}`)) fazer(() => marcarProva(portal.id, f.codigo, true)); }}>
+                  <button className="btn-play" type="button" onClick={async () => { if ((await confirmar(`Você entregou a prova?\n\n${f.prova}`))) fazer(() => marcarProva(portal.id, f.codigo, true)); }}>
                     <Icone nome="check" /> Entreguei a prova
                   </button>
                 </div>

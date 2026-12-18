@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -107,7 +108,7 @@ function PaginaOnboarding() {
         </label>
       </div>
       <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => {
-        if (!confirm(`Excluir o onboarding de ${pessoa?.nome ?? "esta pessoa"}? A pessoa continua na equipe.`)) return;
+        if (!(await confirmar(`Excluir o onboarding de ${pessoa?.nome ?? "esta pessoa"}? A pessoa continua na equipe.`))) return;
         try { await excluirOnboarding(o.id); router.push(VOLTAR.href); } catch (e) { setErro((e as Error).message); }
       }}>Excluir onboarding</button>
     </>

@@ -1,5 +1,6 @@
 "use client";
 
+import { confirmar, perguntar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Copiar } from "@/components/Copiar";
@@ -69,8 +70,8 @@ export function Sessoes({ setMsg }: { setMsg: (s: string) => void }) {
                 {STATUS.map((x) => <option key={x.v} value={x.v}>{x.r}</option>)}
               </select>
               <button type="button" className="link-loja" onClick={() => setAberto(aberto === s.id ? null : s.id)}>{aberto === s.id ? "Esconder as respostas" : "Ver as respostas"}</button>
-              <button type="button" className="link-loja" onClick={() => { const o = prompt("Anotação do time:", s.obs); if (o != null) fazer(() => salvarSessao(s.id, { obs: o.trim() }), "Anotação salva ✓"); }}>{s.obs ? "Editar a anotação" : "Anotar"}</button>
-              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir o pedido de ${s.nome}?`)) fazer(() => excluirSessao(s.id), "Pedido excluído."); }}>Excluir</button>
+              <button type="button" className="link-loja" onClick={async () => { const o = (await perguntar("Anotação do time:", s.obs)); if (o != null) fazer(() => salvarSessao(s.id, { obs: o.trim() }), "Anotação salva ✓"); }}>{s.obs ? "Editar a anotação" : "Anotar"}</button>
+              <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir o pedido de ${s.nome}?`))) fazer(() => excluirSessao(s.id), "Pedido excluído."); }}>Excluir</button>
             </div>
             {s.obs && <p className="ajuda" style={{ margin: "8px 0 0" }}>{s.obs}</p>}
             {aberto === s.id && (

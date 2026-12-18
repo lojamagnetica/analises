@@ -1,7 +1,9 @@
 "use client";
 
-// A leitura da semana: toda segunda às 12h o Hub monta o rascunho de cada loja com os números (o agente);
-// a equipe revisa e encaminha, a Camilla publica (o banco garante). Cada publicação guarda o par rascunho → versão final para o agente aprender.
+// A leitura da semana (padrão novo, 18/12/2026): no domingo o Hub confere o caixa de cada loja. Caixa completo: o agente monta a Leitura
+// e a conferência compara o texto com os dados (divergência = retida, com o motivo). Sem caixa: o AVISO entra no lugar da Leitura.
+// Segunda de manhã a Camilla vê tudo no Resumo da semana, veta ou edita, e libera (ou publica sozinha, com a janela automática ligada).
+// Cada publicação e cada veto guardam o par rascunho → versão final para o agente aprender.
 import { diaDeLoja, feriadoNacional } from "@/lib/feriados";
 import { lojaFechada, type EscalaMes } from "@/lib/escala";
 import { fimDoMes, problemasDoCaixa, type Caixa } from "@/lib/caixa";
@@ -12,12 +14,20 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { exibirLoja } from "@/lib/nome-loja";
 
 export type Acao = { t: string; feita: boolean };
-export type Rascunho = { texto: string; acoes: string[]; para_camilla?: string; agente?: boolean };
+export type Missao = { foco: string; criterio: string; mensagem: string; meta: number };
+export type Rascunho = { texto: string; acoes: string[]; para_camilla?: string; agente?: boolean; missao?: Missao | null; perguntas?: string[]; relatorios?: string[] };
+export type Pergunta = { p: string; r: string };
 export type Leitura = {
   id: string; portal_id: string; semana: string; texto: string; acoes: Acao[]; autor_nome: string; updated_at: string;
   rascunho: Rascunho | null; publicada: boolean; publicada_em: string | null;
   /** A equipe revisou e encaminhou para a Camilla publicar. */
   pronta?: boolean;
+  /** aviso = a Leitura não foi feita por falta de caixa; falta = o que faltou. */
+  tipo?: "leitura" | "aviso"; falta?: string[] | null;
+  perguntas?: Pergunta[];
+  /** Motivo da exceção (conferência): retida não publica. */
+  retida?: string | null;
+  publicar_em?: string | null; vetada?: boolean; vetada_motivo?: string | null;
 };
 
 /** A segunda-feira da semana de uma data (fuso de Recife). */
@@ -27,13 +37,16 @@ export function semanaDe(data = hoje()) {
   return d.toISOString().slice(0, 10);
 }
 const somaDias = (data: string, n: number) => { const d = new Date(`${data}T12:00:00`); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+/** A semana da Leitura que a equipe revisa: a desta segunda; no domingo, já a da segunda seguinte
+ *  (o rascunho é gerado no domingo e sai na segunda de manhã). */
+export const semanaDaLeitura = () => semanaDe(somaDias(hoje(), 1));
 
 const sb = () => supabaseBrowser();
 
 /** Para a loja: a leitura publicada desta semana ou, se ainda não tem, a da semana passada.
  *  Para a equipe: também a desta semana em rascunho. */
 export async function buscarLeitura(portalId: string, equipe: boolean) {
-  const esta = semanaDe();
+  const esta = equipe ? semanaDaLeitura() : semanaDe();
   const { data } = await sb().from("loja_leituras").select("*").eq("portal_id", portalId).gte("semana", somaDias(esta, -7)).order("semana", { ascending: false });
   const todas = (data ?? []) as Leitura[];
   const publicada = todas.find((l) => l.publicada) ?? null;
@@ -43,7 +56,7 @@ export async function buscarLeitura(portalId: string, equipe: boolean) {
 
 /** Publica para a loja e guarda o exemplo (o que o Hub sugeriu → o que a Camilla publicou). */
 export async function publicarLeitura(portalId: string, texto: string, acoes: Acao[], autor: string, rascunho: Rascunho | null) {
-  const semana = semanaDe();
+  const semana = semanaDaLeitura();
   const { error } = await sb().from("loja_leituras").upsert(
     { portal_id: portalId, semana, texto: texto.trim(), acoes, autor_nome: autor, publicada: true, pronta: false, publicada_em: new Date().toISOString(), updated_at: new Date().toISOString() },
     { onConflict: "portal_id,semana" });
@@ -55,7 +68,7 @@ export async function publicarLeitura(portalId: string, texto: string, acoes: Ac
 /** A equipe revisou: encaminha para a Camilla publicar (fica em rascunho para a loja). */
 export async function encaminharLeitura(portalId: string, texto: string, acoes: Acao[], autor: string, pronta = true) {
   const { error } = await sb().from("loja_leituras").upsert(
-    { portal_id: portalId, semana: semanaDe(), texto: texto.trim(), acoes, autor_nome: autor, pronta, publicada: false, updated_at: new Date().toISOString() },
+    { portal_id: portalId, semana: semanaDaLeitura(), texto: texto.trim(), acoes, autor_nome: autor, pronta, publicada: false, updated_at: new Date().toISOString() },
     { onConflict: "portal_id,semana" });
   if (error) throw new Error(error.message);
 }
@@ -67,6 +80,28 @@ export async function excluirLeitura(id: string) {
   const { error } = await sb().from("loja_leituras").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
+/** A loja responde uma pergunta de fechamento (a próxima Leitura abre por elas). */
+export async function responderPergunta(id: string, idx: number, resposta: string) {
+  const { error } = await sb().rpc("leitura_responder", { p_id: id, p_idx: idx, p_resposta: resposta });
+  if (error) throw new Error(error.message);
+}
+/** A Camilla veta: a Leitura não sai, e o veto vira aprendizado do agente. */
+export async function vetarLeitura(id: string, motivo: string) {
+  const { error } = await sb().rpc("leitura_vetar", { p_id: id, motivo });
+  if (error) throw new Error(error.message);
+}
+export async function desfazerVeto(id: string) {
+  const { data, error } = await sb().from("loja_leituras").update({ vetada: false, vetada_motivo: null }).eq("id", id).eq("publicada", false).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não deu para desfazer o veto (a Leitura já foi publicada?).");
+}
+/** A Camilla libera de uma vez as Leituras e avisos sem exceção (retidas e vetadas nunca saem por aqui). */
+export async function liberarLeituras(ids: string[]) {
+  const { data, error } = await sb().rpc("leitura_publicar", { ids });
+  if (error) throw new Error(error.message);
+  return Number(data ?? 0);
+}
+
 export async function marcarAcao(id: string, idx: number, feita: boolean) {
   const { error } = await sb().rpc("leitura_marcar", { p_id: id, p_idx: idx, p_feita: feita });
   if (error) throw new Error(error.message);
@@ -81,9 +116,8 @@ export async function montarRascunho(alvo: { portal_id: string } | { todas: true
 }
 
 /** Os números para a equipe ler antes de escrever: a semana e o mês no caixa, e a meta do mês. */
-export async function numerosDaLoja(portalId: string) {
+export async function numerosDaLoja(portalId: string, semana = semanaDaLeitura()) {
   const mes = hoje().slice(0, 7);
-  const semana = semanaDe();
   const passada = somaDias(semana, -7);
   const [{ data: caixa }, plano] = await Promise.all([
     sb().from("loja_caixa").select("dia, faturamento").eq("portal_id", portalId).gte("dia", [passada, `${mes}-01`].sort()[0]).lte("dia", fimDoMes(mes)),

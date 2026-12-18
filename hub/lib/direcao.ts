@@ -165,7 +165,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
       meta: p.meta, vendido: p.vendido, esperado: p.esperado, projecao, restantes: p.restantes,
       curva: curvaDoMes({ hoje: hj, caixa: d.caixa, meta: p.meta }),
       frase: fraseDoMes({ meta: p.meta, vendido: p.vendido, projecao, porDia: p.metaHoje }),
-      leitura: lida ? { semana: lida.semana as string, nova: temNovidade((lida.publicada_em ?? lida.updated_at) as string | null, visto) } : null,
+      leitura: lida ? { semana: lida.semana as string, aviso: lida.tipo === "aviso", nova: temNovidade((lida.publicada_em ?? lida.updated_at) as string | null, visto) } : null,
       reuniao,
     },
   };

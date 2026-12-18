@@ -1,8 +1,10 @@
-// O agente da leitura da semana: lê os números da loja (caixa, time, canais, meta, plano do mês, a leitura anterior)
-// e os relatórios que a loja subiu na semana (vendas, estoque), e monta a análise nos pilares do método
-// (performance da equipe, performance de produtos, estoque x giro) com as ações da semana. A equipe revisa e encaminha, a Camilla publica; cada publicação vira exemplo.
-// Chamado pela equipe (um portal) ou pelo agendamento de domingo às 6h (uma chamada por loja que mandou tudo, com a chave x-aviso).
-// Sem a chave do Claude, monta o rascunho por regras (só com os números).
+// O agente da leitura da semana: lê os números da loja (caixa, time, canais, meta, plano do mês, a leitura anterior e as respostas da loja),
+// os relatórios (os da semana e o de vendas por produto mais recente, cada um com a data), o crediário e os posts, e monta a análise
+// nos blocos do método com as ações e as perguntas de fechamento. Depois, a CONFERÊNCIA compara o texto com os dados de entrada:
+// divergência segura a Leitura na fila de exceção com o motivo; o que passa publica sozinho na segunda de manhã (janela de veto da Camilla).
+// Chamado pela equipe (um portal), ou pelo agendamento de domingo (uma chamada por loja com o caixa completo, com a chave x-aviso).
+// teste: true devolve o resultado sem gravar nada; semana: "AAAA-MM-DD" (segunda) refaz uma semana passada; regra: outra chave do metodo.
+// Sem a chave do Claude, monta o rascunho por regras (só com os números), que sempre fica retido.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
@@ -47,47 +49,93 @@ function timeDa(l: Caixa[]) {
     .sort((a, b) => b.faturamento - a.faturamento);
 }
 
-/** Os relatórios que a loja subiu para a semana (vendas do sistema, estoque, crediário, fotos do caixa): vão para o agente ler. */
+const SLOT_TITULO: Record<string, string> = {
+  estoque_linha: "estoque da semana", crediario_semana: "crediário da semana", lista_vendas: "vendas do mês (lista)", mais_vendidos: "mais vendidos do mês (vendas por produto)",
+  vendas_cliente: "vendas por cliente", estoque_marca: "estoque por marca", contas_receber: "contas a receber",
+};
+const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+
+/** Os relatórios para o agente ler, cada um com a data em que a loja mandou:
+ *  os da semana (pasta da semana e do mês subidos na semana) e, quando a semana não trouxe, o MAIS RECENTE de vendas por produto,
+ *  de estoque e de crediário (padrão novo: "pelo relatório de [data]…"). Nunca o arquivo do caixa (os números já vêm do caixa). */
 async function arquivosDaSemana(admin: SupabaseClient, portalId: string, de: string, ate: string) {
   const blocos: unknown[] = []; const nomes: string[] = []; let bytes = 0;
   const { data: lojas } = await admin.storage.from(BALDE).list(`${portalId}/gestao`);
-  const caminhos: string[] = [];
+  type Arq = { caminho: string; slot: string; subiu: string; daSemana: boolean };
+  const todos: Arq[] = [];
   for (const l of (lojas ?? []).filter((x) => !x.id)) {
     const base = `${portalId}/gestao/${l.name}`;
-    const { data: pastas } = await admin.storage.from(BALDE).list(base, { limit: 200 });
+    const { data: pastas } = await admin.storage.from(BALDE).list(base, { limit: 400 });
     for (const p of (pastas ?? []).filter((x) => !x.id)) {
       const dia = /^\d{4}-\d{2}-\d{2}$/.test(p.name) ? p.name : null;
       const mes = /^\d{4}-\d{2}$/.test(p.name) ? p.name : null;
-      // A pasta da semana (estoque, crediário), os dias da semana (arquivos do caixa) e o mês (relatórios do mês subidos nesta semana).
-      if (!(dia && dia >= soma(de, -1) && dia <= ate) && !(mes && mes >= soma(de, -40).slice(0, 7))) continue;
+      if (!dia && !mes) continue;
+      // Nada que a loja mandou depois de a semana fechar (no teste de uma semana passada, o futuro não entra).
+      if (dia && dia > ate) continue;
+      if (mes && mes < soma(de, -400).slice(0, 7)) continue;
       const { data: fs } = await admin.storage.from(BALDE).list(`${base}/${p.name}`, { limit: 100 });
       for (const f of fs ?? []) {
         if (!f.id || f.name.startsWith("caixa_")) continue;
         const subiu = String(f.created_at ?? "").slice(0, 10);
-        if (mes && (subiu < de || subiu > soma(ate, 2))) continue;
-        caminhos.push(`${base}/${p.name}/${f.name}`);
+        if (subiu > soma(ate, 1)) continue;
+        const daSemana = dia ? dia >= soma(de, -1) : subiu >= de;
+        todos.push({ caminho: `${base}/${p.name}/${f.name}`, slot: f.name.split("__")[0], subiu, daSemana });
       }
     }
   }
-  // Primeiro os relatórios da semana (estoque e vendas), depois os do caixa do dia.
-  caminhos.sort((a, b) => Number(/\/caixa_/.test(a)) - Number(/\/caixa_/.test(b)));
-  for (const c of caminhos) {
-    if (blocos.length >= 6 || bytes > 10 * 1024 * 1024) break;
-    const { data: b } = await admin.storage.from(BALDE).download(c);
+  const escolhidos = todos.filter((a) => a.daSemana);
+  // O mais recente de cada frente que a semana não trouxe.
+  const grupos: string[][] = [["mais_vendidos", "lista_vendas"], ["estoque_linha", "estoque_marca"], ["crediario_semana", "contas_receber"]];
+  for (const g of grupos) {
+    if (escolhidos.some((a) => g.includes(a.slot))) continue;
+    const ultimo = todos.filter((a) => g.includes(a.slot)).sort((x, y) => y.subiu.localeCompare(x.subiu) || g.indexOf(x.slot) - g.indexOf(y.slot))[0];
+    if (ultimo) escolhidos.push(ultimo);
+  }
+  // Primeiro vendas por produto, depois estoque e crediário.
+  const ordem = (a: Arq) => grupos.findIndex((g) => g.includes(a.slot)) + 1 || 9;
+  escolhidos.sort((x, y) => ordem(x) - ordem(y) || y.subiu.localeCompare(x.subiu));
+  for (const a of escolhidos) {
+    if (blocos.length >= 12 || bytes > 12 * 1024 * 1024) break;
+    const { data: b } = await admin.storage.from(BALDE).download(a.caminho);
     if (!b || b.size > 8 * 1024 * 1024) continue;
-    const nome = c.split("/").slice(-2).join("/"), baixo = nome.toLowerCase();
+    const nome = a.caminho.split("/").slice(-2).join("/"), baixo = nome.toLowerCase();
+    const rotulo = `${SLOT_TITULO[a.slot] ?? a.slot} · enviado em ${dm(a.subiu)}${a.daSemana ? "" : " (relatório anterior à semana: cite com a data, sem urgência emprestada)"}`;
     const buf = new Uint8Array(await b.arrayBuffer());
     const b64 = () => { let x = ""; for (let i = 0; i < buf.length; i += 0x8000) x += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(x); };
-    if (baixo.endsWith(".pdf")) blocos.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64() }, title: nome });
-    else if (/\.(png|jpe?g|webp)$/.test(baixo)) blocos.push({ type: "image", source: { type: "base64", media_type: baixo.endsWith(".png") ? "image/png" : baixo.endsWith(".webp") ? "image/webp" : "image/jpeg", data: b64() } });
+    if (baixo.endsWith(".pdf")) { blocos.push({ type: "text", text: `Relatório: ${rotulo}` }); blocos.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64() }, title: rotulo }); }
+    else if (/\.(png|jpe?g|webp)$/.test(baixo)) { blocos.push({ type: "text", text: `Relatório (foto): ${rotulo}` }); blocos.push({ type: "image", source: { type: "base64", media_type: baixo.endsWith(".png") ? "image/png" : baixo.endsWith(".webp") ? "image/webp" : "image/jpeg", data: b64() } }); }
     else if (/\.(xlsx|xls|ods|csv)$/.test(baixo)) {
       const XLSX = await import("npm:xlsx@0.18.5");
       const wb = XLSX.read(buf, { type: "array" });
-      blocos.push({ type: "text", text: `Planilha ${nome}:\n${wb.SheetNames.map((n: string) => `# ${n}\n${XLSX.utils.sheet_to_csv(wb.Sheets[n])}`).join("\n\n").slice(0, 40000)}` });
+      blocos.push({ type: "text", text: `Relatório (planilha): ${rotulo}\n${wb.SheetNames.map((n: string) => `# ${n}\n${XLSX.utils.sheet_to_csv(wb.Sheets[n])}`).join("\n\n").slice(0, 40000)}` });
     } else continue;
-    nomes.push(nome); bytes += b.size;
+    nomes.push(rotulo); bytes += b.size;
   }
   return { blocos, nomes };
+}
+
+/** O crediário (foto do contas a receber mais recente até o fim da semana) e os posts da semana (planejados × publicados). */
+async function crediarioEConteudo(admin: SupabaseClient, portalId: string, de: string, ate: string) {
+  const [{ data: cred }, { data: posts }] = await Promise.all([
+    admin.from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId).lte("data", soma(ate, 1)).order("data", { ascending: false }).limit(2),
+    admin.from("loja_posts").select("data, formato, tema, status, views, alcance, comentarios, mensagens, vendas, envios, salvamentos").eq("portal_id", portalId).gte("data", de).lte("data", ate),
+  ]);
+  const c = (cred ?? []) as { data: string; a_receber: number | null; vencido_1_30: number | null; vencido_31_60: number | null; vencido_60: number | null; recebido_semana: number | null; atrasados: { nome: string; valor: number; dias: number }[] }[];
+  const crediario = c.length ? c.map((x) => {
+    const venc = [x.vencido_1_30, x.vencido_31_60, x.vencido_60].reduce<number>((t, v) => t + (Number(v) || 0), 0);
+    return { data: x.data, a_receber: x.a_receber, vencido_1_30: x.vencido_1_30, vencido_31_60: x.vencido_31_60, vencido_mais_de_60: x.vencido_60, vencido_total: Math.round(venc),
+      vencido_pct_do_a_receber: x.a_receber ? Math.round((venc / Number(x.a_receber)) * 100) : null, recebido_semana: x.recebido_semana,
+      maiores_atrasos: (x.atrasados ?? []).slice().sort((a, b) => Number(b.valor) - Number(a.valor)).slice(0, 8).map((a) => ({ nome: a.nome, valor: a.valor, dias: a.dias })) };
+  }) : null;
+  const ps = (posts ?? []) as Record<string, unknown>[];
+  const publicados = ps.filter((p) => p.status === "Publicado");
+  const conteudo = ps.length ? {
+    planejados: ps.length, publicados: publicados.length,
+    // Contagem pronta por status (o agente errava ao contar sozinho): use estes números no texto.
+    por_status: ps.reduce<Record<string, number>>((t, p) => { const k = String(p.status ?? "sem status"); t[k] = (t[k] ?? 0) + 1; return t; }, {}),
+    posts: ps.map((p) => ({ dia: p.data, formato: p.formato, tema: p.tema, status: p.status, alcance: p.alcance ?? p.views ?? null, mensagens: p.mensagens ?? null, vendas: p.vendas ?? null })),
+  } : null;
+  return { crediario, conteudo };
 }
 
 /** As regras do caixa que a loja respondeu (como cada forma de pagamento ou lançamento do sistema dela conta). */
@@ -101,13 +149,14 @@ async function regrasDaLoja(admin: SupabaseClient, portalId: string) {
   return `Regras do caixa desta loja (${data?.confirmado_em ? "confirmadas pela loja" : "respondidas pela loja, ainda sem confirmar"}). Elas valem acima de qualquer regra geral:\n${linhas.join("\n")}`;
 }
 
-async function numeros(admin: SupabaseClient, portalId: string) {
-  const h = hoje(), esta = segunda(refSemana()), passada = soma(esta, -7), retrasada = soma(esta, -14), mes = h.slice(0, 7);
+/** semanaFixa: refazer uma semana passada (teste): "hoje" vira o domingo antes dela. */
+async function numeros(admin: SupabaseClient, portalId: string, semanaFixa?: string) {
+  const esta = semanaFixa ?? segunda(refSemana()), h = semanaFixa ? soma(semanaFixa, -1) : hoje(), passada = soma(esta, -7), retrasada = soma(esta, -14), mes = h.slice(0, 7);
   const ini = [retrasada, `${mes}-01`].sort()[0];
   const [{ data: caixa }, { data: plano }, { data: anterior }, { data: informados }, { data: canais }, { data: cadastro }] = await Promise.all([
     admin.from("loja_caixa").select("dia, faturamento, vendas, pecas, vendedoras, justificativa").eq("portal_id", portalId).gte("dia", ini).lte("dia", fimDoMes(mes)),
     admin.from("loja_plano_mes").select("dados, status").eq("portal_id", portalId).eq("mes", mes).maybeSingle(),
-    admin.from("loja_leituras").select("semana, texto, acoes").eq("portal_id", portalId).eq("publicada", true).lt("semana", esta).order("semana", { ascending: false }).limit(1).maybeSingle(),
+    admin.from("loja_leituras").select("semana, texto, acoes, perguntas").eq("portal_id", portalId).eq("publicada", true).neq("tipo", "aviso").lt("semana", esta).order("semana", { ascending: false }).limit(1).maybeSingle(),
     admin.from("loja_numeros_semana").select("semana, faturamento, vendas, pecas, obs").eq("portal_id", portalId).gte("semana", retrasada),
     admin.from("loja_canais_registro").select("dia, canal, tipo, valor, pecas, minutos").eq("portal_id", portalId).gte("dia", retrasada).lt("dia", esta),
     admin.from("loja_equipe").select("nome, funcao, entrada").eq("portal_id", portalId).eq("ativo", true),
@@ -163,20 +212,25 @@ async function numeros(admin: SupabaseClient, portalId: string) {
     mes_ate_ontem: { ...noMes, meta_do_mes: meta, deveria_ter_vendido_ate_ontem: ritmo },
     plano_do_mes: plano ? { status: plano.status, metas_individuais_do_mes: d.metas ?? null, premiacao: d.premiacao ?? "", foco_desta_semana: d.semanas?.[semanaDoMes]?.foco ?? "", acoes: (d.acoes ?? []).map((a) => a.titulo), datas: (d.datas ?? []).filter((x) => x.trabalhar).map((x) => x.titulo) } : null,
     leitura_anterior: anterior ?? null,
-    // O tempo de casa de cada pessoa: a comparação entre vendedoras sempre leva isso em conta.
-    equipe_tempo_de_casa: ((cadastro ?? []) as { nome: string; funcao: string | null; entrada: string | null }[]).map((p) => ({
-      nome: p.nome, funcao: p.funcao, entrou_em: p.entrada,
-      meses_de_casa: p.entrada ? Math.max(0, Math.round((Date.parse(h) - Date.parse(p.entrada)) / (30.4 * 86_400_000) * 10) / 10) : null })),
+    // Tempo de casa (decisão da Camilla, 18/12/2026): só conta para quem tem menos de 3 meses (novata). Acima disso, o agente nem recebe o número.
+    equipe_tempo_de_casa: ((cadastro ?? []) as { nome: string; funcao: string | null; entrada: string | null }[]).map((p) => {
+      const meses = p.entrada ? Math.max(0, Math.round((Date.parse(h) - Date.parse(p.entrada)) / (30.4 * 86_400_000) * 10) / 10) : null;
+      const novata = meses !== null && meses < 3;
+      return { nome: p.nome, funcao: p.funcao, novata, ...(novata ? { meses_de_casa: meses, entrou_em: p.entrada } : {}), ...(meses === null ? { sem_data_de_entrada: true } : {}) };
+    }),
     canais_semana_passada: porCanal(passada, soma(esta, -1)),
     canais_semana_retrasada: porCanal(retrasada, soma(passada, -1)),
   };
 }
 
 const ESQUEMA = {
-  type: "object", additionalProperties: false, required: ["resumo", "equipe", "produtos", "estoque_giro", "canais", "acoes", "missao", "para_camilla"],
+  type: "object", additionalProperties: false, required: ["resumo", "equipe", "produtos", "estoque_giro", "crediario", "conteudo", "canais", "acoes", "perguntas", "missao", "para_camilla"],
   properties: {
-    resumo: { type: "string" }, equipe: { type: "string" }, produtos: { type: "string" }, estoque_giro: { type: "string" }, canais: { type: "string" },
+    resumo: { type: "string" }, equipe: { type: "string" }, produtos: { type: "string" }, estoque_giro: { type: "string" },
+    crediario: { type: "string" }, conteudo: { type: "string" }, canais: { type: "string" },
     acoes: { type: "array", items: { type: "object", additionalProperties: false, required: ["pilar", "acao"], properties: { pilar: { type: "string" }, acao: { type: "string" } } } },
+    // As perguntas de fechamento (2 ou 3), das anomalias reais da semana: a loja responde no Hub e a próxima Leitura abre por elas.
+    perguntas: { type: "array", items: { type: "string" } },
     // A missão da semana do time (CRM), igual para todas, que sai da análise.
     missao: { type: "object", additionalProperties: false, required: ["foco", "criterio", "mensagem", "meta"],
       properties: { foco: { type: "string" }, criterio: { type: "string" }, mensagem: { type: "string" }, meta: { type: "integer" } } },
@@ -184,17 +238,20 @@ const ESQUEMA = {
   },
 };
 type Missao = { foco: string; criterio: string; mensagem: string; meta: number };
-type Analise = { resumo: string; equipe: string; produtos: string; estoque_giro: string; canais: string; acoes: { pilar: string; acao: string }[]; missao?: Missao; para_camilla: string };
-/** A análise em blocos vira o texto que a loja lê (um bloco por pilar) e as ações da semana. */
+type Analise = { resumo: string; equipe: string; produtos: string; estoque_giro: string; crediario: string; conteudo: string; canais: string; acoes: { pilar: string; acao: string }[]; perguntas: string[]; missao?: Missao; para_camilla: string };
+/** A análise em blocos vira o texto que a loja lê (um bloco por pilar), as ações e as perguntas de fechamento. */
 const juntar = (a: Analise): Saida => ({
   texto: [a.resumo, a.equipe && `PERFORMANCE DA EQUIPE\n${a.equipe}`, a.produtos && `PERFORMANCE DE PRODUTOS\n${a.produtos}`,
-    a.estoque_giro && `ESTOQUE X GIRO\n${a.estoque_giro}`, a.canais && `CANAIS DE VENDA\n${a.canais}`].filter((x) => x && x.trim()).join("\n\n"),
+    a.estoque_giro && `ESTOQUE X GIRO\n${a.estoque_giro}`, a.crediario && `CLIENTES / CREDIÁRIO\n${a.crediario}`, a.conteudo && `CONTEÚDO\n${a.conteudo}`,
+    a.canais && `CANAIS DE VENDA\n${a.canais}`].filter((x) => x && x.trim()).join("\n\n"),
   acoes: a.acoes.map((x) => (x.pilar ? `${x.pilar}: ${x.acao}` : x.acao)),
+  perguntas: (a.perguntas ?? []).map((x) => x.trim()).filter(Boolean).slice(0, 3),
   para_camilla: a.para_camilla,
   missao: a.missao,
+  blocos: a,
 });
 
-type Saida = { texto: string; acoes: string[]; para_camilla: string; missao?: { foco: string; criterio: string; mensagem: string; meta: number } };
+type Saida = { texto: string; acoes: string[]; perguntas: string[]; para_camilla: string; missao?: Missao; blocos?: Analise };
 type Nums = Awaited<ReturnType<typeof numeros>>;
 const reais = (v: number) => `R$ ${Math.round(v).toLocaleString("pt-BR")}`;
 
@@ -229,48 +286,212 @@ function porRegras(nome: string, n: Nums, semGestao: boolean): Saida {
   acoes.push(atras ? "Chamar 20 clientes da carteira no WhatsApp até quarta, com a ação do mês" : "Combinar com a equipe a meta desta semana e acompanhar todo fim de dia");
   if (n.plano_do_mes?.foco_desta_semana) acoes.push(`Foco da semana do seu plano: ${n.plano_do_mes.foco_desta_semana}`);
   acoes.push("Fazer a reunião de 15 minutos com a equipe na terça para combinar a semana");
-  return { texto: frases.join(" "), acoes: acoes.slice(0, 3), para_camilla: "Rascunho automático por regras (o agente com IA ainda não está ligado): confira os números, ajuste o tom e as ações." };
+  return { texto: frases.join(" "), acoes: acoes.slice(0, 3), perguntas: [], para_camilla: "Rascunho automático por regras (o agente com IA ainda não está ligado): confira os números, ajuste o tom e as ações." };
 }
 
-/** encaminhar: o rascunho já vai para a Camilla aprovar (Minha central › Para aprovar). É o caso do agendamento de domingo. */
-async function rascunho(admin: SupabaseClient, portalId: string, todas = false, encaminhar = false) {
-  const semana = segunda(refSemana());
+// ───── Conferência bloqueante (padrão novo, 18/12/2026) ─────
+// Antes de qualquer publicação, o rascunho é conferido contra os dados de entrada. Divergência = a Leitura fica RETIDA
+// (fila de exceção) com o motivo escrito; nada com divergência chega à loja.
+
+type Divergencia = { tipo: string; trecho: string; motivo: string };
+export type Conferencia = { ok: boolean; motivos: string[]; divergencias: Divergencia[]; em: string };
+
+const valorBR = (t: string, mil?: string) => { const v = Number(t.replace(/\./g, "").replace(",", ".")); return mil ? v * 1000 : v; };
+const perto = (a: number, b: number) => Math.abs(a - b) <= Math.max(1, Math.abs(b) * 0.01);
+const frases = (t: string) => t.split(/(?<=[.!?])\s+|\n+/).map((x) => x.trim()).filter(Boolean);
+
+/** As checagens que não precisam de IA: rascunho não feito pelo agente, texto degenerado, meta e tempo de casa. */
+function conferirRegras(out: Saida, nums: Nums, agente: boolean): Divergencia[] {
+  const d: Divergencia[] = [];
+  if (!agente) d.push({ tipo: "nao_terminado", trecho: "", motivo: "O agente não montou esta Leitura (rascunho por regras ou montado à mão): precisa do seu olho antes de sair." });
+  const tudo = [out.texto, ...out.acoes, out.missao?.mensagem ?? ""].join("\n");
+  // Texto degenerado: curto demais, sem ações, ou frase repetida.
+  if (agente && out.texto.trim().length < 600) d.push({ tipo: "nao_terminado", trecho: out.texto.slice(0, 120), motivo: "O texto saiu curto demais para uma Leitura completa." });
+  if (agente && out.acoes.length < 3) d.push({ tipo: "nao_terminado", trecho: "", motivo: `Só ${out.acoes.length} ações (o padrão é 4 a 5).` });
+  const vistas = new Map<string, number>();
+  for (const f of frases(out.texto)) { const k = f.toLowerCase().replace(/\s+/g, " "); if (k.length >= 30) vistas.set(k, (vistas.get(k) ?? 0) + 1); }
+  const rep = [...vistas.entries()].filter(([, n]) => n > 1);
+  if (rep.length) d.push({ tipo: "degenerado", trecho: rep[0][0].slice(0, 160), motivo: `Texto repetitivo: ${rep.length} frase(s) aparecem mais de uma vez.` });
+  // Meta: só a oficial (mes_ate_ontem.meta_do_mes). Dois valores de "meta do mês/da loja" no mesmo texto ou valor diferente = bloqueio.
+  const oficial = nums.mes_ate_ontem.meta_do_mes;
+  const metasLoja = [...tudo.matchAll(/meta (?:do mês|da loja|de dezembro|de janeiro|mensal|do mes)[^.;\n]{0,25}?R\$\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?(\s?mil)?/gi)].map((m) => ({ v: valorBR(m[1], m[2]), t: m[0] }));
+  const distintas = [...new Set(metasLoja.map((m) => Math.round(m.v)))];
+  if (distintas.length > 1) d.push({ tipo: "meta", trecho: metasLoja.map((m) => m.t).join(" | "), motivo: `O texto traz ${distintas.length} metas do mês diferentes.` });
+  if (oficial) for (const m of metasLoja) if (!perto(m.v, oficial)) { d.push({ tipo: "meta", trecho: m.t, motivo: `Meta citada (R$ ${Math.round(m.v).toLocaleString("pt-BR")}) diferente da oficial (R$ ${oficial.toLocaleString("pt-BR")}).` }); break; }
+  // Plano × premiação: a premiação cita outra meta da loja.
+  const prem = nums.plano_do_mes?.premiacao ?? "";
+  if (oficial && prem) {
+    const naPrem = [...prem.matchAll(/R\$\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?(\s?mil)?/gi)].map((m) => valorBR(m[1], m[2])).filter((v) => v >= oficial * 0.5 && v <= oficial * 1.5);
+    const fora = naPrem.find((v) => !perto(v, oficial));
+    if (fora) d.push({ tipo: "meta", trecho: prem.slice(0, 160), motivo: `Meta do plano (R$ ${oficial.toLocaleString("pt-BR")}) diferente da premiação (R$ ${Math.round(fora).toLocaleString("pt-BR")}): acerte a oficial antes de publicar.` });
+  }
+  // Tempo de casa: só para quem tem menos de 3 meses, e com o número certo.
+  const pessoas = nums.equipe_tempo_de_casa as { nome: string; novata: boolean; meses_de_casa?: number }[];
+  for (const f of frases(tudo)) {
+    if (!/(de casa|na loja há|está há \d+|entrou (?:há|em)|há \d+ (?:mês|meses|semana)|recém-chegada|acabou de chegar)/i.test(f)) continue;
+    for (const p of pessoas) {
+      const primeiro = p.nome.split(" ")[0];
+      if (primeiro.length < 3 || !new RegExp(`\\b${primeiro}\\b`, "i").test(f)) continue;
+      if (!p.novata) d.push({ tipo: "tempo_de_casa", trecho: f.slice(0, 200), motivo: `Tempo de casa citado para ${p.nome}, que tem mais de 3 meses de loja (ou sem data cadastrada).` });
+      else {
+        const m = f.match(/(\d+(?:,\d)?)\s*(mês|meses)/i);
+        if (m && p.meses_de_casa !== undefined && Math.abs(valorBR(m[1]) - p.meses_de_casa) > 1) d.push({ tipo: "tempo_de_casa", trecho: f.slice(0, 200), motivo: `${p.nome} tem ${String(p.meses_de_casa).replace(".", ",")} meses de casa, não ${m[1]}.` });
+      }
+    }
+  }
+  return d;
+}
+
+const ESQUEMA_CONF = {
+  type: "object", additionalProperties: false, required: ["divergencias"],
+  properties: { divergencias: { type: "array", items: { type: "object", additionalProperties: false, required: ["tipo", "trecho", "motivo"],
+    properties: { tipo: { type: "string", enum: ["numero_orfao", "numero_divergente", "pessoa", "tempo_de_casa", "produto_sem_relatorio", "meta", "acao_pede_dado"] }, trecho: { type: "string" }, motivo: { type: "string" } } } } },
+};
+
+/** A conferência com IA: um segundo olhar, só para achar divergência entre o texto e os dados de entrada. */
+async function conferirComAgente(out: Saida, nums: Nums, extras: { crediario: unknown; conteudo: unknown }, relatorios: string[], cadastro: string, contexto: string, conversas: string, regrasExtra: string): Promise<Divergencia[]> {
+  const client = new Anthropic({ apiKey: CHAVE });
+  const r = await client.beta.messages.stream({
+    model: MODELO, max_tokens: 8000,
+    betas: ["server-side-fallback-2026-07-01"],
+    // @ts-ignore: fallbacks "default" ainda pode não estar no tipo do SDK
+    fallbacks: "default",
+    output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA_CONF } },
+    system: `Você é a CONFERÊNCIA da Leitura da semana da Loja Magnética. Você não reescreve nada: só aponta divergências entre o rascunho e os DADOS DE ENTRADA. Uma divergência segura a Leitura (não chega à loja), então aponte só o que é de fato erro, com o trecho exato.
+Confira:
+1. numero_orfao / numero_divergente: todo número do texto (R$, vendas, peças, P.A., ticket, %, dias, metas) tem que existir nos dados ou ser conta simples e correta com eles (soma, diferença, %, divisão; arredondamento de até 1% ou 1 unidade é aceito). Número que contradiz outro do mesmo texto também é divergência. Números de produtos, categorias, marcas e estoque só podem vir dos RELATÓRIOS LIDOS (você não vê os arquivos): se há relatório do tipo, aceite; se não há, é divergência.
+2. pessoa / tempo_de_casa: nomes de pessoas do time só os do cadastro; tempo de casa só para quem tem novata=true, com o número certo; função e atribuição batendo com o cadastro.
+3. produto_sem_relatorio: afirmação sobre produto, categoria, marca, tamanho ou "mais vendido" sem o relatório correspondente na lista (sem relatório o texto tem que dizer que não sabe).
+4. meta: a meta do mês usada é a oficial (mes_ate_ontem.meta_do_mes); outra meta da loja no texto é divergência.
+5. acao_pede_dado: ação da semana que pede envio de relatório, dado ou lançamento de caixa (isso é do alerta, não da Leitura).
+NÃO é divergência: metas e quantidades que a Leitura PROPÕE nas ações e na missão (ex.: "chamar 15 clientes", "meta do time: 10 kits", "2 stories por dia"); datas e prazos da semana; números que estão no CONTEXTO DA LOJA (ficha, contrato, plano do mês, reuniões, combinados) ou no FALE COM A CAMILLA.
+Não aponte estilo, tom, opinião ou escolha de ação. Se está tudo certo, devolva a lista vazia.${regrasExtra ? `\n\nRegras da Camilla para a conferência:\n${regrasExtra}` : ""}`,
+    messages: [{ role: "user", content: [{ type: "text", text: [
+      `DADOS DE ENTRADA (números, R$): ${JSON.stringify(nums)}`,
+      `CRÉDITO E CONTEÚDO: ${JSON.stringify(extras)}`,
+      `CADASTRO DO TIME: ${cadastro || "sem time cadastrado"}`,
+      `RELATÓRIOS LIDOS (tipo e data): ${relatorios.length ? relatorios.join("; ") : "nenhum"}`,
+      contexto ? `CONTEXTO DA LOJA:\n${contexto}` : "",
+      conversas ? `FALE COM A CAMILLA:\n${conversas}` : "",
+      `RASCUNHO\nTEXTO:\n${out.texto}\n\nAÇÕES:\n${out.acoes.map((x, i) => `${i + 1}. ${x}`).join("\n")}\n\nPERGUNTAS:\n${out.perguntas.join("\n")}\n\nMISSÃO: ${JSON.stringify(out.missao ?? null)}`,
+      "Responda só com o JSON.",
+    ].filter(Boolean).join("\n\n") }] }],
+  }).finalMessage();
+  const bloco = r.content.find((b) => b.type === "text");
+  if (!bloco || bloco.type !== "text") throw new Error("a conferência não respondeu");
+  return (JSON.parse(bloco.text) as { divergencias: Divergencia[] }).divergencias ?? [];
+}
+
+async function conferir(out: Saida, nums: Nums, agente: boolean, extras: { crediario: unknown; conteudo: unknown }, relatorios: string[], cadastro: string, contexto = "", conversas = "", regrasExtra = ""): Promise<Conferencia> {
+  const div = conferirRegras(out, nums, agente);
+  if (agente && CHAVE) {
+    try { div.push(...await conferirComAgente(out, nums, extras, relatorios, cadastro, contexto, conversas, regrasExtra)); }
+    catch (e) { div.push({ tipo: "conferencia", trecho: "", motivo: `A conferência automática não rodou (${(e as Error).message}): confira antes de publicar.` }); }
+  }
+  return { ok: !div.length, motivos: motivosDe(div), divergencias: div, em: new Date().toISOString() };
+}
+const NOME_DIV: Record<string, string> = { nao_terminado: "Não terminado", degenerado: "Texto degenerado", meta: "Meta", tempo_de_casa: "Tempo de casa", pessoa: "Pessoa", numero_orfao: "Número sem origem",
+  numero_divergente: "Número divergente", produto_sem_relatorio: "Produto sem relatório", acao_pede_dado: "Ação pede dado", conferencia: "Conferência" };
+const motivosDe = (div: Divergencia[]) => div.map((x) => `${NOME_DIV[x.tipo] ?? x.tipo}: ${x.motivo}${x.trecho ? ` («${x.trecho.slice(0, 140)}»)` : ""}`);
+
+/** encaminhar: é o agendamento de domingo. A Leitura entra na janela de veto (publica segunda às 8h) ou fica retida com o motivo.
+ *  teste: devolve o resultado sem gravar. semanaFixa: a segunda da Leitura (refazer uma semana passada). regra: outra chave do metodo. */
+async function rascunho(admin: SupabaseClient, portalId: string, o: { todas?: boolean; encaminhar?: boolean; teste?: boolean; semanaFixa?: string; regra?: string } = {}) {
+  const semana = o.semanaFixa ?? segunda(refSemana());
   const { data: atual } = await admin.from("loja_leituras").select("id, publicada, pronta").eq("portal_id", portalId).eq("semana", semana).maybeSingle();
-  if (atual?.publicada) return { portal_id: portalId, pulou: "já publicada" };
+  if (!o.teste && atual?.publicada) return { portal_id: portalId, pulou: "já publicada" };
   // Montando todas de uma vez, não passa por cima da leitura que a equipe já revisou e encaminhou.
-  if (todas && atual?.pronta) return { portal_id: portalId, pulou: "já encaminhada" };
+  if (!o.teste && o.todas && atual?.pronta) return { portal_id: portalId, pulou: "já encaminhada" };
   const [{ data: portal }, { data: mem }, { data: exemplos }, nums] = await Promise.all([
     admin.from("portais").select("loja, responsavel, tipo, menu_oculto").eq("id", portalId).single(),
-    admin.from("metodo").select("dados").eq("chave", "leitura_agente").single(),
+    admin.from("metodo").select("dados").eq("chave", o.regra ?? "leitura_agente").single(),
     admin.from("leitura_exemplos").select("rascunho, final").order("created_at", { ascending: false }).limit(6),
-    numeros(admin, portalId),
+    numeros(admin, portalId, o.semanaFixa),
   ]);
   const instrucoes = (mem?.dados as { instrucoes: string })?.instrucoes ?? "";
   const conversas = await faleComCamilla(admin, portalId);
-  const contexto = await contextoDaLoja(admin, portalId).catch(() => "");
+  const contexto = await contextoDaLoja(admin, portalId, nums.hoje).catch(() => "");
   const regras = await regrasDaLoja(admin, portalId).catch(() => "");
+  const extras = await crediarioEConteudo(admin, portalId, nums.semana_passada.de, nums.semana_passada.ate).catch(() => ({ crediario: null, conteudo: null }));
   const arquivos = CHAVE ? await arquivosDaSemana(admin, portalId, nums.semana_passada.de, nums.semana_passada.ate).catch(() => ({ blocos: [], nomes: [] })) : { blocos: [], nomes: [] };
-  const out = CHAVE ? await comAgente(instrucoes, exemplos ?? [], portal, nums, conversas, arquivos, regras, contexto) : porRegras(String(portal?.responsavel ?? "").split(" ")[0] || "Oi", nums, ((portal?.menu_oculto ?? []) as string[]).includes("gestao"));
+  const out = CHAVE ? await comAgente(instrucoes, exemplos ?? [], portal, nums, conversas, arquivos, regras, contexto, extras) : porRegras(String(portal?.responsavel ?? "").split(" ")[0] || "Oi", nums, ((portal?.menu_oculto ?? []) as string[]).includes("gestao"));
   // A Camilla sempre vê os dias fechados com motivo antes de aprovar.
   const motivos = ((nums.semana_passada as { fechados_com_motivo?: { dia: string; motivo: string }[] }).fechados_com_motivo ?? [])
     .map((x) => `${x.dia.slice(8)}/${x.dia.slice(5, 7)}: ${x.motivo}`);
   if (motivos.length) out.para_camilla = [out.para_camilla, `Caixa fechado com motivo (${motivos.length} ${motivos.length === 1 ? "dia" : "dias"}): ${motivos.join(" · ")}`].filter(Boolean).join("\n");
+  const cadastro = cadastroDe(nums);
+  if (o.teste) {
+    const conf = await conferir(out, nums, !!CHAVE, extras, arquivos.nomes, cadastro, contexto, conversas, await regrasDaConferencia(admin));
+    return { portal_id: portalId, loja: portal?.loja, semana, teste: true, saida: out, conferencia: conf, relatorios: arquivos.nomes, extras };
+  }
   const acoes = out.acoes.slice(0, 5).map((t) => ({ t, feita: false }));
-  const linha = { texto: out.texto, acoes, rascunho: { texto: out.texto, acoes: out.acoes.slice(0, 5), para_camilla: out.para_camilla, missao: out.missao ?? null, agente: !!CHAVE, numeros: nums }, pronta: encaminhar, updated_at: new Date().toISOString() };
-  if (atual) await admin.from("loja_leituras").update(linha).eq("id", atual.id);
-  else await admin.from("loja_leituras").insert({ ...linha, portal_id: portalId, semana, autor_nome: "", publicada: false });
-  return { portal_id: portalId, ok: true, agente: !!CHAVE };
+  // A conferência roda numa segunda chamada (o tempo de uma chamada não dá para o agente e a conferência juntos nas lojas com muitos
+  // relatórios). Até ela terminar, a Leitura fica RETIDA: se a conferência não rodar, nada chega à loja sem conferir.
+  const regrasAntes = CHAVE ? conferirRegras(out, nums, true) : conferirRegras(out, nums, false);
+  const linha = {
+    tipo: "leitura", falta: null, texto: out.texto, acoes, perguntas: out.perguntas.map((p) => ({ p, r: "" })), vetada: false,
+    retida: [EM_CONFERENCIA, ...motivosDe(regrasAntes)].join("\n"), conferencia: null,
+    // Domingo: entra na janela de veto e publica na segunda às 8h (Recife), se passou na conferência.
+    publicar_em: o.encaminhar ? `${semana}T11:00:00Z` : null,
+    rascunho: { texto: out.texto, acoes: out.acoes.slice(0, 5), perguntas: out.perguntas, para_camilla: out.para_camilla, missao: out.missao ?? null, agente: !!CHAVE, relatorios: arquivos.nomes, numeros: nums },
+    pronta: !!o.encaminhar, updated_at: new Date().toISOString(),
+  };
+  let id = atual?.id as string | undefined;
+  if (id) await admin.from("loja_leituras").update(linha).eq("id", id);
+  else { const { data: nova } = await admin.from("loja_leituras").insert({ ...linha, portal_id: portalId, semana, autor_nome: "", publicada: false }).select("id").single(); id = nova?.id; }
+  if (id) await pedirConferencia(admin, id);
+  return { portal_id: portalId, ok: true, agente: !!CHAVE, conferencia: "pedida" };
+}
+
+const EM_CONFERENCIA = "Em conferência: a conferência automática ainda não terminou (ou não rodou). Monte de novo ou confira à mão antes de liberar.";
+const cadastroDe = (nums: Nums) => (nums.equipe_tempo_de_casa as { nome: string; funcao: string | null }[]).map((p) => `${p.nome} (${p.funcao ?? "sem função"})`).join(", ");
+/** Regras extras da conferência que a Camilla pode ajustar sem mexer no código (metodo.leitura_conferencia.instrucoes). */
+async function regrasDaConferencia(admin: SupabaseClient) {
+  const { data: rc } = await admin.from("metodo").select("dados").eq("chave", "leitura_conferencia").maybeSingle();
+  return String((rc?.dados as { instrucoes?: string } | null)?.instrucoes ?? "");
+}
+
+/** Dispara a conferência numa chamada nova da própria função (com a chave do agendamento). */
+async function pedirConferencia(admin: SupabaseClient, id: string) {
+  const { data: cfg } = await admin.rpc("push_config");
+  if (!cfg?.aviso_chave) return;
+  const pedido = fetch(`${URL}/functions/v1/leitura-rascunho`, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${ANON}`, "x-aviso": cfg.aviso_chave }, body: JSON.stringify({ conferir: id }),
+  }).then((r) => r.text()).catch((e) => console.error("conferência não pedida", id, (e as Error).message));
+  // Espera só o aceite (202): a conferência roda na outra chamada.
+  await Promise.race([pedido, new Promise((r) => setTimeout(r, 8000))]);
+}
+
+/** A conferência de uma Leitura já gravada: refaz o contexto a partir do que o agente leu e grava o resultado. */
+async function conferirLinha(admin: SupabaseClient, id: string) {
+  const { data: l } = await admin.from("loja_leituras").select("id, portal_id, publicada, tipo, texto, acoes, perguntas, rascunho").eq("id", id).maybeSingle();
+  if (!l || l.publicada || l.tipo === "aviso" || !l.rascunho) return { pulou: true };
+  const r = l.rascunho as { numeros: Nums; relatorios?: string[]; missao?: Missao | null; para_camilla?: string; agente?: boolean };
+  const nums = r.numeros;
+  const out: Saida = { texto: String(l.texto ?? ""), acoes: ((l.acoes ?? []) as { t: string }[]).map((a) => a.t), perguntas: ((l.perguntas ?? []) as { p: string }[]).map((p) => p.p),
+    para_camilla: r.para_camilla ?? "", missao: r.missao ?? undefined };
+  const [extras, contexto, conversas, regrasExtra] = await Promise.all([
+    crediarioEConteudo(admin, l.portal_id, nums.semana_passada.de, nums.semana_passada.ate).catch(() => ({ crediario: null, conteudo: null })),
+    contextoDaLoja(admin, l.portal_id, nums.hoje).catch(() => ""),
+    faleComCamilla(admin, l.portal_id).catch(() => ""),
+    regrasDaConferencia(admin),
+  ]);
+  const conf = await conferir(out, nums, !!r.agente && !!CHAVE, extras, r.relatorios ?? [], cadastroDe(nums), contexto, conversas, regrasExtra);
+  // Só grava se ninguém mexeu no texto enquanto conferia.
+  await admin.from("loja_leituras").update({ retida: conf.ok ? null : conf.motivos.join("\n"), conferencia: conf, updated_at: new Date().toISOString() })
+    .eq("id", id).eq("publicada", false).eq("texto", l.texto);
+  return { ok: conf.ok };
 }
 
 /** Quem a loja é, além dos números: time (ou a falta dele), foco do Diagnóstico, plano da semana, reuniões e combinados abertos.
  *  Sem isso o agente manda "reúna o time" para quem vende sozinha (MILA, 14/12/2026). */
-async function contextoDaLoja(admin: SupabaseClient, portalId: string) {
+async function contextoDaLoja(admin: SupabaseClient, portalId: string, h = hoje()) {
   const desde = new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10);
   const [{ data: p }, { data: ficha }, { data: equipe }, { data: plano }, { data: reunioes }, { data: combinados }] = await Promise.all([
     admin.from("portais").select("responsavel, sem_equipe").eq("id", portalId).single(),
     admin.from("fichas").select("foco_curto, resultado_n1, indicador, fundamentos_trabalhando, condicao_especial, observacoes").eq("portal_id", portalId).maybeSingle(),
     admin.from("loja_equipe").select("nome, funcao").eq("portal_id", portalId).eq("ativo", true),
-    admin.from("loja_plano_mes").select("dados, status").eq("portal_id", portalId).eq("mes", hoje().slice(0, 7)).maybeSingle(),
+    admin.from("loja_plano_mes").select("dados, status").eq("portal_id", portalId).eq("mes", h.slice(0, 7)).maybeSingle(),
     admin.from("reunioes_gravadas").select("data, titulo, resumo_loja, interno").eq("portal_id", portalId).eq("status", "aprovada").gte("data", desde).order("data", { ascending: false }).limit(3),
     admin.from("loja_combinados").select("texto, quem, prazo").eq("portal_id", portalId).eq("status", "aberto").order("prazo", { ascending: true, nullsFirst: false }).limit(15),
   ]);
@@ -283,7 +504,7 @@ async function contextoDaLoja(admin: SupabaseClient, portalId: string) {
   if (ficha?.foco_curto || ficha?.resultado_n1) partes.push(`FOCO DO DIAGNÓSTICO (o contrato da loja; a leitura sempre puxa para ele): ${[ficha.foco_curto, ficha.resultado_n1, ficha.indicador ? `indicador ${ficha.indicador}` : "", (ficha.fundamentos_trabalhando ?? []).length ? `fundamentos que estamos trabalhando: ${(ficha.fundamentos_trabalhando as string[]).join(", ")}` : ""].filter(Boolean).join(" · ")}`);
   if (ficha?.condicao_especial) partes.push(`Condição especial da loja: ${ficha.condicao_especial}`);
   const d = (plano?.dados ?? {}) as { obs?: string; campanha?: string; semanas?: { foco?: string; conteudo?: string; exposicao?: string }[] };
-  const semanaDoMes = Math.min(4, Math.floor((Number(hoje().slice(8)) - 1) / 7));
+  const semanaDoMes = Math.min(4, Math.floor((Number(h.slice(8)) - 1) / 7));
   const sem = d.semanas?.[semanaDoMes];
   if (plano) partes.push(`PLANO DO MÊS (${plano.status === "ok" ? "aprovado" : "ainda em rascunho"}): ${[d.campanha ? `campanha: ${d.campanha}` : "", d.obs ? `por que o plano é assim: ${d.obs}` : "", sem ? `esta semana: ${[sem.foco, sem.conteudo ? `conteúdo: ${sem.conteudo}` : "", sem.exposicao ? `exposição: ${sem.exposicao}` : ""].filter(Boolean).join(" | ")}` : ""].filter(Boolean).join("\n")}. As ações da leitura seguem este plano: não invente campanha nem ação que contradiga o plano.`);
   const rs = (reunioes ?? []) as { data: string; titulo: string; resumo_loja: string | null; interno: string | null }[];
@@ -307,7 +528,7 @@ async function faleComCamilla(admin: SupabaseClient, portalId: string) {
   return linhas.map((x) => `${x.em.slice(8, 10)}/${x.em.slice(5, 7)} · ${x.quem}: ${x.t.replace(/\s+/g, " ").slice(0, 400)}`).join("\n").slice(-8000);
 }
 
-async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; final: unknown }[], portal: { loja?: string; responsavel?: string; tipo?: string } | null, nums: Nums, conversas = "", arquivos: { blocos: unknown[]; nomes: string[] } = { blocos: [], nomes: [] }, regras = "", contexto = ""): Promise<Saida> {
+async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; final: unknown }[], portal: { loja?: string; responsavel?: string; tipo?: string } | null, nums: Nums, conversas = "", arquivos: { blocos: unknown[]; nomes: string[] } = { blocos: [], nomes: [] }, regras = "", contexto = "", extras: { crediario: unknown; conteudo: unknown } = { crediario: null, conteudo: null }): Promise<Saida> {
   const client = new Anthropic({ apiKey: CHAVE });
   const r = await client.beta.messages.stream({
     model: MODELO, max_tokens: 32000,
@@ -318,8 +539,13 @@ async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; fina
     system: instrucoes,
     messages: [{ role: "user", content: [...arquivos.blocos, { type: "text", text: [
       arquivos.nomes.length
-        ? `Acima estão os relatórios que a loja subiu para esta semana (${arquivos.nomes.join(", ")}). Leia todos: é deles que saem os produtos que mais venderam, as categorias, as marcas, os tamanhos e o estoque de cada uma. Use só o que está escrito neles.`
-        : "A loja não subiu relatório de vendas por produto nem de estoque nesta semana: nos blocos de produtos e de estoque, diga o que dá para ler pelo caixa e peça o relatório que falta (vendas por produto ou o estoque por categoria).",
+        ? `Acima estão os relatórios da loja, cada um com a data em que ela mandou (${arquivos.nomes.join("; ")}). Leia todos: é deles que saem os produtos que mais venderam, as categorias, as marcas, os tamanhos, o estoque e o crediário. Use só o que está escrito neles e cite sempre a data ("pelo relatório de DD/MM…"). Relatório anterior à semana vale como base, sem urgência emprestada.`
+        : "A loja não mandou nenhum relatório (vendas por produto, estoque ou crediário): nos blocos de produtos, estoque e crediário, diga em uma frase que ele não veio e o que dá para ler pelo caixa, sem nomear produto. Não coloque o pedido do relatório nas ações.",
+      extras.crediario ? `CREDIÁRIO (foto do contas a receber, a mais recente primeiro; cite a data): ${JSON.stringify(extras.crediario)}` : "Sem foto do crediário no Hub: se nenhum relatório de crediário veio acima, o bloco crediario é uma frase dizendo que não veio (ou vazio, se a loja não vende a prazo).",
+      extras.conteudo ? `POSTS DA SEMANA (planejados no Hub e status; Publicado = foi ao ar; para quantos estão em cada status, use por_status, não conte à mão): ${JSON.stringify(extras.conteudo)}` : "Nenhum post planejado no Hub para a semana: no bloco conteudo, diga isso em uma frase e ligue com a sequência de conteúdo do foco.",
+      (nums.leitura_anterior as { perguntas?: { p: string; r: string }[] } | null)?.perguntas?.some((x) => x.r?.trim())
+        ? `RESPOSTAS DA LOJA às perguntas da Leitura anterior (abra o resumo por elas): ${JSON.stringify((nums.leitura_anterior as { perguntas: { p: string; r: string }[] }).perguntas.filter((x) => x.r?.trim()))}`
+        : "A loja não respondeu perguntas na Leitura anterior (ou não havia perguntas).",
       regras
         ? `${regras}\nUse essas regras para ler os relatórios e o caixa (o que é venda do dia e o que é só recebimento).`
         : "A loja ainda não respondeu as Regras do caixa no Hub. Se a diferença entre venda e recebido parecer vir de vale-presente, crédito da cliente, consórcio ou troca, diga isso em para_camilla e não trate como erro da loja.",
@@ -333,7 +559,7 @@ async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; fina
       nums.canais_semana_passada
         ? "A loja mede as vendas por canal (canais_semana_passada e canais_semana_retrasada, lançadas pela equipe; cada lançamento é uma venda). Inclua na leitura o comparativo dos canais: qual mais vendeu, qual rende mais por hora de trabalho, o P.A. e o ticket de cada um, e qual toma tempo demais para o que traz. Diga com clareza em qual canal vale investir o tempo da equipe nesta semana e qual reduzir. Se a venda do link ficou bem abaixo do caixa da semana, avise que parte das vendas não foi lançada por canal (o comparativo fica parcial)."
         : "",
-      "Monte a análise desta semana nos pilares. Responda só com o JSON pedido.",
+      "Monte a Leitura desta semana nos blocos, com 4 ou 5 ações só de gestão e venda e 2 ou 3 perguntas de fechamento. Responda só com o JSON pedido.",
     ].filter(Boolean).join("\n\n") }] }],
   }).finalMessage();
   const bloco = r.content.find((b) => b.type === "text");
@@ -357,14 +583,31 @@ Deno.serve(async (req) => {
     if (equipe !== true) return json({ erro: "Só a equipe pode rodar o agente da leitura." }, 403);
   }
 
+  const semanaFixa = typeof corpo?.semana === "string" && /^\d{4}-\d{2}-\d{2}$/.test(corpo.semana) ? segunda(corpo.semana) : undefined;
+  const regra = typeof corpo?.regra === "string" && /^leitura_agente[a-z0-9_]*$/.test(corpo.regra) ? corpo.regra : undefined;
+  // A segunda chamada: conferir uma Leitura já gravada (só pelo agendamento/chave).
+  if (corpo?.conferir && peloAgendamento) {
+    // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
+    EdgeRuntime.waitUntil(conferirLinha(admin, String(corpo.conferir)).catch((e) => console.error("conferência", corpo.conferir, (e as Error).message)));
+    return json({ ok: true, conferir: corpo.conferir }, 202);
+  }
   if (corpo?.portal_id) {
-    // Pelo agendamento (domingo, conferência do caixa): roda em segundo plano, sem segurar a chamada.
+    const o = { encaminhar: peloAgendamento && !corpo?.teste, teste: !!corpo?.teste, semanaFixa, regra };
+    // Teste: roda em segundo plano e guarda o resultado em leitura_testes (nada muda para a loja).
+    if (o.teste) {
+      // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
+      EdgeRuntime.waitUntil(rascunho(admin, String(corpo.portal_id), o)
+        .then((r) => admin.from("leitura_testes").insert({ portal_id: corpo.portal_id, semana: semanaFixa ?? null, regra: regra ?? "leitura_agente", resultado: r }))
+        .catch((e) => admin.from("leitura_testes").insert({ portal_id: corpo.portal_id, semana: semanaFixa ?? null, regra: regra ?? "leitura_agente", resultado: { erro: (e as Error).message } })));
+      return json({ ok: true, teste: true, portal_id: corpo.portal_id }, 202);
+    }
+    // Pelo agendamento (domingo): roda em segundo plano, sem segurar a chamada.
     if (peloAgendamento) {
       // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
-      EdgeRuntime.waitUntil(rascunho(admin, String(corpo.portal_id), false, true).catch((e) => console.error(corpo.portal_id, (e as Error).message)));
+      EdgeRuntime.waitUntil(rascunho(admin, String(corpo.portal_id), o).catch((e) => console.error(corpo.portal_id, (e as Error).message)));
       return json({ ok: true, portal_id: corpo.portal_id }, 202);
     }
-    try { return json(await rascunho(admin, String(corpo.portal_id), false, peloAgendamento)); } catch (e) { return json({ erro: (e as Error).message }, 500); }
+    try { return json(await rascunho(admin, String(corpo.portal_id), o)); } catch (e) { return json({ erro: (e as Error).message }, 500); }
   }
   if (corpo?.todas) {
     // Lojas ativas com acesso ao Hub ou com caixa lançado nas últimas 2 semanas.
@@ -376,7 +619,7 @@ Deno.serve(async (req) => {
     const com = new Set([...(perfis ?? []), ...(caixa ?? [])].map((x) => x.portal_id));
     const lista = (portais ?? []).filter((p) => p.tipo !== "Curso" && com.has(p.id)).map((p) => p.id as string);
     // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
-    EdgeRuntime.waitUntil((async () => { for (const id of lista) { try { await rascunho(admin, id, true); } catch (e) { console.error(id, (e as Error).message); } } })());
+    EdgeRuntime.waitUntil((async () => { for (const id of lista) { try { await rascunho(admin, id, { todas: true }); } catch (e) { console.error(id, (e as Error).message); } } })());
     return json({ ok: true, lojas: lista.length }, 202);
   }
   return json({ erro: "Informe portal_id ou todas." }, 400);

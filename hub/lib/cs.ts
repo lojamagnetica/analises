@@ -91,13 +91,13 @@ export async function painelCs(): Promise<PainelCs> {
       const faltam = passados.filter((d) => !dias.has(d));
       caixaCompleto = faltam.length === 0;
       if (faltam.length) al.push({ chave: "caixa", txt: faltam.length === 1 ? "Falta 1 dia de caixa nesta semana" : `Faltam ${faltam.length} dias de caixa nesta semana`, grave: faltam.length >= 2, destino: "/gestao/caixa",
-        msg: `${abertura(p)} Vi que ${faltam.length === 1 ? "falta 1 dia" : `faltam ${faltam.length} dias`} de caixa no portal da ${p.loja}. Lança agora (leva 2 minutos) e me avisa por aqui. Lembra que na segunda a Camilla analisa a semana das lojas com o caixa 100%, e a sua análise já vem personalizada.` });
+        msg: `${abertura(p)} Vi que ${faltam.length === 1 ? "falta 1 dia" : `faltam ${faltam.length} dias`} de caixa no portal da ${p.loja}. Lança agora (leva 2 minutos) e me avisa por aqui. Lembra que a Leitura da semana só sai na segunda para as lojas com o caixa 100% até sábado.` });
     } else if (acessos.length && semGestao && !(numeros ?? []).some((x) => x.portal_id === p.id)) {
       al.push({ chave: "numeros", txt: "Não mandou os números da semana passada", grave: true, msg: `${abertura(p)} Faltam os números da semana passada da ${p.loja}. Abre o portal, manda agora e me avisa. É com eles que a Camilla monta a sua análise.` });
     }
 
     const leit = (leituras ?? []).find((x) => x.portal_id === p.id);
-    // O rascunho da leitura nasce na segunda às 12h: na segunda ainda não é atraso; na terça é aviso; da quarta em diante, urgente.
+    // A Leitura nasce no domingo e sai na segunda de manhã: na segunda ainda não é atraso; na terça é aviso; da quarta em diante, urgente.
     const diaSemana = new Date(`${hoje()}T12:00:00`).getDay();
     if (!leit) { if (diaSemana !== 1) al.push({ chave: "leitura", txt: "Sem a leitura desta semana", grave: diaSemana !== 2, destino: "/inicio" }); }
     else if (!leit.publicada && leit.pronta) al.push({ chave: "leitura_pronta", txt: "Leitura encaminhada: falta a Camilla publicar", grave: false });

@@ -1,7 +1,8 @@
 "use client";
 
-// Leituras da semana: a Camilla passa loja por loja (as do acompanhamento), vê os números da semana passada,
-// parte do rascunho do Hub e escreve a visão e a orientação dela. Publicou, aparece no topo do Início da loja.
+// Leituras da semana: o agente gera no domingo e a Leitura publica na segunda de manhã.
+// Resumo da semana: todas as lojas numa tela, exceções (retidas pela conferência) em destaque; vetar, editar, liberar.
+// Loja por loja: os números da semana, o rascunho do Hub e o texto da Camilla. Publicou, aparece no topo do Início da loja.
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -10,31 +11,109 @@ import { dia, hoje, moeda } from "@/lib/formato";
 import { diaDeLoja } from "@/lib/feriados";
 import { somarDias } from "@/lib/acoes-mes";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { buscarLeitura, encaminharLeitura, montarRascunho, numerosDaLoja, publicarLeitura, semanaDe, semanaPassada, type Leitura } from "@/lib/leitura";
+import { buscarLeitura, desfazerVeto, encaminharLeitura, liberarLeituras, montarRascunho, numerosDaLoja, publicarLeitura, semanaDaLeitura, vetarLeitura, type Leitura } from "@/lib/leitura";
+import { confirmar } from "@/components/Confirmar";
 import { exibirLoja } from "@/lib/nome-loja";
 
 type Loja = { id: string; loja: string; tipo: string; whatsapp: string | null; responsavel: string | null };
+type Linha = Pick<Leitura, "id" | "portal_id" | "publicada" | "texto" | "rascunho" | "tipo" | "falta" | "retida" | "vetada" | "vetada_motivo" | "acoes">;
+type Situacao = { txt: string; cls: string; motivo?: string; excecao?: boolean; liberavel?: boolean; l?: Linha; vendeu: number };
 
 async function buscarLojas() {
   const sb = supabaseBrowser();
-  const semana = semanaDe(), passada = semanaPassada();
+  const semana = semanaDaLeitura(), passada = somarDias(semana, -7);
   const [{ data: portais }, { data: leituras }, { data: caixa }] = await Promise.all([
-    sb.from("portais").select("id, loja, tipo, whatsapp, responsavel").eq("ativo", true).eq("cs_acompanha", true).neq("tipo", "Curso").order("loja"),
-    sb.from("loja_leituras").select("portal_id, publicada, texto, rascunho").eq("semana", semana),
-    sb.from("loja_caixa").select("portal_id, dia").gte("dia", passada).lt("dia", semana),
+    sb.from("portais").select("id, loja, tipo, whatsapp, responsavel, cs_acompanha").eq("ativo", true).neq("tipo", "Curso").order("loja"),
+    sb.from("loja_leituras").select("id, portal_id, publicada, texto, rascunho, tipo, falta, retida, vetada, vetada_motivo, acoes").eq("semana", semana),
+    sb.from("loja_caixa").select("portal_id, dia, faturamento").gte("dia", passada).lt("dia", semana),
   ]);
   const diasLoja = Array.from({ length: 6 }, (_, i) => somarDias(passada, i)).filter(diaDeLoja);
   return {
-    lojas: (portais ?? []) as Loja[],
-    situacao: (id: string) => {
-      const l = (leituras ?? []).find((x) => x.portal_id === id);
-      if (l?.publicada) return { txt: "publicada", cls: "feito" };
-      if (l?.texto || l?.rascunho) return { txt: "rascunho pronto", cls: "alerta" };
-      const lancados = new Set((caixa ?? []).filter((c) => c.portal_id === id).map((c) => c.dia));
+    semana, passada,
+    // As do acompanhamento e qualquer outra que tenha Leitura ou aviso nesta semana (o portão de domingo cobre todas as lojas com acesso).
+    lojas: ((portais ?? []) as (Loja & { cs_acompanha: boolean })[]).filter((p) => p.cs_acompanha || (leituras ?? []).some((l) => l.portal_id === p.id)),
+    situacao: (id: string): Situacao => {
+      const l = (leituras ?? []).find((x) => x.portal_id === id) as Linha | undefined;
+      const dela = (caixa ?? []).filter((c) => c.portal_id === id);
+      const vendeu = dela.reduce((s, c) => s + Number(c.faturamento ?? 0), 0);
+      const base = { l, vendeu };
+      if (l?.publicada) return { ...base, txt: l.tipo === "aviso" ? "aviso publicado" : "publicada", cls: "feito" };
+      if (l?.tipo === "aviso") return { ...base, txt: "aviso: sem caixa", cls: "espera", motivo: `Faltou ${(l.falta ?? []).join(", ")}.`, liberavel: true };
+      if (l?.vetada) return { ...base, txt: "vetada", cls: "espera", motivo: l.vetada_motivo ?? "" };
+      if (l?.retida) return { ...base, txt: "retida", cls: "alerta", motivo: l.retida, excecao: true };
+      if (l?.texto || l?.rascunho) return { ...base, txt: "vai sair", cls: "feito", liberavel: true };
+      const lancados = new Set(dela.map((c) => c.dia));
       const faltam = diasLoja.filter((d) => !lancados.has(d)).length;
-      return faltam ? { txt: faltam === diasLoja.length ? "sem caixa" : `faltam ${faltam} dias de caixa`, cls: "espera" } : { txt: "sem rascunho", cls: "espera" };
+      return faltam ? { ...base, txt: faltam === diasLoja.length ? "sem caixa" : `faltam ${faltam} dias de caixa`, cls: "espera" } : { ...base, txt: "sem rascunho", cls: "espera", excecao: !!l };
     },
   };
+}
+
+/** A frase principal: o começo do texto da Leitura (até o primeiro ponto final). */
+function fraseDe(l?: Linha) {
+  const t = (l?.texto || l?.rascunho?.texto || "").replace(/^#+\s*\S.*\n/, "").replace(/\s+/g, " ").trim();
+  const m = t.match(/^.{20,220}?[.!?](\s|$)/);
+  return m ? m[0].trim() : t.slice(0, 200);
+}
+
+function Resumo({ dados, aoEditar, recarregar }: { dados: Awaited<ReturnType<typeof buscarLojas>>; aoEditar: (id: string) => void; recarregar: () => void }) {
+  const [vetando, setVetando] = useState<string | null>(null);
+  const [motivo, setMotivo] = useState("");
+  const [msg, setMsg] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const linhas = dados.lojas.map((l) => ({ loja: l, s: dados.situacao(l.id) }));
+  const ordem = (x: Situacao) => (x.excecao ? 0 : x.liberavel ? 1 : x.txt.startsWith("aviso") ? 2 : 3);
+  linhas.sort((a, b) => ordem(a.s) - ordem(b.s));
+  const liberaveis = linhas.filter((x) => x.s.liberavel && x.s.l).map((x) => x.s.l!.id);
+  const excecoes = linhas.filter((x) => x.s.excecao).length;
+  const tentar = async (f: () => Promise<unknown>, ok: string) => {
+    setMsg(""); setOcupado(true);
+    try { await f(); setMsg(ok); setVetando(null); setMotivo(""); recarregar(); } catch (e) { setMsg((e as Error).message); }
+    setOcupado(false);
+  };
+  return (
+    <div className="card">
+      <div className="linha entre mb" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+        <div>
+          <h2 style={{ margin: 0 }}>Resumo da semana</h2>
+          <small className="mudo">Gera no domingo e publica na segunda de manhã. {excecoes ? `${excecoes} ${excecoes === 1 ? "exceção" : "exceções"} para você olhar (em destaque).` : "Nenhuma exceção."}</small>
+        </div>
+        <button type="button" className="btn p peq" disabled={ocupado || !liberaveis.length}
+          onClick={async () => { if (await confirmar(`Liberar ${liberaveis.length} ${liberaveis.length === 1 ? "Leitura" : "Leituras e avisos"} agora? As retidas e vetadas ficam de fora.`, "Liberar")) tentar(async () => { const n = await liberarLeituras(liberaveis); setMsg(`${n} liberadas ✓`); }, `Liberadas ✓`); }}>
+          Liberar todas sem exceção ({liberaveis.length})
+        </button>
+      </div>
+      {msg && <div className="aviso mb">{msg}</div>}
+      <div style={{ display: "grid", gap: 8 }}>
+        {linhas.map(({ loja, s }) => (
+          <div key={loja.id} style={{ border: "1px solid var(--line)", borderLeft: s.excecao ? "4px solid var(--orange)" : "1px solid var(--line)", borderRadius: 12, padding: "10px 14px", background: s.excecao ? "var(--orange-soft)" : "transparent" }}>
+            <div className="linha entre" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+              <div className="linha" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+                <b>{exibirLoja(loja.loja)}</b>
+                <span className={`selo ${s.cls}`}>{s.txt}</span>
+                <small className="mudo">{s.vendeu ? `vendeu ${moeda(s.vendeu)} na semana` : "sem venda lançada"}</small>
+              </div>
+              <div className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
+                {s.l && !s.l.publicada && <button type="button" className="btn s peq" onClick={() => aoEditar(loja.id)}>Editar</button>}
+                {s.l && !s.l.publicada && s.l.tipo !== "aviso" && !s.l.vetada && <button type="button" className="btn s peq" onClick={() => { setVetando(loja.id); setMotivo(""); }}>Vetar</button>}
+                {s.l?.vetada && <button type="button" className="btn s peq" disabled={ocupado} onClick={() => tentar(() => desfazerVeto(s.l!.id), "Veto desfeito.")}>Desfazer veto</button>}
+                {s.liberavel && s.l && <button type="button" className="btn s peq" disabled={ocupado} onClick={() => tentar(() => liberarLeituras([s.l!.id]), `${exibirLoja(loja.loja)} liberada ✓`)}>Liberar</button>}
+              </div>
+            </div>
+            {s.motivo && <div style={{ marginTop: 6 }}><small><b>{s.excecao ? "Por que ficou retida: " : s.txt === "vetada" ? "Motivo do veto: " : ""}</b>{s.motivo}</small></div>}
+            {!s.motivo && s.l && s.l.tipo !== "aviso" && fraseDe(s.l) && <div style={{ marginTop: 6 }}><small className="mudo">{fraseDe(s.l)}</small></div>}
+            {vetando === loja.id && (
+              <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
+                <input value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por que não sai? (o agente aprende com isso)" style={{ flex: 1, minWidth: 220 }} />
+                <button type="button" className="btn p peq" disabled={ocupado || !motivo.trim()} onClick={() => tentar(() => vetarLeitura(s.l!.id, motivo.trim()), "Vetada. Não sai para a loja.")}>Vetar</button>
+                <button type="button" className="btn s peq" onClick={() => setVetando(null)}>Cancelar</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function Editor({ loja, aoPublicar }: { loja: Loja; aoPublicar: () => void }) {
@@ -111,20 +190,26 @@ export default function Leituras() {
   const { dados, recarregar } = useDados(() => buscarLojas(), []);
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const [montando, setMontando] = useState("");
+  const [aba, setAba] = useState<"resumo" | "loja">("resumo");
   if (!dados) return <Carregando />;
   const { lojas, situacao } = dados;
-  const atual = lojas.find((l) => l.id === escolhida) ?? lojas.find((l) => situacao(l.id).txt !== "publicada") ?? lojas[0];
+  const atual = lojas.find((l) => l.id === escolhida) ?? lojas.find((l) => !situacao(l.id).txt.includes("publicad")) ?? lojas[0];
   const proxima = () => {
     const i = lojas.findIndex((l) => l.id === atual?.id);
-    const depois = [...lojas.slice(i + 1), ...lojas.slice(0, i)].find((l) => situacao(l.id).txt !== "publicada");
+    const depois = [...lojas.slice(i + 1), ...lojas.slice(0, i)].find((l) => !situacao(l.id).txt.includes("publicad"));
     if (depois) setEscolhida(depois.id);
     recarregar();
   };
-  const publicadas = lojas.filter((l) => situacao(l.id).txt === "publicada").length;
+  const publicadas = lojas.filter((l) => situacao(l.id).txt.includes("publicad")).length;
 
   return (
     <>
-      <Titulo titulo="Leituras da semana" sub={`Semana de ${dia(semanaPassada())} a ${dia(somarDias(semanaPassada(), 5))}. Loja por loja: os números da semana, o rascunho do Hub como ponto de partida e a sua visão e orientação. Publicou, aparece no topo do Início da loja.`} />
+      <Titulo titulo="Leituras da semana" sub={`Semana de ${dia(dados.passada)} a ${dia(somarDias(dados.passada, 5))}. A Leitura gera no domingo e publica na segunda de manhã. No resumo você veta, edita ou libera; loja por loja, ajusta o texto.`} />
+      <div className="linha mb" style={{ gap: 8 }}>
+        <button type="button" className={`btn ${aba === "resumo" ? "p" : "s"} peq`} onClick={() => setAba("resumo")}>Resumo da semana</button>
+        <button type="button" className={`btn ${aba === "loja" ? "p" : "s"} peq`} onClick={() => setAba("loja")}>Loja por loja</button>
+      </div>
+      {aba === "resumo" ? <Resumo dados={dados} recarregar={recarregar} aoEditar={(id) => { setEscolhida(id); setAba("loja"); }} /> : <>
       <div className="linha mb" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
         <span className="mudo">{publicadas} de {lojas.length} publicadas</span>
         <button type="button" className="btn s peq" onClick={async () => {
@@ -149,6 +234,7 @@ export default function Leituras() {
           {atual && <Editor key={atual.id} loja={atual} aoPublicar={proxima} />}
         </div>
       )}
+      </>}
     </>
   );
 }

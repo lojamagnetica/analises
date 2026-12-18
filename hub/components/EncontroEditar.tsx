@@ -25,7 +25,7 @@ export function EncontroEditar() {
       ev.preventDefault();
       try { await salvarEncontro(v); setAviso("Salvo. Já aparece no Início e em Reuniões de todas as mentoradas."); } catch (x) { setAviso((x as Error).message); }
     }}>
-      <h3 style={{ marginTop: 0 }}>👥 Encontro em grupo da mentoria</h3>
+      <h3 style={{ marginTop: 0 }}>Encontro em grupo da mentoria</h3>
       <p className="ajuda" style={{ marginTop: -4 }}>Um link fixo do Meet para todas as mentoradas. O Hub calcula sozinho a data do próximo encontro e mostra o botão &quot;Entrar na sala&quot;.</p>
       <div className="grade g2" style={{ gap: "0 12px" }}>
         <div><label className="rotulo" htmlFor="eg-titulo">Nome</label><input id="eg-titulo" type="text" value={v.titulo} onChange={(x) => muda({ titulo: x.target.value })} /></div>

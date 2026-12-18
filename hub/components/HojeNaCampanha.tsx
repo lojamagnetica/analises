@@ -26,7 +26,7 @@ export function CampanhaNoTopo({ c: inicial }: { c: Campanha }) {
   if (!cores) {
     return (
       <Link href="/campanha" className="campanha">
-        <small>🎁 {c.chamada || "Sua campanha"}</small>
+        <small>{c.chamada || "Sua campanha"}</small>
         <div className="nome">{c.nome}</div>
         <div style={{ fontSize: 13, opacity: 0.9 }}>{semana}</div>
         <div className="barra"><i style={{ width: `${Math.max(s.pct, 4)}%` }} /></div>

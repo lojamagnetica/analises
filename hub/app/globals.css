@@ -1,69 +1,80 @@
-/* magnética.hub: códigos visuais "lojas magnéticas" (preto, grafite, pedra, névoa, off-white). Lato no texto e Outfit nos títulos e no nome. */
+/* magnética.hub · pele 2026 (dez/2026, aprovada pela Camilla): base marfim quente, bordô de assinatura, chocolate/preto quente.
+   Títulos e números de destaque em Cormorant Garamond (serifada editorial); textos e dados em Jost. Paleta fechada:
+   nada de branco puro, verde ou dourado de painel; status só em tons da paleta, diferenciados por tom e rótulo. */
 :root {
-  --bg: #F4F2EC;           /* off-white */
-  --card: #FBFAF7;
-  --soft: #ECEAE4;
-  --line: #D9D6CF;         /* névoa */
-  --ink: #1A1A18;          /* preto: títulos */
-  --text: #3A3A36;         /* grafite */
-  --muted: #74726C;        /* pedra (um tom mais escuro, para ler bem) */
-  --red: #1A1A18;          /* destaque: botões, faixas e marcadores em preto */
-  --red-soft: #ECEAE4;
-  --sobre-red: #F4F2EC;    /* texto em cima do destaque */
-  --accent: #1A1A18;
-  --accent-soft: #ECEAE4;
-  --purple: #1A1A18;
-  --purple-soft: #ECEAE4;
-  --green: #74726C;
-  --green-soft: #ECEAE4;
-  --feito: #4E6B55;         /* verde discreto só para o que está feito */
-  --feito-soft: #E3EAE2;
-  --blue: #3A3A36;
-  --blue-soft: #ECEAE4;
-  --orange: #9A5B3F;        /* único tom de atenção: atraso e novidade (terra discreto) */
-  --orange-soft: #F1E7E0;
-  --yellow: #ECEAE4;
-  --side: #1A1A18;         /* barra lateral preta */
-  --side-2: #2A2A27;
-  --side-3: #3A3A36;
-  --side-text: #F4F2EC;
-  --side-muted: #8C8A84;
-  --grad: linear-gradient(120deg, #1A1A18, #3A3A36);
-  --radius: 14px;
+  --bg: #F3ECE1;           /* marfim quente */
+  --card: #FCF8F1;         /* cartão em marfim claro (nunca branco puro) */
+  --soft: #EFE5D8;         /* areia */
+  --line: #E4D6C4;
+  --ink: #24150F;          /* chocolate: títulos */
+  --text: #3D2B23;
+  --muted: #806B5D;
+  --red: #6E1020;          /* bordô de assinatura: botões, destaques, ativo */
+  --red-soft: #F3E2DF;
+  --sobre-red: #FBF5EC;
+  --accent: #6E1020;
+  --accent-soft: #F3E2DF;
+  --purple: #6E1020;
+  --purple-soft: #F3E2DF;
+  --green: #806B5D;
+  --green-soft: #EFE5D8;
+  --feito: #6E1020;         /* feito: bordô com o rótulo/✓ (paleta fechada) */
+  --feito-soft: #F3E2DF;
+  --blue: #3D2B23;
+  --blue-soft: #EFE5D8;
+  --orange: #9C4636;        /* atenção e novidade: bordô-terra, mais quente que o bordô */
+  --orange-soft: #F4E4DC;
+  --yellow: #EFE5D8;
+  --side: #120B09;         /* barra lateral: preto quente */
+  --side-2: #241814;
+  --side-3: #3A2923;
+  --side-text: #F4ECE0;
+  --side-muted: #B39C89;
+  --side-grupo: #CBB29A;
+  --grad: linear-gradient(120deg, #4A0A16, #6E1020 55%, #8A1B2E);
+  --sombra: 0 1px 2px rgba(60, 28, 20, .05), 0 12px 30px rgba(92, 46, 30, .09);
+  --radius: 20px;
   --fs: 15px;
-  --font: "Lato", "Helvetica Neue", Arial, sans-serif;
-  --font-marca: "Outfit", "Lato", sans-serif;
+  --font: "Jost", "Helvetica Neue", Arial, sans-serif;
+  --font-marca: "Cormorant Garamond", Georgia, serif;
+  /* Seda bordô: o espaço da foto enquanto a loja não sobe a dela (nunca foto de banco). */
+  --seda: radial-gradient(60% 80% at 85% 20%, rgba(255, 205, 210, .28), transparent 55%),
+    radial-gradient(45% 60% at 62% 70%, rgba(255, 190, 200, .16), transparent 60%),
+    radial-gradient(70% 90% at 20% 110%, rgba(25, 0, 6, .6), transparent 60%),
+    repeating-radial-gradient(140% 90% at 110% -20%, rgba(255, 255, 255, .0) 0 26px, rgba(255, 220, 225, .10) 34px, rgba(0, 0, 0, .14) 46px, rgba(255, 255, 255, 0) 58px),
+    linear-gradient(125deg, #3A0610 0%, #64101F 36%, #8C1D33 58%, #520918 100%);
   --max: 1180px;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --bg: #121211;
-  --card: #1A1A18;
-  --soft: #222220;
-  --line: #3A3A36;
-  --ink: #F4F2EC;
-  --text: #D9D6CF;
-  --muted: #8C8A84;
-  --red: #F4F2EC;
-  --red-soft: #2A2A27;
-  --sobre-red: #1A1A18;
-  --accent: #F4F2EC;
-  --accent-soft: #2A2A27;
-  --purple: #F4F2EC;
-  --purple-soft: #2A2A27;
-  --green: #8C8A84;
-  --green-soft: #2A2A27;
-  --feito: #8FB394;
-  --feito-soft: #1C261E;
-  --blue: #D9D6CF;
-  --blue-soft: #2A2A27;
-  --orange: #D29A7C;
-  --orange-soft: #2E231D;
-  --yellow: #2A2A27;
-  --side: #0C0C0B;
-  --side-2: #1F1F1D;
-  --side-3: #3A3A36;
+  --bg: #130D0B;
+  --card: #1D1411;
+  --soft: #281C18;
+  --line: #3A2923;
+  --ink: #F4ECE0;
+  --text: #E2D4C4;
+  --muted: #A8927F;
+  --red: #8E1A2E;
+  --red-soft: #2E1519;
+  --sobre-red: #FBF5EC;
+  --accent: #D88E99;
+  --accent-soft: #2E1519;
+  --purple: #D88E99;
+  --purple-soft: #2E1519;
+  --green: #A8927F;
+  --green-soft: #281C18;
+  --feito: #D88E99;
+  --feito-soft: #2E1519;
+  --blue: #E2D4C4;
+  --blue-soft: #281C18;
+  --orange: #D99A86;
+  --orange-soft: #33201A;
+  --yellow: #281C18;
+  --side: #0B0706;
+  --side-2: #1F1512;
+  --side-3: #3A2923;
+  --sombra: 0 1px 2px rgba(0, 0, 0, .3), 0 12px 30px rgba(0, 0, 0, .35);
   color-scheme: dark;
 }
 :root[data-largo="1"] { --max: 1600px; }
@@ -72,9 +83,9 @@
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--fs); line-height: 1.5; }
 h1, h2, h3, h4 { color: var(--ink); margin: 0 0 .35em; line-height: 1.2; font-weight: 700; }
-h1, h2 { font-family: var(--font-marca); font-weight: 500; letter-spacing: -.015em; }
-h1 { font-size: 1.75em; }
-h2 { font-size: 1.2em; }
+h1, h2 { font-family: var(--font-marca); font-weight: 600; letter-spacing: -.01em; font-variant-numeric: lining-nums; }
+h1 { font-size: 2.15em; line-height: 1.08; }
+h2 { font-size: 1.45em; }
 h3 { font-size: 1.02em; }
 a { color: var(--red); }
 button, input, textarea, select { font: inherit; color: inherit; }
@@ -166,8 +177,8 @@ p { margin: 0 0 .8em; }
 }
 .redondo:hover { color: var(--ink); border-color: var(--muted); }
 .redondo svg { width: 18px; height: 18px; }
-.redondo.ia { background: #25D366; border-color: #25D366; color: #fff; }
-.redondo.ia:hover { background: #1EBE5A; border-color: #1EBE5A; color: #fff; }
+.redondo.ia { background: var(--red); border-color: var(--red); color: var(--sobre-red); }
+.redondo.ia:hover { filter: brightness(.95); color: var(--sobre-red); }
 /* Caixa do Fale com a Camilla no topo (equipe): fica vermelha quando tem loja esperando resposta. */
 .caixa-topo { height: 40px; padding: 0 14px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--muted); display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; text-decoration: none; }
 .caixa-topo svg { width: 18px; height: 18px; }
@@ -772,6 +783,89 @@ i.mes-ponto { min-width: 12px; width: 12px; height: 12px; background: var(--c); 
 .plano-marco input { margin-top: 2px; }
 .plano-ponto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
 
+<<<<<<< HEAD
 /* Confirmação na própria tela (components/Confirmar.tsx), no lugar das janelas do navegador. */
 .confirmar-fundo { position: fixed; inset: 0; z-index: 1000; background: rgba(26,26,24,.45); display: grid; place-items: center; padding: 16px; }
 .confirmar-caixa { width: min(440px, 100%); max-height: 80vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+=======
+
+/* ═════ Pele 2026 · componentes (o mesmo cartão, botão e pill em todas as páginas, nos dois portais) ═════ */
+.card { border-radius: var(--radius); box-shadow: var(--sombra); border-color: var(--line); padding: 22px 24px; }
+.btn { border-radius: 999px; padding: 11px 22px; font-weight: 500; letter-spacing: .01em; }
+.btn.p { box-shadow: 0 6px 16px rgba(110, 16, 32, .22); }
+.btn.s { background: transparent; border: 1px solid color-mix(in srgb, var(--red) 35%, var(--line)); color: var(--ink); }
+.btn.s:hover { border-color: var(--red); color: var(--red); }
+.btn.b { background: var(--sobre-red); color: var(--red); }
+.btn.peq { padding: 7px 14px; border-radius: 999px; }
+.btn-contorno { border-radius: 999px; }
+.chip { border-radius: 999px; padding: 6px 14px; }
+.chip.escolhido { background: var(--red); color: var(--sobre-red); border-color: var(--red); }
+.selo { font-weight: 600; letter-spacing: .01em; padding: 4px 12px; }
+.selo.feito { background: var(--red); color: var(--sobre-red); }
+.aviso { border-radius: 16px; }
+input[type=checkbox], input[type=radio] { accent-color: var(--red); }
+input[type=text], input[type=email], input[type=password], input[type=number], input[type=date], input[type=datetime-local], input[type=url], input[type=month], input[type=time], textarea, select { border-radius: 14px; background: var(--card); }
+.secao { font-size: 11.5px; font-weight: 600; letter-spacing: .2em; color: var(--muted); }
+.secao::before { background: var(--red); }
+.tabela { font-variant-numeric: tabular-nums; }
+.tabela th { font-size: 11px; font-weight: 600; letter-spacing: .14em; }
+.atalho { border-radius: 18px; box-shadow: var(--sombra); }
+.atalho .quadrado, .tudo h3 .quadrado { background: var(--red-soft); color: var(--red); }
+.quadrado { border-radius: 14px; }
+.loja-foco { border-radius: 999px; box-shadow: var(--sombra); }
+.capa-num, .mb-anel b { font-variant-numeric: lining-nums; }
+/* Número de destaque em serifada (use a classe .num em valores grandes). */
+.num { font-family: var(--font-marca); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -.01em; }
+/* Rótulo em caixa-alta pequena com tracking. */
+.rotulo-pequeno { font-size: 11px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+
+/* Barra lateral: preto quente, item ativo em bordô com brilho suave. */
+.side { background: var(--side); }
+.nav-item { letter-spacing: .1em; font-size: 13px; font-weight: 600; text-transform: uppercase; }
+.nav-item.ativo { background: var(--red); box-shadow: 0 0 0 1px rgba(255, 255, 255, .06), 0 8px 22px rgba(142, 26, 46, .45); }
+.nav-item.ia { text-transform: none; letter-spacing: .01em; font-size: 14.5px; font-weight: 500; border-color: color-mix(in srgb, var(--red) 70%, #fff 0%); background: rgba(110, 16, 32, .14); }
+.nav-grupo { color: var(--side-grupo); font-size: 12px; font-weight: 600; letter-spacing: .18em; }
+.nav-sub { border-left-color: var(--side-3); }
+.nav-sub a { text-transform: none; letter-spacing: .01em; }
+.nav-sub a.ativo { background: var(--red); color: #fff; }
+.tranca { width: 15px !important; height: 15px !important; opacity: .65; flex-shrink: 0; }
+.nav-item .tranca { margin-left: 8px; }
+.em-breve { background: rgba(255, 255, 255, .08); color: var(--side-muted); }
+.side-topo b { font-family: var(--font-marca); font-size: 25px; font-weight: 600; }
+.avatar { background: var(--red); color: var(--sobre-red); }
+.online { background: #D88E99; }
+.pe-botoes a, .pe-botoes button { border-radius: 999px; }
+.faixa { background: var(--side); }
+
+/* Herói do Início: a foto da loja (ou a seda bordô) com camadas: degradê bordô, texto e o Contrato de Foco flutuando em vidro. */
+.heroi {
+  position: relative; overflow: hidden; border: 0; border-radius: 26px; padding: 34px 36px 52px; min-height: 230px; align-items: flex-start;
+  background: linear-gradient(90deg, rgba(92, 10, 24, .97) 0%, rgba(110, 16, 32, .90) 38%, rgba(110, 16, 32, .35) 70%, rgba(40, 6, 12, .15) 100%), var(--foto-loja, var(--seda));
+  background-size: cover; background-position: center; box-shadow: 0 18px 40px rgba(92, 20, 30, .28);
+}
+.heroi h1 { font-family: var(--font-marca); font-weight: 600; font-size: 2.6em; letter-spacing: -.01em; color: var(--sobre-red); }
+.heroi > div:first-child { flex: 1 1 340px; }
+.heroi .meet { background: rgba(36, 12, 14, .38); border: 1px solid rgba(255, 240, 230, .22); border-radius: 20px; backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 14px 34px rgba(20, 4, 8, .35); }
+.heroi .meet.foco { order: 2; flex: 0 1 440px; margin-left: auto; padding: 18px 22px; flex-direction: column; align-items: stretch; align-self: flex-start; gap: 10px; }
+.heroi .meet.foco .foco-texto, .heroi .meet.foco .foco-linha { flex: 0 0 auto; }
+.heroi .meet.foco .foco-linha { font-size: 13px; }
+.heroi .trocar-foto { position: absolute; right: 14px; bottom: 12px; font-size: 12px; color: rgba(251, 245, 236, .85); background: rgba(20, 6, 8, .35); border: 1px solid rgba(255, 240, 230, .25); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.capa-foto { position: relative; overflow: hidden; border-radius: 24px; color: var(--sobre-red);
+  background: linear-gradient(100deg, rgba(92, 10, 24, .96) 0%, rgba(110, 16, 32, .85) 45%, rgba(110, 16, 32, .25) 100%), var(--foto-loja, var(--seda)); background-size: cover; background-position: center; }
+.capa-foto h1, .capa-foto h2, .capa-foto h3, .capa-foto b { color: var(--sobre-red); }
+.capa-foto .mudo, .capa-foto small { color: rgba(251, 245, 236, .78); }
+@media (max-width: 760px) { .heroi { padding: 26px 22px; } .heroi h1 { font-size: 2em; } .heroi .meet.foco { flex: 1 1 100%; } }
+
+/* Títulos de cartão em serifada (Lista da vez, Clientes para chamar…). */
+.titulo-serif { font-family: var(--font-marca); font-weight: 600; font-size: 24px; color: var(--ink); line-height: 1.15; }
+/* Cartão de destaque em bordô (Objetivo de hoje): texto marfim. */
+.card-bordo { background: linear-gradient(135deg, #5C0A19, #6E1020 55%, #84192D) !important; color: var(--sobre-red); border-color: transparent !important; box-shadow: 0 14px 30px rgba(92, 20, 30, .28); }
+.card-bordo .mudo, .card-bordo small, .card-bordo .ajuda { color: rgba(251, 245, 236, .78); }
+.card-bordo b, .card-bordo p { color: var(--sobre-red); }
+.card-bordo input[type=checkbox] { accent-color: var(--sobre-red); }
+
+/* Números de destaque escritos com estilo direto nas páginas (peso 800, 20px ou mais): serifada editorial em todo o Hub. */
+[style*="font-weight: 800"][style*="font-size: 2"], [style*="font-weight: 800"][style*="font-size: 3"], [style*="font-weight: 800"][style*="font-size: 4"] {
+  font-family: var(--font-marca); font-weight: 600 !important; font-variant-numeric: lining-nums; letter-spacing: -.01em;
+}
+>>>>>>> origin/main

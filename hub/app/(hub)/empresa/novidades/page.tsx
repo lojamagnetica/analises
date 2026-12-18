@@ -33,7 +33,7 @@ function Avisos() {
   };
   return (
     <div className={`card mb card-borda`} style={{ ["--c" as string]: s === "ativo" ? "var(--green)" : "var(--red)" }}>
-      <h3 style={{ margin: "0 0 4px" }}>🔔 Avisos no celular {s === "ativo" && <span className="selo feito" style={{ marginLeft: 6 }}>ligados</span>}</h3>
+      <h3 style={{ margin: "0 0 4px" }}>Avisos no celular {s === "ativo" && <span className="selo feito" style={{ marginLeft: 6 }}>ligados</span>}</h3>
       <p style={{ margin: "0 0 10px", fontSize: 14.5 }}>{TEXTO[s]}</p>
       <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
         {s === "desligado" && <button type="button" className="btn p peq" disabled={ocupado} onClick={() => fazer(ativarAvisos, "Pronto! Os avisos estão ligados neste celular.")}>Ligar os avisos neste celular</button>}

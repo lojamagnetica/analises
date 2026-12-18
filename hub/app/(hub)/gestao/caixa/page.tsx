@@ -328,7 +328,7 @@ function FechamentoCaixa() {
       <AulaDoCaixa />
       {comErro.length > 0 && (
         <div className="aviso mb" role="alert">
-          <b style={{ fontSize: 15.5 }}>⚠️ {comErro.length === 1 ? "1 dia do caixa precisa de correção" : `${comErro.length} dias do caixa precisam de correção`}</b>
+          <b style={{ fontSize: 15.5 }}>{comErro.length === 1 ? "1 dia do caixa precisa de correção" : `${comErro.length} dias do caixa precisam de correção`}</b>
           {comErro.map(({ c, p }) => (
             <div key={c.id} className="linha entre mt" style={{ gap: 8, flexWrap: "wrap" }}>
               <span><b>{dia(c.dia)}{c.loja ? ` · ${c.loja}` : ""}</b>: {juntar(p)}.</span>
@@ -579,7 +579,7 @@ function FechamentoCaixa() {
               </tbody>
             </table>
           </div>
-          {tudo.premiacao && <div className="aviso ok mt" style={{ whiteSpace: "pre-wrap" }}><b>🏆 Premiação do mês</b>{"\n"}{tudo.premiacao}</div>}
+          {tudo.premiacao && <div className="aviso ok mt" style={{ whiteSpace: "pre-wrap" }}><b>Premiação do mês</b>{"\n"}{tudo.premiacao}</div>}
         </div>
       )}
 

@@ -18,7 +18,7 @@ export function AvisosDaLoja() {
   if (!s || s === "ativo" || s === "sem-suporte") return null;
   return (
     <div className="card card-borda mt mb" style={{ ["--c" as string]: "var(--orange)" }}>
-      <h3 style={{ margin: "0 0 4px" }}>🔔 Ligue os avisos no celular</h3>
+      <h3 style={{ margin: "0 0 4px" }}>Ligue os avisos no celular</h3>
       <p className="mudo" style={{ margin: "0 0 8px" }}>{TEXTO[s]}</p>
       {s === "desligado" && (
         <button type="button" className="btn p peq" disabled={ocupado} onClick={async () => {

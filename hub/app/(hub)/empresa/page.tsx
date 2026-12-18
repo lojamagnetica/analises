@@ -166,7 +166,7 @@ export default function PainelEmpresa() {
 
         {proximosAniversarios.length > 0 && (
           <div className="card">
-            <h2>🎂 Aniversários das clientes</h2>
+            <h2>Aniversários das clientes</h2>
             {proximosAniversarios.map((a) => (
               <div key={a.id} className="linha entre" style={{ padding: "4px 0" }}>
                 <span><b>{a.responsavel || a.loja}</b> <small className="mudo">· {a.loja} · {dia(a.aniversario as string).slice(0, 5)}</small></span>

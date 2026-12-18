@@ -75,11 +75,11 @@ export function QuadroDoMes({ q, nomeMes, portalId }: { q: Quadro; nomeMes: stri
           <Itens itens={q.feito.map((texto) => ({ texto }))} />
         </div>
         <div>
-          <small className="mudo"><b>🚀 O que acelerar</b></small>
+          <small className="mudo"><b>O que acelerar</b></small>
           <Combinados portalId={portalId} reserva={q.acelerar} mes={q.mes} />
         </div>
         <div>
-          <small className="mudo"><b>🗓️ O plano de {nomeMes}</b></small>
+          <small className="mudo"><b>O plano de {nomeMes}</b></small>
           <Itens itens={q.plano} />
         </div>
       </div>}

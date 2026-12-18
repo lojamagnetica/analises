@@ -32,7 +32,7 @@ function Bloco({ c, portalId }: { c: Ciclo; portalId: string }) {
       {missao && (
         <>
           <div className="linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
-            <small className="mudo">🎯 Missão da semana {semana} de {c.semanas}</small>
+            <small className="mudo">Missão da semana {semana} de {c.semanas}</small>
             <Link className="link-loja" href="/ciclo" style={{ fontSize: 13 }}>ver o placar dos 90 dias</Link>
           </div>
           <div><b>{missao.titulo}</b></div>

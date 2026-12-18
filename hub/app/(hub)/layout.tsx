@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import { ConversaAberta } from "@/components/ConversaAberta";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -165,7 +166,7 @@ function Casca({ children }: { children: React.ReactNode }) {
           )}
           {destino || semVideo ? <Carregando /> : travado && ent && req ? <Bloqueado req={req} entrada={ent} faltamEtapas={hub.persFaltam} /> : areaTrancada ? (
             <div className="card" style={{ textAlign: "center", padding: 40, marginTop: 24 }}>
-              <div style={{ fontSize: 40 }}>🔒</div>
+              <div style={{ display: "grid", placeItems: "center", color: "var(--red)" }}><Icone nome="lock" tamanho={40} /></div>
               <h2 style={{ margin: "8px 0" }}>{areaTrancada.rotulo} abre em breve</h2>
               <p className="mudo" style={{ margin: 0 }}>A Camilla libera esta parte no momento certo da sua jornada.</p>
             </div>

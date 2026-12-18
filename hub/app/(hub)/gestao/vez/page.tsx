@@ -119,7 +119,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
         {resumo.total === 0 ? <p className="mudo" style={{ margin: 0 }}>Nenhum atendimento registrado neste dia.</p> : (
           <>
             <b>Por vendedora</b>
-            {resumo.porPessoa.map((p) => <Linha key={p.nome} rotulo={p.nome.split(" ")[0]} valor={p.total} max={Math.max(...resumo.porPessoa.map((x) => x.total))} cor="#2E9D57" extra={` · ${p.vendeu} venda${p.vendeu === 1 ? "" : "s"} (${pct(p.conversao)})`} />)}
+            {resumo.porPessoa.map((p) => <Linha key={p.nome} rotulo={p.nome.split(" ")[0]} valor={p.total} max={Math.max(...resumo.porPessoa.map((x) => x.total))} cor="#6E1020" extra={` · ${p.vendeu} venda${p.vendeu === 1 ? "" : "s"} (${pct(p.conversao)})`} />)}
             <b style={{ display: "block", marginTop: 14 }}>Fluxo por horário</b>
             {resumo.porHora.map((h) => <Linha key={h.hora} rotulo={`${h.hora}h`} valor={h.total} max={maxHora} extra={h.vendeu ? ` · ${h.vendeu} venda${h.vendeu === 1 ? "" : "s"}` : ""} />)}
             {resumo.motivos.length > 0 && (

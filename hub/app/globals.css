@@ -2,37 +2,37 @@
    Títulos e números de destaque em Cormorant Garamond (serifada editorial); textos e dados em Jost. Paleta fechada:
    nada de branco puro, verde ou dourado de painel; status só em tons da paleta, diferenciados por tom e rótulo. */
 :root {
-  --bg: #F3ECE1;           /* marfim quente */
-  --card: #FCF8F1;         /* cartão em marfim claro (nunca branco puro) */
-  --soft: #EFE5D8;         /* areia */
-  --line: #E4D6C4;
-  --ink: #24150F;          /* chocolate: títulos */
-  --text: #3D2B23;
-  --muted: #806B5D;
-  --red: #6E1020;          /* bordô de assinatura: botões, destaques, ativo */
-  --red-soft: #F3E2DF;
-  --sobre-red: #FBF5EC;
-  --accent: #6E1020;
-  --accent-soft: #F3E2DF;
-  --purple: #6E1020;
-  --purple-soft: #F3E2DF;
-  --green: #806B5D;
-  --green-soft: #EFE5D8;
-  --feito: #6E1020;         /* feito: bordô com o rótulo/✓ (paleta fechada) */
-  --feito-soft: #F3E2DF;
-  --blue: #3D2B23;
-  --blue-soft: #EFE5D8;
-  --orange: #9C4636;        /* atenção e novidade: bordô-terra, mais quente que o bordô */
-  --orange-soft: #F4E4DC;
-  --yellow: #EFE5D8;
-  --side: #120B09;         /* barra lateral: preto quente */
-  --side-2: #241814;
-  --side-3: #3A2923;
-  --side-text: #F4ECE0;
-  --side-muted: #B39C89;
-  --side-grupo: #CBB29A;
-  --grad: linear-gradient(120deg, #4A0A16, #6E1020 55%, #8A1B2E);
-  --sombra: 0 1px 2px rgba(60, 28, 20, .05), 0 12px 30px rgba(92, 46, 30, .09);
+  --bg: #FBF8F5;           /* papel quase branco quente (Composição A, escolhida pela Camilla em 18/12/2026) */
+  --card: #FFFDFB;         /* cartão: papel claríssimo, com borda definida */
+  --soft: #F5EEE7;
+  --line: #DCC9B8;
+  --ink: #1C100C;          /* chocolate quase preto: títulos */
+  --text: #2B1B15;
+  --muted: #6E5A4E;
+  --red: #7A0E24;          /* bordô de assinatura: botões, destaques, ativo */
+  --red-soft: #F6E1E5;
+  --sobre-red: #FFF8F3;
+  --accent: #7A0E24;
+  --accent-soft: #F6E1E5;
+  --purple: #7A0E24;
+  --purple-soft: #F6E1E5;
+  --green: #6E5A4E;
+  --green-soft: #F5EEE7;
+  --feito: #7A0E24;         /* feito: bordô com o rótulo/✓ (paleta fechada) */
+  --feito-soft: #F6E1E5;
+  --blue: #2B1B15;
+  --blue-soft: #F5EEE7;
+  --orange: #9A2F3B;        /* atenção e novidade: bordô-terra, mais quente que o bordô */
+  --orange-soft: #F7E5E3;
+  --yellow: #F5EEE7;
+  --side: #160C09;         /* barra lateral: preto quente */
+  --side-2: #2A1813;
+  --side-3: #3E2820;
+  --side-text: #FBF3EA;
+  --side-muted: #BFA593;
+  --side-grupo: #D6BC9E;
+  --grad: linear-gradient(120deg, #4F0716, #7A0E24 55%, #9E1D36);
+  --sombra: 0 1px 2px rgba(40, 16, 10, .06), 0 10px 26px rgba(60, 20, 12, .08);
   --radius: 20px;
   --fs: 15px;
   --font: "Jost", "Helvetica Neue", Arial, sans-serif;
@@ -857,7 +857,7 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 /* Títulos de cartão em serifada (Lista da vez, Clientes para chamar…). */
 .titulo-serif { font-family: var(--font-marca); font-weight: 600; font-size: 24px; color: var(--ink); line-height: 1.15; }
 /* Cartão de destaque em bordô (Objetivo de hoje): texto marfim. */
-.card-bordo { background: linear-gradient(135deg, #5C0A19, #6E1020 55%, #84192D) !important; color: var(--sobre-red); border-color: transparent !important; box-shadow: 0 14px 30px rgba(92, 20, 30, .28); }
+.card-bordo { background: linear-gradient(135deg, #5A0819, #7A0E24 55%, #9A1C33) !important; color: var(--sobre-red); border-color: transparent !important; box-shadow: 0 14px 30px rgba(92, 20, 30, .28); }
 .card-bordo .mudo, .card-bordo small, .card-bordo .ajuda { color: rgba(251, 245, 236, .78); }
 .card-bordo b, .card-bordo p { color: var(--sobre-red); }
 .card-bordo input[type=checkbox] { accent-color: var(--sobre-red); }

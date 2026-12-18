@@ -18,7 +18,7 @@ export type Categoria = (typeof CATEGORIAS)[number]["id"];
 export const ehCategoria = (c: unknown): c is Categoria => CATEGORIAS.some((x) => x.id === c);
 
 /** Cores neutras da paleta do Hub, para a loja que ainda não salvou o Kit da marca. */
-export const CORES_HUB = { fundo: "#FCF8F1", apoio: "#EFE5D8", destaque: "#6E1020", texto: "#24150F" };
+export const CORES_HUB = { fundo: "#FFFDFB", apoio: "#F5EEE7", destaque: "#7A0E24", texto: "#1C100C" };
 
 /** O que o Hub já sabe da loja e entra sozinho no modelo. */
 export type DadosLoja = { loja: string; cidade: string; whatsapp: string; horarios: string; horariosDaEscala: boolean };

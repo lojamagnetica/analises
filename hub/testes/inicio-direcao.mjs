@@ -62,6 +62,11 @@ for (let i = 0; i < 4; i++) ok(((await frentes.nth(i).locator("p").innerText()).
 ok(/acende quando o relatório de estoque/.test(await frentes.nth(0).innerText()), "estoque sem fonte mostra o caminho de ativação");
 // 4) Seu mês: projeção com frase.
 ok(/No ritmo atual, fecha em|Faltam/.test(await page.locator(".dd-mes").innerText()), "o mês projeta com a frase");
+// Curva do mês: um gráfico só, com as barras dos dias, a linha do ritmo, os dois números e o botão.
+ok(await page.locator(".dd-mes .dd-curva svg").count() === 1 && await page.locator(".dd-mes figure").count() === 1, "um gráfico só no Seu mês");
+ok(await page.locator(".dd-mes .dd-c-barra").count() > 0 && await page.locator(".dd-mes .dd-c-ritmo").count() === 1, "barras dos dias e a linha do ritmo");
+ok(/da meta atingida/.test(await page.locator(".dd-curva-nums").innerText()), "% da meta ao lado da curva");
+ok(await page.locator(".dd-mes").getByRole("link", { name: "Ver o resultado do mês" }).count() === 1, "o botão do resultado continua");
 // 5) O placar não se repete no Meu dia (a meta de hoje fica só no topo).
 ok(await page.locator("#meu-dia").getByText("Meta de hoje").count() === 0, "a meta de hoje não se repete no Meu dia");
 const t = (await page.locator("main").innerText()).toLowerCase();

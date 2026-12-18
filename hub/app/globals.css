@@ -1185,8 +1185,29 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, rgba(255, 106, 26, 
 .dd-barra { position: relative; height: 8px; border-radius: 99px; background: var(--soft); margin: 10px 0 12px; }
 .dd-barra i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 99px; background: var(--grad); }
 .dd-barra span { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); border-radius: 2px; }
-.dd-mes-grade { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
-.dd-mes-lado { display: grid; gap: 10px; }
+.dd-mes-grade { margin-top: 18px; }
+.dd-mes-lado { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+/* Curva do mês: barras laranja (venda do dia) e a linha chocolate do ritmo da meta; números grandes ao lado. */
+.dd-curva-grade { display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 22px; align-items: center; margin-bottom: 14px; }
+.dd-curva { margin: 0; }
+.dd-curva svg { display: block; width: 100%; height: 150px; overflow: visible; }
+.dd-c-barra { fill: var(--accent); }
+.dd-c-falta { fill: var(--accent); opacity: .14; }
+:root[data-theme="dark"] .dd-c-falta { opacity: .22; }
+.dd-c-hoje { fill: none; stroke: var(--accent); stroke-width: 1.2; stroke-dasharray: 2 1.5; }
+.dd-c-vazio { fill: var(--line); }
+.dd-c-ritmo { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 6 4; }
+.dd-curva-eixo { display: flex; justify-content: space-between; font-size: var(--fs-legenda, 11px); color: var(--muted); margin-top: 6px; font-variant-numeric: tabular-nums; }
+.dd-curva figcaption { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: var(--fs-legenda, 12px); color: var(--muted); }
+.dd-curva figcaption span { display: inline-flex; align-items: center; gap: 6px; }
+.dd-curva figcaption i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; }
+.dd-leg-barra { background: var(--accent); }
+.dd-leg-falta { background: var(--accent); opacity: .22; }
+.dd-leg-ritmo { height: 0 !important; border-top: 2px dashed var(--ink); border-radius: 0 !important; }
+.dd-curva-nums { display: grid; gap: 16px; }
+.dd-curva-num { display: grid; gap: 4px; border-left: 2px solid var(--accent); padding-left: 14px; }
+.dd-curva-num small { font-size: var(--fs-apoio, 12.5px); color: var(--muted); line-height: 1.4; }
+.dd-num-g { font-size: var(--fs-numero-g, 40px); font-weight: 600; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .dd-mini { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
 .dd-mini p { margin: 6px 0 10px; font-size: var(--fs-texto-p, 13.5px); line-height: 1.45; }
 .dd-mini-rot { display: inline-flex; align-items: center; gap: 7px; font-size: var(--fs-legenda, 12px); letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--ink); }
@@ -1194,9 +1215,12 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, rgba(255, 106, 26, 
 .selo-novo { margin-left: 6px; background: var(--grad); color: #fff; border-radius: 99px; padding: 2px 8px; font-size: var(--fs-legenda, 10px); letter-spacing: .08em; box-shadow: 0 0 10px rgba(255, 90, 31, .45); }
 @media (max-width: 900px) {
   .dd-frentes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dd-mes-grade { grid-template-columns: 1fr; }
+  .dd-curva-grade { grid-template-columns: 1fr; }
+  .dd-curva-nums { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 640px) {
+  .dd-mes-lado { grid-template-columns: 1fr; }
+  .dd-num-g { font-size: var(--fs-numero, 30px); }
   .dd-hoje { grid-template-columns: 1fr; border-radius: 20px; }
   .dd-ritmo { border-right: 0; border-bottom: 1px solid rgba(255, 255, 255, .08); padding: 16px 18px; }
   .dd-acao { padding: 16px 18px 18px; }

@@ -27,10 +27,10 @@ export default function Reativacao() {
     <>
       <Titulo titulo="Reativação dos parados" sub="Lojistas sem pedido há mais de 60 dias, do que mais comprou para o que menos comprou. Para cada um: por que parou, o que fazer e o contato." />
       <div className="grade g4 mb">
-        <div className="kpi"><small>Para reativar</small><b style={{ fontSize: 26, color: "var(--red)" }}>{alvo.length}</b></div>
+        <div className="kpi"><small>Para reativar</small><b style={{ fontSize: "var(--fs-numero)", color: "var(--red)" }}>{alvo.length}</b></div>
         <div className="kpi"><small>Compraram no ano</small><b>{moeda(total)}</b></div>
-        <div className="kpi"><small>Com contato nos últimos 35 dias</small><b style={{ fontSize: 26 }}>{comContato}</b></div>
-        <div className="kpi"><small>Voltaram a pedir</small><b style={{ fontSize: 26, color: voltaram ? "var(--green, #2f7d4f)" : undefined }}>{voltaram}</b></div>
+        <div className="kpi"><small>Com contato nos últimos 35 dias</small><b style={{ fontSize: "var(--fs-numero)" }}>{comContato}</b></div>
+        <div className="kpi"><small>Voltaram a pedir</small><b style={{ fontSize: "var(--fs-numero)", color: voltaram ? "var(--green, #2f7d4f)" : undefined }}>{voltaram}</b></div>
       </div>
       <div className="card mb ajuda" style={{ margin: "0 0 16px" }}>
         <b>Como usar:</b> comece pelos maiores. Ligue, registre o resultado e marque o motivo. Na decisão: <b>Reativar</b> (vale insistir), <b>Substituir a praça</b> (buscar outro lojista na mesma cidade), <b>Encerrar</b> ou <b>Corrigir cadastro</b> (duplicado, sem dado).
@@ -45,7 +45,7 @@ export default function Reativacao() {
         </div>
         <div className="linha" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
           <select value={vend} onChange={(e) => setVend(e.target.value)} style={{ width: "auto", margin: 0 }}><option value="">Todas as vendedoras</option>{vendedoras.map((v) => <option key={v}>{v}</option>)}</select>
-          <label className="mudo" style={{ fontSize: 14 }}><input type="checkbox" checked={incluirRisco} onChange={(e) => setIncluirRisco(e.target.checked)} /> Incluir os em risco (31 a 60 dias)</label>
+          <label className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}><input type="checkbox" checked={incluirRisco} onChange={(e) => setIncluirRisco(e.target.checked)} /> Incluir os em risco (31 a 60 dias)</label>
         </div>
         {!lista.length && <p className="mudo">Nenhum lojista neste filtro.</p>}
         {lista.slice(0, qtd).map((c) => <LinhaLojista key={c.id} c={c} contatos={dados.contatos} portalId={portal.id} recarregar={recarregar} reativacao />)}

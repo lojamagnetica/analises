@@ -19,6 +19,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { emOnboarding } from "@/lib/entrada";
 
 import { Icone } from "@/components/Icone";
+import { exibirLoja } from "@/lib/nome-loja";
 /** Etapa de estoque: um lugar para cada relatório do sistema e a mensagem pronta para pedir ao suporte. */
 function Relatorios({ portalId, nome, loja, aoMudar }: { portalId: string; nome: string; loja: string; aoMudar: (n: number) => void }) {
   const { dados, recarregar } = useDados(async () => {
@@ -60,7 +61,7 @@ function Relatorios({ portalId, nome, loja, aoMudar }: { portalId: string; nome:
     <div className="card mb card-borda" style={{ ["--c" as string]: "var(--red)", maxWidth: 720 }}>
       <h2 style={{ marginTop: 0 }}>Os relatórios do seu sistema · {recebidos} de {RELATORIOS.length}</h2>
       <p className="mudo" style={{ marginTop: -4 }}>São eles que mostram de verdade como a loja está: o que vende, o que está parado e quem são as suas clientes. Pode ser planilha do Excel, CSV, PDF ou até foto da tela. Os arquivos ficam guardados só para a sua loja e a equipe.</p>
-      <div className="aviso mb" style={{ fontSize: 14 }}>Não tem sistema ou algum relatório? Tudo bem: responda as perguntas lá embaixo com o que você souber (pode ser estimativa) ou marque &quot;Ainda não tenho&quot;. Nada trava.</div>
+      <div className="aviso mb" style={{ fontSize: "var(--fs-texto-p)" }}>Não tem sistema ou algum relatório? Tudo bem: responda as perguntas lá embaixo com o que você souber (pode ser estimativa) ou marque &quot;Ainda não tenho&quot;. Nada trava.</div>
       {RELATORIOS.map((r, i) => {
         const tem = dados?.some((a) => a.tipo === r.chave);
         return (
@@ -108,7 +109,7 @@ function Relatorios({ portalId, nome, loja, aoMudar }: { portalId: string; nome:
       <details className="mt">
         <summary style={{ cursor: "pointer" }}><b>Não sabe como tirar os relatórios? Peça ao suporte do seu sistema</b></summary>
         <p className="mudo">Copie a mensagem e mande no WhatsApp ou no e-mail do suporte. Ela diz exatamente o que pedir.</p>
-        <pre style={{ whiteSpace: "pre-wrap", background: "var(--soft)", borderRadius: 12, padding: 14, fontFamily: "inherit", fontSize: 14 }}>{msg}</pre>
+        <pre style={{ whiteSpace: "pre-wrap", background: "var(--soft)", borderRadius: 12, padding: 14, fontFamily: "inherit", fontSize: "var(--fs-texto-p)" }}>{msg}</pre>
         <div className="linha" style={{ gap: 8 }}>
           <Copiar texto={msg} rotulo="Copiar mensagem" />
           <a className="btn s peq" href={`https://wa.me/?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener">Abrir no WhatsApp</a>
@@ -212,7 +213,7 @@ function Etapa() {
     <>
       <Titulo voltar={{ href: "/personalizacao", rotulo: "Dados da loja" }} titulo={`${posicao}. ${etapa.titulo}`} sub={etapa.descricao} />
       {feita && <div className="aviso ok mb" style={{ maxWidth: 720 }}>Etapa {feita} enviada ✓ Agora a etapa {posicao} de {ETAPAS.length}.</div>}
-      {varias && <div className="aviso mb" style={{ maxWidth: 720 }}>Vocês têm {portal.lojas.join(" e ")}. Quando a resposta for diferente em cada loja, escreva as duas. Ex.: &quot;{portal.lojas[0]}: … · {portal.lojas[1]}: …&quot;.</div>}
+      {varias && <div className="aviso mb" style={{ maxWidth: 720 }}>Vocês têm {portal.lojas.map(exibirLoja).join(" e ")}. Quando a resposta for diferente em cada loja, escreva as duas. Ex.: &quot;{portal.lojas[0]}: … · {portal.lojas[1]}: …&quot;.</div>}
       {etapa.numero === 5 && <EquipeDaEtapa portalId={portal.id} demo={demo} />}
       <ArquivosDaEtapa portalId={portal.id} etapa={etapa.numero} />
       {etapa.numero === 7 && <KitNosDados portalId={portal.id} />}

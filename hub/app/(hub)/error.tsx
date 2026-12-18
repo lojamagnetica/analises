@@ -13,7 +13,7 @@ export default function ErroPagina({ error, reset }: { error: Error & { digest?:
     <div className="card">
       <h2>Esta página não abriu</h2>
       <p>Tente de novo. Se continuar, fale com a Camilla e diga em qual página aconteceu.</p>
-      <p className="mudo" style={{ fontSize: 12 }}>{error.message}</p>
+      <p className="mudo" style={{ fontSize: "var(--fs-legenda)" }}>{error.message}</p>
       <div className="linha" style={{ gap: 8 }}>
         <button type="button" className="btn p" onClick={() => reset()}>Tentar de novo</button>
         <button type="button" className="btn s" onClick={() => location.reload()}>Recarregar a página</button>

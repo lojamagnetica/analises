@@ -10,6 +10,7 @@ import { useDados } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
 import { feitasRecentes, listarDemandas, nomeDono, nomeTipo, sugeridoEncerrar, vencida, type Demanda } from "@/lib/demandas";
 import type { LojaCs } from "@/lib/cs";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Linha = { texto: string; quando?: string | null; atraso?: boolean; link?: string };
 type Lado = { fez: Linha[]; naoFez: Linha[] };
@@ -92,7 +93,7 @@ export function SolicitacoesDaCs({ lojas }: { lojas: LojaCs[] }) {
       <div className="card card-bordo mb solicitacoes-resumo">
         <div style={{ flex: "1 1 260px" }}>
           <span className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.78)" }}>Solicitações</span>
-          <div className="titulo-serif" style={{ color: "var(--sobre-red)", fontSize: 26 }}>
+          <div className="titulo-serif" style={{ color: "var(--sobre-red)", fontSize: "var(--fs-numero)" }}>
             {minhas.length} {minhas.length === 1 ? "é sua" : "são suas"}{vencidas.length ? ` · ${vencidas.length} vencida${vencidas.length > 1 ? "s" : ""}` : ""}
           </div>
           <small style={{ color: "rgba(251,245,236,.85)" }}>{triagem.length ? `${triagem.length} a definir, com sugestão · ` : ""}{sugeridas.length ? `${sugeridas.length} sugeridas para encerrar · ` : ""}{camilla.length} com a Camilla (decisão){feitas.length ? ` · ${feitas.length} feitas nos últimos 14 dias` : ""}</small>
@@ -109,7 +110,7 @@ export function SolicitacoesDaCs({ lojas }: { lojas: LojaCs[] }) {
           {mostrar.map((b) => (
             <div key={b.id} className={`card mb dois-lados${b.vencidas ? " vencida" : ""}`}>
               <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-                <Link href={`/equipe/loja?id=${b.id}`} className="titulo-serif" style={{ fontSize: 20, color: "inherit" }}>{b.loja}</Link>
+                <Link href={`/equipe/loja?id=${b.id}`} className="titulo-serif" style={{ fontSize: "var(--fs-secao)", color: "inherit" }}>{exibirLoja(b.loja)}</Link>
                 <span className={`selo ${b.vencidas ? "erro" : b.abertas ? "andamento" : "espera"}`}>{b.vencidas ? `${b.vencidas} vencida${b.vencidas > 1 ? "s" : ""}` : b.abertas ? `${b.abertas} em aberto` : "só alertas da loja"}</span>
               </div>
               {b.proximo && (

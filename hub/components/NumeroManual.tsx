@@ -23,7 +23,7 @@ export function NumeroManual({ portalId, frente, rotulo }: { portalId: string; f
     <div className="numero-manual">
       <div className="linha entre" style={{ gap: 8 }}><b>{rotulo}</b><span className="selo-fonte manual">Manual mínimo</span></div>
       <small className="mudo">Sem relatório desta parte: só um número por semana, pode ser estimativa.</small>
-      {desta && <div className="mt"><b style={{ fontSize: 20 }}>{moeda(Number(desta.valor))}</b> <small className="mudo">nesta semana</small></div>}
+      {desta && <div className="mt"><b style={{ fontSize: "var(--fs-secao)" }}>{moeda(Number(desta.valor))}</b> <small className="mudo">nesta semana</small></div>}
       <div className="linha mt" style={{ gap: 8 }}>
         <input inputMode="decimal" placeholder={desta ? "Corrigir o número" : "R$"} value={valor} onChange={(e) => { setValor(e.target.value); setOk(false); }} style={{ maxWidth: 180 }} />
         <button type="button" className="btn p peq" disabled={!valor.trim()} onClick={salvar}>Salvar</button>

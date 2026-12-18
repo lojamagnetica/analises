@@ -38,15 +38,15 @@ function Cartao({ c, destaque, equipe }: { c: Campanha; destaque?: boolean; equi
     <Link href={`/campanha?id=${c.id}`} className="card card-borda mb" style={{ ["--c" as string]: destaque ? "var(--red)" : "var(--line)", display: "block", color: "inherit", textDecoration: "none" }}>
       <div className="linha entre" style={{ alignItems: "flex-start" }}>
         <div style={{ minWidth: 0 }}>
-          <b style={{ fontSize: 17 }}>{c.nome}</b>
-          <div className="mudo" style={{ fontSize: 13 }}>{dataCurta(c.inicio).slice(0, 5)} a {dataCurta(c.fim).slice(0, 5)}{mats ? ` · ${mats} ${mats === 1 ? "material" : "materiais"}` : ""}</div>
+          <b style={{ fontSize: "var(--fs-cartao)" }}>{c.nome}</b>
+          <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dataCurta(c.inicio).slice(0, 5)} a {dataCurta(c.fim).slice(0, 5)}{mats ? ` · ${mats} ${mats === 1 ? "material" : "materiais"}` : ""}</div>
         </div>
         <span className="linha" style={{ gap: 6 }}>
           {equipe && c.status === "rascunho" && <span className="selo espera">rascunho</span>}
           {destaque && <span className="selo andamento">agora</span>}
         </span>
       </div>
-      {c.chamada && <p style={{ margin: "8px 0 0", fontSize: 14 }}>{c.chamada}</p>}
+      {c.chamada && <p style={{ margin: "8px 0 0", fontSize: "var(--fs-texto-p)" }}>{c.chamada}</p>}
       <span className="btn s peq mt">Abrir a campanha e os materiais →</span>
     </Link>
   );

@@ -29,7 +29,7 @@ export default function Equipe() {
       {convite.acesso && (
         <div className="card card-borda mb" style={{ ["--c" as string]: "var(--green)" }}>
           <h3>Acesso pronto</h3>
-          <p className="mudo" style={{ fontSize: 14 }}>Mande para a pessoa. O endereço é sempre o mesmo e a senha não vence.</p>
+          <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Mande para a pessoa. O endereço é sempre o mesmo e a senha não vence.</p>
           <input type="text" readOnly value={`${convite.acesso.email} · senha ${convite.acesso.senha}`} />
           <div className="linha mt"><Copiar texto={mensagem(convite.acesso, convite.nome)} rotulo="Copiar mensagem" /></div>
         </div>
@@ -49,7 +49,7 @@ export default function Equipe() {
               <div className="linha entre">
                 <div>
                   <b>{p.nome ?? p.email}</b>{p.id === hub.userId && <span className="mudo"> (você)</span>}
-                  <div className="mudo" style={{ fontSize: 13 }}>{p.email} · último acesso {haQuanto(p.ultimo_acesso)}</div>
+                  <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{p.email} · último acesso {haQuanto(p.ultimo_acesso)}</div>
                 </div>
               </div>
               <div className="linha mt" style={{ flexWrap: "nowrap" }}>

@@ -8,6 +8,7 @@ import { ABERTAS, SITUACOES, VALORES_TRABALHO, type Teste } from "@/lib/contrata
 import { NomeHub } from "@/components/NomeHub";
 
 import { Icone } from "@/components/Icone";
+import { exibirLoja } from "@/lib/nome-loja";
 // O teste do candidato pelo link, sem login: uma situação por tela; envia tudo no fim.
 const TOTAL = SITUACOES.length + 2; // situações + valores + perguntas abertas
 
@@ -32,7 +33,7 @@ function TesteCandidato() {
       <div className="card" style={{ textAlign: "center", padding: 32 }}>
         <div><Icone nome="check" className="tranca-grande" /></div>
         <h2 style={{ margin: "8px 0" }}>Pronto, {info?.nome.split(" ")[0]}!</h2>
-        <p className="mudo" style={{ margin: 0 }}>Suas respostas foram enviadas para a {info?.loja}. Agradecemos por responder com sinceridade.</p>
+        <p className="mudo" style={{ margin: 0 }}>Suas respostas foram enviadas para a {exibirLoja(info?.loja)}. Agradecemos por responder com sinceridade.</p>
       </div>
     );
   }
@@ -51,7 +52,7 @@ function TesteCandidato() {
     return (
       <div className="card">
         <h1 style={{ margin: "0 0 8px" }}>Oi, {info.nome.split(" ")[0]}!</h1>
-        <p style={{ marginTop: 0 }}>Este é o próximo passo para a vaga da <b>{info.loja}</b>.</p>
+        <p style={{ marginTop: 0 }}>Este é o próximo passo para a vaga da <b>{exibirLoja(info.loja)}</b>.</p>
         <p className="mudo">São {SITUACOES.length} situações do dia a dia e algumas perguntas sobre você. Leva uns 10 minutos. Não existe resposta certa: escolha a que <b>mais parece com você</b>, do jeito que você é de verdade. Vale para quem nunca trabalhou também: pense na escola, na família, nos amigos.</p>
         <button type="button" className="btn p" onClick={() => ir(0)}>Começar</button>
       </div>
@@ -66,10 +67,10 @@ function TesteCandidato() {
         {barra}
         <div className="card">
           <small className="mudo">{i + 1} de {TOTAL}</small>
-          <h2 style={{ margin: "4px 0 12px", fontSize: 19 }}>{s.pergunta}</h2>
+          <h2 style={{ margin: "4px 0 12px", fontSize: "var(--fs-secao)" }}>{s.pergunta}</h2>
           <div style={{ display: "grid", gap: 8 }}>
             {s.opcoes.map((o, k) => (
-              <button key={k} type="button" className={`chip${escolhida === k ? " escolhido" : ""}`} style={{ textAlign: "left", padding: "12px 14px", fontSize: 15 }}
+              <button key={k} type="button" className={`chip${escolhida === k ? " escolhido" : ""}`} style={{ textAlign: "left", padding: "12px 14px", fontSize: "var(--fs-texto)" }}
                 onClick={() => { setT({ ...t, respostas: { ...t.respostas, [s.n]: k } }); setTimeout(() => ir(i + 1), 200); }}>{o.t}</button>
             ))}
           </div>
@@ -86,7 +87,7 @@ function TesteCandidato() {
         {barra}
         <div className="card">
           <small className="mudo">{i + 1} de {TOTAL}</small>
-          <h2 style={{ margin: "4px 0 6px", fontSize: 19 }}>Escolha os 3 que são mais importantes para você no trabalho</h2>
+          <h2 style={{ margin: "4px 0 6px", fontSize: "var(--fs-secao)" }}>Escolha os 3 que são mais importantes para você no trabalho</h2>
           <div className="chips mb">
             {VALORES_TRABALHO.map((v) => (
               <button key={v} type="button" className={`chip${tem(v) ? " escolhido" : ""}`} aria-pressed={tem(v)}
@@ -108,9 +109,9 @@ function TesteCandidato() {
       {barra}
       <div className="card">
         <small className="mudo">{TOTAL} de {TOTAL}</small>
-        <h2 style={{ margin: "4px 0 12px", fontSize: 19 }}>Para terminar, conta um pouco sobre você</h2>
+        <h2 style={{ margin: "4px 0 12px", fontSize: "var(--fs-secao)" }}>Para terminar, conta um pouco sobre você</h2>
         {ABERTAS.map((a) => (
-          <label key={a.id} className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)", fontSize: 15 }}>{a.pergunta}</b>
+          <label key={a.id} className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)", fontSize: "var(--fs-texto)" }}>{a.pergunta}</b>
             <textarea rows={4} value={t.abertas[a.id] ?? ""} onChange={(e) => setT({ ...t, abertas: { ...t.abertas, [a.id]: e.target.value.slice(0, 2000) } })} />
           </label>
         ))}

@@ -5,6 +5,7 @@ import { Carregando, useDados } from "@/lib/hub";
 import { FUNDAMENTOS } from "@/lib/carteira";
 import { dataHora } from "@/lib/formato";
 import { listarFocosDasLojas, salvarFocoDaLoja } from "@/lib/foco";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** Equipe: portal com mais de uma loja tem um Contrato de Foco para cada loja (necessidades e gestões diferentes). */
 export function FocoPorLoja({ portalId, lojas }: { portalId: string; lojas: string[] }) {
@@ -20,7 +21,7 @@ export function FocoPorLoja({ portalId, lojas }: { portalId: string; lojas: stri
         return (
           <details key={loja} className="card mb" open={!f?.resultado}>
             <summary style={{ cursor: "pointer" }}>
-              <b>{loja}</b> <span className="mudo">· {f?.resultado ? (f.de_acordo_em ? `de acordo em ${dataHora(f.de_acordo_em)}` : "esperando o de acordo") : "sem contrato próprio"}</span>
+              <b>{exibirLoja(loja)}</b> <span className="mudo">· {f?.resultado ? (f.de_acordo_em ? `de acordo em ${dataHora(f.de_acordo_em)}` : "esperando o de acordo") : "sem contrato próprio"}</span>
             </summary>
             <form className="mt" action={async (form) => {
               setAviso({});
@@ -46,7 +47,7 @@ export function FocoPorLoja({ portalId, lojas }: { portalId: string; lojas: stri
               </div>
               {aviso.loja === loja && aviso.ok && <div className="aviso ok mt">{aviso.ok}</div>}
               {aviso.loja === loja && aviso.erro && <div className="aviso mt">{aviso.erro}</div>}
-              <button className="btn p mt" type="submit">Salvar o contrato da {loja}</button>
+              <button className="btn p mt" type="submit">Salvar o contrato da {exibirLoja(loja)}</button>
             </form>
           </details>
         );

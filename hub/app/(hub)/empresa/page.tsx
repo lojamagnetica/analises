@@ -13,6 +13,7 @@ import { buscarComercial } from "@/lib/comercial";
 import { ETAPAS_LEAD, buscarLeads } from "@/lib/leads";
 import { buscarAcompanhamento } from "@/lib/acompanhamento";
 import { PlanoTabela } from "@/components/PlanoTabela";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** Quantos dias faltam para o próximo aniversário (0 = hoje), no fuso de Recife. */
 function diasParaAniversario(data: string) {
@@ -146,7 +147,7 @@ export default function PainelEmpresa() {
             const d = diasAte(l.c?.fim);
             return (
               <div key={l.id} className="linha entre marcar" style={{ cursor: "default" }}>
-                <Link href={`/equipe/portal?id=${l.id}#ficha`}><b>{l.loja}</b></Link>
+                <Link href={`/equipe/portal?id=${l.id}#ficha`}><b>{exibirLoja(l.loja)}</b></Link>
                 <span>{l.c?.valor ? <small className="mudo">{moeda(Number(l.c.valor))} · </small> : null}{dia(l.c?.fim)} <span className={`selo ${d < 0 ? "erro" : "alerta"}`}>{d < 0 ? "venceu" : `em ${d} dias`}</span></span>
               </div>
             );
@@ -169,7 +170,7 @@ export default function PainelEmpresa() {
             <h2>Aniversários das clientes</h2>
             {proximosAniversarios.map((a) => (
               <div key={a.id} className="linha entre" style={{ padding: "4px 0" }}>
-                <span><b>{a.responsavel || a.loja}</b> <small className="mudo">· {a.loja} · {dia(a.aniversario as string).slice(0, 5)}</small></span>
+                <span><b>{a.responsavel || exibirLoja(a.loja as string)}</b> <small className="mudo">· {exibirLoja(a.loja as string)} · {dia(a.aniversario as string).slice(0, 5)}</small></span>
                 <span className={`selo ${a.faltam <= 3 ? "alerta" : "espera"}`}>{a.faltam === 0 ? "hoje" : a.faltam === 1 ? "amanhã" : `em ${a.faltam} dias`}</span>
               </div>
             ))}

@@ -10,6 +10,7 @@ import {
   buscarAcompanhamento, mesDe, momentoContrato, salvarGeral, salvarPlanoLoja, semValores, situacaoMarco,
   type LinhaPlano, type Marco,
 } from "@/lib/acompanhamento";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const ABAS = ["Por loja", "Dores e desejos", "O que o contrato promete", "Rotina e decisões"] as const;
 const SELO_MARCO = { feito: ["feito", "feito"], atrasado: ["erro", "atrasado"], semana: ["alerta", "esta semana"], adiante: ["espera", ""] } as const;
@@ -65,7 +66,7 @@ export default function Plano2026() {
             <>
               <p style={{ margin: "12px 0 4px" }}><b>Marcos desta semana</b></p>
               {semana.map(({ l, m }) => (
-                <div key={m.id} className="linha entre"><span><b>{l.loja.loja}</b> · {txt(m.texto)}</span><small className="mudo">{dia(m.data)}</small></div>
+                <div key={m.id} className="linha entre"><span><b>{exibirLoja(l.loja.loja)}</b> · {txt(m.texto)}</span><small className="mudo">{dia(m.data)}</small></div>
               ))}
             </>
           )}
@@ -188,7 +189,7 @@ function CartaoLoja({ l, txt, salvo }: { l: LinhaPlano; txt: (t: string | null |
     <div className="card card-borda" style={{ ["--c" as string]: momento ? (momento.classe === "erro" ? "var(--red)" : "var(--orange)") : "var(--line)" }}>
       <div className="linha entre" style={{ alignItems: "flex-start" }}>
         <div>
-          <Link href={`/equipe/portal?id=${l.loja.id}#ficha`}><b>{l.loja.loja}</b></Link>
+          <Link href={`/equipe/portal?id=${l.loja.id}#ficha`}><b>{exibirLoja(l.loja.loja)}</b></Link>
           <div><small className="mudo">{l.plano || "Sem plano"} · fim {dia(l.fim)}{d !== null && d >= 0 ? ` (em ${d} dias)` : ""}</small></div>
         </div>
         {momento && <span className={`selo ${momento.classe}`}>{momento.rotulo}</span>}

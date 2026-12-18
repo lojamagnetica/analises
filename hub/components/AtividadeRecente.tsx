@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Carregando, useDados } from "@/lib/hub";
 import { ROTULO_ATIVIDADE, buscarAtividades, type TipoAtividade } from "@/lib/atividade";
 import { dataHora, haQuanto } from "@/lib/formato";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const TIPOS = Object.keys(ROTULO_ATIVIDADE) as TipoAtividade[];
 
@@ -29,7 +30,7 @@ export function AtividadeRecente() {
         <div key={a.id} className="linha entre marcar" style={{ cursor: "default" }}>
           <span>
             <b>{a.quem}</b> {a.texto}
-            {a.loja && <> · {a.portal_id ? <Link href={`/equipe/portal?id=${a.portal_id}#ficha`}>{a.loja}</Link> : a.loja}</>}
+            {a.loja && <> · {a.portal_id ? <Link href={`/equipe/portal?id=${a.portal_id}#ficha`}>{exibirLoja(a.loja)}</Link> : exibirLoja(a.loja)}</>}
           </span>
           <span className="mudo" style={{ whiteSpace: "nowrap" }} title={dataHora(a.quando)}>{haQuanto(a.quando)}</span>
         </div>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { aceitarContratoFoco, buscarContratoFoco } from "@/lib/foco";
 import { dataHora } from "@/lib/formato";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** Contrato de Foco: o resultado nº 1 dos próximos 90 dias. A loja lê e dá o "de acordo"; a equipe preenche na ficha da loja. */
 export function ContratoFoco() {
@@ -35,12 +36,12 @@ export function ContratoFoco() {
   return (
     <div className="card card-borda mb" style={{ ["--c" as string]: dados.de_acordo_em ? "var(--feito)" : "var(--red)" }}>
       <div className="linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
-        <small className="mudo">Contrato de Foco{loja ? ` · ${loja}` : ""} · o resultado nº 1 dos próximos 90 dias</small>
+        <small className="mudo">Contrato de Foco{loja ? ` · ${exibirLoja(loja)}` : ""} · o resultado nº 1 dos próximos 90 dias</small>
         {dados.de_acordo_em
           ? <span className="selo feito">De acordo em {dataHora(dados.de_acordo_em)}</span>
           : <span className="selo espera">{equipe ? "Esperando o de acordo da loja" : "Falta o seu de acordo"}</span>}
       </div>
-      {dados.curto && <div style={{ fontSize: 13, fontWeight: 700, color: "var(--red)", marginTop: 8 }}>{dados.curto}</div>}
+      {dados.curto && <div style={{ fontSize: "var(--fs-apoio)", fontWeight: 700, color: "var(--red)", marginTop: 8 }}>{dados.curto}</div>}
       <h3 style={{ margin: "6px 0 8px" }}>{dados.resultado}</h3>
       {dados.indicador && (
         <div className="grade g3" style={{ gap: 10, textAlign: "center" }}>

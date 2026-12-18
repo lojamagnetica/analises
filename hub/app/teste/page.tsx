@@ -87,7 +87,7 @@ export default function Pagina() {
         <div className="linha mb" style={{ gap: 10 }}>
           <div className="logo"><Simbolo /></div>
           <NomeHub tamanho={20} />
-          <span className="mudo" style={{ marginLeft: "auto", fontSize: 13 }}>Teste de perfil</span>
+          <span className="mudo" style={{ marginLeft: "auto", fontSize: "var(--fs-apoio)" }}>Teste de perfil</span>
         </div>
         <Suspense fallback={<div className="carregando">Carregando…</div>}><Teste /></Suspense>
       </div>

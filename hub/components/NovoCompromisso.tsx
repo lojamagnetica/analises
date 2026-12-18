@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { hojeChave } from "@/lib/agenda";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** Link do Google Agenda para criar o evento já preenchido (a Agenda do Hub só lê; o evento aparece aqui na próxima leitura). */
 export function linkNovoEvento(d: { titulo: string; dia: string; inicio: string; fim: string; convidados: string; detalhes: string; local: string }) {
@@ -46,7 +47,7 @@ export function NovoCompromisso({ lojas = [] }: { lojas?: { id: string; loja: st
           <label className="rotulo">Reunião com a loja (opcional)</label>
           <select value={loja} onChange={(e) => setLoja(e.target.value)}>
             <option value="">Não é reunião com loja</option>
-            {lojas.map((l) => <option key={l.id} value={l.id}>{l.loja}</option>)}
+            {lojas.map((l) => <option key={l.id} value={l.id}>{exibirLoja(l.loja)}</option>)}
           </select>
           {loja && <p className="ajuda" style={{ margin: "4px 0 0" }}>A reunião aparece sozinha para a loja em Suas reuniões, com data, hora e o link do Meet, na próxima leitura da Agenda (a cada 10 minutos ou no botão Atualizar agora). Marque o Google Meet no Google Agenda antes de salvar.</p>}
         </>

@@ -6,6 +6,7 @@ import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buscarDesafios, desafioExcluir, desafioSalvar, MODELOS, type DesafioGestao } from "@/lib/desafios";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const somaDia = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const dm = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
@@ -55,7 +56,7 @@ function Editor({ d, lojas, portalId, aoFim }: { d: DesafioGestao | null; lojas:
           {[0, 1, 2, 3].map((n) => { const x = somaDia(hoje(), n); return <option key={x} value={x}>{n === 0 ? "Hoje" : n === 1 ? "Amanhã" : dm(x)} · {dm(x)}</option>; })}
           {d && ![0, 1, 2, 3].map((n) => somaDia(hoje(), n)).includes(d.dia) && <option value={d.dia}>{dm(d.dia)}</option>}
         </select></label>
-        {lojas.length > 1 && <label className="ajuda">Para<select value={loja} onChange={(e) => setLoja(e.target.value)} style={{ width: "auto" }}><option value="">Todas as lojas</option>{lojas.map((l) => <option key={l} value={l}>{l}</option>)}</select></label>}
+        {lojas.length > 1 && <label className="ajuda">Para<select value={loja} onChange={(e) => setLoja(e.target.value)} style={{ width: "auto" }}><option value="">Todas as lojas</option>{lojas.map((l) => <option key={l} value={l}>{exibirLoja(l)}</option>)}</select></label>}
       </div>
       <div className="aviso ok mt" style={{ margin: "8px 0" }}><b>{tituloFinal}</b>: {pontos} pontos por {unidadeFinal}.</div>
       {erro && <div className="aviso mt" role="alert">{erro}</div>}
@@ -85,14 +86,14 @@ export function DesafiosGestao() {
       {dados.lista.map((d) => (
         <div key={d.id} className="card mb">
           <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-            <span><b>{d.titulo}</b> <span className="mudo">· {d.dia === hoje() ? "hoje" : dm(d.dia)}{d.loja ? ` · ${d.loja}` : ""}</span></span>
+            <span><b>{d.titulo}</b> <span className="mudo">· {d.dia === hoje() ? "hoje" : dm(d.dia)}{d.loja ? ` · ${exibirLoja(d.loja)}` : ""}</span></span>
             <span className="linha" style={{ gap: 6 }}>
               <button type="button" className="btn s peq" onClick={() => setEditando(d)}>Editar</button>
               <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Excluir o desafio "${d.titulo}"? Os pontos que ele deu saem do saldo.`))) { await desafioExcluir(d.id); recarregar(); } }}>Excluir</button>
             </span>
           </div>
-          <div className="mudo" style={{ fontSize: 14 }}>{d.pontos} pontos por {d.unidade}{d.limite ? ` · até ${d.limite} por dia` : ""}</div>
-          <div style={{ marginTop: 6, fontSize: 14 }}>
+          <div className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>{d.pontos} pontos por {d.unidade}{d.limite ? ` · até ${d.limite} por dia` : ""}</div>
+          <div style={{ marginTop: 6, fontSize: "var(--fs-texto-p)" }}>
             {d.feitos.length === 0 ? <span className="mudo">Ninguém marcou ainda.</span>
               : d.feitos.map((f) => <span key={f.pessoa_id} className="selo feito" style={{ marginRight: 6 }}>{dados.nomes.get(f.pessoa_id) ?? "Alguém"} · {f.qtd}×</span>)}
           </div>

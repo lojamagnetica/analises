@@ -53,9 +53,9 @@ const DUAS_FOTOS: Formato[] = ["comparar", "tendencia", "ficha"];
 function Ajuste({ foto, mudar }: { foto: Foto; mudar: (f: Foto) => void }) {
   return (
     <div style={{ display: "grid", gap: 4, margin: "6px 0 2px" }}>
-      <label className="linha" style={{ gap: 8, fontSize: 12.5, flexWrap: "nowrap" }}><span className="mudo" style={{ width: 46 }}>Zoom</span>
+      <label className="linha" style={{ gap: 8, fontSize: "var(--fs-apoio)", flexWrap: "nowrap" }}><span className="mudo" style={{ width: 46 }}>Zoom</span>
         <input type="range" min={100} max={220} value={foto.zoom} onChange={(e) => mudar({ ...foto, zoom: Number(e.target.value) })} style={{ flex: 1 }} /></label>
-      <label className="linha" style={{ gap: 8, fontSize: 12.5, flexWrap: "nowrap" }}><span className="mudo" style={{ width: 46 }}>Altura</span>
+      <label className="linha" style={{ gap: 8, fontSize: "var(--fs-apoio)", flexWrap: "nowrap" }}><span className="mudo" style={{ width: 46 }}>Altura</span>
         <input type="range" min={0} max={100} value={foto.altura} onChange={(e) => mudar({ ...foto, altura: Number(e.target.value) })} style={{ flex: 1 }} /></label>
     </div>
   );
@@ -64,7 +64,7 @@ function Ajuste({ foto, mudar }: { foto: Foto; mudar: (f: Foto) => void }) {
 function Subir({ rotulo, foto, mudar, exemplo, dica }: { rotulo: string; foto: Foto; mudar: (f: Foto) => void; exemplo?: boolean; dica?: string }) {
   return (
     <>
-      {dica && <p style={{ margin: "0 0 6px", fontSize: 13.5 }}><b>Foto que combina:</b> {dica}</p>}
+      {dica && <p style={{ margin: "0 0 6px", fontSize: "var(--fs-apoio)" }}><b>Foto que combina:</b> {dica}</p>}
       <label className="card" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 12, borderStyle: foto.img ? "solid" : "dashed", background: foto.img ? "var(--accent-soft)" : "var(--soft)" }}>
         <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const f = e.target.files?.[0]; if (f) mudar({ ...foto, img: await lerImagem(f) }); e.target.value = ""; }} />
         {foto.img && exemplo ? `${rotulo} · está com a foto de exemplo, toque para subir a sua` : foto.img ? `✓ ${rotulo} · trocar` : `${rotulo} · toque para subir`}
@@ -119,7 +119,7 @@ function DatasComemorativas({ datas, id, fontes, tick, usar, escolhido }: { data
             <small style={{ color: "var(--accent)", fontWeight: 700, letterSpacing: ".06em" }}>MODELO {m.ordem}{m.liberado ? "" : " · RASCUNHO"}</small>
             <b>{m.nome}</b>
             <PreviaData m={m} id={id} fontes={fontes} tick={tick} />
-            {m.descricao && <p style={{ margin: 0, fontSize: 14 }}>{m.descricao}</p>}
+            {m.descricao && <p style={{ margin: 0, fontSize: "var(--fs-texto-p)" }}>{m.descricao}</p>}
             {m.referencia_url && (
               <small className="mudo">Referência: <a href={m.referencia_url} target="_blank" rel="noopener noreferrer">{m.referencia_perfil ?? "post"}</a>
                 {m.curtidas ? ` · ${m.curtidas.toLocaleString("pt-BR")} curtidas` : ""}{m.comentarios ? ` · ${m.comentarios.toLocaleString("pt-BR")} comentários` : ""}</small>
@@ -270,12 +270,12 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
               <div key={m.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 6, borderColor: modelo?.id === m.id ? "var(--accent)" : undefined }}>
                 <small style={{ color: "var(--accent)", fontWeight: 700, letterSpacing: ".06em" }}>MODELO {m.ordem}</small>
                 <b>{m.nome}</b>
-                {m.descricao && <p style={{ margin: 0, fontSize: 14 }}>{m.descricao}</p>}
+                {m.descricao && <p style={{ margin: 0, fontSize: "var(--fs-texto-p)" }}>{m.descricao}</p>}
                 {m.referencia_url && (
                   <small className="mudo">Referência: <a href={m.referencia_url} target="_blank" rel="noopener noreferrer">{m.referencia_perfil ?? "post"}{m.referencia_data ? ` · ${dia(m.referencia_data)}` : ""}</a>
                     {m.curtidas ? ` · ${m.curtidas.toLocaleString("pt-BR")} curtidas` : ""}{m.comentarios ? ` · ${m.comentarios} comentários` : ""}</small>
                 )}
-                <ol style={{ margin: "2px 0 6px", paddingLeft: 18, fontSize: 13.5 }}>{(m.slides ?? []).map((s, i) => <li key={i}>{s.dica ?? s.tit}</li>)}</ol>
+                <ol style={{ margin: "2px 0 6px", paddingLeft: 18, fontSize: "var(--fs-apoio)" }}>{(m.slides ?? []).map((s, i) => <li key={i}>{s.dica ?? s.tit}</li>)}</ol>
                 <button type="button" className="btn p peq" style={{ marginTop: "auto" }} onClick={() => usarModelo(m)}>Usar no montador</button>
               </div>
             ))}
@@ -348,7 +348,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
                     <button key={i} type="button" aria-label={`Slide ${i + 1}`} onClick={() => setAtual(i)}
                       style={{ flex: "0 0 auto", padding: 0, border: `2px solid ${i === atual ? "var(--accent)" : "transparent"}`, borderRadius: 6, background: "none", cursor: "pointer", position: "relative" }}>
                       <Miniatura slide={s} id={id} cta={cta} fontes={fontes} tick={tick} />
-                      <span style={{ position: "absolute", top: 3, left: 5, fontSize: 11, fontWeight: 700, color: "#fff", textShadow: "0 1px 2px rgba(0,0,0,.6)" }}>{i + 1}{s.foto.img && !s.ex ? " ✓" : ""}</span>
+                      <span style={{ position: "absolute", top: 3, left: 5, fontSize: "var(--fs-legenda)", fontWeight: 700, color: "#fff", textShadow: "0 1px 2px rgba(0,0,0,.6)" }}>{i + 1}{s.foto.img && !s.ex ? " ✓" : ""}</span>
                     </button>
                   ))}
                 </div>
@@ -359,7 +359,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
             <canvas ref={cv} aria-label="Imagem montada" width={1080} height={1350} onClick={tocar} style={{ width: "100%", maxWidth: 420, height: "auto", boxShadow: "0 10px 28px rgba(20,18,16,.16)", borderRadius: 2, cursor: paleta.length ? "pointer" : undefined }} />
             {paleta.length > 0 && (papel ? (
               <div className="card" style={{ width: "100%", maxWidth: 420, padding: 12 }}>
-                <div className="linha entre"><b style={{ fontSize: 14 }}>Cor {PAPEIS[papel]}</b><button type="button" className="link-loja" onClick={() => setPapel(null)}>fechar</button></div>
+                <div className="linha entre"><b style={{ fontSize: "var(--fs-texto-p)" }}>Cor {PAPEIS[papel]}</b><button type="button" className="link-loja" onClick={() => setPapel(null)}>fechar</button></div>
                 <div className="linha" style={{ gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
                   {paleta.map((cor) => (
                     <button key={cor} type="button" aria-label={`Usar a cor ${cor}`} onClick={() => mudarCor(cor)}
@@ -398,10 +398,10 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
           {(id.prompts ?? []).map((p) => (
             <details key={p.nome} className="mt"><summary>{p.nome}</summary>
               <div className="linha entre mt"><small className="mudo">Cole no Gemini junto com as fotos</small><Copiar texto={p.texto} rotulo="Copiar prompt" /></div>
-              <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14, background: "var(--soft)", padding: 12, borderRadius: 12 }}>{p.texto}</pre>
+              <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-texto-p)", background: "var(--soft)", padding: 12, borderRadius: 12 }}>{p.texto}</pre>
             </details>
           ))}
-          {id.cenarios && <p className="mudo mt" style={{ fontSize: 13.5 }}><b>Cenários da semana:</b> {id.cenarios}</p>}
+          {id.cenarios && <p className="mudo mt" style={{ fontSize: "var(--fs-apoio)" }}><b>Cenários da semana:</b> {id.cenarios}</p>}
         </div>
       ) : null}
     </>
@@ -428,7 +428,7 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
   return (
     <div className="card mb">
       <h2 style={{ margin: 0 }}>Modelos da campanha</h2>
-      <p className="mudo" style={{ fontSize: 14, margin: "4px 0 10px" }}>Os cards da sua série, prontos: escolha um, troque o texto (e a foto, quando tiver) e baixe. As cores, a logo e as letras ficam as da campanha.</p>
+      <p className="mudo" style={{ fontSize: "var(--fs-texto-p)", margin: "4px 0 10px" }}>Os cards da sua série, prontos: escolha um, troque o texto (e a foto, quando tiver) e baixe. As cores, a logo e as letras ficam as da campanha.</p>
       {msg && <div className="aviso">{msg}</div>}
       {grupos.map((g) => (
         <div key={g} className="mt">
@@ -437,7 +437,7 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
             {lista.filter((m) => (m.grupo || "Modelos") === g).map((m) => (
               <span key={m.id} className="linha" style={{ gap: 4 }}>
                 <button type="button" className={`chip${aberto?.id === m.id ? " escolhido" : ""}`} onClick={() => setAberto(aberto?.id === m.id ? null : m)}>{m.nome}</button>
-                {equipe && <button type="button" className="link-loja" style={{ fontSize: 12 }} onClick={() => apagar(m)} aria-label={`Excluir ${m.nome}`}>excluir</button>}
+                {equipe && <button type="button" className="link-loja" style={{ fontSize: "var(--fs-legenda)" }} onClick={() => apagar(m)} aria-label={`Excluir ${m.nome}`}>excluir</button>}
               </span>
             ))}
           </div>

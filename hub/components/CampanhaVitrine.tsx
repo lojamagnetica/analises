@@ -10,6 +10,7 @@ import { usePortal } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { coresDeHoje, limparTema, semNotasCampanha, type Campanha } from "@/lib/campanha";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type PostConteudo = { id: string; data: string; tema: string; formato: string | null; imagens?: { path: string }[] | null; roteiro?: string | null };
 
@@ -107,11 +108,11 @@ export function CampanhaVitrine({ c, numero, posts, irPara }: { c: Campanha; num
               return (
                 <div key={`${d}:${it.id}`} className="cv-post">
                   <div className="cv-cel">
-                    <div className="cv-topo"><span className="cv-av">{(portal.loja || "L").slice(0, 1)}</span><b>{portal.loja}</b></div>
+                    <div className="cv-topo"><span className="cv-av">{(portal.loja || "L").slice(0, 1)}</span><b>{exibirLoja(portal.loja)}</b></div>
                     {url
                       ? <div className="cv-img"><img src={url} alt={`Arte pronta de ${dm(d)}`} />{(arte?.imagens?.length ?? 0) > 1 && <span className="cv-qt">1/{arte!.imagens!.length}</span>}</div>
                       : <div className="cv-img cv-vazio"><span>{fotoPedida(it.texto) ? <>Foto: {fotoPedida(it.texto)}</> : "A arte deste dia entra aqui"}</span></div>}
-                    <p className="cv-leg"><b>{portal.loja}</b> {legenda}</p>
+                    <p className="cv-leg"><b>{exibirLoja(portal.loja)}</b> {legenda}</p>
                   </div>
                   <div className="cv-info">
                     <span className="cv-tag">{dm(d)} · {rotulo}</span>
@@ -197,42 +198,42 @@ const CSS = `
 .cv-nome{font:700 28px/1.1 'Montserrat',sans-serif;text-transform:uppercase;letter-spacing:.03em;margin:0;color:var(--cv-cor)}
 .cv-n{font:300 54px/1 'Montserrat',sans-serif;color:var(--cv-cor);opacity:.35}
 .cv-g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0 0}
-.cv-g3>div{background:#fff;border:1px solid rgba(0,0,0,.08);padding:12px 14px;font-size:14px;color:#3A2A20}
+.cv-g3>div{background:#fff;border:1px solid rgba(0,0,0,.08);padding:12px 14px;font-size: var(--fs-texto-p);color:#3A2A20}
 .cv-g3 b,.cv-fases b{display:block;font:700 10px 'Montserrat',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cv-cor);margin-bottom:5px}
 .cv-link{display:block;background:none;border:0;padding:0;margin-top:6px;color:var(--cv-cor);font:700 13px inherit;cursor:pointer;text-align:left}
 .cv-fases{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.cv-fases>div{background:rgba(255,255,255,.6);border-left:3px solid var(--cv-cor);padding:10px 12px;font-size:13.5px}
+.cv-fases>div{background:rgba(255,255,255,.6);border-left:3px solid var(--cv-cor);padding:10px 12px;font-size: var(--fs-apoio)}
 .cv-st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.cv-st>div{background:#2b1d17;color:#fff;border-radius:14px;padding:14px;font-size:14px;min-height:110px}
+.cv-st>div{background:#2b1d17;color:#fff;border-radius:14px;padding:14px;font-size: var(--fs-texto-p);min-height:110px}
 .cv-st small{display:block;font:600 9.5px 'Montserrat',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#E3CAB2;margin-bottom:6px}
 .cv-feed{display:grid;gap:14px}
 .cv-post{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;align-items:start;padding-top:14px;border-top:1px solid rgba(0,0,0,.08)}
 .cv-cel{background:#fff;border:1px solid #ddd;border-radius:18px;overflow:hidden;color:#141414;box-shadow:0 6px 18px rgba(0,0,0,.08)}
-.cv-topo{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:12.5px}
+.cv-topo{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size: var(--fs-apoio)}
 .cv-av{width:26px;height:26px;border-radius:50%;background:var(--cv-cor);color:#fff;display:grid;place-items:center;font:700 12px 'Montserrat',sans-serif}
 .cv-img{position:relative;aspect-ratio:4/5;background:#f2ede7}
 .cv-img img{width:100%;height:100%;object-fit:cover;display:block}
-.cv-qt{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;border-radius:10px;padding:1px 8px}
-.cv-vazio{display:grid;place-items:center;text-align:center;padding:18px;border-top:1px dashed #ccc;border-bottom:1px dashed #ccc;font-size:13px;color:#6b5a4e}
-.cv-leg{font-size:12.5px;line-height:1.45;padding:8px 10px 12px;margin:0;white-space:pre-line;max-height:150px;overflow:auto}
-.cv-info h3{margin:4px 0 6px;font-size:17px}
+.cv-qt{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6);color:#fff;font-size: var(--fs-legenda);border-radius:10px;padding:1px 8px}
+.cv-vazio{display:grid;place-items:center;text-align:center;padding:18px;border-top:1px dashed #ccc;border-bottom:1px dashed #ccc;font-size: var(--fs-apoio);color:#6b5a4e}
+.cv-leg{font-size: var(--fs-apoio);line-height:1.45;padding:8px 10px 12px;margin:0;white-space:pre-line;max-height:150px;overflow:auto}
+.cv-info h3{margin:4px 0 6px;font-size: var(--fs-cartao)}
 .cv-tag{display:inline-block;font:600 10px 'Montserrat',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--cv-cor)}
-.cv-mudo{font-size:13px;opacity:.75;margin:0 0 10px}
+.cv-mudo{font-size: var(--fs-apoio);opacity:.75;margin:0 0 10px}
 .cv-reels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .cv-reel{display:block;background:#fff;border:1px solid rgba(0,0,0,.08);padding:12px 14px;color:#3A2A20;text-decoration:none}
-.cv-reel h4{margin:4px 0 6px;font-size:15.5px}
+.cv-reel h4{margin:4px 0 6px;font-size: var(--fs-texto)}
 .cv-aviso{padding:12px 0;border-top:1px solid rgba(0,0,0,.08)}
-.cv-bolha{background:#e7f6dd;color:#1f2a1a;border-radius:0 12px 12px 12px;padding:10px 14px;font-size:14.5px;margin:6px 0 8px;white-space:pre-line;max-width:520px}
+.cv-bolha{background:#e7f6dd;color:#1f2a1a;border-radius:0 12px 12px 12px;padding:10px 14px;font-size: var(--fs-texto-p);margin:6px 0 8px;white-space:pre-line;max-width:520px}
 .cv-capa{text-align:center;padding:34px 22px}
 .cv-faixa{display:inline-block;font:600 10.5px 'Montserrat',sans-serif;letter-spacing:.3em;text-transform:uppercase;opacity:.7;padding-bottom:12px;border-bottom:1px solid rgba(0,0,0,.12);margin-bottom:22px}
 .cv-capa h1{font:300 22px 'Montserrat',sans-serif;letter-spacing:.3em;text-transform:uppercase;margin:0}
 .cv-capa h1 em{display:block;font:700 46px 'Montserrat',sans-serif;font-style:normal;letter-spacing:.06em;color:var(--cv-cor);margin-top:4px}
-.cv-frase{max-width:520px;margin:16px auto 0;font-size:15px}
+.cv-frase{max-width:520px;margin:16px auto 0;font-size: var(--fs-texto)}
 .cv-mapa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:22px;text-align:left}
-.cv-mapa a{display:block;border:1px solid rgba(0,0,0,.1);background:#fff;padding:12px;color:#3A2A20;text-decoration:none;font-size:13px}
+.cv-mapa a{display:block;border:1px solid rgba(0,0,0,.1);background:#fff;padding:12px;color:#3A2A20;text-decoration:none;font-size: var(--fs-apoio)}
 .cv-mapa a.on{border:2px solid var(--cv-cor)}
 .cv-mapa small{font:600 9.5px 'Montserrat',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--cv-cor)}
 .cv-mapa b{display:block;font:700 15px 'Montserrat',sans-serif;margin:4px 0}
 .cv-agora{font:700 10px 'Montserrat',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--cv-cor)}
-@media (max-width:760px){.cv-g3,.cv-reels{grid-template-columns:1fr}.cv-fases,.cv-st,.cv-mapa{grid-template-columns:1fr 1fr}.cv-post{grid-template-columns:1fr}.cv-cel{max-width:340px}.cv-nome{font-size:23px}.cv-capa h1 em{font-size:36px}}
+@media (max-width:760px){.cv-g3,.cv-reels{grid-template-columns:1fr}.cv-fases,.cv-st,.cv-mapa{grid-template-columns:1fr 1fr}.cv-post{grid-template-columns:1fr}.cv-cel{max-width:340px}.cv-nome{font-size: var(--fs-numero-p)}.cv-capa h1 em{font-size: var(--fs-numero-g)}}
 `;

@@ -1,6 +1,7 @@
 "use client";
 
 import { PERGUNTAS, emOrdem, type Historia } from "@/lib/historia";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** "Nossa história" montada com as respostas: os capítulos, a linha do tempo de fotos e os valores. */
 export function NossaHistoria({ h, urls }: { h: Historia; urls: Record<string, string> }) {
@@ -14,7 +15,7 @@ export function NossaHistoria({ h, urls }: { h: Historia; urls: Record<string, s
     return (
       <div key={id} className="mb">
         <h3 style={{ margin: "0 0 6px", color: "var(--red)" }}>{p.titulo}</h3>
-        <p style={{ margin: 0, fontSize: 16, lineHeight: 1.65, whiteSpace: "pre-wrap" }}>{t}</p>
+        <p style={{ margin: 0, fontSize: "var(--fs-texto)", lineHeight: 1.65, whiteSpace: "pre-wrap" }}>{t}</p>
       </div>
     );
   };
@@ -25,7 +26,7 @@ export function NossaHistoria({ h, urls }: { h: Historia; urls: Record<string, s
     <div style={{ maxWidth: 820 }}>
       <div className="card mb" style={{ background: "var(--grad)", color: "var(--side-text)", padding: "32px 28px" }}>
         <small style={{ letterSpacing: ".12em", textTransform: "uppercase", opacity: 0.75, fontWeight: 700 }}>Nossa história</small>
-        <h1 style={{ margin: "6px 0 0", color: "inherit", fontFamily: "var(--font-marca)" }}>{h.loja || "A nossa loja"}</h1>
+        <h1 style={{ margin: "6px 0 0", color: "inherit", fontFamily: "var(--font-marca)" }}>{exibirLoja(h.loja) || "A nossa loja"}</h1>
       </div>
 
       <div className="card mb" style={{ padding: "24px 28px" }}>
@@ -39,9 +40,9 @@ export function NossaHistoria({ h, urls }: { h: Historia; urls: Record<string, s
             {fotos.map((f) => (
               <figure key={f.caminho} className="card" style={{ margin: 0, padding: 12, position: "relative" }}>
                 <span style={{ position: "absolute", left: -27, top: 18, width: 14, height: 14, borderRadius: 7, background: "var(--red)", border: "3px solid var(--bg)" }} />
-                {f.ano && <b style={{ display: "block", color: "var(--red)", fontSize: 18, marginBottom: 6 }}>{f.ano}</b>}
+                {f.ano && <b style={{ display: "block", color: "var(--red)", fontSize: "var(--fs-cartao)", marginBottom: 6 }}>{f.ano}</b>}
                 <img src={urls[f.caminho]} alt={f.legenda || "Foto da história da loja"} style={{ width: "100%", maxHeight: 420, objectFit: "cover", borderRadius: 12, display: "block" }} />
-                {f.legenda && <figcaption style={{ marginTop: 8, fontSize: 14.5 }}>{f.legenda}</figcaption>}
+                {f.legenda && <figcaption style={{ marginTop: 8, fontSize: "var(--fs-texto-p)" }}>{f.legenda}</figcaption>}
               </figure>
             ))}
           </div>
@@ -59,7 +60,7 @@ export function NossaHistoria({ h, urls }: { h: Historia; urls: Record<string, s
             {valores.map((v) => (
               <div key={v.nome} className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}>
                 <h3 style={{ margin: "0 0 4px" }}>{v.nome}</h3>
-                {v.como.trim() && <p style={{ margin: 0, fontSize: 14.5 }}>{v.como}</p>}
+                {v.como.trim() && <p style={{ margin: 0, fontSize: "var(--fs-texto-p)" }}>{v.como}</p>}
               </div>
             ))}
           </div>
@@ -79,15 +80,15 @@ function Narrada({ h, urls }: { h: Historia; urls: Record<string, string> }) {
   const Capitulo = ({ c }: { c: { titulo: string; texto: string } }) => (
     <div className="mb">
       <h3 style={{ margin: "0 0 6px", color: "var(--red)" }}>{c.titulo}</h3>
-      <p style={{ margin: 0, fontSize: 16, lineHeight: 1.65, whiteSpace: "pre-wrap" }}>{c.texto}</p>
+      <p style={{ margin: 0, fontSize: "var(--fs-texto)", lineHeight: 1.65, whiteSpace: "pre-wrap" }}>{c.texto}</p>
     </div>
   );
   return (
     <div style={{ maxWidth: 820 }}>
       <div className="card mb" style={{ background: "var(--grad)", color: "var(--side-text)", padding: "32px 28px" }}>
         <small style={{ letterSpacing: ".12em", textTransform: "uppercase", opacity: 0.75, fontWeight: 700 }}>Nossa história</small>
-        <h1 style={{ margin: "6px 0 4px", color: "inherit", fontFamily: "var(--font-marca)" }}>{n.titulo || h.loja}</h1>
-        {n.assinatura && <p style={{ margin: 0, opacity: 0.9, fontSize: 17 }}>{n.assinatura}</p>}
+        <h1 style={{ margin: "6px 0 4px", color: "inherit", fontFamily: "var(--font-marca)" }}>{n.titulo || exibirLoja(h.loja)}</h1>
+        {n.assinatura && <p style={{ margin: 0, opacity: 0.9, fontSize: "var(--fs-cartao)" }}>{n.assinatura}</p>}
       </div>
       <div className="card mb" style={{ padding: "24px 28px" }}>{primeiros.map((c) => <Capitulo key={c.titulo} c={c} />)}</div>
       {fotos.length > 0 && (
@@ -97,9 +98,9 @@ function Narrada({ h, urls }: { h: Historia; urls: Record<string, string> }) {
             {fotos.map((f) => (
               <figure key={f.caminho} className="card" style={{ margin: 0, padding: 12, position: "relative" }}>
                 <span style={{ position: "absolute", left: -27, top: 18, width: 14, height: 14, borderRadius: 7, background: "var(--red)", border: "3px solid var(--bg)" }} />
-                {f.ano && <b style={{ display: "block", color: "var(--red)", fontSize: 18, marginBottom: 6 }}>{f.ano}</b>}
+                {f.ano && <b style={{ display: "block", color: "var(--red)", fontSize: "var(--fs-cartao)", marginBottom: 6 }}>{f.ano}</b>}
                 <img src={urls[f.caminho]} alt={f.legenda || "Foto da história da loja"} style={{ width: "100%", maxHeight: 420, objectFit: "cover", borderRadius: 12, display: "block" }} />
-                {f.legenda && <figcaption style={{ marginTop: 8, fontSize: 14.5 }}>{f.legenda}</figcaption>}
+                {f.legenda && <figcaption style={{ marginTop: 8, fontSize: "var(--fs-texto-p)" }}>{f.legenda}</figcaption>}
               </figure>
             ))}
           </div>
@@ -109,7 +110,7 @@ function Narrada({ h, urls }: { h: Historia; urls: Record<string, string> }) {
       {n.esperamos && (
         <div className="card card-borda mb" style={{ ["--c" as string]: "var(--red)", padding: "20px 24px" }}>
           <small className="mudo" style={{ textTransform: "uppercase", letterSpacing: ".08em", fontWeight: 700 }}>O que esperamos de quem chega</small>
-          <p style={{ margin: "6px 0 0", fontSize: 16.5, lineHeight: 1.6 }}>{n.esperamos}</p>
+          <p style={{ margin: "6px 0 0", fontSize: "var(--fs-texto)", lineHeight: 1.6 }}>{n.esperamos}</p>
         </div>
       )}
     </div>

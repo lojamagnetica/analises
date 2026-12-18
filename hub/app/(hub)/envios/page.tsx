@@ -47,11 +47,11 @@ function Quadro({ titulo, lista }: { titulo: string; lista: Awaited<ReturnType<t
   return (
     <>
       <div className="grade mt" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", ...NUM }} aria-label={titulo}>
-        <div className="kpi"><small>Faturamento</small><b style={{ fontSize: 22 }}>{moeda(t.faturamento)}</b></div>
-        <div className="kpi"><small>Vendas</small><b style={{ fontSize: 22 }}>{t.vendas}</b></div>
-        <div className="kpi"><small>Peças</small><b style={{ fontSize: 22 }}>{t.pecas}</b></div>
-        <div className="kpi"><small>PA</small><b style={{ fontSize: 22 }}>{t.pa != null ? fmtPa(t.pa) : "—"}</b></div>
-        <div className="kpi"><small>Ticket médio</small><b style={{ fontSize: 22 }}>{t.tkm != null ? moeda(t.tkm) : "—"}</b></div>
+        <div className="kpi"><small>Faturamento</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(t.faturamento)}</b></div>
+        <div className="kpi"><small>Vendas</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t.vendas}</b></div>
+        <div className="kpi"><small>Peças</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t.pecas}</b></div>
+        <div className="kpi"><small>PA</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t.pa != null ? fmtPa(t.pa) : "—"}</b></div>
+        <div className="kpi"><small>Ticket médio</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t.tkm != null ? moeda(t.tkm) : "—"}</b></div>
       </div>
       {vend.length > 0 && (
         <div className="tabela-wrap mt">

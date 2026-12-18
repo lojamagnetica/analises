@@ -12,6 +12,7 @@ import { gerarLink, type Acesso } from "@/lib/acoes";
 import { ETAPAS } from "@/lib/conteudo";
 import { guia } from "@/lib/guias";
 import { buscarJornada, diasUteisDepois, marcarCheck, type ClienteJornada } from "@/lib/jornada";
+import { exibirLoja } from "@/lib/nome-loja";
 
 // Apresentação do onboarding: a Claudia conduz a call com a cliente, tela a tela. Cria o acesso, manda o link,
 // ensina a instalar o app, mostra cada etapa da trilha e já deixa o Diagnóstico com a Camilla marcado.
@@ -28,7 +29,7 @@ function Passos({ itens }: { itens: [string, string][] }) {
     <div className="grade g3" style={{ gap: 12 }}>
       {itens.map(([t, d], i) => (
         <div key={t} className="card card-borda" style={{ ["--c" as string]: "var(--red)", margin: 0 }}>
-          <div style={{ fontSize: 30, fontWeight: 800, color: "var(--red)" }}>{i + 1}</div>
+          <div style={{ fontSize: "var(--fs-numero)", fontWeight: 700, color: "var(--red)" }}>{i + 1}</div>
           <h3 style={{ margin: "4px 0" }}>{t}</h3>
           <p className="mudo" style={{ margin: 0 }}>{d}</p>
         </div>
@@ -44,7 +45,7 @@ function Acesso({ c }: { c: ClienteJornada }) {
   if (!c.email) return <div className="aviso">Sem e-mail no portal. Preencha em <Link href={`/equipe/portal?id=${c.id}`}>Editar portal</Link> e volte aqui.</div>;
   return (
     <>
-      <p style={{ fontSize: 17 }}>O seu acesso é pelo e-mail <b>{c.email}</b>. Você entra sempre pelo mesmo endereço, com o seu e-mail e a sua senha.</p>
+      <p style={{ fontSize: "var(--fs-cartao)" }}>O seu acesso é pelo e-mail <b>{c.email}</b>. Você entra sempre pelo mesmo endereço, com o seu e-mail e a sua senha.</p>
       {link ? <LinkAcesso acesso={link} nome={c.responsavel ?? ""} whatsapp={c.whatsapp} /> : (
         <button type="button" className="btn p" disabled={gerando} onClick={async () => {
           setErro(""); setGerando(true);
@@ -54,7 +55,7 @@ function Acesso({ c }: { c: ClienteJornada }) {
         }}>{gerando ? "Criando…" : "Criar o acesso agora"}</button>
       )}
       {erro && <div className="aviso mt">{erro}</div>}
-      <ol className="mt" style={{ fontSize: 16, lineHeight: 1.7 }}>
+      <ol className="mt" style={{ fontSize: "var(--fs-texto)", lineHeight: 1.7 }}>
         <li>Abra o endereço no celular: o seu e-mail já aparece preenchido.</li>
         <li>Digite a senha que mandamos e toque em Entrar.</li>
         <li>Salve na tela inicial do celular: na próxima vez é só tocar no ícone.</li>
@@ -109,12 +110,12 @@ const AREAS: { area: string; vem: string; itens: string[] }[] = [
 function Ferramentas() {
   return (
     <>
-      <p style={{ fontSize: 17, marginTop: 0 }}>Cada resposta que você dá vira uma ferramenta pronta para a sua loja. As principais abrem quando o seu Diagnóstico ficar pronto. Conteúdo e Nossa marca a Camilla libera aos poucos, a cada 15 dias, quando fizerem sentido para a etapa da sua loja.</p>
+      <p style={{ fontSize: "var(--fs-cartao)", marginTop: 0 }}>Cada resposta que você dá vira uma ferramenta pronta para a sua loja. As principais abrem quando o seu Diagnóstico ficar pronto. Conteúdo e Nossa marca a Camilla libera aos poucos, a cada 15 dias, quando fizerem sentido para a etapa da sua loja.</p>
       <div className="grade g4" style={{ gap: 10 }}>
         {AREAS.map((a) => (
           <div key={a.area} className="card card-borda" style={{ ["--c" as string]: "var(--red)", margin: 0, padding: 14 }}>
             <b>{a.area}</b>
-            <ul style={{ margin: "6px 0", paddingLeft: 16, fontSize: 13.5, lineHeight: 1.5 }}>{a.itens.map((i) => <li key={i}>{i}</li>)}</ul>
+            <ul style={{ margin: "6px 0", paddingLeft: 16, fontSize: "var(--fs-apoio)", lineHeight: 1.5 }}>{a.itens.map((i) => <li key={i}>{i}</li>)}</ul>
             <small className="mudo">Vem de: {a.vem}</small>
           </div>
         ))}
@@ -163,7 +164,7 @@ function Escolher() {
       <p className="mudo">A apresentação é a mesma para todas as lojas. Escolha a cliente e, na tela, você ainda troca o nome na hora.</p>
       <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Buscar pela loja ou pelo nome" />
       <div className="mt" style={{ display: "grid", gap: 6 }}>
-        {lista.map((c) => <Link key={c.id} className="btn s" href={`/equipe/central/onboarding?id=${c.id}`} style={{ justifyContent: "flex-start" }}>{c.loja}{c.responsavel ? ` · ${c.responsavel}` : ""}</Link>)}
+        {lista.map((c) => <Link key={c.id} className="btn s" href={`/equipe/central/onboarding?id=${c.id}`} style={{ justifyContent: "flex-start" }}>{exibirLoja(c.loja)}{c.responsavel ? ` · ${c.responsavel}` : ""}</Link>)}
         {lista.length === 0 && <p className="mudo">Nenhuma loja encontrada.</p>}
       </div>
     </div>
@@ -196,10 +197,10 @@ function Apresentacao() {
       roteiro: "Apresente-se, conte que você é quem acompanha o dia a dia dela na mentoria e que hoje vocês vão deixar tudo pronto para o Diagnóstico com a Camilla.",
       corpo: (
         <div style={{ textAlign: "center", padding: "30px 0" }}>
-          <div style={{ fontSize: 15, letterSpacing: 2, textTransform: "uppercase" }} className="mudo">Mentoria Loja Magnética{c.plano ? ` · Plano ${PLANOS[c.plano] ?? c.plano}` : ""}</div>
-          <h1 style={{ fontSize: 44, margin: "14px 0" }}>{nomeLoja}</h1>
-          <p style={{ fontSize: 20 }}>Hoje a gente deixa o seu Hub pronto e combina os próximos passos até a reunião de Diagnóstico com a Camilla.</p>
-          <p className="mudo" style={{ fontSize: 16, marginTop: 24 }}>ATRAIR. VENDER. MULTIPLICAR.</p>
+          <div style={{ fontSize: "var(--fs-texto)", letterSpacing: 2, textTransform: "uppercase" }} className="mudo">Mentoria Loja Magnética{c.plano ? ` · Plano ${PLANOS[c.plano] ?? c.plano}` : ""}</div>
+          <h1 style={{ fontSize: "var(--fs-numero-g)", margin: "14px 0" }}>{exibirLoja(nomeLoja)}</h1>
+          <p style={{ fontSize: "var(--fs-secao)" }}>Hoje a gente deixa o seu Hub pronto e combina os próximos passos até a reunião de Diagnóstico com a Camilla.</p>
+          <p className="mudo" style={{ fontSize: "var(--fs-texto)", marginTop: 24 }}>ATRAIR. VENDER. MULTIPLICAR.</p>
         </div>
       ),
     },
@@ -220,7 +221,7 @@ function Apresentacao() {
         <div className="grade g2" style={{ gap: 14 }}>
           <div className="card" style={{ margin: 0 }}>
             <h3 style={{ marginTop: 0 }}>iPhone</h3>
-            <ol style={{ fontSize: 16, lineHeight: 1.8, margin: 0 }}>
+            <ol style={{ fontSize: "var(--fs-texto)", lineHeight: 1.8, margin: 0 }}>
               <li>Abra o Hub no <b>Safari</b>.</li>
               <li>Toque em <b>Compartilhar</b> (o quadrado com a seta para cima).</li>
               <li>Toque em <b>Adicionar à Tela de Início</b>.</li>
@@ -231,7 +232,7 @@ function Apresentacao() {
           </div>
           <div className="card" style={{ margin: 0 }}>
             <h3 style={{ marginTop: 0 }}>Android</h3>
-            <ol style={{ fontSize: 16, lineHeight: 1.8, margin: 0 }}>
+            <ol style={{ fontSize: "var(--fs-texto)", lineHeight: 1.8, margin: 0 }}>
               <li>Abra o Hub no <b>Chrome</b>.</li>
               <li>Toque nos <b>três pontinhos</b> lá em cima.</li>
               <li>Toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.</li>
@@ -318,10 +319,10 @@ function Apresentacao() {
       roteiro: "Mostre a foto e explique com as suas palavras a importância da Carteira Ativa e como ela funciona na Hubla. Todos os planos têm o acesso. Combine com ela o e-mail e libere o acesso. Depois, marque no checklist da Central: \"Acesso à Carteira Ativa liberado\".",
       corpo: (
         <>
-          <p className="mudo" style={{ marginTop: 0, fontSize: 17 }}>Método Carteira Ativa, na plataforma Hubla. Está incluso em todos os planos.</p>
+          <p className="mudo" style={{ marginTop: 0, fontSize: "var(--fs-cartao)" }}>Método Carteira Ativa, na plataforma Hubla. Está incluso em todos os planos.</p>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`${BASE}/hubla/carteira-ativa-modulos.jpg`} alt="Módulos do Método Carteira Ativa na Hubla" style={{ width: "100%", borderRadius: 14, border: "1px solid var(--line)" }} />
-          <p className="mt" style={{ fontSize: 20, fontWeight: 700, textAlign: "center", marginBottom: 0 }}>Seu time treinado e com consciência da importância de construir relacionamento com os clientes e cuidar da carteira.</p>
+          <p className="mt" style={{ fontSize: "var(--fs-secao)", fontWeight: 700, textAlign: "center", marginBottom: 0 }}>Seu time treinado e com consciência da importância de construir relacionamento com os clientes e cuidar da carteira.</p>
         </>
       ),
     },
@@ -348,7 +349,7 @@ function Apresentacao() {
   return (
     <div ref={palco} style={{ maxWidth: 980, margin: "0 auto", background: "var(--bg)", padding: 16, overflow: "auto" }}>
       <div className="linha entre mb" style={{ gap: 8, flexWrap: "wrap" }}>
-        <Link href={`/equipe/central/cliente?id=${c.id}`} className="link-loja">← {c.loja}</Link>
+        <Link href={`/equipe/central/cliente?id=${c.id}`} className="link-loja">← {exibirLoja(c.loja)}</Link>
         <span className="linha" style={{ gap: 8 }}>
           <button type="button" className="btn s peq" onClick={() => setRoteiro((r) => !r)}>{roteiro ? "Esconder o roteiro" : "Ver o roteiro da Claudia"}</button>
           <button type="button" className="btn s peq" onClick={() => (document.fullscreenElement ? document.exitFullscreen() : palco.current?.requestFullscreen?.())?.catch?.(() => {})}>Tela cheia</button>
@@ -362,7 +363,7 @@ function Apresentacao() {
         </div>
         <p className="ajuda" style={{ margin: "6px 0 0" }}>Os nomes vêm do cadastro. Pode trocar aqui na hora: muda só nos slides, não no cadastro.</p>
       </div>
-      {roteiro && <div className="aviso mb" style={{ fontSize: 14 }}><b>Roteiro:</b> {tela.roteiro} <small className="mudo">(esconda antes de compartilhar a tela)</small></div>}
+      {roteiro && <div className="aviso mb" style={{ fontSize: "var(--fs-texto-p)" }}><b>Roteiro:</b> {tela.roteiro} <small className="mudo">(esconda antes de compartilhar a tela)</small></div>}
       <div className="card" style={{ minHeight: 460, padding: "28px 32px" }}>
         <small className="mudo">{i + 1} de {total}</small>
         <h1 style={{ margin: "6px 0 18px" }}>{tela.titulo}</h1>

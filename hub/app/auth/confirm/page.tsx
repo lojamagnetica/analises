@@ -50,7 +50,7 @@ function Confirmar() {
           <Link className="btn p" href="/login" style={{ width: "100%", display: "block", marginTop: 12 }}>
             Entrar com e-mail e senha
           </Link>
-          <p className="mudo" style={{ fontSize: 13, marginTop: 14 }}>
+          <p className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 14 }}>
             Ainda não criou a senha ou esqueceu? Peça um link novo para a equipe magnética.
           </p>
         </div>

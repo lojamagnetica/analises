@@ -49,18 +49,18 @@ function Cartao({ p, perfil, aoExcluir, mover }: { p: PostCasa; perfil: Perfil; 
     <Link href={`/empresa/conteudo/post?id=${p.id}&perfil=${perfil}`} className="card" style={{ padding: 12, textDecoration: "none", color: "inherit", display: "block", opacity: p.status === "Postado" ? 0.7 : 1 }}>
       <div className="linha entre" style={{ gap: 4 }}>
         <small><b>{p.horario ?? "—"}</b> · {p.formato}</small>
-        <span className={`selo ${seloStatus(p.status)}`} style={{ fontSize: 11 }}>{p.status}</span>
+        <span className={`selo ${seloStatus(p.status)}`} style={{ fontSize: "var(--fs-legenda)" }}>{p.status}</span>
       </div>
-      <div style={{ fontWeight: 700, margin: "6px 0 2px", fontSize: 14, color: "var(--ink)" }}>{p.titulo || p.gancho || "Post sem título"}</div>
+      <div style={{ fontWeight: 700, margin: "6px 0 2px", fontSize: "var(--fs-texto-p)", color: "var(--ink)" }}>{p.titulo || p.gancho || "Post sem título"}</div>
       {p.gancho && p.titulo && <small className="mudo" style={{ display: "block" }}>{p.gancho}</small>}
       {(p.funcao || p.palavra_chave) && <small className="mudo">{[p.funcao, p.palavra_chave && `palavra ${p.palavra_chave}`].filter(Boolean).join(" · ")}</small>}
     </Link>
     <div className="linha entre" style={{ marginTop: 2, gap: 6, flexWrap: "nowrap" }}>
       {/* Trocar o dia sem abrir o post (no computador, também dá para arrastar o cartão). */}
       {mover ? (
-        <label className="linha" style={{ gap: 4, fontSize: 12.5, alignItems: "center" }}>
+        <label className="linha" style={{ gap: 4, fontSize: "var(--fs-apoio)", alignItems: "center" }}>
           <span className="mudo">Mover para</span>
-          <input type="date" value={p.data ?? ""} style={{ padding: "2px 4px", fontSize: 12.5, width: 130 }} onChange={(e) => { if (e.target.value && e.target.value !== p.data) mover(e.target.value); }} />
+          <input type="date" value={p.data ?? ""} style={{ padding: "2px 4px", fontSize: "var(--fs-apoio)", width: 130 }} onChange={(e) => { if (e.target.value && e.target.value !== p.data) mover(e.target.value); }} />
         </label>
       ) : <span />}
       {apagar(p, aoExcluir)}
@@ -119,7 +119,7 @@ function Conteudo() {
             <img src={`${BASE}${PERFIS[p].avatar}`} alt="" style={{ width: 46, height: 46, borderRadius: "50%", objectFit: "cover", filter: "grayscale(1)" }} />
             <div>
               <b style={{ color: "var(--ink)" }}>{PERFIS[p].titulo.split(" · ")[0]}</b>
-              <div className="mudo" style={{ fontSize: 13.5 }}>{PERFIS[p].arroba}</div>
+              <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{PERFIS[p].arroba}</div>
             </div>
           </button>
         ))}
@@ -154,7 +154,7 @@ function Conteudo() {
                   <button type="button" className="btn s peq" aria-label="Próxima semana" onClick={() => setSegunda(somarDias(segunda, 7))}>→</button>
                   {segunda !== segundaDe(hoje()) && <button type="button" className="btn s peq" onClick={() => setSegunda(segundaDe(hoje()))}>Hoje</button>}
                 </div>
-                <span className="mudo" style={{ fontSize: 13.5 }}>{daSemana.length} posts na semana · {cfg.arroba}</span>
+                <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{daSemana.length} posts na semana · {cfg.arroba}</span>
               </div>
               <div className="linha mt" style={{ gap: 6 }}>
                 {STATUS_CASA.filter((s) => s !== "Ideia").map((s) => <span key={s} className="chip">{s}: {daSemana.filter((p) => p.status === s).length}</span>)}
@@ -254,7 +254,7 @@ function Conteudo() {
         return (
           <div className="card">
             <h3>Envios por alcance</h3>
-            <p className="mudo" style={{ fontSize: 14 }}>A métrica-norte: quanto do alcance virou envio. Lance os números na sexta e veja os campeões no topo.</p>
+            <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>A métrica-norte: quanto do alcance virou envio. Lance os números na sexta e veja os campeões no topo.</p>
             {!postados.length ? <p className="mudo">Nenhum post marcado como Postado ainda.</p> : (
               <div className="tabela-wrap">
                 <table className="tabela">

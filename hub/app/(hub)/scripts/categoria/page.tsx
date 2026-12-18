@@ -30,7 +30,7 @@ function Categoria() {
       {lista.map((s) => (
         <div key={s.id} className="card card-borda script mb" style={{ ["--c" as string]: cat.cor }}>
           <h3>{s.titulo}</h3>
-          {s.quando && <p className="mudo" style={{ fontSize: 13.5 }}>Quando usar: {s.quando}</p>}
+          {s.quando && <p className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Quando usar: {s.quando}</p>}
           <pre>
             {trechos(s.texto, vars).map((t, i) =>
               t.variavel ? <span key={i} className={`var ${t.preenchida ? "ok" : ""}`}>{t.texto}</span> : <span key={i}>{t.texto}</span>,

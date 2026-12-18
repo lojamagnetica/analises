@@ -50,7 +50,7 @@ export default function Plano() {
             {[1, 2, 3].map((m) => (
               <div key={m} className="card card-borda" style={{ ["--c" as string]: ["", "var(--red)", "var(--purple)", "var(--green)"][m] }}>
                 <TituloMesPlano portalId={portal.id} mes={m} titulos={portal.plano_titulos} editar={equipe} aoSalvar={hub.recarregar} />
-                {periodoDoMes(m, portal.plano_inicio, portal.inicio) && <div className="mudo mb" style={{ fontSize: 13.5, fontWeight: 600 }}>{periodoDoMes(m, portal.plano_inicio, portal.inicio)}</div>}
+                {periodoDoMes(m, portal.plano_inicio, portal.inicio) && <div className="mudo mb" style={{ fontSize: "var(--fs-apoio)", fontWeight: 600 }}>{periodoDoMes(m, portal.plano_inicio, portal.inicio)}</div>}
                 <Checklist itens={itens.filter((i) => i.mes === m)} aoMudar={recarregar} />
                 {editar(m)}
               </div>
@@ -62,7 +62,7 @@ export default function Plano() {
             .map((m) => (
             <div key={m} className="card card-borda mt" style={{ ["--c" as string]: "var(--ink)" }}>
               <TituloMesPlano portalId={portal.id} mes={m} titulos={portal.plano_titulos} editar={equipe} aoSalvar={hub.recarregar} />
-              {periodoDoMes(m, portal.plano_inicio, portal.inicio) && <div className="mudo mb" style={{ fontSize: 13.5, fontWeight: 600 }}>Por volta de {periodoDoMes(m, portal.plano_inicio, portal.inicio)}</div>}
+              {periodoDoMes(m, portal.plano_inicio, portal.inicio) && <div className="mudo mb" style={{ fontSize: "var(--fs-apoio)", fontWeight: 600 }}>Por volta de {periodoDoMes(m, portal.plano_inicio, portal.inicio)}</div>}
               <Checklist itens={itens.filter((i) => i.mes === m)} aoMudar={recarregar} />
               {editar(m)}
             </div>

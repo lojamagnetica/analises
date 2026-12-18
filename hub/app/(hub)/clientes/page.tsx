@@ -13,6 +13,7 @@ import {
   importar, lerTabela, linhasDaTabela, planoImportacao, semAcento, telefoneBonito,
   type Campo, type Cliente, type Linha, type TipoOuSem,
 } from "@/lib/clientes";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const PASSO = 100;
 
@@ -58,7 +59,7 @@ export default function MinhasClientes() {
           ["/clientes/experiencia", "Experiência do cliente", "Antes, durante e depois da compra"],
         ] as const).map(([href, t, s]) => (
           <Link key={href} href={href} className="card card-borda" style={{ textDecoration: "none", color: "inherit" }}>
-            <b style={{ color: "var(--ink)" }}>{t}</b><div className="mudo" style={{ fontSize: 13.5 }}>{s}</div>
+            <b style={{ color: "var(--ink)" }}>{t}</b><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{s}</div>
           </Link>
         ))}
       </div>
@@ -89,7 +90,7 @@ export default function MinhasClientes() {
             style={{ textAlign: "left", cursor: "pointer", font: "inherit", borderColor: tipo === t ? "var(--red)" : undefined }}>
             <b>{n[t]}</b>
             <span className={`selo ${CLASSE_TIPO[t]}`} style={{ margin: "4px 0 6px" }}>{t}</span>
-            <small style={{ display: "block", fontSize: 12.5 }}>{REGRAS[t]}</small>
+            <small style={{ display: "block", fontSize: "var(--fs-apoio)" }}>{REGRAS[t]}</small>
           </button>
         ))}
       </div>
@@ -145,13 +146,13 @@ export default function MinhasClientes() {
                   <tr key={c.id}>
                     <td>
                       <b>{c.nome}</b>
-                      <div className="mudo" style={{ fontSize: 12.5 }}>
+                      <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>
                         {[telefoneBonito(c.whatsapp), c.aniversario ? `aniversário ${diaMes(c.aniversario)}` : "", varias ? c.loja ?? "sem loja" : ""].filter(Boolean).join(" · ") || "—"}
                       </div>
                       {c.obs && <div className="ajuda" style={{ margin: 0 }}>{c.obs}</div>}
                     </td>
                     <td>{l && <span className={`selo ${CLASSE_TIPO[l.tipo]}`}>{l.tipo}</span>}</td>
-                    <td style={{ whiteSpace: "nowrap" }}>{dia(c.ultima_compra)}{l?.dias != null && <div className="mudo" style={{ fontSize: 12.5 }}>{l.dias <= 0 ? "hoje" : `há ${l.dias} dias`}</div>}</td>
+                    <td style={{ whiteSpace: "nowrap" }}>{dia(c.ultima_compra)}{l?.dias != null && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{l.dias <= 0 ? "hoje" : `há ${l.dias} dias`}</div>}</td>
                     <td>{c.n_compras}</td>
                     <td style={{ whiteSpace: "nowrap" }}>{moeda(Number(c.total))}</td>
                     {!portal.sem_equipe && <td>{c.vendedora ?? "—"}</td>}
@@ -206,7 +207,7 @@ function FormCliente({ c, lojas, lojaInicial, salvar, cancelar, solo }: {
           <div>
             <label className="rotulo" htmlFor="c-loja">Loja</label>
             <select id="c-loja" name="loja" defaultValue={c ? c.loja ?? "" : lojaInicial}>
-              {lojas.map((l) => <option key={l}>{l}</option>)}
+              {lojas.map((l) => <option key={l} value={l}>{exibirLoja(l)}</option>)}
             </select>
           </div>
         )}
@@ -263,7 +264,7 @@ function Importar({ portalId, existentes, lojas, lojaInicial, aoTerminar }: {
         Exporte a lista de clientes do sistema da loja. Cole aqui (copiando do Excel ou do Google Planilhas) ou escolha o arquivo .csv.
         A primeira linha precisa ter os nomes das colunas. Nada é salvo antes de você conferir.
       </p>
-      <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"Nome;Celular;Última compra;Compras;Total\nAna Exemplo;(81) 99999-0000;12/09/2026;3;R$ 890,00"} style={{ fontFamily: "monospace", fontSize: 13 }} />
+      <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder={"Nome;Celular;Última compra;Compras;Total\nAna Exemplo;(81) 99999-0000;12/09/2026;3;R$ 890,00"} style={{ fontFamily: "monospace", fontSize: "var(--fs-apoio)" }} />
       <div className="linha mt">
         <button type="button" className="btn p peq" onClick={() => ler(texto)} disabled={!texto.trim()}>Ler o que colei</button>
         <label className="btn s peq" style={{ cursor: "pointer" }}>
@@ -299,7 +300,7 @@ function Importar({ portalId, existentes, lojas, lojaInicial, aoTerminar }: {
             <>
               <label className="rotulo" htmlFor="imp-loja">De qual loja são estas clientes?</label>
               <select id="imp-loja" value={lojaPadrao} onChange={(e) => setLojaPadrao(e.target.value)} style={{ maxWidth: 320 }}>
-                {lojas.map((l) => <option key={l}>{l}</option>)}
+                {lojas.map((l) => <option key={l} value={l}>{exibirLoja(l)}</option>)}
               </select>
               {colunas.includes("loja") && <div className="ajuda">Quando a coluna Loja tiver o nome de uma das lojas, vale o que está na planilha.</div>}
             </>
@@ -327,7 +328,7 @@ function Importar({ portalId, existentes, lojas, lojaInicial, aoTerminar }: {
                       <tr key={i}>
                         <td><span className={`selo ${c.nova ? "feito" : "espera"}`}>{c.nova ? "nova" : "atualiza"}</span></td>
                         <td><b>{c.nome}</b></td><td>{telefoneBonito(c.whatsapp) || "—"}</td><td>{dia(c.ultima_compra)}</td>
-                        <td>{c.n_compras}</td><td>{moeda(Number(c.total))}</td>{varias && <td>{c.loja ?? "—"}</td>}
+                        <td>{c.n_compras}</td><td>{moeda(Number(c.total))}</td>{varias && <td>{(c.loja ? exibirLoja(c.loja) : "—")}</td>}
                       </tr>
                     ))}
                   </tbody>

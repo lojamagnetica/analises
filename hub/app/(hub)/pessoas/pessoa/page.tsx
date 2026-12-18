@@ -90,7 +90,7 @@ function Pessoa() {
             <p style={{ marginTop: 0 }}>{perfil.resumo}</p>
             {LETRAS.map((l) => (
               <div key={l} className="mb" style={{ marginBottom: 8 }}>
-                <div className="linha entre" style={{ fontSize: 13 }}><span>{l} · {PERFIS[l].nome}</span><span>{Math.round(((p.perfil![l] ?? 0) / total) * 100)}%</span></div>
+                <div className="linha entre" style={{ fontSize: "var(--fs-apoio)" }}><span>{l} · {PERFIS[l].nome}</span><span>{Math.round(((p.perfil![l] ?? 0) / total) * 100)}%</span></div>
                 <div className="barra"><i style={{ width: `${((p.perfil![l] ?? 0) / total) * 100}%`, background: PERFIS[l].cor }} /></div>
               </div>
             ))}
@@ -141,7 +141,7 @@ function Pessoa() {
                 <span className={`selo ${r.tipo === "Reconhecer" ? "feito" : "alerta"}`} style={{ marginRight: 8 }}>{r.tipo}</span>
                 {dataCurta(r.created_at)} · {r.situacao.slice(0, 60)}{r.situacao.length > 60 ? "…" : ""} {r.feito ? "· ✓ conversado" : ""}
               </summary>
-              <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 13.5 }}>{r.roteiro}</pre>
+              <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-apoio)" }}>{r.roteiro}</pre>
               <label className="marcar"><input type="checkbox" checked={r.feito} onChange={async (e) => { await retornoFeito(r.id, e.target.checked); recarregar(); }} /><span>Já conversei</span></label>
               <Excluir pergunta="Excluir este retorno?" fazer={() => retornoExcluir(r.id)} aoFim={recarregar} />
             </details>
@@ -154,7 +154,7 @@ function Pessoa() {
             <div key={f.id} className="marcar" style={{ display: "block", cursor: "default" }}>
               <span className={`selo ${f.status === "Concluído" ? "feito" : "andamento"}`} style={{ marginRight: 8 }}>{f.status}</span>
               <b>{f.competencia}</b> · {f.estagio}{f.prazo ? ` · até ${dia(f.prazo)}` : ""}
-              <div className="mudo" style={{ fontSize: 13 }}>Como vou saber que aprendeu: {f.objetivo}</div>
+              <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Como vou saber que aprendeu: {f.objetivo}</div>
               <Excluir pergunta="Excluir esta ficha de desenvolvimento?" fazer={() => fichaExcluir(f.id)} aoFim={recarregar} />
             </div>
           ))}

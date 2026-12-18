@@ -24,6 +24,7 @@ import {
   etapasDoPlano, buscarJornada, mensagensCS, marcarCheck, mudarEtapa, prazoDoItem, atrasado, receberPassagem, situacao,
   type Check, type ClienteJornada,
 } from "@/lib/jornada";
+import { exibirLoja } from "@/lib/nome-loja";
 
 
 /** Contrato assinado: a Claudia anexa o PDF aqui, na Central, e a cliente vê no portal dela (Contrato e renovação). */
@@ -193,7 +194,7 @@ function Cliente() {
 
   return (
     <>
-      <Titulo voltar={{ href: "/equipe/central", rotulo: "Central do Cliente" }} titulo={c.loja} sub={`${c.responsavel ?? ""}${c.dia != null ? ` · dia ${c.dia} de mentoria` : ""}${s.etapa ? ` · Etapa ${s.etapa.n}: ${s.etapa.nome}` : ""}`} />
+      <Titulo voltar={{ href: "/equipe/central", rotulo: "Central do Cliente" }} titulo={exibirLoja(c.loja)} sub={`${c.responsavel ?? ""}${c.dia != null ? ` · dia ${c.dia} de mentoria` : ""}${s.etapa ? ` · Etapa ${s.etapa.n}: ${s.etapa.nome}` : ""}`} />
       <div className="linha mb" style={{ gap: 8 }}>
         <label className="linha" style={{ gap: 6 }}>
           <small className="mudo">Etapa</small>

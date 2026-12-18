@@ -108,7 +108,7 @@ export default function AcoesPorTipo() {
               <div key={c.id} className="marcar" style={{ cursor: "default", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <b style={{ color: "var(--ink)" }}>{c.nome}</b>
-                  <div className="mudo" style={{ fontSize: 13 }}>
+                  <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>
                     {[
                       `última compra ${dia(c.ultima_compra)}${l?.dias != null && l.dias > 0 ? ` (há ${l.dias} dias)` : ""}`,
                       `${c.n_compras} ${c.n_compras === 1 ? "compra" : "compras"}`, moeda(Number(c.total)), c.vendedora ?? "", varias ? c.loja ?? "" : "",

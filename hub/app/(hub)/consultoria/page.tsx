@@ -13,6 +13,7 @@ import {
   STATUS_ACAO, STATUS_ENTREGA, acaoStatus, buscarConsultoria, classeStatus, daLoja, entregaRemover, entregaStatus, estruturaPadrao, mesDaConsultoria, mudarLoja,
   type Acao, type Entrega,
 } from "@/lib/consultoria";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const doisDigitos = (n: number) => String(n).padStart(2, "0");
 
@@ -49,14 +50,14 @@ export default function Consultoria() {
     if (!varias) return null;
     if (equipe) {
       return (
-        <select value={item.loja ?? ""} aria-label="Loja" style={{ width: "auto", fontSize: 12, padding: "2px 6px", marginTop: 4 }}
+        <select value={item.loja ?? ""} aria-label="Loja" style={{ width: "auto", fontSize: "var(--fs-legenda)", padding: "2px 6px", marginTop: 4 }}
           onChange={async (e) => { await mudarLoja(tabela, item.id, e.target.value || null); recarregar(); }}>
           <option value="">As duas lojas</option>
-          {lojas.map((l) => <option key={l}>{l}</option>)}
+          {lojas.map((l) => <option key={l} value={l}>{exibirLoja(l)}</option>)}
         </select>
       );
     }
-    return <span className="chip" style={{ display: "inline-block", fontSize: 11.5, padding: "1px 8px", marginTop: 4 }}>{item.loja ?? "As duas lojas"}</span>;
+    return <span className="chip" style={{ display: "inline-block", fontSize: "var(--fs-legenda)", padding: "1px 8px", marginTop: 4 }}>{(item.loja ? exibirLoja(item.loja) : "As duas lojas")}</span>;
   };
 
   const Linha = ({ a }: { a: Acao }) => {
@@ -76,7 +77,7 @@ export default function Consultoria() {
         )}
         <div style={{ minWidth: 0 }}>
           <b style={{ textDecoration: a.status === "Feito" ? "line-through" : undefined }}>{a.acao}</b>
-          <div className="mudo" style={{ fontSize: 13 }}>
+          <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>
             {a.quem}{a.prazo ? ` · até ${dia(a.prazo).slice(0, 5)}` : ""}
             {a.status !== "Feito" && prazo === 0 ? " · hoje" : ""}
           </div>
@@ -92,7 +93,7 @@ export default function Consultoria() {
     <>
       <Titulo
         titulo="Minha consultoria"
-        sub={[varias ? lojas.join(" e ") : "", `${c.duracao} meses`, `${dia(c.inicio)} a ${dia(c.fim)}`, c.cidade, ...(c.instagram ?? [])].filter(Boolean).join(" · ")}
+        sub={[varias ? lojas.map(exibirLoja).join(" e ") : "", `${c.duracao} meses`, `${dia(c.inicio)} a ${dia(c.fim)}`, c.cidade, ...(c.instagram ?? [])].filter(Boolean).join(" · ")}
       />
 
       {equipe && <EstruturaEditor portalId={portal.id} c={c} aoSalvar={recarregar} />}
@@ -112,7 +113,7 @@ export default function Consultoria() {
       <div className="heroi mb">
         <div style={{ minWidth: 180 }}>
           <small style={{ opacity: 0.8, letterSpacing: ".08em" }}>VOCÊS ESTÃO NO</small>
-          <div style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.1 }}>{encerrando ? "Encerramento" : `Mês ${n} de ${c.duracao}`}</div>
+          <div style={{ fontSize: "var(--fs-numero-g)", fontWeight: 700, lineHeight: 1.1 }}>{encerrando ? "Encerramento" : `Mês ${n} de ${c.duracao}`}</div>
         </div>
         <div style={{ flex: 1, minWidth: 220 }}>
           <b style={{ textTransform: "uppercase" }}>{encerrando ? c.encerramento : atual.nome}</b>
@@ -194,7 +195,7 @@ export default function Consultoria() {
                 <div key={e.id} className="marcar" style={{ cursor: "default", alignItems: "flex-start", gap: 10 }}>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <b>{e.entrega}</b>
-                    <div className="mudo" style={{ fontSize: 13 }}>
+                    <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>
                       {doisDigitos(e.frente)} · {frenteDe(e.frente)?.nome}
                       {(() => {
                         const mat = dados.materiais.find((x) => x.entrega_id === e.id);

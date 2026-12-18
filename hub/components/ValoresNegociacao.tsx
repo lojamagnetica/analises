@@ -30,7 +30,7 @@ export function ValoresNegociacao() {
         {planos.map((p) => (
           <div key={p.id}>
             <b>{p.nome}</b>
-            <div className="mudo" style={{ fontSize: 13 }}>{p.meses ? `${p.meses} meses · ` : ""}tabela {moeda(Number(p.valor))}</div>
+            <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{p.meses ? `${p.meses} meses · ` : ""}tabela {moeda(Number(p.valor))}</div>
             {p.valor_fecha ? <div>Fecha até <b>{moeda(Number(p.valor_fecha))}</b></div> : null}
             {p.meses_call ? <div>Na call: <b>{p.meses_call} meses</b> pelo mesmo valor</div> : null}
           </div>

@@ -46,7 +46,7 @@ function Ferramentas({ itens }: { itens: Ferramenta[] }) {
             <span><span className="selo espera" style={{ marginRight: 6 }}>{f.formato}</span>{f.nome}</span>
             {noHub ? <Link className="btn p peq" href={noHub}>Abrir</Link>
               : f.url ? <a className="btn p peq" href={f.url} target="_blank" rel="noopener">Abrir</a>
-              : <span className="mudo" style={{ fontSize: 12.5, whiteSpace: "nowrap" }}>em produção</span>}
+              : <span className="mudo" style={{ fontSize: "var(--fs-apoio)", whiteSpace: "nowrap" }}>em produção</span>}
           </div>
         );
       })}

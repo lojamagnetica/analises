@@ -71,7 +71,7 @@ export function LerRelatorioDoCaixa({ portalId, loja, equipe, aoLancar }: { port
               <tbody>
                 {dias.map((d) => (
                   <tr key={d.dia} style={NUM}>
-                    <td>{dataBr(d.dia)}<div className="mudo" style={{ fontSize: 11.5 }}>{d.vendedoras.map((v) => `${bonito(v.nome.split(" ")[0])} ${moeda(v.faturamento)}`).join(" · ")}</div></td><td>{moeda(d.faturamento)}</td><td>{d.vendas}</td><td>{d.pecas}</td>
+                    <td>{dataBr(d.dia)}<div className="mudo" style={{ fontSize: "var(--fs-legenda)" }}>{d.vendedoras.map((v) => `${bonito(v.nome.split(" ")[0])} ${moeda(v.faturamento)}`).join(" · ")}</div></td><td>{moeda(d.faturamento)}</td><td>{d.vendas}</td><td>{d.pecas}</td>
                   </tr>
                 ))}
               </tbody>

@@ -8,6 +8,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta, dataHora, diasDesde, haQuanto, hoje } from "@/lib/formato";
 import { buscarEncontro, proximoEncontro } from "@/lib/encontro";
 import { NOME_PLANO, proximaPeloPlano } from "@/lib/reunioes-plano";
+import { exibirLoja } from "@/lib/nome-loja";
 
 export default function Painel() {
   const hub = useEquipe();
@@ -68,14 +69,14 @@ export default function Painel() {
             <tr key={l.id}>
               <td style={{ minWidth: 190 }}>
                 {/* Abrir e editar junto do nome: não precisa rolar a tabela para o lado. */}
-                <button type="button" className="link-loja" style={{ fontWeight: 700, textAlign: "left", textDecoration: "none" }} title="Abrir o portal" onClick={() => hub.abrirPortal(l.id)}>{l.loja} ↗</button>
+                <button type="button" className="link-loja" style={{ fontWeight: 700, textAlign: "left", textDecoration: "none" }} title="Abrir o portal" onClick={() => hub.abrirPortal(l.id)}>{exibirLoja(l.loja)} ↗</button>
                 <div className="linha" style={{ gap: 8, margin: "4px 0 2px" }}>
                   <button className="btn p peq" type="button" onClick={() => hub.abrirPortal(l.id)}>Abrir</button>
                   <Link className="btn s peq" href={`/equipe/portal?id=${l.id}`}>Editar</Link>
                 </div>
                 {/* Portal pronto: o roteiro da reunião de entrega, montado com os dados da loja. */}
-                <Link className="link-loja" style={{ fontSize: 12.5 }} href={`/equipe/entrega?id=${l.id}`}>{l.entrega === "entregue" ? "Roteiro da entrega e combinados" : "Combinados"}</Link>
-                <div className="mudo" style={{ fontSize: 12.5 }}>{l.tipo}{l.pendentes ? <> · <span className="selo alerta">{l.pendentes} {l.pendentes === 1 ? "dúvida" : "dúvidas"}</span></> : null}</div>
+                <Link className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} href={`/equipe/entrega?id=${l.id}`}>{l.entrega === "entregue" ? "Roteiro da entrega e combinados" : "Combinados"}</Link>
+                <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{l.tipo}{l.pendentes ? <> · <span className="selo alerta">{l.pendentes} {l.pendentes === 1 ? "dúvida" : "dúvidas"}</span></> : null}</div>
               </td>
               <td>
                 <select style={{ minWidth: 170 }} aria-label={`Fase de ${l.loja}`} value={l.acesso_liberado ? "sim" : "nao"} className={l.acesso_liberado ? "sel-feito" : ""}
@@ -95,7 +96,7 @@ export default function Painel() {
               <td style={{ minWidth: 170 }}>
                 {l.prox ? <span style={{ textTransform: "capitalize", whiteSpace: "nowrap" }}>{dataHora(l.prox.data)}</span> : <span className="mudo">sem data marcada</span>}
                 {l.peloPlano && (
-                  <div className="mudo" style={{ fontSize: 12.5, marginTop: 2 }}>
+                  <div className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 2 }}>
                     Pelo plano{l.plano ? ` ${NOME_PLANO[l.plano] ?? l.plano}` : ""}:{" "}
                     {l.peloPlano === "nenhuma"
                       ? <>sem encontro individual previsto{grupoProx ? ` · grupo ${dataCurta(grupoProx.iso.slice(0, 10))}` : ""}</>

@@ -62,7 +62,7 @@ function Grade({ itens }: { itens: Arquivo[] }) {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={`${BASE}${PASTA}/${i.arq}`} alt={i.rotulo} loading="lazy" style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
           </div>
-          <span style={{ fontSize: 13, fontWeight: 600, overflowWrap: "anywhere" }}>{i.rotulo}</span>
+          <span style={{ fontSize: "var(--fs-apoio)", fontWeight: 600, overflowWrap: "anywhere" }}>{i.rotulo}</span>
           <a className="btn s peq" href={`${BASE}${PASTA}/${i.arq}`} download={i.arq.split("/").pop()}>Baixar</a>
         </div>
       ))}
@@ -75,22 +75,22 @@ export function KitCamillaRibeiro() {
     <>
       <div className="card mb">
         <h2>Simulação do perfil</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Como o @camillaribeiromentora fica com os destaques em bordô e em creme. O bordô é o escolhido.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Como o @camillaribeiromentora fica com os destaques em bordô e em creme. O bordô é o escolhido.</p>
         <Grade itens={[{ arq: "simulacao-perfil-bordo-creme.png", rotulo: "Simulação: bordô e creme", largo: true }]} />
       </div>
 
       <div className="card mb">
         <h2>Ícone, paleta e stories do dia a dia</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>O ícone dos ímãs é a sua assinatura: sempre pequeno, no canto de cima à esquerda, bordô no fundo claro e creme no fundo escuro ou na foto. Salve os PNGs e a paleta no celular. No story, coloque como figurinha de foto e use o conta-gotas para pegar o tom certo.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>O ícone dos ímãs é a sua assinatura: sempre pequeno, no canto de cima à esquerda, bordô no fundo claro e creme no fundo escuro ou na foto. Salve os PNGs e a paleta no celular. No story, coloque como figurinha de foto e use o conta-gotas para pegar o tom certo.</p>
         <Grade itens={ICONE} />
         <h3 style={{ margin: "16px 0 8px" }}>Como usar no dia a dia</h3>
-        <p className="mudo" style={{ fontSize: 14 }}>Uma ideia por story, letras em minúscula, só bordô e creme. A faixa atrás da frase sai no botão &quot;A&quot; com estrelinhas do Instagram.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Uma ideia por story, letras em minúscula, só bordô e creme. A faixa atrás da frase sai no botão &quot;A&quot; com estrelinhas do Instagram.</p>
         <Grade itens={DIA_A_DIA} />
       </div>
 
       <div className="card mb">
         <h2>Capas dos destaques</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>Comece aqui, Quem sou, Método, Formação, Resultados e Palestras. Capas 1080×1920 em bordô e em creme. O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Comece aqui, Quem sou, Método, Formação, Resultados e Palestras. Capas 1080×1920 em bordô e em creme. O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
         {TONS.map((t) => (
           <div key={t.id}>
             <h3 style={{ margin: "16px 0 8px" }}>{t.nome}</h3>
@@ -101,7 +101,7 @@ export function KitCamillaRibeiro() {
 
       <div className="card mb">
         <h2>Stories dos destaques</h2>
-        <p className="mudo" style={{ fontSize: 14 }}>A sequência de cada destaque, na ordem de postar. Poste os stories e adicione cada um ao destaque com a capa acima.</p>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>A sequência de cada destaque, na ordem de postar. Poste os stories e adicione cada um ao destaque com a capa acima.</p>
         {DESTAQUES.map((d) => (
           <div key={d.pasta}>
             <h3 style={{ margin: "16px 0 8px" }}>{d.nome}</h3>
@@ -116,8 +116,8 @@ export function KitCamillaRibeiro() {
           {CORES.map((c) => (
             <div key={c.hex} style={{ background: c.hex, color: c.texto, borderRadius: 12, padding: 12, border: "1px solid var(--line)", display: "flex", flexDirection: "column", gap: 4 }}>
               <strong>{c.nome}</strong>
-              <span style={{ fontSize: 13 }}>{c.hex}</span>
-              <span style={{ fontSize: 12, opacity: 0.85 }}>{c.papel}</span>
+              <span style={{ fontSize: "var(--fs-apoio)" }}>{c.hex}</span>
+              <span style={{ fontSize: "var(--fs-legenda)", opacity: 0.85 }}>{c.papel}</span>
             </div>
           ))}
         </div>

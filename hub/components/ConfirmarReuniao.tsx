@@ -15,14 +15,14 @@ export function ConfirmarReuniao({ id, acao, aoFeito }: { id: string; acao: Acao
     setOcupado(false);
   };
 
-  if (acao.estado === "nao") return <div className="mudo" style={{ fontSize: 12.5, marginTop: 6 }}>Você preferiu não mandar a confirmação.</div>;
+  if (acao.estado === "nao") return <div className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 6 }}>Você preferiu não mandar a confirmação.</div>;
   if (acao.estado === "confirmada") {
     const zap = `https://wa.me/${acao.whatsapp ? (acao.whatsapp.length <= 11 ? "55" : "") + acao.whatsapp : ""}?text=${encodeURIComponent(acao.texto ?? "")}`;
     return (
       <div style={{ marginTop: 6 }}>
-        <div className="mudo" style={{ fontSize: 12.5 }}>✓ Confirmada{acao.minutos ? ` com ${acao.minutos} min a mais` : " no horário"}. A cliente já recebeu no Hub.</div>
+        <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>✓ Confirmada{acao.minutos ? ` com ${acao.minutos} min a mais` : " no horário"}. A cliente já recebeu no Hub.</div>
         <a className="btn p peq" style={{ marginTop: 6 }} href={zap} target="_blank" rel="noopener">Mandar também no WhatsApp</a>
-        {!acao.whatsapp && <div className="mudo" style={{ fontSize: 12 }}>Sem WhatsApp no cadastro da loja: escolha o contato no WhatsApp.</div>}
+        {!acao.whatsapp && <div className="mudo" style={{ fontSize: "var(--fs-legenda)" }}>Sem WhatsApp no cadastro da loja: escolha o contato no WhatsApp.</div>}
       </div>
     );
   }

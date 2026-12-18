@@ -22,7 +22,7 @@ export function SempreComVoce() {
         {itens.map((i) => (
           <Link key={i.href} href={i.href} className="card" style={{ textDecoration: "none", color: "inherit" }}>
             <b>{i.titulo}</b>
-            <p className="mudo" style={{ margin: "4px 0 0", fontSize: 14 }}>{i.texto}</p>
+            <p className="mudo" style={{ margin: "4px 0 0", fontSize: "var(--fs-texto-p)" }}>{i.texto}</p>
           </Link>
         ))}
       </div>

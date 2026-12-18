@@ -6,6 +6,7 @@ import { Simbolo } from "@/components/Simbolo";
 import { Copiar } from "@/components/Copiar";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { FOCOS } from "@/lib/missoes";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Aberta = { pessoa: string; loja: string; semana: string; foco: string; criterio: string; mensagem: string; meta: number; obs: string; enviadas: number; respostas: number; vendas: number };
 type Campo = "enviadas" | "respostas" | "vendas";
@@ -33,7 +34,7 @@ function Missao() {
   const Contador = ({ campo, rotulo, grande }: { campo: Campo; rotulo: string; grande?: boolean }) => (
     <div style={{ textAlign: "center", flex: 1 }}>
       <small className="mudo">{rotulo}</small>
-      <div style={{ fontSize: grande ? 40 : 28, fontWeight: 800 }}>{m[campo]}{grande && <span className="mudo" style={{ fontSize: 18 }}> de {m.meta}</span>}</div>
+      <div style={{ fontSize: grande ? "var(--fs-numero-g)" : "var(--fs-numero)", fontWeight: 700 }}>{m[campo]}{grande && <span className="mudo" style={{ fontSize: "var(--fs-cartao)" }}> de {m.meta}</span>}</div>
       <div className="linha" style={{ gap: 6, justifyContent: "center" }}>
         <button type="button" className="btn s peq" disabled={!m[campo]} onClick={() => contar(campo, -1)}>−1</button>
         <button type="button" className="btn p peq" onClick={() => contar(campo, 1)}>+1</button>
@@ -44,7 +45,7 @@ function Missao() {
   return (
     <>
       <div className="card mb">
-        <small className="mudo">Missão da semana · {m.loja}</small>
+        <small className="mudo">Missão da semana · {exibirLoja(m.loja)}</small>
         <h2 style={{ margin: "2px 0 4px" }}>{m.pessoa}: {FOCOS.find((f) => f.id === m.foco)?.nome ?? m.foco}</h2>
         <p style={{ margin: 0 }}>Meta: <b>{m.meta} mensagens</b> até sábado.{m.obs ? ` ${m.obs}` : ""}</p>
       </div>

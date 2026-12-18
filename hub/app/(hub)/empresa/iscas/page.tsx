@@ -181,7 +181,7 @@ export default function RadarDasIscas() {
                   <tr key={r.id}>
                     <td style={{ whiteSpace: "nowrap" }}>{dataCurta(r.respondido_em ?? r.importado_em)}</td>
                     <td>{r.isca}</td>
-                    <td><b>{r.nome ?? "—"}</b><div className="mudo" style={{ fontSize: 12.5 }}>{r.whatsapp ?? ""}{r.instagram ? ` · @${r.instagram}` : ""}</div></td>
+                    <td><b>{r.nome ?? "—"}</b><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{r.whatsapp ?? ""}{r.instagram ? ` · @${r.instagram}` : ""}</div></td>
                     <td>{r.faturamento ?? "—"}</td>
                     <td>{r.funcionarios ?? "—"}</td>
                     <td>{r.temas.map((t) => <span key={t} className="selo espera" style={{ marginRight: 4 }}>{t}</span>)}</td>

@@ -27,7 +27,7 @@ Guarde esta mensagem: o e-mail é ${acesso.email} e a senha é a de cima.`;
   return (
     <div className="card card-borda mb" style={{ ["--c" as string]: "var(--green)" }}>
       <h3>Acesso pronto</h3>
-      <p className="mudo" style={{ fontSize: 14 }}>
+      <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>
         O endereço é sempre o mesmo e a senha não vence. Mande a mensagem abaixo pelo WhatsApp. Se a pessoa esquecer a senha, toque em &quot;Nova senha&quot; em &quot;Quem acessa&quot; e mande de novo.
       </p>
       <div className="grade g2" style={{ gap: 8 }}>

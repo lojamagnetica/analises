@@ -7,6 +7,7 @@ import { useState } from "react";
 import { useDados } from "@/lib/hub";
 import { contatosDaLoja, type contatosDoDia, editarContato, excluirContato, type ContatoDoDia } from "@/lib/contatos";
 import { hoje } from "@/lib/formato";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Recife" });
 const dia = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
@@ -15,11 +16,11 @@ function Linha({ c, mudou, comHora }: { c: ContatoDoDia; mudou: () => void; comH
   const [ed, setEd] = useState(false);
   const [f, setF] = useState({ resumo: c.resumo ?? "", proximo_passo: c.proximo_passo ?? "", proximo_em: c.proximo_em ?? "", precisa_ajuda: c.precisa_ajuda });
   const salvar = async () => { try { await editarContato(c.id, f); setEd(false); mudou(); } catch (e) { avisar((e as Error).message); } };
-  const excluir = async () => { if (!(await confirmar(`Excluir este contato com a ${c.loja}?`))) return; try { await excluirContato(c.id); mudou(); } catch (e) { avisar((e as Error).message); } };
+  const excluir = async () => { if (!(await confirmar(`Excluir este contato com a ${exibirLoja(c.loja)}?`))) return; try { await excluirContato(c.id); mudou(); } catch (e) { avisar((e as Error).message); } };
   return (
     <div style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-        <span><b>{c.loja}</b> <small className="mudo">· {comHora ? (c.feito_em.slice(0, 10) === hoje() ? hora(c.feito_em) : `${dia(c.feito_em.slice(0, 10))} ${hora(c.feito_em)}`) : `conversa de ${dia(c.feito_em.slice(0, 10))}`}{c.canal ? ` · ${c.canal}` : ""}{c.feito_por ? ` · ${c.feito_por}` : ""}</small>{c.precisa_ajuda && <span className="selo alerta" style={{ marginLeft: 6 }}>pediu ajuda</span>}</span>
+        <span><b>{exibirLoja(c.loja)}</b> <small className="mudo">· {comHora ? (c.feito_em.slice(0, 10) === hoje() ? hora(c.feito_em) : `${dia(c.feito_em.slice(0, 10))} ${hora(c.feito_em)}`) : `conversa de ${dia(c.feito_em.slice(0, 10))}`}{c.canal ? ` · ${c.canal}` : ""}{c.feito_por ? ` · ${c.feito_por}` : ""}</small>{c.precisa_ajuda && <span className="selo alerta" style={{ marginLeft: 6 }}>pediu ajuda</span>}</span>
         {comHora && !ed && <span className="linha" style={{ gap: 6 }}><button type="button" className="btn s peq" onClick={() => setEd(true)}>Editar</button><button type="button" className="btn s peq" onClick={excluir}>Excluir</button></span>}
       </div>
       {ed ? (

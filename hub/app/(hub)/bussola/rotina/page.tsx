@@ -92,7 +92,7 @@ export default function Rotina() {
                     </select>
                   )}
                   <input type="time" value={p?.hora ?? f.hora} onChange={(e) => pref(f.id, { hora: e.target.value })} aria-label={`Hora: ${f.nome}`} />
-                  <label style={{ fontSize: 13 }}><input type="checkbox" checked={!!p?.fora} onChange={(e) => pref(f.id, { fora: e.target.checked })} /> não faço</label>
+                  <label style={{ fontSize: "var(--fs-apoio)" }}><input type="checkbox" checked={!!p?.fora} onChange={(e) => pref(f.id, { fora: e.target.checked })} /> não faço</label>
                 </div>
               );
             })}
@@ -117,7 +117,7 @@ export default function Rotina() {
                 {doDia.map((b) => (
                   <div key={b.id} className="linha entre" style={{ padding: "4px 0" }}>
                     <span><b>{b.hora}</b> · {b.titulo} <small className="mudo">({b.minutos} min)</small></span>
-                    <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }}
+                    <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: "var(--fs-apoio)" }}
                       onClick={async () => { if ((await confirmar(`Tirar “${b.titulo}” de ${DIAS_NOME[n].toLowerCase()}?`))) gravar(blocos.filter((x) => x.id !== b.id)); }}>Remover</button>
                   </div>
                 ))}
@@ -131,7 +131,7 @@ export default function Rotina() {
                 {blocos.filter((b) => b.freq === "mensal").map((b) => (
                   <div key={b.id} className="linha entre" style={{ padding: "4px 0" }}>
                     <span><b>{b.dia === 0 ? "Último dia" : `Dia ${b.dia}`}</b> · {b.titulo} <small className="mudo">({b.hora}, {b.minutos} min)</small></span>
-                    <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }}
+                    <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: "var(--fs-apoio)" }}
                       onClick={async () => { if ((await confirmar(`Tirar “${b.titulo}” da rotina do mês?`))) gravar(blocos.filter((x) => x.id !== b.id)); }}>Remover</button>
                   </div>
                 ))}

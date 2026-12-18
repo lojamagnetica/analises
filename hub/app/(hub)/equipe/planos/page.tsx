@@ -7,6 +7,7 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta, dia } from "@/lib/formato";
 import { STATUS_PLANO, nomeMes, prazoDoPlano, responderPlano, type LinhaPlano } from "@/lib/plano-mes";
+import { exibirLoja } from "@/lib/nome-loja";
 
 /** Um plano: lê, escreve o retorno e aprova ou pede ajuste. */
 function Plano({ p, loja, aoMudar }: { p: LinhaPlano; loja: string; aoMudar: () => void }) {
@@ -23,7 +24,7 @@ function Plano({ p, loja, aoMudar }: { p: LinhaPlano; loja: string; aoMudar: () 
   return (
     <div className="card mb card-borda" style={{ ["--c" as string]: p.status === "enviado" ? "var(--red)" : "var(--line)" }}>
       <div className="linha entre">
-        <span><b>{loja}</b> · {nomeMes(p.mes)} <span className={`selo ${st.classe}`}>{st.texto}</span></span>
+        <span><b>{exibirLoja(loja)}</b> · {nomeMes(p.mes)} <span className={`selo ${st.classe}`}>{st.texto}</span></span>
         <span className="linha" style={{ gap: 8 }}>
           <small className="mudo">{p.enviado_em ? `enviado ${dataCurta(p.enviado_em)}` : `prazo ${dia(prazoDoPlano(p.mes))}`}</small>
           <button type="button" className="btn s peq" onClick={() => setAberto(!aberto)}>{aberto ? "Fechar" : "Abrir"}</button>

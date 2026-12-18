@@ -34,7 +34,7 @@ function Avisos() {
   return (
     <div className={`card mb card-borda`} style={{ ["--c" as string]: s === "ativo" ? "var(--green)" : "var(--red)" }}>
       <h3 style={{ margin: "0 0 4px" }}>Avisos no celular {s === "ativo" && <span className="selo feito" style={{ marginLeft: 6 }}>ligados</span>}</h3>
-      <p style={{ margin: "0 0 10px", fontSize: 14.5 }}>{TEXTO[s]}</p>
+      <p style={{ margin: "0 0 10px", fontSize: "var(--fs-texto-p)" }}>{TEXTO[s]}</p>
       <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
         {s === "desligado" && <button type="button" className="btn p peq" disabled={ocupado} onClick={() => fazer(ativarAvisos, "Pronto! Os avisos estão ligados neste celular.")}>Ligar os avisos neste celular</button>}
         {s === "ativo" && <>
@@ -75,7 +75,7 @@ export default function Novidades() {
                   {n.link ? <Link href={n.link} style={{ color: "inherit", fontWeight: nova ? 700 : 400 }}>{n.texto}</Link> : <span style={{ fontWeight: nova ? 700 : 400 }}>{n.texto}</span>}
                   <div><small className="mudo" title={dataHora(n.created_at)}>{haQuanto(n.created_at)}</small>{nova && <span className="selo andamento" style={{ marginLeft: 8 }}>nova</span>}</div>
                 </div>
-                <button type="button" className="link-loja" style={{ fontSize: 12.5, color: "var(--red)", flexShrink: 0 }} onClick={async () => {
+                <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)", color: "var(--red)", flexShrink: 0 }} onClick={async () => {
                   if (!(await confirmar("Tirar esta novidade da lista?"))) return;
                   try { await excluirNovidade(n.id); recarregar(); } catch (e) { setErro((e as Error).message); }
                 }}>Tirar</button>

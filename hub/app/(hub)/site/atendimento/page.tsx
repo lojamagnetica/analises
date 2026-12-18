@@ -32,10 +32,10 @@ export default function AtendimentoSite() {
     <>
       <Titulo titulo="Atendimento do site" sub="Cada conversa que precisa de retorno (troca, atraso, dúvida) com quem cuida e até quando. Nada fica esquecido no WhatsApp." />
       <div className="grade g4 mb">
-        <div className="kpi"><small>Em aberto</small><b style={{ fontSize: 26 }}>{abertos.length}</b></div>
-        <div className="kpi"><small>Atrasados</small><b style={{ fontSize: 26, color: atrasados.length ? "var(--red)" : undefined }}>{atrasados.length}</b></div>
-        <div className="kpi"><small>Resolvidos (60 dias)</small><b style={{ fontSize: 26 }}>{resolvidos.length}</b></div>
-        <div className="kpi"><small>Resolvidos no prazo</small><b style={{ fontSize: 26 }}>{resolvidos.length ? `${Math.round((noPrazo / resolvidos.length) * 100)}%` : "—"}</b></div>
+        <div className="kpi"><small>Em aberto</small><b style={{ fontSize: "var(--fs-numero)" }}>{abertos.length}</b></div>
+        <div className="kpi"><small>Atrasados</small><b style={{ fontSize: "var(--fs-numero)", color: atrasados.length ? "var(--red)" : undefined }}>{atrasados.length}</b></div>
+        <div className="kpi"><small>Resolvidos (60 dias)</small><b style={{ fontSize: "var(--fs-numero)" }}>{resolvidos.length}</b></div>
+        <div className="kpi"><small>Resolvidos no prazo</small><b style={{ fontSize: "var(--fs-numero)" }}>{resolvidos.length ? `${Math.round((noPrazo / resolvidos.length) * 100)}%` : "—"}</b></div>
       </div>
       {pessoas.length > 0 && <p className="mudo" style={{ marginTop: 0 }}>Em aberto por pessoa: {pessoas.map((p) => `${p} (${abertos.filter((a) => (a.responsavel || "(sem responsável)") === p).length})`).join(" · ")}</p>}
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>

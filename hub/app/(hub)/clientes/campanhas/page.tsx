@@ -41,7 +41,7 @@ export default function Campanhas() {
               <span className="chip">Para quem: {c.para_quem}</span>
             </div>
             <p style={{ margin: "0 0 10px" }}>{c.como}</p>
-            <div style={{ fontSize: 13.5 }}><b style={{ color: "var(--ink)" }}>Meta:</b> {c.meta}</div>
+            <div style={{ fontSize: "var(--fs-apoio)" }}><b style={{ color: "var(--ink)" }}>Meta:</b> {c.meta}</div>
           </div>
         ))}
       </div>

@@ -45,7 +45,7 @@ function Combinados({ portalId, reserva, mes }: { portalId: string; reserva: Ite
       {lista.filter((c) => c.status !== "feito").map(item)}
       {feitos.length > 0 && (
         <details style={{ marginTop: 6 }}>
-          <summary className="mudo" style={{ cursor: "pointer", fontSize: 12 }}>Feitos ({feitos.length}) · ver ou desmarcar</summary>
+          <summary className="mudo" style={{ cursor: "pointer", fontSize: "var(--fs-legenda)" }}>Feitos ({feitos.length}) · ver ou desmarcar</summary>
           {feitos.map(item)}
         </details>
       )}
@@ -66,7 +66,7 @@ export function QuadroDoMes({ q, nomeMes, portalId }: { q: Quadro; nomeMes: stri
     <div id="mes" className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
       <button type="button" onClick={() => setAberto(!aberto)} aria-expanded={aberto}
         style={{ background: "none", border: 0, padding: 0, font: "inherit", color: "inherit", cursor: "pointer", display: "flex", alignItems: "center", gap: 8, textAlign: "left", width: "100%" }}>
-        <span aria-hidden style={{ display: "inline-block", transition: "transform .15s", transform: aberto ? "rotate(90deg)" : "none", fontSize: 13, flex: "none" }}>▶</span>
+        <span aria-hidden style={{ display: "inline-block", transition: "transform .15s", transform: aberto ? "rotate(90deg)" : "none", fontSize: "var(--fs-apoio)", flex: "none" }}>▶</span>
         <h3 style={{ margin: 0 }}>{q.titulo?.trim() || `Tudo de ${nomeMes} está aqui`}</h3>
       </button>
       {aberto && <div className="grade g3" style={{ gap: 16, marginTop: 12 }}>

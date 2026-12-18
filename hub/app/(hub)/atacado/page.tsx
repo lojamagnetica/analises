@@ -46,7 +46,7 @@ export default function PainelAtacado() {
       <div className="grade g4 mb">
         {(["ativo", "risco", "parado", "sem"] as Situacao[]).map((s) => (
           <div key={s} className="kpi"><small>{SITUACOES[s].nome}{s === "ativo" ? " (até 30 dias)" : s === "risco" ? " (31 a 60 dias)" : s === "parado" ? " (mais de 60 dias)" : ""}</small>
-            <b style={{ fontSize: 26, color: s === "parado" ? "var(--red)" : undefined }}>{conta(s).length}</b></div>
+            <b style={{ fontSize: "var(--fs-numero)", color: s === "parado" ? "var(--red)" : undefined }}>{conta(s).length}</b></div>
         ))}
       </div>
       <div className="card card-borda mb" style={{ ["--c" as string]: "var(--red)" }}>

@@ -94,7 +94,7 @@ function Editor({ d, aoSalvar, aoFechar }: { d: DocEstudio; aoSalvar: () => void
       </div>
       <datalist id="projetos-doc">{PROJETOS_BASE.map((p) => <option key={p} value={p} />)}</datalist>
       <label className="rotulo">Conteúdo</label>
-      <textarea rows={24} value={f.conteudo} onChange={(e) => campo("conteudo", e.target.value)} style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: 13 }} />
+      <textarea rows={24} value={f.conteudo} onChange={(e) => campo("conteudo", e.target.value)} style={{ fontFamily: "ui-monospace, Menlo, monospace", fontSize: "var(--fs-apoio)" }} />
       <p className="ajuda">Formatação: <b>### Título</b> para seção, <b>**negrito**</b>, linhas com <b>- </b> viram lista e linhas com <b>&gt; </b> viram fala. Deixe uma linha em branco entre os blocos.</p>
       {aviso && <div className="aviso mt">{aviso}</div>}
       <div className="linha mt" style={{ gap: 8 }}>

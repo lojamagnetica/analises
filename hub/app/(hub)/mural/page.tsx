@@ -676,7 +676,7 @@ function Calendario({ portalId, d, guardar }: { portalId: string; d: DadosMural;
 const CSS = `
 .mu-so-ler .mu-edita{display:none!important}
 .mu-so-ler input,.mu-so-ler textarea,.mu-so-ler td,.mu-so-ler .mu-dia,.mu-so-ler .mu-dia em{pointer-events:none}
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
 .mu-moldura{overflow-x:auto}
 .mu-pag{position:relative;width:100%;min-width:640px;aspect-ratio:1.414/1;overflow:hidden;background:#fff}
 .mu-simb{position:absolute;left:2.5%;bottom:3%;height:11%;width:auto;filter:none}
@@ -687,27 +687,27 @@ const CSS = `
 .mu-faixa p{flex:1;font-weight:700;font-size:clamp(13px,2.7vw,32px);line-height:1.35;margin:0}
 .mu-mvv .mu-simb{display:none}
 .mu-verso{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:0 8%;gap:5%;color:#000}
-.mu-verso p{font-weight:800;text-transform:uppercase;font-size:clamp(14px,3.6vw,44px);line-height:1.25;margin:0}
+.mu-verso p{font-weight:700;text-transform:uppercase;font-size:clamp(14px,3.6vw,44px);line-height:1.25;margin:0}
 .mu-verso b{font-weight:700;text-transform:uppercase;font-size:clamp(12px,2.4vw,30px)}
-.mu-cartaz{aspect-ratio:1/1.414;min-width:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column;font-family:'DM Sans',Arial,sans-serif}
+.mu-cartaz{aspect-ratio:1/1.414;min-width:0;max-width:520px;margin:0 auto;display:flex;flex-direction:column;font-family:Poppins,Arial,sans-serif}
 .mu-cartaz header{display:flex;align-items:center;justify-content:center;gap:5%;padding:6% 4%}
 .mu-cartaz header img{height:9vw;max-height:70px;width:auto;object-fit:contain}
-.mu-cartaz h1{font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:clamp(20px,5vw,40px);letter-spacing:.06em;text-transform:uppercase;margin:0}
+.mu-cartaz h1{font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:clamp(20px,5vw,40px);letter-spacing:.06em;text-transform:uppercase;margin:0}
 .mu-grade{flex:1;display:grid;grid-template-columns:1fr 1fr}
 .mu-grade section{padding:5% 6%;display:flex;flex-direction:column;gap:6px;justify-content:center;border:0 solid;border-bottom-width:1px}
 .mu-grade section:nth-child(odd){border-right-width:1px}
 .mu-pre{margin:0;font-size:clamp(9px,1.6vw,14px)}
-.mu-grade h2{align-self:flex-start;margin:0;padding:1px 8px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:700;font-size:clamp(14px,3vw,24px);letter-spacing:.04em}
+.mu-grade h2{align-self:flex-start;margin:0;padding:1px 8px;font-family:Poppins,Arial,sans-serif;font-weight:700;font-size:clamp(14px,3vw,24px);letter-spacing:.04em}
 .mu-d{margin:0;font-weight:700;font-size:clamp(9px,1.7vw,13px);line-height:1.35}
 .mu-grade ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px;font-size:clamp(8px,1.5vw,12px);line-height:1.3}
 .mu-grade li{position:relative;padding-left:14px}
 .mu-grade li::before{content:"";position:absolute;left:2px;top:.3em;width:4px;height:7px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(40deg)}
-.mu-cartaz footer{text-align:center;padding:4%;font-family:'Cormorant Garamond',Georgia,serif;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(12px,2.6vw,20px)}
+.mu-cartaz footer{text-align:center;padding:4%;font-family:Poppins,Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(12px,2.6vw,20px)}
 .mu-metas{padding:0 0 5%;color:#111}
 .mu-topo{padding:2.5% 0;text-align:center;color:#fff;margin:2% 4% 0}
-.mu-topo h1{margin:0;color:#fff!important;font-weight:800;font-size:clamp(14px,3.4vw,38px)}
-.mu-metas h2{text-align:center;font-weight:800;font-size:clamp(11px,2.2vw,26px);margin:2% 0}
-.mu-metas h3{text-align:center;font-weight:800;font-size:clamp(11px,2.4vw,28px);margin:2% 0 1%}
+.mu-topo h1{margin:0;color:#fff!important;font-weight:700;font-size:clamp(14px,3.4vw,38px)}
+.mu-metas h2{text-align:center;font-weight:700;font-size:clamp(11px,2.2vw,26px);margin:2% 0}
+.mu-metas h3{text-align:center;font-weight:700;font-size:clamp(11px,2.4vw,28px);margin:2% 0 1%}
 .mu-metas table{border-collapse:collapse;margin:0 6%;width:88%;table-layout:fixed}
 .mu-metas th{background:#111;color:#fff;font-size:clamp(7px,1.4vw,17px);padding:1.2% 1%;border:1px solid #111}
 .mu-metas th i{font-weight:400}
@@ -717,9 +717,9 @@ const CSS = `
 .mu-leg span{display:flex;align-items:center;gap:6px}.mu-leg i,.mu-legs i{display:inline-block;width:clamp(12px,2.4vw,28px);height:clamp(12px,2.4vw,28px);border-radius:50%}
 .mu-m2{padding:0;color:#111;position:relative;width:297mm;height:210mm;min-width:0;aspect-ratio:auto}
 .mu-m2-topo{height:26mm;display:flex;align-items:center;justify-content:center;color:#fff}
-.mu-m2-topo h1{margin:0;color:#fff!important;font-weight:800;font-size:8.5mm}
-.mu-m2 h2{position:absolute;left:0;top:32mm;width:297mm;text-align:center;font-weight:800;font-size:4mm;margin:0}
-.mu-m2 h3{position:absolute;left:0;width:297mm;text-align:center;font-weight:800;font-size:5mm;margin:0}
+.mu-m2-topo h1{margin:0;color:#fff!important;font-weight:700;font-size:8.5mm}
+.mu-m2 h2{position:absolute;left:0;top:32mm;width:297mm;text-align:center;font-weight:700;font-size:4mm;margin:0}
+.mu-m2 h3{position:absolute;left:0;width:297mm;text-align:center;font-weight:700;font-size:5mm;margin:0}
 .mu-m2 table{position:absolute;left:23.5mm;top:44mm;width:250mm;border-collapse:collapse;table-layout:fixed}
 .mu-m2 th,.mu-m2 td{border:.3mm solid #111;padding:0;text-align:center;vertical-align:middle}
 .mu-m2 th{background:#111;color:#fff;font-size:3mm;font-weight:700;height:11mm}
@@ -752,7 +752,7 @@ const CSS = `
 .mu-e2 .mu-leg i{width:4.5mm;height:4.5mm}
 .mu-e2 .mu-simb{left:8mm;bottom:5mm;height:14mm}
 .mu-cal{padding:2% 3% 4%;display:flex;flex-direction:column;color:#000}
-.mu-cal h1{text-align:center;font-weight:800;font-size:clamp(16px,4vw,46px);margin:0 0 1.5%}
+.mu-cal h1{text-align:center;font-weight:700;font-size:clamp(16px,4vw,46px);margin:0 0 1.5%}
 .mu-quadro{background:#fff;border-radius:22px;padding:1.5% 2%;flex:1;display:flex;flex-direction:column}
 .mu-sem,.mu-dias{display:grid;grid-template-columns:repeat(7,1fr)}
 .mu-sem b{text-align:center;font-size:clamp(9px,2vw,24px);font-weight:700}

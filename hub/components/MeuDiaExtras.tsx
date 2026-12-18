@@ -21,7 +21,7 @@ export function NovidadesDoDia() {
   useEffect(() => { if (dados?.length) marcarVisto(); }, [dados]);
   if (!dados || !dados.length) return null;
   return (
-    <Recolhivel id="novidades" cor="var(--blue)" titulo={`O que as lojas fizeram desde ontem · ${dados.length}`} extra={<Link href="/empresa/novidades" className="mudo" style={{ fontSize: 13 }}>ver todas</Link>}>
+    <Recolhivel id="novidades" cor="var(--blue)" titulo={`O que as lojas fizeram desde ontem · ${dados.length}`} extra={<Link href="/empresa/novidades" className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>ver todas</Link>}>
       {dados.map((n) => {
         const nova = !visto || n.created_at > visto;
         return (
@@ -29,9 +29,9 @@ export function NovidadesDoDia() {
             <span style={{ minWidth: 0 }}>
               {n.link ? <Link href={n.link} style={{ color: "inherit", fontWeight: nova ? 700 : 400 }}>{n.texto}</Link> : <span style={{ fontWeight: nova ? 700 : 400 }}>{n.texto}</span>}
               {" "}<small className="mudo">· {haQuanto(n.created_at)}</small>
-              {n.portal_id && <> · <Link href={`/equipe/loja?id=${n.portal_id}`} style={{ fontSize: 13 }}>ficha</Link></>}
+              {n.portal_id && <> · <Link href={`/equipe/loja?id=${n.portal_id}`} style={{ fontSize: "var(--fs-apoio)" }}>ficha</Link></>}
             </span>
-            <button type="button" className="link-loja" style={{ fontSize: 12.5, color: "var(--red)", flexShrink: 0 }} onClick={async () => { if (!(await confirmar("Tirar esta novidade da lista?"))) return; try { await excluirNovidade(n.id); recarregar(); } catch (e) { avisar((e as Error).message); } }}>Tirar</button>
+            <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)", color: "var(--red)", flexShrink: 0 }} onClick={async () => { if (!(await confirmar("Tirar esta novidade da lista?"))) return; try { await excluirNovidade(n.id); recarregar(); } catch (e) { avisar((e as Error).message); } }}>Tirar</button>
           </div>
         );
       })}

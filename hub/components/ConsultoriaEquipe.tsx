@@ -6,6 +6,7 @@ import {
   acaoCriar, acaoEditar, acaoRemover, entregaCriar, entregaEditar, salvarEstrutura,
   type Acao, type DadosConsultoria, type Entrega, type Frente,
 } from "@/lib/consultoria";
+import { exibirLoja } from "@/lib/nome-loja";
 
 // Edição da consultoria pela equipe, direto no portal da loja. A loja nunca vê estes formulários.
 
@@ -22,7 +23,7 @@ function SeletorLoja({ lojas, valor }: { lojas: string[]; valor?: string | null 
       <label className="rotulo">Loja</label>
       <select name="loja" defaultValue={valor ?? ""}>
         <option value="">As duas lojas</option>
-        {lojas.map((l) => <option key={l}>{l}</option>)}
+        {lojas.map((l) => <option key={l} value={l}>{exibirLoja(l)}</option>)}
       </select>
     </div>
   );
@@ -133,7 +134,7 @@ export function EditarAcao({ a, lojas, aoSalvar }: { a: Acao; lojas: string[]; a
   const [erro, setErro] = useState("");
   return (
     <details>
-      <summary className="mudo" style={{ cursor: "pointer", fontSize: 12.5 }}>editar</summary>
+      <summary className="mudo" style={{ cursor: "pointer", fontSize: "var(--fs-apoio)" }}>editar</summary>
       <form className="mt" action={async (f) => {
         setErro("");
         try { await acaoEditar(a.id, lerAcao(f)); aoSalvar(); } catch (e) { setErro((e as Error).message); }
@@ -202,7 +203,7 @@ export function EditarEntrega({ e, c, lojas, aoSalvar }: { e: Entrega; c: DadosC
   const [erro, setErro] = useState("");
   return (
     <details>
-      <summary className="mudo" style={{ cursor: "pointer", fontSize: 12.5 }}>editar</summary>
+      <summary className="mudo" style={{ cursor: "pointer", fontSize: "var(--fs-apoio)" }}>editar</summary>
       <form className="mt" action={async (f) => {
         setErro("");
         try { await entregaEditar(e.id, lerEntrega(f)); aoSalvar(); } catch (x) { setErro((x as Error).message); }

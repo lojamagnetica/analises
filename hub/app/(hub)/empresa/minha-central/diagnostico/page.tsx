@@ -13,6 +13,7 @@ import {
   aplicarHub, aplicarPlano, apagarArquivo, buscarPreparo, conferirParada, excluirPreparo, importarDrive, levarMercado, linkArquivo, listarArquivos, montarTudo, pararFila, rodarParada, salvarPreparo, subirArquivo,
   type Escolha, type Parada, type Preparo,
 } from "@/lib/diagnostico-preparo";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const NOMES: Record<Parada, string> = { raiox: "Raio-X e proposta", mercado: "Concorrentes e mercado", perguntas: "Perguntas do gargalo", solucao: "Solução, roteiro e PDF", hub: "Diagnóstico da loja no Hub", plano: "Plano de Ação" };
 const semPrefixo = (n: string) => n.replace(/^\d{13}-/, "").replace(/^drive-[A-Za-z0-9_-]{20,}?-/, "");
@@ -83,7 +84,7 @@ function Preparar({ portalId }: { portalId: string }) {
   return (
     <>
       <Link className="voltar" href="/empresa/minha-central/diagnostico">← Diagnósticos</Link>
-      <Titulo titulo={`Preparar o diagnóstico · ${dados.loja}`} sub={`O agente prepara, você estuda, revisa e decide em cada parada. Nada daqui vai para ${dados.responsavel || "a loja"} sem você liberar.`} />
+      <Titulo titulo={`Preparar o diagnóstico · ${exibirLoja(dados.loja)}`} sub={`O agente prepara, você estuda, revisa e decide em cada parada. Nada daqui vai para ${dados.responsavel || "a loja"} sem você liberar.`} />
       {ag?.estado && (
         <div className={`aviso mb${ag.estado === "pronto" ? " ok" : ""}`}>
           {ag.estado === "trabalhando" && !caiu && <>O agente está fazendo <b>{NOMES[ag.parada ?? "raiox"]}</b> (começou {dataHora(ag.inicio)}). Costuma levar de 5 a 20 minutos (com muito material, pode passar disso). Pode fechar a tela: ele continua, e a resposta fica guardada aqui.</>}
@@ -98,7 +99,7 @@ function Preparar({ portalId }: { portalId: string }) {
       <div className="card mb">
         <h2 style={{ marginTop: 0 }}>Material para o agente ler</h2>
         <p className="ajuda" style={{ marginTop: 0 }}>Ele já lê do Hub: a passagem do Comercial (com o Resultado Nº 1 da venda), os Dados da loja, o caixa, a equipe e a Análise do Instagram. Aqui você completa com os relatórios e as conversas.</p>
-        <b style={{ fontSize: 14 }}>Relatórios e prints ({dados.arquivos.length})</b>
+        <b style={{ fontSize: "var(--fs-texto-p)" }}>Relatórios e prints ({dados.arquivos.length})</b>
         <p className="ajuda" style={{ margin: "2px 0 6px" }}>PDF, Word, planilha (Excel ou CSV) ou imagem. Planilha do Google: baixe como Excel antes de subir. Os que a loja subiu em Estoque e relatórios também aparecem aqui.</p>
         {dados.arquivos.map((a) => (
           <div key={a.nome} className="linha entre marcar" style={{ cursor: "default" }}>
@@ -145,7 +146,7 @@ function Preparar({ portalId }: { portalId: string }) {
         {r && <>
           <p style={{ whiteSpace: "pre-wrap" }}>{r.resumo}</p>
           <div className="grade g4 mb">
-            {r.pilares.map((x) => <div key={x.pilar} className="kpi"><small>{x.pilar}</small><b style={{ fontSize: 26 }}>{x.nota}</b></div>)}
+            {r.pilares.map((x) => <div key={x.pilar} className="kpi"><small>{x.pilar}</small><b style={{ fontSize: "var(--fs-numero)" }}>{x.nota}</b></div>)}
           </div>
           {r.pilares.map((x) => (
             <div key={x.pilar} className="mb"><b>{x.pilar} · {x.nota}/10</b><br />{x.justificativa}<br /><small><b>Faz bem:</b> {x.bem}</small><br /><small><b>Ponto fraco:</b> {x.fraco}</small></div>
@@ -341,7 +342,7 @@ function Lista() {
       <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))", gap: 10 }}>
         {ordem.map((x) => (
           <button key={x.id} type="button" className="card card-borda" style={{ ["--c" as string]: prep(x.id) ? "var(--orange)" : "var(--line)", textAlign: "left", cursor: "pointer" }} onClick={() => router.push(`/empresa/minha-central/diagnostico?p=${x.id}`)}>
-            <b>{x.loja}</b><br /><small className="mudo">{passo(x.id) || (etapa(x.fichas) === 2 ? "na etapa do Diagnóstico" : etapa(x.fichas) === 1 ? "nos primeiros passos" : "")}</small>
+            <b>{exibirLoja(x.loja)}</b><br /><small className="mudo">{passo(x.id) || (etapa(x.fichas) === 2 ? "na etapa do Diagnóstico" : etapa(x.fichas) === 1 ? "nos primeiros passos" : "")}</small>
           </button>
         ))}
       </div>

@@ -66,7 +66,7 @@ export default function Desafio() {
         ) : (
           <>
             <div className="linha entre">
-              <div><b style={{ fontSize: 18 }}>{diasAte(ds.inicio) > 0 ? `Começa em ${dia(ds.inicio)}` : `Dia ${hojeN} de 21`}</b><div className="mudo">Começou em {dia(ds.inicio)} · termina em {dia(somarDias(ds.inicio, 20))}</div></div>
+              <div><b style={{ fontSize: "var(--fs-cartao)" }}>{diasAte(ds.inicio) > 0 ? `Começa em ${dia(ds.inicio)}` : `Dia ${hojeN} de 21`}</b><div className="mudo">Começou em {dia(ds.inicio)} · termina em {dia(somarDias(ds.inicio, 20))}</div></div>
               <span className={`selo ${completos === 21 ? "feito" : "andamento"}`}>{completos}/21 dias cumpridos</span>
             </div>
             <div style={{ height: 10, borderRadius: 99, background: "var(--soft)", marginTop: 10 }}><div style={{ height: 10, borderRadius: 99, width: `${(completos / 21) * 100}%`, background: "var(--grad)" }} /></div>

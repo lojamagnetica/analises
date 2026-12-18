@@ -101,13 +101,13 @@ export default function Resgate() {
                       const data = e.target.checked ? ref : null;
                       try { await marcarContato(c.id, data); ajustar(c.id, { contato_em: data }); } catch (x) { setErro((x as Error).message); }
                     }} />
-                  <span style={{ fontSize: 13, fontWeight: 600, whiteSpace: "nowrap" }}>{mandei ? `Mandei ${dia(c.contato_em).slice(0, 5)}` : "Mandei"}</span>
+                  <span style={{ fontSize: "var(--fs-apoio)", fontWeight: 600, whiteSpace: "nowrap" }}>{mandei ? `Mandei ${dia(c.contato_em).slice(0, 5)}` : "Mandei"}</span>
                 </label>
                 <div style={{ minWidth: 200, flex: 1 }}>
                   <b style={{ color: "var(--ink)" }}>{c.nome}</b>{" "}
                   <span className={`selo ${CLASSE_TIPO[l.tipo]}`}>{l.tipo}</span>
                   {l.top && <> <span className="selo andamento">entre as que mais gastaram</span></>}
-                  <div className="mudo" style={{ fontSize: 13 }}>
+                  <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>
                     {[`última compra ${dia(c.ultima_compra)} (há ${l.dias} dias)`, `${c.n_compras} ${c.n_compras === 1 ? "compra" : "compras"}`, moeda(Number(c.total)), c.vendedora ?? "", varias ? c.loja ?? "" : ""].filter(Boolean).join(" · ")}
                   </div>
                 </div>
@@ -154,7 +154,7 @@ export default function Resgate() {
               <div key={c.id} className="marcar" style={{ cursor: "default" }}>
                 <Icone nome="check" />
                 <div><b style={{ color: "var(--ink)" }}>{c.nome}</b>
-                  <div className="mudo" style={{ fontSize: 13 }}>mensagem em {dia(c.contato_em)} · voltou em {dia(c.ultima_compra)}{c.vendedora ? ` · ${c.vendedora}` : ""}</div>
+                  <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>mensagem em {dia(c.contato_em)} · voltou em {dia(c.ultima_compra)}{c.vendedora ? ` · ${c.vendedora}` : ""}</div>
                 </div>
               </div>
             ))}

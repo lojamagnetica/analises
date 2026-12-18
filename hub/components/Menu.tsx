@@ -83,13 +83,14 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
         { href: "/equipe/guias", rotulo: "Guias em vídeo", icone: "play" },
       ],
     });
+    // Área particular da Camilla: o conteúdo do perfil dela, a marca pessoal e o estúdio (só ela vê).
+    if (estudio && aprova) g.push({ id: "minha-area", rotulo: "Minha área", icone: "lock", itens: [{ href: "/empresa/estudio", rotulo: "Meu conteúdo e marca", icone: "spark" }] });
     g.push({
       id: "conteudo-casa", rotulo: "Nosso conteúdo", icone: "insta",
       itens: [
         // Calendário de conteúdos da Claudia: a mesma página do Conteúdo da casa, com o perfil dela.
         ...(aprova ? [{ href: "/empresa/conteudo", rotulo: "Conteúdo da casa", icone: "insta" }]
           : calendario ? [{ href: "/empresa/conteudo", rotulo: "Meu calendário de conteúdos", icone: "cal" }] : []),
-        ...(estudio ? [{ href: "/empresa/estudio", rotulo: "Meu estúdio", icone: "pencil" }] : []),
         { href: "/empresa/marca", rotulo: "Marca", icone: "tag" },
       ],
     });

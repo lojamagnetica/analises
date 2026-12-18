@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Titulo } from "@/components/Titulo";
+import { MinhaArea } from "@/components/MinhaArea";
 import { Excluir } from "@/components/Excluir";
 import { KitLojasMagneticas } from "@/components/KitLojasMagneticas";
 import { KitCamillaRibeiro } from "@/components/KitCamillaRibeiro";
@@ -76,7 +77,10 @@ function Conteudo() {
   // A Camilla vê os três perfis; a Claudia, só o calendário dela.
   const visiveis = perfisVisiveis(hub.aprova, hub.perfilConteudo);
   const pedido = params.get("perfil") as Perfil | null;
-  const perfil: Perfil = pedido && visiveis.includes(pedido) ? pedido : visiveis[0] ?? "camilla";
+  // O perfil da Camilla mora na área particular dela (Meu conteúdo e marca), fora do Conteúdo da casa.
+  const daCasa = hub.aprova ? visiveis.filter((p) => p !== "camilla") : visiveis;
+  const perfil: Perfil = pedido && visiveis.includes(pedido) ? pedido : daCasa[0] ?? visiveis[0] ?? "camilla";
+  const minhaArea = hub.aprova && perfil === "camilla";
   const soMeu = visiveis.length === 1;
   const aba = (ABAS.find((a) => a.id === params.get("aba"))?.id ?? "semana") as Aba;
   const ir = (p: Perfil, a: Aba) => router.replace(`/empresa/conteudo?perfil=${p}&aba=${a}`);
@@ -96,14 +100,14 @@ function Conteudo() {
 
   return (
     <>
-      {soMeu || !hub.aprova ? (
+      {minhaArea ? <MinhaArea aba={aba === "marca" ? "marca" : "conteudo"} /> : soMeu || !hub.aprova ? (
         <>
           <Titulo titulo="Meu calendário de conteúdos" sub="Seus conteúdos estratégicos: ideias, roteiros, legendas e o dia de cada post. Só você e a Camilla veem e alimentam este espaço." />
           <Link className="btn s peq mb" href="/empresa/conteudo/marca">Kit da marca Lojas Magnéticas →</Link>
         </>
       ) : (
         <>
-          <Titulo titulo="Conteúdo da casa" sub="Planejamento, roteiros e carrosséis prontos da empresa, do seu perfil e o calendário da Claudia." />
+          <Titulo titulo="Conteúdo da casa" sub="Planejamento, roteiros e carrosséis prontos da empresa e o calendário da Claudia. O seu perfil fica em Meu conteúdo e marca, só para você." />
           <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
             <Link className="btn s peq" href="/empresa/conteudo/pautas">Pautas quentes das lojas →</Link>
             <Link className="btn s peq" href="/empresa/conteudo/marca">Kit da marca Lojas Magnéticas →</Link>
@@ -111,8 +115,8 @@ function Conteudo() {
         </>
       )}
 
-      {!soMeu && <div className="grade g3 mb">
-        {visiveis.map((p) => (
+      {!soMeu && !minhaArea && <div className="grade g3 mb">
+        {daCasa.map((p) => (
           <button key={p} type="button" className="card" onClick={() => ir(p, aba)}
             style={{ textAlign: "left", cursor: "pointer", display: "flex", gap: 14, alignItems: "center", borderColor: p === perfil ? "var(--red)" : undefined, boxShadow: p === perfil ? "0 0 0 1px var(--red)" : undefined }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -125,12 +129,12 @@ function Conteudo() {
         ))}
       </div>}
 
-      <div className="chips mb">
-        {ABAS.filter((a) => a.id !== "marca" || perfil === "magnetica" || perfil === "camilla").map((a) => (
+      {!(minhaArea && aba === "marca") && <div className="chips mb">
+        {ABAS.filter((a) => a.id !== "marca" || perfil === "magnetica").map((a) => (
           <button key={a.id} type="button" className="chip" aria-pressed={a.id === aba} onClick={() => ir(perfil, a.id)}
             style={a.id === aba ? { borderColor: "var(--red)", color: "var(--red)", fontWeight: 700 } : undefined}>{a.rotulo}</button>
         ))}
-      </div>
+      </div>}
 
       {aba === "marca" && perfil === "magnetica" ? <KitLojasMagneticas /> : aba === "marca" && perfil === "camilla" ? <KitCamillaRibeiro /> : !posts ? <Carregando /> : aba === "semana" ? (() => {
         const domingo = somarDias(segunda, 6);

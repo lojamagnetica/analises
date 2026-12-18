@@ -50,6 +50,8 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       itens: [
         // Meu dia: tem o botão "Ver como a Claudia" e o atalho para a Minha central.
         { href: "/empresa/cs", rotulo: "Meu dia", icone: "target" },
+        // Solicitações: todo pedido com tipo, loja, dono e prazo (só decisão é da Camilla).
+        { href: "/empresa/solicitacoes", rotulo: "Solicitações", icone: "inbox" },
         ...(aprova ? [{ href: "/equipe/aprovar", rotulo: "Para revisar", icone: "check", soMentora: true }] : []),
         { href: "/equipe/agenda", rotulo: "Agenda", icone: "cal" },
       ],

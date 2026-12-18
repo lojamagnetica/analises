@@ -8,7 +8,8 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataHora, hoje, moeda } from "@/lib/formato";
 import { GuiaDiagnostico } from "@/components/GuiaDiagnostico";
-import type { Guia } from "@/lib/diagnostico-preparo";
+import { TextoMarcado } from "@/components/TextoMarcado";
+import { buscarPreparo, type Guia } from "@/lib/diagnostico-preparo";
 import {
   NIVEIS, buscarDiagnosticos, caixaPorMes, classeNivel, completo, corNivel, criarDiagnostico, liberarDiagnostico, mesCurto,
   rotuloNivel, salvarDiagnostico, variacao, vazio,
@@ -27,7 +28,7 @@ type Muda = (f: (d: Diagnostico) => void) => void;
 function Texto({ v, ed, set, linhas = 3, ph, forte }: { v: string; ed: boolean; set: (s: string) => void; linhas?: number; ph?: string; forte?: boolean }) {
   if (ed) return <textarea value={v} rows={linhas} placeholder={ph} onChange={(e) => set(e.target.value)} />;
   if (!v) return null;
-  return <p style={{ whiteSpace: "pre-wrap", margin: "6px 0 0", fontWeight: forte ? 600 : undefined }}>{v}</p>;
+  return <p style={{ whiteSpace: "pre-wrap", margin: "6px 0 0", fontWeight: forte ? 600 : undefined }}><TextoMarcado texto={v} /></p>;
 }
 function Campo({ v, ed, set, ph, largura }: { v: string; ed: boolean; set: (s: string) => void; ph?: string; largura?: number }) {
   return ed ? <input type="text" value={v} placeholder={ph} onChange={(e) => set(e.target.value)} style={largura ? { maxWidth: largura } : undefined} /> : <>{v}</>;
@@ -106,7 +107,7 @@ function Performance({ d, ed, muda, caixa }: { d: Diagnostico; ed: boolean; muda
   );
 }
 
-function Corpo({ d, ed, muda, caixa, equipeHub }: { d: Diagnostico; ed: boolean; muda: Muda; caixa: Map<string, number>; equipeHub: boolean }) {
+function Corpo({ d, ed, muda, caixa, equipeHub, rascunho }: { d: Diagnostico; ed: boolean; muda: Muda; caixa: Map<string, number>; equipeHub: boolean; rascunho?: boolean }) {
   const ordem: Record<Nivel, number> = { critico: 0, atencao: 1, ok: 2 };
   const alertas = ed ? d.alertas.map((a, i) => ({ a, i })) : d.alertas.map((a, i) => ({ a, i })).sort((x, y) => ordem[x.a.nivel] - ordem[y.a.nivel]);
   return (
@@ -176,7 +177,7 @@ function Corpo({ d, ed, muda, caixa, equipeHub }: { d: Diagnostico; ed: boolean;
                   <Texto v={a.dado} ed={ed} set={(s) => muda((x) => { x.alertas[i].dado = s; })} linhas={2} ph="O dado que mostra isso" />
                 </div>
                 <div className="acao-alerta">
-                  <small className="mudo">O que fazer</small>
+                  <small className="mudo">O que fazer</small>{rascunho && equipeHub && !ed && <span className="selo espera" style={{ marginLeft: 6 }}>sugestão do agente</span>}
                   <Texto v={a.acao} ed={ed} set={(s) => muda((x) => { x.alertas[i].acao = s; })} linhas={3} ph="Ação" />
                   {(a.prazo || a.quem || ed) && (
                     <small className="mudo" style={{ display: "block", marginTop: 6 }}>
@@ -247,7 +248,7 @@ function Corpo({ d, ed, muda, caixa, equipeHub }: { d: Diagnostico; ed: boolean;
                   ) : [m.participacao, m.parado && `Parado: ${m.parado}`].filter(Boolean).join(" · ")}
                 </small>
                 <Texto v={m.leitura} ed={ed} set={(s) => muda((x) => { x.marcas[i].leitura = s; })} linhas={2} ph="Leitura" />
-                {(m.acao || ed) && <div className="mt"><small className="mudo">O que fazer</small><Texto v={m.acao} ed={ed} set={(s) => muda((x) => { x.marcas[i].acao = s; })} linhas={2} /></div>}
+                {(m.acao || ed) && <div className="mt"><small className="mudo">O que fazer</small>{rascunho && equipeHub && !ed && <span className="selo espera" style={{ marginLeft: 6 }}>sugestão do agente</span>}<Texto v={m.acao} ed={ed} set={(s) => muda((x) => { x.marcas[i].acao = s; })} linhas={2} /></div>}
                 {ed && <div className="mt"><Tirar ed f={() => muda((x) => { x.marcas.splice(i, 1); })} /></div>}
               </div>
             ))}
@@ -320,7 +321,7 @@ function Corpo({ d, ed, muda, caixa, equipeHub }: { d: Diagnostico; ed: boolean;
               ? <Texto v={d.mercado.texto} ed set={(s) => muda((x) => { x.mercado.texto = s; })} linhas={14} ph="A pesquisa completa" />
               : d.mercado.texto && (
                 <details className="mt"><summary style={{ cursor: "pointer" }}><b>Ler a pesquisa completa</b></summary>
-                  <div className="mt" style={{ whiteSpace: "pre-wrap" }}>{d.mercado.texto}</div>
+                  <div className="mt" style={{ whiteSpace: "pre-wrap" }}><TextoMarcado texto={d.mercado.texto} /></div>
                 </details>
               )}
             {(ed || d.mercado.fontes) && (
@@ -367,6 +368,8 @@ function DiagnosticoDaLoja() {
   const { dados: caixa } = useDados(() => (atual ? caixaPorMes(portal.id, atual.loja, desde) : Promise.resolve(new Map<string, number>())), [portal.id, atual?.loja, desde]);
 
   const guia = ((atual?.dados ?? null) as { guia?: Guia } | null)?.guia ?? null;
+  // Para a equipe: o guia da reunião (padrão novo) fica na Preparação, não nesta página.
+  const { dados: prep } = useDados(() => (equipe ? buscarPreparo(portal.id).catch(() => null) : Promise.resolve(null)), [portal.id, equipe]);
   useEffect(() => { setD(atual ? completo(atual.dados) : null); setSalvo(true); setEd(false); }, [chave]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!dados) return <Carregando />;
@@ -448,9 +451,15 @@ function DiagnosticoDaLoja() {
         </div>
       )}
       {msg && <div className={`aviso mb ${/salvo|Liberado|rascunho|criado/.test(msg) ? "ok" : ""}`}>{msg}</div>}
+      {equipe && !guia && prep?.guia && !ed && (
+        <div className="aviso mb">
+          Esta página é o Diagnóstico da loja no formato antigo{atual.updated_at ? `, de ${dataHora(atual.updated_at)}` : ""}. O guia da reunião (padrão novo, com as 10 seções) está na Preparação.{" "}
+          <Link className="btn p peq" href={`/empresa/minha-central/diagnostico/guia?p=${portal.id}`}>Abrir o guia da reunião</Link>
+        </div>
+      )}
       {!ed && <ContratoFoco />}
       {/* Padrão novo: o guia liberado pela Camilla (sem falas, perguntas nem notas internas). O formato antigo segue para quem não tem guia. */}
-      {guia && !ed ? <GuiaDiagnostico g={guia} modo="loja" /> : <Corpo d={d} ed={ed} muda={mudaSalvo} caixa={caixa ?? new Map()} equipeHub={equipe} />}
+      {guia && !ed ? <GuiaDiagnostico g={guia} modo="loja" /> : <Corpo d={d} ed={ed} muda={mudaSalvo} caixa={caixa ?? new Map()} equipeHub={equipe} rascunho={atual.status !== "liberada"} />}
       {!ed && (
         <div className="linha mt" style={{ marginTop: 24 }}>
           <Link className="btn s peq" href="/gestao/resultado">Resultado do mês</Link>

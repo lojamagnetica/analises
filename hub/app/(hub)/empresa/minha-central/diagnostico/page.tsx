@@ -1,5 +1,6 @@
 "use client";
 
+import { TextoMarcado } from "@/components/TextoMarcado";
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -275,8 +276,8 @@ function Preparar({ portalId }: { portalId: string }) {
         {conc !== null && <button type="button" className="btn p peq" onClick={async () => { await salvar({ concorrentes: conc }); setConc(null); }}>Salvar</button>}
         {p?.mercado && (
           <>
-            <p style={{ whiteSpace: "pre-wrap" }}><b>{p.mercado.resumo}</b></p>
-            <details className="mb"><summary className="ajuda" style={{ cursor: "pointer" }}>Ler a pesquisa completa</summary><div className="mt" style={{ whiteSpace: "pre-wrap" }}>{p.mercado.texto}</div></details>
+            <p style={{ whiteSpace: "pre-wrap" }}><b><TextoMarcado texto={p.mercado.resumo} /></b></p>
+            <details className="mb"><summary className="ajuda" style={{ cursor: "pointer" }}>Ler a pesquisa completa</summary><div className="mt" style={{ whiteSpace: "pre-wrap" }}><TextoMarcado texto={p.mercado.texto} /></div></details>
             {p.mercado.fontes && <details className="mb"><summary className="ajuda" style={{ cursor: "pointer" }}>Fontes</summary><div className="ajuda" style={{ whiteSpace: "pre-wrap", wordBreak: "break-all" }}>{p.mercado.fontes}</div></details>}
             <button type="button" className="btn s peq" onClick={async () => {
               if (!(await confirmar("Levar a pesquisa para o Diagnóstico da loja? Ela entra escondida da loja; você revisa e marca \"Mostrar esta pesquisa para a loja\" quando quiser."))) return;

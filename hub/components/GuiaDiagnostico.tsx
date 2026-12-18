@@ -160,13 +160,14 @@ export function GuiaDiagnostico({ g, modo, escolhido }: { g: Guia; modo: "trabal
             <li><b>Meta em 90 dias:</b> {g.mapa?.resultado?.meta}{trabalho && !/calibrar/i.test(g.mapa?.resultado?.meta ?? "") && <i> (a calibrar pela Camilla)</i>}</li>
           </ul>
         </div>
-        <div className="card mb"><h3 style={{ marginTop: 0 }}>{g.mapa?.solucao?.titulo || "Rascunho da solução"}</h3><Lista itens={g.mapa?.solucao?.passos ?? []} num />
+        <div className="card mb"><h3 style={{ marginTop: 0 }}>{g.mapa?.solucao?.titulo || "Rascunho da solução"}{trabalho && <span className="selo espera" style={{ marginLeft: 6 }}>sugestão do agente · você decide</span>}</h3><Lista itens={g.mapa?.solucao?.passos ?? []} num />
           {trabalho && !!g.mapa?.decisoes?.length && <><b>Decidir ao vivo com ela:</b><Lista itens={g.mapa.decisoes} /></>}
         </div>
-        {g.mapa?.rapido && <div className="card mb"><h3 style={{ marginTop: 0 }}>Resultado rápido</h3><p style={{ margin: 0 }}>{g.mapa.rapido}</p>{trabalho && g.mapa.alternativa && <p className="mudo" style={{ margin: "6px 0 0" }}><small><b>Alternativa de gargalo:</b> {g.mapa.alternativa}</small></p>}</div>}
+        {g.mapa?.rapido && <div className="card mb"><h3 style={{ marginTop: 0 }}>Resultado rápido{trabalho && <span className="selo espera" style={{ marginLeft: 6 }}>sugestão do agente · você decide</span>}</h3><p style={{ margin: 0 }}>{g.mapa.rapido}</p>{trabalho && g.mapa.alternativa && <p className="mudo" style={{ margin: "6px 0 0" }}><small><b>Alternativa de gargalo:</b> {g.mapa.alternativa}</small></p>}</div>}
       </Secao>
 
       <Secao id="missoes" titulo={trabalho ? "6 · As 2 missões da primeira semana" : "As 2 missões da primeira semana"}>
+        {trabalho && <p className="ajuda" style={{ marginTop: 0 }}><span className="selo espera">sugestão do agente · você decide</span> Missões, responsáveis e prazos saem da reunião com ela.</p>}
         <div className="grade g2 mb" style={{ gap: 10 }}>
           {(g.missoes?.itens ?? []).map((m, i) => (
             <div key={i} className="card" style={{ margin: 0 }}>
@@ -200,6 +201,7 @@ export function GuiaDiagnostico({ g, modo, escolhido }: { g: Guia; modo: "trabal
       )}
 
       <Secao id="depois" titulo={trabalho ? "9 · Estacionamento: o que fica para depois" : "O que fica para depois"}>
+        {trabalho && <p className="ajuda" style={{ marginTop: 0 }}><span className="selo espera">sugestão do agente · você decide</span></p>}
         <div className="tabela-wrap mb"><table className="tabela"><thead><tr><th>Tema</th><th>Quando</th><th>Por que vem depois</th></tr></thead>
           <tbody>{(g.estacionamento ?? []).map((x, i) => <tr key={i}><td>{x.tema}</td><td>{x.quando}</td><td>{x.porque}</td></tr>)}</tbody></table></div>
       </Secao>

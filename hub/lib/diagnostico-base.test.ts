@@ -59,3 +59,12 @@ p = montarPainel({ ...base, arquivos: [...base.arquivos, arq({ arquivo: "p/8-y.p
 assert.equal(p.completa, false);
 
 console.log("diagnostico-base: ok");
+
+// Só anotações e conversas coladas: parcial, e o painel diz que elas são base.
+{
+  const p2 = montarPainel({ ...base, transcricoes: { comercial: false, onboarding: false, outras: true } });
+  const t = p2.linhas.find((l) => l.insumo === "transcricoes")!;
+  assert.equal(t.estado, "parcial");
+  assert.equal(t.base, "anotações e conversas");
+  console.log("diagnostico-base (anotações coladas): ok");
+}

@@ -238,6 +238,28 @@ export function outraLoja(itens: { onde: string; texto: string }[], outras: Outr
   return out;
 }
 
+// ───── D4: o texto diz que bate, mas não bate ─────
+
+/** "Os dois números batem" com R$ 76 mil e R$ 76.583,17 no mesmo trecho: a afirmação é falsa e bloqueia. */
+export function afirmaQueBate(itens: { onde: string; texto: string }[]): Motivo[] {
+  const out: Motivo[] = [];
+  for (const it of itens) {
+    const t = sem(it.texto);
+    if (!/(^|[^a-z])(batem|bate|conferem|confere|fecham|coincidem|sao iguais)([^a-z]|$)/.test(t)) continue;
+    if (!/(^|[^a-z])(batem|bate|conferem|confere|fecham|coincidem|sao iguais)([^a-z]|$)/.test(t.replace(/\bnao (batem|bate|conferem|confere|fecham|coincidem|sao iguais)\b/g, ""))) continue;
+    const nums = numerosDoTexto(it.texto).filter((n) => !n.isento && !n.pct && n.valor >= 100);
+    let achou: Motivo | null = null;
+    for (let i = 0; i < nums.length && !achou; i++) for (let j = i + 1; j < nums.length && !achou; j++) {
+      const a = nums[i], b = nums[j], dif = Math.abs(a.valor - b.valor);
+      if (dif > Math.max(a.tolerancia, b.tolerancia) && dif / Math.max(a.valor, b.valor) <= 0.05) {
+        achou = { tipo: "conta", texto: `O texto diz que os números batem, mas ${a.bruto} e ${b.bruto} são diferentes (diferença de ${dif.toLocaleString("pt-BR", { maximumFractionDigits: 2 })})`, onde: it.onde, valor: `${a.bruto} × ${b.bruto}` };
+      }
+    }
+    if (achou) out.push(achou);
+  }
+  return out;
+}
+
 // ───── Tudo junto ─────
 
 export function conferir(saida: unknown, ctx: { corpus: string; outras: OutraLoja[]; contas?: Conta[] }): Resultado {
@@ -280,6 +302,6 @@ export function conferir(saida: unknown, ctx: { corpus: string; outras: OutraLoj
 
   const rep = repeticoes(itens);
   const contam = outraLoja(itens, ctx.outras, ctx.corpus, lastro);
-  bloqueios.push(...contam, ...rep);
+  bloqueios.push(...contam, ...rep, ...afirmaQueBate(itens));
   return { bloqueia: bloqueios.length > 0, regenerar: rep.length > 0 || contam.length > 0, bloqueios, semLastro };
 }

@@ -23,6 +23,11 @@ type Item = { href: string; rotulo: string; icone: string; emBreve?: boolean; po
   /** Só aparece na loja em que a equipe ativou (portais.menu_extra). */ soAtivada?: string };
 export type Grupo = { id: string; rotulo: string; icone: string; itens: Item[] };
 
+// Estacionados (17/12/2026): somem do menu e do "Como usar o Hub", mas as páginas e os dados continuam guardados
+// (e o cadeado de quem abrir pelo link segue valendo). Para reativar, é só tirar daqui: área, grupo ou endereço.
+export const ESTACIONADOS = ["marca", "/notas", "/empresa/historias", "/empresa/webinar"];
+export const estacionado = (i: Item, g: Grupo) => ESTACIONADOS.some((o) => o === g.id || o === i.area || o === i.href.split(/[?#]/)[0]);
+
 /** O grupo do menu a que a página pertence: o item de endereço mais longo que contém a página. */
 export function grupoDaPagina(lista: Grupo[], caminho: string) {
   let melhor: { g: Grupo; n: number } | null = null;
@@ -272,7 +277,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
   const caminho = usePathname().replace(/(.)\/$/, "$1");
   const [aberta, setAberta] = useState(false);
   const [busca, setBusca] = useState<string | null>(null);
-  const oculto = (i: Item, g: Grupo) => !!props.ocultos?.some((o) => o === g.id || o === i.area || o === i.href || o === i.href.split(/[?#]/)[0]);
+  const oculto = (i: Item, g: Grupo) => estacionado(i, g) || !!props.ocultos?.some((o) => o === g.id || o === i.area || o === i.href || o === i.href.split(/[?#]/)[0]);
   const lista = grupos(props.equipe, props.temPortal, props.persFaltam, props.consultoria, props.estudio, props.soCurso, props.canais, props.aprova, props.monta, props.conversas, props.calendario,
     { extras: props.extras, areaCampanhas: props.areaCampanhas, vendaDiaria: props.vendaDiaria })
     // A equipe esconde da loja uma área (o id da área) ou uma página só (o endereço dela, ex.: "/gestao/canais").
@@ -435,7 +440,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
             </Link>
           )}
 
-          {props.equipe && (
+          {props.equipe && !ESTACIONADOS.includes("/empresa/webinar") && (
             <Link href="/empresa/webinar" className={`nav-item ${ativo("/empresa/webinar") ? "ativo" : ""}`}>
               <Icone nome="chart" /> WEBINAR
             </Link>

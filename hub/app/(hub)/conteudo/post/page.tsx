@@ -78,7 +78,7 @@ function ComoVaiFicar({ p, imagens, loja, insta }: { p: Post; imagens: ImagemPos
     <div className="card mb">
       <h3 style={{ marginTop: 0 }}>Veja como vai ficar</h3>
       <p className="ajuda" style={{ margin: "0 0 10px" }}>{story ? "Assim o story aparece no celular de quem te segue." : "Assim o post aparece no feed, com as artes que já estão prontas."}{n > 1 ? " Passe com as setas." : ""}</p>
-      <div style={{ maxWidth: story ? 300 : 380, margin: "0 auto", border: "1px solid var(--line, #e5e0d8)", borderRadius: story ? 18 : 10, overflow: "hidden", background: "#fff", color: "#111", fontFamily: "-apple-system, system-ui, sans-serif" }}>
+      <div style={{ maxWidth: story ? 300 : 380, margin: "0 auto", border: "1px solid var(--borda)", borderRadius: story ? 18 : 10, overflow: "hidden", background: "#fff", color: "#111", fontFamily: "-apple-system, system-ui, sans-serif" }}>
         {!story && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px" }}>
             <span style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)", display: "grid", placeItems: "center" }}>
@@ -273,7 +273,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
                 ? ehVideo(i.nome)
                   ? <video src={urls[i.path]} controls playsInline style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, background: "#000" }} />
                   // eslint-disable-next-line @next/next/no-img-element
-                  : <img src={urls[i.path]} alt={`Arquivo ${k + 1}`} loading="lazy" onClick={() => setVer(k)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "contain", background: "#f3efe9", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", cursor: "zoom-in" }} />
+                  : <img src={urls[i.path]} alt={`Arquivo ${k + 1}`} loading="lazy" onClick={() => setVer(k)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "contain", background: "#f3efe9", borderRadius: 8, border: "1px solid var(--borda)", cursor: "zoom-in" }} />
                 : <div style={{ width: "100%", aspectRatio: "4 / 5", background: "#e8e4dc", borderRadius: 8 }} />}
               <button type="button" className="btn s peq" onClick={() => postImagemBaixar(i).catch((e) => setMsg(e.message))}>Baixar {k + 1}</button>
               {i.modelo_id
@@ -322,7 +322,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
         </label>
       )}
       {plano.length > 0 && !editando && (
-        <div className="mt" style={{ borderTop: "1px solid var(--line, #e5e0d8)", paddingTop: 12 }}>
+        <div className="mt" style={{ borderTop: "1px solid var(--borda)", paddingTop: 12 }}>
           <div className="linha entre"><b>Monte o carrossel aqui</b><span className={`selo ${prontos === plano.length ? "feito" : "andamento"}`}>{prontos} de {plano.length} slides prontos</span></div>
           <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 10px" }}>São {plano.length} slides, na ordem em que aparecem no Instagram. Toque em cada número, coloque as suas fotos e o texto e salve. Quando todos estiverem prontos, toque em qualquer imagem acima para ver o carrossel inteiro, passando com as setas, e depois é só salvar no celular e postar.</p>
           <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6 }}>
@@ -332,12 +332,12 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
               return (
                 <button key={v.n} type="button" onClick={() => setVaga(ativo ? null : v.n)} aria-label={`Slide ${v.n}`}
                   style={{ flex: "0 0 86px", height: 108, borderRadius: 8, padding: 0, cursor: "pointer", position: "relative", overflow: "hidden", background: feito ? "#fff" : "var(--bg2, #f6f2ec)",
-                    border: ativo ? "2px solid var(--acento)" : feito ? "1px solid var(--line, #e5e0d8)" : "1px dashed #b9b0a3" }}>
+                    border: ativo ? "2px solid var(--acento)" : feito ? "1px solid var(--borda)" : "1px dashed #b9b0a3" }}>
                   {feito && urls[feito.path]
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={urls[feito.path]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     : <span style={{ display: "grid", placeItems: "center", height: "100%", padding: 6 }}><b style={{ fontSize: "var(--fs-numero)" }}>{v.n}</b><small style={{ fontSize: "var(--fs-legenda)", lineHeight: 1.2 }}>{v.modelo.nome.replace(/^[^·]+·\s*/, "")}</small></span>}
-                  <span style={{ position: "absolute", left: 4, top: 4, background: feito ? "var(--ok, #2e7d32)" : "rgba(0,0,0,.55)", color: "#fff", borderRadius: 10, fontSize: "var(--fs-legenda)", padding: "1px 6px" }}>{feito ? `✓ ${v.n}` : v.n}</span>
+                  <span style={{ position: "absolute", left: 4, top: 4, background: feito ? "var(--feito)" : "rgba(0,0,0,.55)", color: "#fff", borderRadius: 10, fontSize: "var(--fs-legenda)", padding: "1px 6px" }}>{feito ? `✓ ${v.n}` : v.n}</span>
                   {rascunhos[`slide-${v.n}`] && !feito && <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "#fff8e1", fontSize: "var(--fs-legenda)" }}>não salvo</span>}
                 </button>
               );
@@ -354,7 +354,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
         </div>
       )}
       {modelos.length > 0 && !editando && plano.length === 0 && (
-        <div className="mt" style={{ borderTop: "1px solid var(--line, #e5e0d8)", paddingTop: 12 }}>
+        <div className="mt" style={{ borderTop: "1px solid var(--borda)", paddingTop: 12 }}>
           <b>Montar aqui no Hub</b>
           <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 8px" }}>Toque no modelo, coloque as suas fotos e o texto e salve: o card entra em “Pronto para postar”, na ordem. Monte um slide de cada vez.</p>
           <div className="chips">
@@ -515,7 +515,7 @@ function PostDaLoja() {
         aoSalvar={async (t) => { await postSalvar(p.id, { roteiro: juntarRoteiro(t, msgLista) }); recarregar(); }} />
 
       {msgLista && (
-        <BlocoTexto titulo="Mensagem para a lista de transmissão" texto={msgLista} copiar="Copiar a mensagem" borda="var(--green, #3B4835)"
+        <BlocoTexto titulo="Mensagem para a lista de transmissão" texto={msgLista} copiar="Copiar a mensagem" borda="var(--texto-apoio)"
           ajuda="Cada pessoa da equipe manda pela lista de transmissão dela, trocando [seu nome] pelo próprio nome."
           aoSalvar={async (t) => { await postSalvar(p.id, { roteiro: juntarRoteiro(roteiroSemMsg, t) }); recarregar(); }} />
       )}

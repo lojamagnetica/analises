@@ -148,6 +148,14 @@ export default function CapasReel() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [aberta, galeria.length]);
 
+  // Baixa a capa direto da lista, sem abrir o editor.
+  const baixarCapa = async (d: CapaDoc) => {
+    const f = d.capa.foto ? fotos[d.capa.foto] ?? (await lerFotos([d.capa.foto]))[d.capa.foto] ?? null : null;
+    const cv = document.createElement("canvas"); await desenhar(cv, d.capa, f);
+    const nome = (d.ref || d.capa.l2 || "reel").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    await baixarCanvas(cv, `capa-${nome}.png`);
+  };
+
   if (!pode) return <><Titulo titulo="Capas de reel" /><div className="card"><p className="mudo" style={{ margin: 0 }}>Área particular da Camilla.</p></div></>;
   if (!dados) return <Carregando />;
 
@@ -169,6 +177,7 @@ export default function CapasReel() {
             <small style={{ fontWeight: 600 }}>{d.ref ?? d.titulo}</small>
             <div className="linha" style={{ gap: 6 }}>
               <button type="button" className="btn p peq" onClick={() => { setAberta(d); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Editar</button>
+              <button type="button" className="btn s peq" onClick={() => baixarCapa(d)}>Baixar</button>
               <button type="button" className="btn s peq" onClick={async () => { if (!(await confirmar("Excluir esta capa?"))) return; await apagarDoc(d.id); recarregar(); }}>Excluir</button>
             </div>
           </div>

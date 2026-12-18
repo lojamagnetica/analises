@@ -29,6 +29,7 @@ import {
 } from "@/lib/acoes";
 
 
+import { Icone } from "@/components/Icone";
 // Exclui o portal e tudo o que é dele (plano, reuniões, fichas, contratos...). Pede o nome da loja para confirmar.
 function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
   const router = useRouter();
@@ -293,7 +294,7 @@ function EditarPortal() {
                   setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${nome} ficou com cadeado para a loja.` : `${nome} foi liberada para a loja.` });
                   recarregar();
                 }} />
-                {trancada ? "🔒 " : ""}{nome}
+                {trancada ? <><Icone nome="lock" className="tranca" /> </> : null}{nome}
               </label>
             );
           })}

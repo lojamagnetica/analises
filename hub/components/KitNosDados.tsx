@@ -45,7 +45,7 @@ export function KitNosDados({ portalId }: { portalId: string }) {
             <div className="ajuda" style={{ margin: "2px 0 8px" }}>{p.oque}</div>
             {meus.map((a) => (
               <div key={a.id} className="linha entre" style={{ padding: "4px 0" }}>
-                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>📎 {a.nome} <small className="mudo">· {tamanhoLegivel(a.tamanho)}</small></span>
+                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{a.nome} <small className="mudo">· {tamanhoLegivel(a.tamanho)}</small></span>
                 <span className="linha" style={{ gap: 10 }}>
                   <button type="button" className="link-loja" onClick={() => abrirArquivoMarca(a)}>Abrir</button>
                   <Excluir pergunta={`Excluir o arquivo ${a.nome}?`} fazer={() => excluirArquivoMarca(a)} aoFim={recarregar} />
@@ -53,7 +53,7 @@ export function KitNosDados({ portalId }: { portalId: string }) {
               </div>
             ))}
             <label className="btn s peq" style={{ cursor: enviando ? "wait" : "pointer", marginTop: 6 }}>
-              📎 {meus.length ? "Subir outro arquivo" : "Subir arquivo"}
+              {meus.length ? "Subir outro arquivo" : "Subir arquivo"}
               <input type="file" hidden accept={aceita} multiple disabled={!!enviando} aria-label={`Subir ${p.titulo.toLowerCase()}`} onChange={(e) => { subir(p.tipo, p.titulo, e.target.files); e.target.value = ""; }} />
             </label>
             {enviando === p.tipo && <p className="ajuda">Enviando…</p>}

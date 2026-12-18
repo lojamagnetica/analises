@@ -1,3 +1,7 @@
 :HL["/analises/portal/_next/static/chunks/3eh__w0rhr93b.css","style"]
 :HL["https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap","style"]
+<<<<<<< HEAD
 0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"(hub)","param":null,"prefetchHints":4192,"slots":{"children":{"name":"empresa","param":null,"prefetchHints":4192,"slots":{"children":{"name":"acompanhamento","param":null,"prefetchHints":4192,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}}}}}},"staleTime":300,"buildId":"CmjH4BLfU3EPLGmt323TU"}
+=======
+0:{"tree":{"name":"","param":null,"prefetchHints":4176,"slots":{"children":{"name":"(hub)","param":null,"prefetchHints":4192,"slots":{"children":{"name":"empresa","param":null,"prefetchHints":4192,"slots":{"children":{"name":"acompanhamento","param":null,"prefetchHints":4192,"slots":{"children":{"name":"__PAGE__","param":null,"prefetchHints":4256,"slots":null}}}}}}}}},"staleTime":300,"buildId":"WiDinm2OiBaLJbuOgvyC7"}
+>>>>>>> origin/main

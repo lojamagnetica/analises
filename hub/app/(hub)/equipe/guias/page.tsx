@@ -18,7 +18,7 @@ export default function GuiasEmVideo() {
               <h3 style={{ marginTop: 0 }}>{g.titulo}</h3>
               <p className="mudo" style={{ marginTop: -4 }}>{g.para} · {g.duracao}</p>
               <video src={`${BASE}/video/${g.arquivo}`} poster={`${BASE}/video/primeiro-acesso.jpg`} controls playsInline preload="none"
-                style={{ width: "100%", maxWidth: 320, borderRadius: 12, display: "block", background: "#141210" }} />
+                style={{ width: "100%", maxWidth: 320, borderRadius: 12, display: "block", background: "var(--escuro-fundo)" }} />
               <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
                 <a className="btn p peq" href={`https://wa.me/?text=${encodeURIComponent(texto)}`} target="_blank" rel="noopener">Enviar no WhatsApp</a>
                 <Copiar texto={link} rotulo="Copiar link" />

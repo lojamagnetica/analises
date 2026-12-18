@@ -121,13 +121,13 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
         {resumo.total === 0 ? <p className="mudo" style={{ margin: 0 }}>Nenhum atendimento registrado neste dia.</p> : (
           <>
             <b>Por vendedora</b>
-            {resumo.porPessoa.map((p) => <Linha key={p.nome} rotulo={p.nome.split(" ")[0]} valor={p.total} max={Math.max(...resumo.porPessoa.map((x) => x.total))} cor="#D9481A" extra={` · ${p.vendeu} venda${p.vendeu === 1 ? "" : "s"} (${pct(p.conversao)})`} />)}
+            {resumo.porPessoa.map((p) => <Linha key={p.nome} rotulo={p.nome.split(" ")[0]} valor={p.total} max={Math.max(...resumo.porPessoa.map((x) => x.total))} cor="var(--acento)" extra={` · ${p.vendeu} venda${p.vendeu === 1 ? "" : "s"} (${pct(p.conversao)})`} />)}
             <b style={{ display: "block", marginTop: 14 }}>Fluxo por horário</b>
             {resumo.porHora.map((h) => <Linha key={h.hora} rotulo={`${h.hora}h`} valor={h.total} max={maxHora} extra={h.vendeu ? ` · ${h.vendeu} venda${h.vendeu === 1 ? "" : "s"}` : ""} />)}
             {resumo.motivos.length > 0 && (
               <>
                 <b style={{ display: "block", marginTop: 14 }}>Por que não vendeu</b>
-                {resumo.motivos.map((x) => <Linha key={x.motivo} rotulo={x.motivo} valor={x.qtd} max={maxMotivo} cor="#B3261E" />)}
+                {resumo.motivos.map((x) => <Linha key={x.motivo} rotulo={x.motivo} valor={x.qtd} max={maxMotivo} cor="var(--status-urgente)" />)}
                 <p className="ajuda" style={{ marginBottom: 0 }}>Cada “não” é uma pista do que comprar e de como vender melhor.</p>
               </>
             )}
@@ -160,7 +160,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
                       <td style={{ fontWeight: 700, paddingRight: 6 }}>{DIAS_FLUXO[dow]}</td>
                       {f.horas.map((h) => {
                         const n = f.celulas[`${dow}-${h}`] ?? 0;
-                        return <td key={h} title={`${DIAS_FLUXO[dow]} ${h}h: ${n}`} style={{ width: 34, height: 28, textAlign: "center", borderRadius: 6, fontWeight: 700, background: n ? `rgba(183, 64, 14, ${0.15 + 0.75 * (n / f.maximo)})` : "var(--line)", color: n && n / f.maximo > 0.5 ? "#fff" : "inherit" }}>{n || ""}</td>;
+                        return <td key={h} title={`${DIAS_FLUXO[dow]} ${h}h: ${n}`} style={{ width: 34, height: 28, textAlign: "center", borderRadius: 6, fontWeight: 700, background: n ? `color-mix(in srgb, var(--acento) ${Math.round((0.15 + 0.75 * (n / f.maximo)) * 100)}%, transparent)` : "var(--line)", color: n && n / f.maximo > 0.5 ? "var(--sobre-acento)" : "inherit" }}>{n || ""}</td>;
                       })}
                     </tr>
                   ))}

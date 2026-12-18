@@ -136,25 +136,25 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
   if (!aberto && !cheia) {
     return (
       <button type="button" onClick={() => mudarAberto(true)} aria-label="Abrir as conversas da equipe"
-        style={{ position: "fixed", right: 16, bottom: 16, zIndex: 60, width: 56, height: 56, borderRadius: "50%", border: 0, background: "var(--red)", color: "#fff", fontSize: "var(--fs-numero-p)", boxShadow: "0 6px 20px rgba(0,0,0,.25)", cursor: "pointer" }}>
-        <Icone nome="chat" />{novas > 0 && <span style={{ position: "absolute", top: -4, right: -4, background: "#141210", color: "#fff", borderRadius: 12, fontSize: "var(--fs-legenda)", fontWeight: 700, padding: "2px 7px" }}>{novas}</span>}
+        style={{ position: "fixed", right: 16, bottom: 16, zIndex: 60, width: 56, height: 56, borderRadius: "50%", border: 0, background: "var(--red)", color: "var(--sobre-acento)", fontSize: "var(--fs-numero-p)", boxShadow: "0 6px 20px rgba(0,0,0,.25)", cursor: "pointer" }}>
+        <Icone nome="chat" />{novas > 0 && <span style={{ position: "absolute", top: -4, right: -4, background: "var(--texto-forte)", color: "var(--fundo)", borderRadius: 12, fontSize: "var(--fs-legenda)", fontWeight: 700, padding: "2px 7px" }}>{novas}</span>}
       </button>
     );
   }
   let diaAnterior = "";
   return (
     <div style={cheia ? { position: "fixed", inset: 0, zIndex: 60, display: "flex", flexDirection: "column", background: "var(--card)", overflow: "hidden" } : { position: "fixed", right: 16, bottom: 16, zIndex: 60, width: "min(380px, calc(100vw - 32px))", height: "min(560px, calc(100vh - 100px))", display: "flex", flexDirection: "column", background: "var(--card)", border: "1px solid var(--line)", borderRadius: 16, boxShadow: "0 10px 34px rgba(0,0,0,.22)", overflow: "hidden" }}>
-      <div style={{ background: "var(--ink)", color: "#fff", padding: "10px 12px", display: "flex", gap: 8, alignItems: "center" }}>
+      <div style={{ background: "var(--ink)", color: "var(--fundo)", padding: "10px 12px", display: "flex", gap: 8, alignItems: "center" }}>
         {vendo === "chat"
           ? <>
-              <button type="button" onClick={voltar} aria-label="Voltar para a lista de conversas" style={{ background: "transparent", border: 0, color: "#fff", fontSize: "var(--fs-numero-p)", cursor: "pointer", padding: "0 4px", position: "relative" }}>
-                ←{novas > 0 && <span style={{ position: "absolute", top: -6, right: -10, background: "var(--red)", color: "#fff", borderRadius: 10, fontSize: "var(--fs-legenda)", fontWeight: 700, padding: "1px 6px" }}>{novas}</span>}
+              <button type="button" onClick={voltar} aria-label="Voltar para a lista de conversas" style={{ background: "transparent", border: 0, color: "var(--fundo)", fontSize: "var(--fs-numero-p)", cursor: "pointer", padding: "0 4px", position: "relative" }}>
+                ←{novas > 0 && <span style={{ position: "absolute", top: -6, right: -10, background: "var(--red)", color: "var(--sobre-acento)", borderRadius: 10, fontSize: "var(--fs-legenda)", fontWeight: 700, padding: "1px 6px" }}>{novas}</span>}
               </button>
               <b style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nomeDe(loja)}</b>
             </>
           : <><Icone nome="chat" /><b style={{ flex: 1 }}>Conversas{totalNovas > 0 ? ` (${totalNovas})` : ""}</b></>}
-        {!cheia && <Link href="/equipe/conversas" style={{ color: "#fff", fontSize: "var(--fs-legenda)", textDecoration: "underline" }}>abrir</Link>}
-        {!cheia && <button type="button" onClick={() => mudarAberto(false)} aria-label="Recolher" style={{ background: "transparent", border: 0, color: "#fff", fontSize: "var(--fs-cartao)", cursor: "pointer" }}>–</button>}
+        {!cheia && <Link href="/equipe/conversas" style={{ color: "var(--fundo)", fontSize: "var(--fs-legenda)", textDecoration: "underline" }}>abrir</Link>}
+        {!cheia && <button type="button" onClick={() => mudarAberto(false)} aria-label="Recolher" style={{ background: "transparent", border: 0, color: "var(--fundo)", fontSize: "var(--fs-cartao)", cursor: "pointer" }}>–</button>}
       </div>
       {avisos && avisos !== "ativo" && avisos !== "sem-suporte" && (
         <div className="aviso" style={{ margin: 0, borderRadius: 0, display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
@@ -178,7 +178,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
             {lista.map((i) => (
               <button key={i.id} type="button" onClick={() => abrir(i.id)}
                 style={{ display: "flex", gap: 10, alignItems: "center", width: "100%", textAlign: "left", background: "transparent", border: 0, borderBottom: "1px solid var(--line)", padding: "10px 12px", cursor: "pointer", color: "inherit" }}>
-                <span aria-hidden style={{ flex: "0 0 42px", height: 42, borderRadius: "50%", background: i.id === "geral" ? "var(--ink)" : "var(--soft)", color: i.id === "geral" ? "#fff" : "var(--ink)", display: "grid", placeItems: "center", fontWeight: 700 }}>{i.id === "geral" ? <Icone nome="chat" /> : i.loja.trim().charAt(0).toUpperCase()}</span>
+                <span aria-hidden style={{ flex: "0 0 42px", height: 42, borderRadius: "50%", background: i.id === "geral" ? "var(--ink)" : "var(--soft)", color: i.id === "geral" ? "var(--fundo)" : "var(--ink)", display: "grid", placeItems: "center", fontWeight: 700 }}>{i.id === "geral" ? <Icone nome="chat" /> : i.loja.trim().charAt(0).toUpperCase()}</span>
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: "flex", gap: 8, alignItems: "baseline" }}>
                     <b style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{exibirLoja(i.loja)}</b>
@@ -189,7 +189,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
                       {i.ultima ? `${i.ultima.autor === userId ? "Você" : i.ultima.autor_nome ?? "Equipe"}: ${i.ultima.texto || "arquivo"}` : "Sem mensagens"}
                     </small>
                     {i.abertas > 0 && <small title="Mensagens em aberto" style={{ color: "var(--muted)" }}>{i.abertas}</small>}
-                    {i.novas > 0 && <span style={{ background: "var(--green)", color: "#fff", borderRadius: 12, fontSize: "var(--fs-legenda)", fontWeight: 700, padding: "1px 8px" }}>{i.novas}</span>}
+                    {i.novas > 0 && <span style={{ background: "var(--green)", color: "var(--fundo)", borderRadius: 12, fontSize: "var(--fs-legenda)", fontWeight: 700, padding: "1px 8px" }}>{i.novas}</span>}
                   </span>
                 </span>
               </button>
@@ -236,8 +236,8 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
       <input ref={seletor} type="file" multiple hidden onChange={(e) => { setAnexos((l) => [...l, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
       <div style={{ display: "flex", gap: 6, padding: 8, borderTop: "1px solid var(--line)", alignItems: "center" }}>
         <button type="button" onClick={() => seletor.current?.click()} aria-label="Anexar arquivo" title="Anexar foto, PDF ou arquivo" style={{ border: 0, background: "var(--soft)", borderRadius: 10, width: 34, height: 34, cursor: "pointer", display: "grid", placeItems: "center" }}><Icone nome="clip" /></button>
-        <button type="button" onClick={() => setUrgente(!urgente)} title="Marcar como urgente" style={{ border: 0, background: urgente ? "var(--red)" : "var(--soft)", color: urgente ? "#fff" : "inherit", borderRadius: 10, width: 34, height: 34, cursor: "pointer", display: "grid", placeItems: "center" }}><Icone nome="alerta" /></button>
-        <button type="button" onClick={() => (ditado.gravando ? ditado.parar() : ditado.iniciar(texto))} aria-label={ditado.gravando ? "Parar de gravar" : "Gravar áudio"} title={suportaDitado() ? "Falar a mensagem: vira texto" : "Use o microfone do teclado"} style={{ border: 0, background: ditado.gravando ? "var(--red)" : "var(--soft)", color: ditado.gravando ? "#fff" : "inherit", borderRadius: 10, width: 34, height: 34, cursor: "pointer" }}>{ditado.gravando ? <Icone nome="stop" /> : <Icone nome="mic" />}</button>
+        <button type="button" onClick={() => setUrgente(!urgente)} title="Marcar como urgente" style={{ border: 0, background: urgente ? "var(--red)" : "var(--soft)", color: urgente ? "var(--sobre-acento)" : "inherit", borderRadius: 10, width: 34, height: 34, cursor: "pointer", display: "grid", placeItems: "center" }}><Icone nome="alerta" /></button>
+        <button type="button" onClick={() => (ditado.gravando ? ditado.parar() : ditado.iniciar(texto))} aria-label={ditado.gravando ? "Parar de gravar" : "Gravar áudio"} title={suportaDitado() ? "Falar a mensagem: vira texto" : "Use o microfone do teclado"} style={{ border: 0, background: ditado.gravando ? "var(--red)" : "var(--soft)", color: ditado.gravando ? "var(--sobre-acento)" : "inherit", borderRadius: 10, width: 34, height: 34, cursor: "pointer" }}>{ditado.gravando ? <Icone nome="stop" /> : <Icone nome="mic" />}</button>
         <input type="text" value={texto} onChange={(e) => { setTexto(e.target.value); if (!e.target.value) setFalado(false); }} onKeyDown={(e) => e.key === "Enter" && enviar()} placeholder={ditado.gravando ? "Ouvindo… fale agora" : "Escreva uma mensagem"} style={{ flex: 1 }} />
         <button type="button" className="btn p peq" disabled={enviando} onClick={enviar}>{enviando ? "…" : "Enviar"}</button>
       </div>

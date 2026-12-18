@@ -30,7 +30,7 @@ export default function Reativacao() {
         <div className="kpi"><small>Para reativar</small><b style={{ fontSize: "var(--fs-numero)", color: "var(--red)" }}>{alvo.length}</b></div>
         <div className="kpi"><small>Compraram no ano</small><b>{moeda(total)}</b></div>
         <div className="kpi"><small>Com contato nos últimos 35 dias</small><b style={{ fontSize: "var(--fs-numero)" }}>{comContato}</b></div>
-        <div className="kpi"><small>Voltaram a pedir</small><b style={{ fontSize: "var(--fs-numero)", color: voltaram ? "var(--green, #2f7d4f)" : undefined }}>{voltaram}</b></div>
+        <div className="kpi"><small>Voltaram a pedir</small><b style={{ fontSize: "var(--fs-numero)", color: voltaram ? "var(--acento)" : undefined }}>{voltaram}</b></div>
       </div>
       <div className="card mb ajuda" style={{ margin: "0 0 16px" }}>
         <b>Como usar:</b> comece pelos maiores. Ligue, registre o resultado e marque o motivo. Na decisão: <b>Reativar</b> (vale insistir), <b>Substituir a praça</b> (buscar outro lojista na mesma cidade), <b>Encerrar</b> ou <b>Corrigir cadastro</b> (duplicado, sem dado).

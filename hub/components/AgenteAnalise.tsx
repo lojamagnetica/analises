@@ -22,8 +22,8 @@ function Teleprompter({ texto, aoFechar }: { texto: string; aoFechar: () => void
     return () => clearInterval(t);
   }, [rodando, vel]);
   return (
-    <div style={{ position: "fixed", inset: 0, background: "#0b0908", color: "#f3ece8", zIndex: 100, display: "flex", flexDirection: "column" }}>
-      <div className="linha" style={{ gap: 8, padding: 12, borderBottom: "1px solid #333" }}>
+    <div style={{ position: "fixed", inset: 0, background: "var(--escuro-fundo)", color: "var(--escuro-texto)", zIndex: 100, display: "flex", flexDirection: "column" }}>
+      <div className="linha" style={{ gap: 8, padding: 12, borderBottom: "1px solid var(--escuro-borda)" }}>
         <button type="button" className="btn p peq" onClick={() => setRodando(!rodando)}>{rodando ? "Pausar" : "Rolar"}</button>
         <button type="button" className="btn s peq" onClick={() => setVel(Math.max(1, vel - 1))}>− devagar</button>
         <button type="button" className="btn s peq" onClick={() => setVel(vel + 1)}>+ rápido</button>
@@ -31,7 +31,7 @@ function Teleprompter({ texto, aoFechar }: { texto: string; aoFechar: () => void
         <button type="button" className="btn s peq" onClick={aoFechar}>Fechar</button>
       </div>
       <div id="teleprompter" style={{ overflowY: "auto", flex: 1, padding: "40vh 8vw", fontSize: "var(--fs-numero-g)", lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
-        {texto.split(/(\[[^\]]+\])/).map((t, i) => (t.startsWith("[") ? <span key={i} style={{ color: "#E08A3C" }}>{t}</span> : t))}
+        {texto.split(/(\[[^\]]+\])/).map((t, i) => (t.startsWith("[") ? <span key={i} style={{ color: "var(--acento-degrade-de)" }}>{t}</span> : t))}
       </div>
     </div>
   );

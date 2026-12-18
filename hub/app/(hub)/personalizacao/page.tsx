@@ -24,7 +24,7 @@ function Personalizacao() {
         <div style={{ fontSize: "var(--fs-numero-g)", fontWeight: 700 }}>{feitas}/{ETAPAS.length}</div>
         <div style={{ flex: 1, minWidth: 200 }}>
           <b>{proxima ? `Próxima: ${proxima.titulo}` : "Dados da loja completos"}</b>
-          <div className="barra mt" style={{ background: "rgba(255,255,255,.3)" }}><i style={{ width: `${(feitas / ETAPAS.length) * 100}%`, background: "#fff" }} /></div>
+          <div className="barra mt" style={{ background: "rgba(255,255,255,.3)" }}><i style={{ width: `${(feitas / ETAPAS.length) * 100}%`, background: "var(--sobre-acento)" }} /></div>
         </div>
         {proxima && <Link className="btn b" href={`/personalizacao/etapa?n=${proxima.numero}`}>Continuar →</Link>}
       </div>
@@ -38,7 +38,7 @@ function Personalizacao() {
           const faltam = e.campos.filter((c) => vazio(r[c.id]) && r[chaveSituacao(c.id)] !== "nao_tenho").length;
           const comeco = !feita && faltam < e.campos.length;
           const fechada = naTrilha && !feita && !!proxima && proxima.numero !== e.numero;
-          const cor = feita ? "var(--green)" : fechada ? "var(--line)" : comeco ? "var(--amber, #d98a00)" : "var(--red)";
+          const cor = feita ? "var(--green)" : fechada ? "var(--line)" : comeco ? "var(--status-atencao)" : "var(--red)";
           return (
             <div key={e.numero} className="card card-borda etapa" style={{ ["--c" as string]: cor }}>
               <span className={`selo ${feita ? "feito" : comeco ? "espera" : "andamento"}`}>{feita ? "feito" : fechada ? "a seguir" : comeco ? (faltam ? `falta${faltam > 1 ? "m" : ""} ${faltam}` : "conferir e concluir") : "pendente"}</span>

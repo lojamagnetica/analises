@@ -358,7 +358,9 @@ function DiagnosticoDaLoja() {
   const [msg, setMsg] = useState("");
   const { dados, recarregar } = useDados(() => buscarDiagnosticos(portal.id), [portal.id]);
 
-  const linhas: LinhaDiagnostico[] = dados ?? [];
+  // Diagnóstico em rascunho é invisível para a loja por qualquer caminho (menu, Início ou link direto).
+  // O banco já não entrega rascunho para a sessão da loja (RLS); aqui vale também para o "ver como a loja" da equipe.
+  const linhas: LinhaDiagnostico[] = (dados ?? []).filter((l) => equipe || l.status === "liberada");
   const atual = linhas.find((l) => l.loja === escolhida) ?? linhas[0] ?? null;
   const chave = atual ? `${atual.loja}|${atual.updated_at}` : "";
   const desde = (atual?.dados?.performance?.meses ?? []).map((m) => m.mes).filter(Boolean).sort()[0] ?? "2026-01";

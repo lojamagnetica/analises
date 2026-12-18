@@ -240,6 +240,28 @@ function EditarPortal() {
       </div>
 
       <div className="card mb">
+        <h2 style={{ marginTop: 0 }}>Páginas ativadas só nesta loja</h2>
+        <p className="ajuda" style={{ marginTop: -4 }}>Páginas novas que ficam invisíveis em todas as lojas. Marque para aparecer no menu desta loja (sem cadeado).</p>
+        <div className="chips">
+          {PAGINAS_ATIVAVEIS.map(([id, nome]) => {
+            const ativa = (p.menu_extra ?? []).includes(id);
+            return (
+              <label key={id} className={`chip ${ativa ? "escolhido" : ""}`} style={{ cursor: "pointer" }}>
+                <input type="checkbox" checked={ativa} style={{ marginRight: 6 }} onChange={async (e) => {
+                  const lista = e.target.checked ? [...(p.menu_extra ?? []), id] : (p.menu_extra ?? []).filter((x) => x !== id);
+                  const { data, error } = await supabaseBrowser().from("portais").update({ menu_extra: lista }).eq("id", p.id).select("id");
+                  setAviso(error ? { erro: error.message } : !data?.length ? { erro: "Não salvou: nada mudou no banco." }
+                    : { ok: e.target.checked ? `${nome} apareceu no menu da loja.` : `${nome} saiu do menu da loja.` });
+                  recarregar();
+                }} />
+                {nome}
+              </label>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card mb">
         <h2 style={{ marginTop: 0 }}>🔒 Áreas com cadeado</h2>
         <p className="ajuda" style={{ marginTop: -4 }}>A área continua no menu da loja com cadeado e as páginas mostram que ela abre em breve. Desmarque para liberar.</p>
         <div className="chips">
@@ -456,11 +478,15 @@ function EditarPortal() {
   );
 }
 
+// As áreas guardam o lugar antigo de cada página: o menu da loja agora é pelas 4 frentes, mas o cadeado e o esconder continuam por área.
 const AREAS_MENU: [string, string][] = [
-  ["loja", "Minha loja"], ["marca", "Nossa marca"], ["gestao", "Gestão estratégica"], ["estoque", "Estoque e compras"], ["pessoas", "Gestão de pessoas"],
-  ["vendas", "Vendas"], ["clientes", "Carteira ativa"], ["conteudo", "Conteúdo"],
+  ["loja", "Minha loja, diagnóstico e escala"], ["marca", "Nossa marca"], ["gestao", "Caixa, resultado, envios e lista da vez"], ["estoque", "Estoque e compras"], ["pessoas", "Pessoas"],
+  ["vendas", "Campanhas, calendário e plano"], ["clientes", "Clientes"], ["conteudo", "Conteúdo"],
   // Páginas soltas que dá para esconder sem tirar a área inteira.
 ];
+
+/** Páginas novas que só aparecem quando ativadas loja a loja (portais.menu_extra). */
+const PAGINAS_ATIVAVEIS: [string, string][] = [["vip", "Grupo VIP"], ["live", "Live Shop"]];
 
 export default function Pagina() {
   return <Suspense fallback={<Carregando />}><EditarPortal /></Suspense>;

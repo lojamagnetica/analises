@@ -1,0 +1,255 @@
+// Os relatórios viram dado (interligação dos dados, Etapas 1 e 2). Roda na hora em que o arquivo chega:
+// - caixa_* do Fechamento: chamado pelo porteiro (arquivo-recebido), depois de conferir a loja;
+// - estoque, crediário, mais vendidos, lista de vendas da gestão e os do Diagnóstico: gatilho relatorio_recebido (migração 0289).
+// O agente diz o que o arquivo é e devolve os números. Grava:
+//   vendas por produto → loja_itens_vendidos (produto, quantidade, valor, dia)
+//   estoque            → loja_estoque_foto + loja_estoque_posicao
+//   crediário          → loja_crediario_foto (a receber, vencido por faixa, recebido, quem está em atraso)
+//   vendas com cliente → atualiza a Carteira (loja_clientes): quem comprou, quando, quanto (Carteira viva)
+// Arquivo que não dá para ler vira pendência da Claudia ("relatório não legível"), nunca zero. Cada arquivo é lido uma vez
+// (loja_relatorios_lidos); { reler: true } lê de novo (sem contar a compra da cliente duas vezes).
+// Quem chama: o banco (chave x-aviso) ou a equipe (para reler). Corpo: { caminho, reler? }.
+import Anthropic from "npm:@anthropic-ai/sdk";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import * as XLSX from "npm:xlsx@0.18.5";
+
+const URL_SB = Deno.env.get("SUPABASE_URL")!;
+const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
+const CHAVE = Deno.env.get("ANTHROPIC_API_KEY");
+const MODELO = "claude-opus-5-5";
+const BALDE = "relatorios";
+const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-aviso", "Access-Control-Allow-Methods": "POST, OPTIONS" };
+const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
+const hoje = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());
+const somaDias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const fimDoMes = (m: string) => { const [a, b] = m.split("-").map(Number); return new Date(Date.UTC(a, b, 0)).toISOString().slice(0, 10); };
+const sem = (s: string) => (s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+const digitos = (s: string) => (s ?? "").replace(/\D/g, "").replace(/^55(?=\d{10,11}$)/, "");
+const num = (v: unknown) => (typeof v === "number" && isFinite(v) ? v : null);
+const MAX_POSICAO = 600;
+
+type Tipo = "vendas_produtos" | "pagamentos" | "estoque" | "crediario" | "clientes" | "outro";
+type Leitura = {
+  tipo: Tipo; legivel: boolean; motivo: string;
+  itens: { produto: string; codigo: string; quantidade: number; valor: number; dia: string }[];
+  estoque: { valor_custo: number | null; valor_venda: number | null; pecas: number | null; produtos: { produto: string; codigo: string; quantidade: number | null; custo: number | null; venda: number | null; ultima_entrada: string }[] };
+  crediario: { a_receber: number | null; vencido_1_30: number | null; vencido_31_60: number | null; vencido_60: number | null; recebido_semana: number | null; atrasados: { nome: string; whatsapp: string; valor: number; dias: number }[] };
+  vendas: { cliente: string; whatsapp: string; vendedora: string; valor: number | null; dia: string }[];
+};
+
+const S = (t: string) => ({ type: t });
+const N = { type: ["number", "null"] };
+const ESQUEMA = {
+  type: "object", additionalProperties: false, required: ["tipo", "legivel", "motivo", "itens", "estoque", "crediario", "vendas"],
+  properties: {
+    tipo: { type: "string", enum: ["vendas_produtos", "pagamentos", "estoque", "crediario", "clientes", "outro"] },
+    legivel: S("boolean"), motivo: S("string"),
+    itens: { type: "array", items: { type: "object", additionalProperties: false, required: ["produto", "codigo", "quantidade", "valor", "dia"],
+      properties: { produto: S("string"), codigo: S("string"), quantidade: S("number"), valor: S("number"), dia: S("string") } } },
+    estoque: { type: "object", additionalProperties: false, required: ["valor_custo", "valor_venda", "pecas", "produtos"], properties: {
+      valor_custo: N, valor_venda: N, pecas: N,
+      produtos: { type: "array", items: { type: "object", additionalProperties: false, required: ["produto", "codigo", "quantidade", "custo", "venda", "ultima_entrada"],
+        properties: { produto: S("string"), codigo: S("string"), quantidade: N, custo: N, venda: N, ultima_entrada: S("string") } } } } },
+    crediario: { type: "object", additionalProperties: false, required: ["a_receber", "vencido_1_30", "vencido_31_60", "vencido_60", "recebido_semana", "atrasados"], properties: {
+      a_receber: N, vencido_1_30: N, vencido_31_60: N, vencido_60: N, recebido_semana: N,
+      atrasados: { type: "array", items: { type: "object", additionalProperties: false, required: ["nome", "whatsapp", "valor", "dias"],
+        properties: { nome: S("string"), whatsapp: S("string"), valor: S("number"), dias: S("number") } } } } },
+    vendas: { type: "array", items: { type: "object", additionalProperties: false, required: ["cliente", "whatsapp", "vendedora", "valor", "dia"],
+      properties: { cliente: S("string"), whatsapp: S("string"), vendedora: S("string"), valor: N, dia: S("string") } } },
+  },
+};
+
+const INSTRUCOES = `Você lê UM relatório do sistema de uma loja de moda (planilha, PDF ou print) e devolve os números dele, sem inventar nada.
+1) tipo: "vendas_produtos" (vendas por produto: produto, quantidade, valor), "pagamentos" (vendas com forma de pagamento, cliente e vendedora),
+"estoque" (posição do estoque: produto, quantidade, custo, venda), "crediario" (contas a receber / crediário / promissórias),
+"clientes" (cadastro ou vendas por cliente) ou "outro".
+2) legivel = false se não dá para ler os números com segurança (print cortado, imagem borrada, arquivo vazio ou de outro assunto); em motivo diga por quê, em português simples.
+3) Preencha SÓ o bloco do tipo; os outros ficam vazios (listas vazias, números null):
+- itens (vendas_produtos): uma linha por produto e dia, com quantidade e valor vendido (R$, sem desconto se o relatório trouxer os dois, use o líquido). dia = AAAA-MM-DD da venda; se o relatório não tiver dia por linha, deixe "" (vazio).
+- estoque: valor_custo (soma a preço de custo), valor_venda (soma a preço de venda), pecas (soma das quantidades) — use o total do relatório se houver;
+  produtos: até ${MAX_POSICAO} produtos, os de MAIOR valor parado primeiro (quantidade × custo), com a data da última entrada (AAAA-MM-DD) quando houver.
+- crediario: a_receber (total em aberto), vencido por faixa de atraso (1-30, 31-60, mais de 60 dias), recebido_semana (o que foi pago nos últimos 7 dias, se o relatório mostrar),
+  atrasados: cada cliente com parcela vencida (nome, WhatsApp se tiver, valor vencido, dias do atraso mais antigo).
+4) vendas: SEMPRE que o arquivo mostrar vendas com o NOME da cliente (qualquer tipo), liste cada venda: cliente, WhatsApp se tiver, vendedora, valor e dia (AAAA-MM-DD ou "").
+Ignore "consumidor final", "cliente padrão" e vendas sem nome.
+Números em reais como número (1234.5), nunca texto.`;
+
+async function blocosDoArquivo(admin: SupabaseClient, caminho: string): Promise<unknown[] | string> {
+  const { data: b, error } = await admin.storage.from(BALDE).download(caminho);
+  if (error || !b) return "O arquivo não abriu.";
+  const nome = caminho.toLowerCase(), tipo = b.type || "";
+  const buf = new Uint8Array(await b.arrayBuffer());
+  if (buf.length > 20 * 1024 * 1024) return "O arquivo passa de 20 MB.";
+  const b64 = () => { let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); };
+  if (tipo === "application/pdf" || nome.endsWith(".pdf")) return [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64() } }];
+  if (/^image\/(png|jpe?g|webp|gif)$/.test(tipo) || /\.(png|jpe?g|webp|gif)$/.test(nome)) {
+    const mt = tipo.startsWith("image/") ? tipo.replace("image/jpg", "image/jpeg") : `image/${nome.endsWith(".png") ? "png" : nome.endsWith(".webp") ? "webp" : "jpeg"}`;
+    return [{ type: "image", source: { type: "base64", media_type: mt, data: b64() } }];
+  }
+  if (/\.(xlsx|xls|ods|csv)$/.test(nome)) {
+    const wb = XLSX.read(buf, { type: "array" });
+    return [{ type: "text", text: `Planilha:\n${wb.SheetNames.map((s) => `# ${s}\n${XLSX.utils.sheet_to_csv(wb.Sheets[s])}`).join("\n\n").slice(0, 120000)}` }];
+  }
+  return "Formato que o Hub não lê (mande em planilha, PDF ou print).";
+}
+
+async function ler(blocos: unknown[], dica: string): Promise<Leitura> {
+  if (!CHAVE) throw new Error("sem a chave do Claude");
+  const client = new Anthropic({ apiKey: CHAVE });
+  const r = await client.messages.stream({
+    model: MODELO, max_tokens: 64000, thinking: { type: "adaptive" },
+    output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA } },
+    system: INSTRUCOES,
+    messages: [{ role: "user", content: [...blocos, { type: "text", text: `Onde a loja subiu: ${dica}. Devolva só o JSON.` }] as never }],
+  } as never).finalMessage();
+  const t = r.content.find((x) => x.type === "text");
+  if (!t || t.type !== "text") throw new Error("o agente não devolveu a leitura");
+  return JSON.parse(t.text) as Leitura;
+}
+
+/** Onde o arquivo está diz a loja, o dia e o que a loja disse que é. */
+function contexto(caminho: string) {
+  const p = caminho.split("/");
+  const portal = p[0];
+  const g = p[1] === "gestao" ? { loja: p[2], periodo: p[3], slot: (p[4] ?? "").split("__")[0] } : null;
+  const diag = /^\d{13}-([a-z_0-9]+)__/.exec(p[1] ?? "")?.[1] ?? null;
+  const slot = g?.slot ?? diag ?? "";
+  const dia = g && /^\d{4}-\d{2}-\d{2}$/.test(g.periodo) ? g.periodo : null;
+  const mes = g && /^\d{4}-\d{2}$/.test(g.periodo) ? g.periodo : null;
+  const esperado: Tipo | null = /estoque/.test(slot) ? "estoque" : /crediario|receber/.test(slot) ? "crediario" : /mais_vendidos|lista_vendas|vendas_12m/.test(slot) ? "vendas_produtos" : /clientes|vendas_cliente/.test(slot) ? "clientes" : null;
+  return { portal, loja: g?.loja ?? null, slot, dia, mes, esperado, caixa: slot.startsWith("caixa_") };
+}
+
+async function nomeDaLoja(admin: SupabaseClient, portal: string, pasta: string | null) {
+  if (!pasta) return null;
+  const { data } = await admin.from("portais").select("lojas").eq("id", portal).maybeSingle();
+  const lojas = ((data?.lojas ?? []) as string[]);
+  const p = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  return lojas.find((l) => p(l) === pasta) ?? null;
+}
+
+/** Carteira viva: cada venda com nome de cliente atualiza a carteira (última compra, compras, total, vendedora). */
+async function atualizarCarteira(admin: SupabaseClient, portal: string, loja: string | null, vendas: Leitura["vendas"], diaPadrao: string) {
+  if (!vendas.length) return 0;
+  const { data } = await admin.from("loja_clientes").select("id, nome, whatsapp, ultima_compra, n_compras, total").eq("portal_id", portal);
+  const lista = (data ?? []) as { id: string; nome: string; whatsapp: string | null; ultima_compra: string | null; n_compras: number | null; total: number | null }[];
+  const porZap = new Map(lista.filter((c) => digitos(c.whatsapp ?? "").length >= 10).map((c) => [digitos(c.whatsapp!), c]));
+  const porNome = new Map(lista.map((c) => [sem(c.nome), c]));
+  // Junta as vendas da mesma cliente no mesmo dia (uma compra).
+  const compras = new Map<string, { cliente: string; whatsapp: string; vendedora: string; valor: number; dia: string }>();
+  for (const v of vendas) {
+    if (!v.cliente?.trim() || /consumidor|cliente padr|sem nome/i.test(v.cliente)) continue;
+    const dia = /^\d{4}-\d{2}-\d{2}$/.test(v.dia) ? v.dia : diaPadrao;
+    const k = `${digitos(v.whatsapp) || sem(v.cliente)}|${dia}`;
+    const a = compras.get(k);
+    compras.set(k, { cliente: v.cliente.trim(), whatsapp: v.whatsapp || a?.whatsapp || "", vendedora: v.vendedora || a?.vendedora || "", valor: (a?.valor ?? 0) + (num(v.valor) ?? 0), dia });
+  }
+  let n = 0;
+  for (const c of compras.values()) {
+    const achada = (digitos(c.whatsapp).length >= 10 ? porZap.get(digitos(c.whatsapp)) : undefined) ?? porNome.get(sem(c.cliente));
+    if (achada) {
+      const nova = !achada.ultima_compra || c.dia > achada.ultima_compra;
+      await admin.from("loja_clientes").update({
+        ultima_compra: nova ? c.dia : achada.ultima_compra, n_compras: (achada.n_compras ?? 0) + 1, total: Number(achada.total ?? 0) + c.valor,
+        ...(c.vendedora ? { vendedora: c.vendedora } : {}), ...(!achada.whatsapp && c.whatsapp ? { whatsapp: c.whatsapp } : {}),
+      }).eq("id", achada.id);
+    } else {
+      const { data: criada } = await admin.from("loja_clientes").insert({ portal_id: portal, loja, nome: c.cliente, whatsapp: c.whatsapp || null, ultima_compra: c.dia, n_compras: 1, total: c.valor, vendedora: c.vendedora || null }).select("id, nome, whatsapp, ultima_compra, n_compras, total").single();
+      if (criada) { porNome.set(sem(criada.nome), criada); if (c.whatsapp) porZap.set(digitos(c.whatsapp), criada); }
+    }
+    n++;
+  }
+  return n;
+}
+
+async function processar(admin: SupabaseClient, caminho: string, reler: boolean) {
+  const cx = contexto(caminho);
+  if (!/^[0-9a-f-]{36}$/.test(cx.portal)) return { erro: "caminho fora do padrão" };
+  const { data: ja } = await admin.from("loja_relatorios_lidos").select("arquivo").eq("arquivo", caminho).maybeSingle();
+  if (ja && !reler) return { ja_lido: true };
+  const loja = await nomeDaLoja(admin, cx.portal, cx.loja);
+  const blocos = await blocosDoArquivo(admin, caminho);
+  let l: Leitura;
+  if (typeof blocos === "string") l = { tipo: "outro", legivel: false, motivo: blocos, itens: [], estoque: { valor_custo: null, valor_venda: null, pecas: null, produtos: [] }, crediario: { a_receber: null, vencido_1_30: null, vencido_31_60: null, vencido_60: null, recebido_semana: null, atrasados: [] }, vendas: [] };
+  else l = await ler(blocos, `${cx.slot || "relatório"}${cx.dia ? `, caixa do dia ${cx.dia}` : cx.mes ? `, mês ${cx.mes}` : ""}${cx.esperado ? ` (a loja mandou como ${cx.esperado})` : ""}`);
+  const dataFoto = cx.dia ?? hoje();
+  let linhas = 0;
+  if (l.legivel) {
+    if (l.tipo === "vendas_produtos" && l.itens.length) {
+      // Caixa do dia: o detalhe do dia substitui o que havia daquele dia. Mês: só entra se o mês ainda não tem o detalhe diário.
+      let entra = true;
+      if (cx.caixa && cx.dia) await admin.from("loja_itens_vendidos").delete().eq("portal_id", cx.portal).eq("dia", cx.dia).like("arquivo", `%/${cx.dia}/caixa_%`).filter("loja", loja ? "eq" : "is", loja ?? null);
+      else if (cx.mes) {
+        const { count } = await admin.from("loja_itens_vendidos").select("id", { count: "exact", head: true }).eq("portal_id", cx.portal).gte("dia", `${cx.mes}-01`).lte("dia", fimDoMes(cx.mes)).like("arquivo", "%/caixa_%");
+        if ((count ?? 0) > 0) { entra = false; l.motivo = "O mês já tem o detalhe de produtos dos caixas do dia; este relatório não entrou para não contar duas vezes."; }
+      }
+      await admin.from("loja_itens_vendidos").delete().eq("arquivo", caminho);
+      if (entra) {
+        const diaPadrao = cx.dia ?? (cx.mes ? fimDoMes(cx.mes) : hoje());
+        const rows = l.itens.filter((i) => i.produto?.trim()).map((i) => ({ portal_id: cx.portal, loja, dia: /^\d{4}-\d{2}-\d{2}$/.test(i.dia) ? i.dia : diaPadrao, produto: i.produto.trim().slice(0, 200), codigo: i.codigo?.trim() || null, quantidade: Number(i.quantidade) || 0, valor: Number(i.valor) || 0, arquivo: caminho }));
+        for (let i = 0; i < rows.length; i += 500) await admin.from("loja_itens_vendidos").insert(rows.slice(i, i + 500));
+        linhas = rows.length;
+      }
+    } else if (l.tipo === "estoque" && (l.estoque.valor_custo != null || l.estoque.valor_venda != null || l.estoque.produtos.length)) {
+      const e = l.estoque;
+      const soma = (f: (p: Leitura["estoque"]["produtos"][number]) => number | null) => e.produtos.reduce((t, p) => t + (f(p) ?? 0), 0);
+      await admin.from("loja_estoque_foto").delete().eq("arquivo", caminho);
+      const { data: foto } = await admin.from("loja_estoque_foto").insert({
+        portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, produtos: e.produtos.length,
+        valor_custo: e.valor_custo ?? (e.produtos.length ? soma((p) => (p.quantidade ?? 0) * (p.custo ?? 0)) : null),
+        valor_venda: e.valor_venda ?? (e.produtos.some((p) => p.venda) ? soma((p) => (p.quantidade ?? 0) * (p.venda ?? 0)) : null),
+        pecas: e.pecas ?? (e.produtos.length ? soma((p) => p.quantidade) : null),
+      }).select("id").single();
+      if (foto) {
+        const rows = e.produtos.slice(0, MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto.id, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null }));
+        for (let i = 0; i < rows.length; i += 500) await admin.from("loja_estoque_posicao").insert(rows.slice(i, i + 500));
+        linhas = rows.length || 1;
+      }
+    } else if (l.tipo === "crediario" && (l.crediario.a_receber != null || l.crediario.atrasados.length)) {
+      const c = l.crediario;
+      await admin.from("loja_crediario_foto").delete().eq("arquivo", caminho);
+      await admin.from("loja_crediario_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, a_receber: c.a_receber, vencido_1_30: c.vencido_1_30, vencido_31_60: c.vencido_31_60, vencido_60: c.vencido_60, recebido_semana: c.recebido_semana, atrasados: c.atrasados.slice(0, 300) });
+      linhas = c.atrasados.length || 1;
+    }
+    // Carteira viva: só na primeira leitura do arquivo (reler não conta a compra duas vezes).
+    if (!ja && l.vendas.length) linhas += await atualizarCarteira(admin, cx.portal, loja, l.vendas, cx.dia ?? hoje());
+  }
+  // O que não deu para ler (ou o que a loja mandou como estoque/crediário e não era) vira pendência da Claudia.
+  const naoServe = !l.legivel || (cx.esperado && cx.esperado !== l.tipo && !(cx.esperado === "clientes" && l.vendas.length));
+  await admin.from("loja_relatorios_lidos").upsert({ arquivo: caminho, portal_id: cx.portal, tipo: l.tipo, legivel: !naoServe, motivo: l.motivo || (naoServe ? `A loja mandou como ${cx.esperado}, mas o arquivo parece ${l.tipo}.` : null), linhas, lido_em: new Date().toISOString() });
+  if (naoServe && !ja) {
+    const nome = (caminho.split("/").pop() ?? "").replace(/^[a-z_0-9]+__\d{13}-|^\d{13}-[a-z_0-9]+__/, "");
+    await admin.from("demandas").insert({
+      portal_id: cx.portal, tipo: "informacao", titulo: `Relatório não legível: ${nome}`.slice(0, 200),
+      detalhe: `${l.motivo || "O Hub não conseguiu ler os números deste arquivo."} Peça à loja para mandar de novo (planilha, PDF ou print inteiro) ou lance o número à mão.`,
+      dono: "claudia", prazo: somaDias(hoje(), 2), origem: "arquivo", link: `/equipe/loja?id=${cx.portal}`,
+    });
+  }
+  return { tipo: l.tipo, legivel: !naoServe, linhas };
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  try {
+    const admin = createClient(URL_SB, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data: cfg } = await admin.rpc("push_config");
+    const doBanco = !!cfg?.aviso_chave && req.headers.get("x-aviso") === cfg.aviso_chave;
+    if (!doBanco) {
+      const usuario = createClient(URL_SB, ANON, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+      const { data: equipe } = await usuario.rpc("is_equipe");
+      if (!equipe) return json({ erro: "Só a equipe relê relatórios." }, 403);
+    }
+    const b = await req.json().catch(() => ({}));
+    const caminho = String(b?.caminho ?? "");
+    if (!caminho) return json({ erro: "falta o caminho" }, 400);
+    if (doBanco && !b?.esperar) {
+      // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
+      EdgeRuntime.waitUntil(processar(admin, caminho, !!b?.reler).catch((e) => console.error("relatorio-ler", caminho, e)));
+      return json({ ok: true }, 202);
+    }
+    return json(await processar(admin, caminho, !!b?.reler));
+  } catch (e) {
+    return json({ erro: (e as Error).message }, 500);
+  }
+});

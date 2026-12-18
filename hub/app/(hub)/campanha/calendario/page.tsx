@@ -81,7 +81,7 @@ export default function CalendarioMagnetico() {
           const plano = (planejadas ?? []).find((x) => x.inicio.startsWith(mesDe(i)));
           return (
             <article key={i} className="card" style={{ padding: 0, overflow: "hidden" }}>
-              <div className="linha entre" style={{ padding: "10px 14px", background: tipo ? `color-mix(in srgb, ${tipo.cor} 18%, white)` : "var(--soft)" }}>
+              <div className="linha entre" style={{ padding: "10px 14px", background: tipo ? `color-mix(in srgb, ${tipo.cor} 18%, var(--superficie))` : "var(--soft)" }}>
                 <h3 style={{ margin: 0 }}>{MESES_ANO[i]}</h3>
                 <label className="linha" style={{ gap: 6, fontSize: "var(--fs-apoio)" }}><input type="checkbox" checked={m.ancora} onChange={(e) => mudarMes(i, { ancora: e.target.checked })} />Data forte</label>
               </div>
@@ -89,7 +89,7 @@ export default function CalendarioMagnetico() {
                 <div className="grade" role="group" aria-label={`Tipo de campanha de ${MESES_ANO[i]}`} style={{ gridTemplateColumns: "1fr 1fr", gap: 6 }}>
                   {TIPOS_CAMPANHA.map((t) => (
                     <button key={t.id} type="button" title={t.ajuda} aria-pressed={m.tipo === t.id} onClick={() => mudarMes(i, { tipo: m.tipo === t.id ? "" : t.id })}
-                      style={{ border: `1px solid ${m.tipo === t.id ? t.cor : "var(--line)"}`, background: m.tipo === t.id ? t.cor : "transparent", color: m.tipo === t.id ? "#fff" : "inherit", borderRadius: 6, padding: "7px 8px", fontSize: "var(--fs-apoio)", fontWeight: 600, cursor: "pointer", textAlign: "left" }}>
+                      style={{ border: `1px solid ${m.tipo === t.id ? t.cor : "var(--line)"}`, background: m.tipo === t.id ? t.cor : "transparent", color: m.tipo === t.id ? "var(--fundo)" : "inherit", borderRadius: 6, padding: "7px 8px", fontSize: "var(--fs-apoio)", fontWeight: 600, cursor: "pointer", textAlign: "left" }}>
                       {t.nome}
                     </button>
                   ))}

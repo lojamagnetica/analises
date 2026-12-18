@@ -184,11 +184,7 @@ function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }
           <div key={u} style={{ display: "grid", gap: 4 }}>
             {ehVideo(u) ? <VideoPronto arquivo={arqs[i]} url={u} /> : (
               // eslint-disable-next-line @next/next/no-img-element
-<<<<<<< HEAD
-              <img src={u} alt={`Slide ${i + 1}`} loading="lazy" onClick={() => setVer(i)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", cursor: "zoom-in" }} />
-=======
               <img src={u} alt={`Slide ${i + 1}`} loading="lazy" onClick={() => setVer(i)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--borda)", cursor: "zoom-in" }} />
->>>>>>> origin/main
             )}
             <button type="button" className="btn s peq" onClick={() => salvarUma(i)}>{ehVideo(u) ? "Baixar o vídeo" : `Baixar ${i + 1}`}</button>
           </div>

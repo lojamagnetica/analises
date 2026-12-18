@@ -23,14 +23,15 @@ async function buscarLojas() {
   const sb = supabaseBrowser();
   const semana = semanaDaLeitura(), passada = somarDias(semana, -7);
   const [{ data: portais }, { data: leituras }, { data: caixa }] = await Promise.all([
-    sb.from("portais").select("id, loja, tipo, whatsapp, responsavel").eq("ativo", true).eq("cs_acompanha", true).neq("tipo", "Curso").order("loja"),
+    sb.from("portais").select("id, loja, tipo, whatsapp, responsavel, cs_acompanha").eq("ativo", true).neq("tipo", "Curso").order("loja"),
     sb.from("loja_leituras").select("id, portal_id, publicada, texto, rascunho, tipo, falta, retida, vetada, vetada_motivo, acoes").eq("semana", semana),
     sb.from("loja_caixa").select("portal_id, dia, faturamento").gte("dia", passada).lt("dia", semana),
   ]);
   const diasLoja = Array.from({ length: 6 }, (_, i) => somarDias(passada, i)).filter(diaDeLoja);
   return {
     semana, passada,
-    lojas: (portais ?? []) as Loja[],
+    // As do acompanhamento e qualquer outra que tenha Leitura ou aviso nesta semana (o portão de domingo cobre todas as lojas com acesso).
+    lojas: ((portais ?? []) as (Loja & { cs_acompanha: boolean })[]).filter((p) => p.cs_acompanha || (leituras ?? []).some((l) => l.portal_id === p.id)),
     situacao: (id: string): Situacao => {
       const l = (leituras ?? []).find((x) => x.portal_id === id) as Linha | undefined;
       const dela = (caixa ?? []).filter((c) => c.portal_id === id);

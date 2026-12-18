@@ -131,6 +131,8 @@ async function crediarioEConteudo(admin: SupabaseClient, portalId: string, de: s
   const publicados = ps.filter((p) => p.status === "Publicado");
   const conteudo = ps.length ? {
     planejados: ps.length, publicados: publicados.length,
+    // Contagem pronta por status (o agente errava ao contar sozinho): use estes números no texto.
+    por_status: ps.reduce<Record<string, number>>((t, p) => { const k = String(p.status ?? "sem status"); t[k] = (t[k] ?? 0) + 1; return t; }, {}),
     posts: ps.map((p) => ({ dia: p.data, formato: p.formato, tema: p.tema, status: p.status, alcance: p.alcance ?? p.views ?? null, mensagens: p.mensagens ?? null, vendas: p.vendas ?? null })),
   } : null;
   return { crediario, conteudo };
@@ -495,7 +497,7 @@ async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; fina
         ? `Acima estão os relatórios da loja, cada um com a data em que ela mandou (${arquivos.nomes.join("; ")}). Leia todos: é deles que saem os produtos que mais venderam, as categorias, as marcas, os tamanhos, o estoque e o crediário. Use só o que está escrito neles e cite sempre a data ("pelo relatório de DD/MM…"). Relatório anterior à semana vale como base, sem urgência emprestada.`
         : "A loja não mandou nenhum relatório (vendas por produto, estoque ou crediário): nos blocos de produtos, estoque e crediário, diga em uma frase que ele não veio e o que dá para ler pelo caixa, sem nomear produto. Não coloque o pedido do relatório nas ações.",
       extras.crediario ? `CREDIÁRIO (foto do contas a receber, a mais recente primeiro; cite a data): ${JSON.stringify(extras.crediario)}` : "Sem foto do crediário no Hub: se nenhum relatório de crediário veio acima, o bloco crediario é uma frase dizendo que não veio (ou vazio, se a loja não vende a prazo).",
-      extras.conteudo ? `POSTS DA SEMANA (planejados no Hub e status; Publicado = foi ao ar): ${JSON.stringify(extras.conteudo)}` : "Nenhum post planejado no Hub para a semana: no bloco conteudo, diga isso em uma frase e ligue com a sequência de conteúdo do foco.",
+      extras.conteudo ? `POSTS DA SEMANA (planejados no Hub e status; Publicado = foi ao ar; para quantos estão em cada status, use por_status, não conte à mão): ${JSON.stringify(extras.conteudo)}` : "Nenhum post planejado no Hub para a semana: no bloco conteudo, diga isso em uma frase e ligue com a sequência de conteúdo do foco.",
       (nums.leitura_anterior as { perguntas?: { p: string; r: string }[] } | null)?.perguntas?.some((x) => x.r?.trim())
         ? `RESPOSTAS DA LOJA às perguntas da Leitura anterior (abra o resumo por elas): ${JSON.stringify((nums.leitura_anterior as { perguntas: { p: string; r: string }[] }).perguntas.filter((x) => x.r?.trim()))}`
         : "A loja não respondeu perguntas na Leitura anterior (ou não havia perguntas).",

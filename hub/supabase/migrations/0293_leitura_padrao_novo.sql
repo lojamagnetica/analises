@@ -94,13 +94,15 @@ end $$;
 revoke all on function public.leitura_alertas(boolean) from public, anon;
 
 -- ───── B2/B3. Domingo: portão do caixa. Caixa completo: o agente gera (e a conferência decide). Sem caixa: o AVISO no lugar. ─────
-create or replace function public.leitura_semana_domingo(dry boolean default false)
+-- (nome novo: a função antiga leitura_semana_domingo fica intacta; o agendamento de domingo passa a chamar esta.)
+-- p_hoje: só para ensaio (dry) de uma semana passada.
+create or replace function public.leitura_domingo_portao(dry boolean default false, p_hoje date default null)
 returns jsonb language plpgsql security definer set search_path = public, net, vault, storage as $$
 declare
-  hoje date := (now() at time zone 'America/Recife')::date;
+  hoje date := coalesce(p_hoje, (now() at time zone 'America/Recife')::date);
   seg date := hoje - ((extract(isodow from hoje)::int) - 1) - case when extract(isodow from hoje) = 7 then 0 else 7 end;
-  semana date := seg + 7;
-  r record; fx jsonb; itens text[]; chave text; prontas text[] := '{}'; avisos text[] := '{}'; camilla uuid[]; texto text;
+  v_semana date := seg + 7;
+  r record; fx jsonb; itens text[]; chave text; prontas text[] := '{}'; avisos text[] := '{}'; camilla uuid[]; v_texto text;
 begin
   select decrypted_secret into chave from vault.decrypted_secrets where name = 'aviso_chave';
   for r in select p.id, p.loja from portais p
@@ -108,7 +110,7 @@ begin
               and (exists (select 1 from perfis f where f.portal_id = p.id and f.papel <> 'equipe')
                    or exists (select 1 from loja_caixa k where k.portal_id = p.id and k.dia >= hoje - 21)) loop
     -- Não mexe na Leitura que a equipe já publicou.
-    continue when exists (select 1 from loja_leituras l where l.portal_id = r.id and l.semana = semana and l.publicada);
+    continue when exists (select 1 from loja_leituras l where l.portal_id = r.id and l.semana = v_semana and l.publicada);
     fx := leitura_faltas(r.id, seg, seg + 5);
     itens := array(select jsonb_array_elements_text(fx->'itens'));
     if (fx->>'caixa_completo')::boolean then
@@ -118,8 +120,8 @@ begin
       -- Quando o agente termina, ele grava o texto e o resultado da conferência por cima.
       if not dry then
         insert into loja_leituras (portal_id, semana, tipo, texto, acoes, perguntas, autor_nome, publicada, pronta, retida, publicar_em, vetada, updated_at)
-        values (r.id, semana, 'leitura', '', '[]', '[]', '', false, true, 'Não terminado: o agente ainda não terminou esta Leitura (ou não conseguiu). Monte de novo ou escreva à mão antes de liberar.',
-          (semana::timestamp + time '08:00') at time zone 'America/Recife', false, now())
+        values (r.id, v_semana, 'leitura', '', '[]', '[]', '', false, true, 'Não terminado: o agente ainda não terminou esta Leitura (ou não conseguiu). Monte de novo ou escreva à mão antes de liberar.',
+          (v_semana::timestamp + time '08:00') at time zone 'America/Recife', false, now())
         on conflict (portal_id, semana) do update set tipo = 'leitura', falta = null, pronta = true, vetada = false,
           retida = excluded.retida, publicar_em = excluded.publicar_em, updated_at = now();
       end if;
@@ -131,12 +133,12 @@ begin
       end if;
     else
       avisos := avisos || (r.loja || ': falta ' || lista_pt(itens));
-      texto := 'Infelizmente, não recebemos ' || lista_pt(itens) || '. Sem esses números, a gente não consegue ler a sua loja. '
+      v_texto := 'Infelizmente, não recebemos ' || lista_pt(itens) || '. Sem esses números, a gente não consegue ler a sua loja. '
         || 'A Leitura é a direção de gestão mais completa que você recebe: é nela que lemos seus números e te dizemos exatamente o que fazer na semana. '
         || 'Capricha nos envios esta semana — a gente quer te acompanhar da melhor forma.';
       if not dry then
         insert into loja_leituras (portal_id, semana, tipo, falta, texto, acoes, perguntas, rascunho, autor_nome, publicada, pronta, retida, conferencia, publicar_em, vetada, updated_at)
-        values (r.id, semana, 'aviso', itens, texto, '[]', '[]', null, 'Camilla', false, false, null, null, (semana::timestamp + time '08:00') at time zone 'America/Recife', false, now())
+        values (r.id, v_semana, 'aviso', itens, v_texto, '[]', '[]', null, 'Camilla', false, false, null, null, (v_semana::timestamp + time '08:00') at time zone 'America/Recife', false, now())
         on conflict (portal_id, semana) do update set tipo = 'aviso', falta = excluded.falta, texto = excluded.texto, acoes = '[]', perguntas = '[]',
           rascunho = null, retida = null, conferencia = null, publicar_em = excluded.publicar_em, vetada = false, pronta = false, updated_at = now();
       end if;
@@ -154,7 +156,7 @@ begin
     perform avisar_equipe(camilla, 'Leituras da semana: ' || coalesce(array_length(prontas, 1), 0) || ' gerando e '
       || coalesce(array_length(avisos, 1), 0) || ' com aviso por falta de caixa. Revise no resumo da semana.', '/equipe/leituras');
   end if;
-  return jsonb_build_object('semana', semana, 'prontas', prontas, 'avisos', avisos);
+  return jsonb_build_object('semana', v_semana, 'prontas', prontas, 'avisos', avisos);
 end $$;
 
 -- ───── B5. Publicar: a Camilla libera pela tela (ids) ou, com auto_publicar ligado, o agendamento publica segunda às 8h. ─────
@@ -292,3 +294,5 @@ end $function$;
 select cron.alter_job((select jobid from cron.job where jobname = 'fecha-semana-manha'), schedule := '0 13 * * 4-6', command := 'select public.leitura_alertas()');
 select cron.alter_job((select jobid from cron.job where jobname = 'fecha-semana-tarde'), command := 'select public.leitura_alertas()');
 select cron.schedule('leitura-publicar-segunda', '0 11 * * 1', 'select public.leitura_publicar()');
+select cron.alter_job((select jobid from cron.job where jobname = 'leitura-rascunhos'), command := 'select public.leitura_domingo_portao()');
+revoke all on function public.leitura_domingo_portao(boolean, date) from public, anon, authenticated;

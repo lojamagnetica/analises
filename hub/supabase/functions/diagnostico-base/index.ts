@@ -269,10 +269,10 @@ async function jornada(admin: SupabaseClient, portalId: string) {
     await admin.from("loja_combinados").insert({ portal_id: portalId, status: "aberto", origem: "diagnostico", criado_por: "Diagnóstico liberado", vinculo_origem: "diagnostico", vinculo_id: `${portalId}:${vinculo}`, ...x });
     feitos.push(String(x.texto));
   };
-  // A tarefa dupla: o gargalo e a alavanca rápida, juntos, com a Claudia acompanhando.
+  // A tarefa dupla: trabalho da loja (gargalo + alavanca rápida) dentro da jornada; impacta = a Claudia acompanha na tela dela.
   const gargalo = esc?.gargalo || g?.resumo?.gargalo?.tema || "";
   const alavanca = esc?.alavanca || g?.resumo?.alavanca?.tipo || "";
-  if (gargalo || alavanca) await novo("dupla", { texto: `Tarefa dupla do Diagnóstico: corrigir ${gargalo || "o gargalo"} + acelerar com ${alavanca || "a alavanca rápida"}`.slice(0, 300), quem: "claudia", prazo: diaUtil(hoje, 20), impacta: true, link: "/painel" });
+  if (gargalo || alavanca) await novo("dupla", { texto: `Tarefa dupla do Diagnóstico: corrigir ${gargalo || "o gargalo"} + acelerar com ${alavanca || "a alavanca rápida"}`.slice(0, 300), quem: "loja", prazo: diaUtil(hoje, 20), impacta: true, link: "/painel" });
   // As 2 missões viram combinados com responsável e prazo.
   for (const [i, m] of missoes.slice(0, 2).entries()) {
     await novo(`missao${i}`, {

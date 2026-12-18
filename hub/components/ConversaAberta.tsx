@@ -168,7 +168,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
                     <small className="mudo" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                       {i.ultima ? `${i.ultima.autor === userId ? "Você" : i.ultima.autor_nome ?? "Equipe"}: ${i.ultima.texto || "📎 arquivo"}` : "Sem mensagens"}
                     </small>
-                    {i.abertas > 0 && <small title="Mensagens em aberto" style={{ color: "var(--muted)" }}>📌 {i.abertas}</small>}
+                    {i.abertas > 0 && <small title="Mensagens em aberto" style={{ color: "var(--muted)" }}>{i.abertas}</small>}
                     {i.novas > 0 && <span style={{ background: "var(--green)", color: "#fff", borderRadius: 12, fontSize: 12, fontWeight: 800, padding: "1px 8px" }}>{i.novas}</span>}
                   </span>
                 </span>
@@ -204,7 +204,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
       {ditado.erro && <div className="aviso" style={{ margin: 0, borderRadius: 0 }}>{ditado.erro}</div>}
       {anexos.length > 0 && (
         <div style={{ padding: "6px 8px", borderTop: "1px solid var(--line)", display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {anexos.map((f, i) => <span key={i} className="chip" style={{ fontSize: 12 }}>📎 {f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>✕</button></span>)}
+          {anexos.map((f, i) => <span key={i} className="chip" style={{ fontSize: 12 }}>{f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>✕</button></span>)}
         </div>
       )}
       <input ref={seletor} type="file" multiple hidden onChange={(e) => { setAnexos((l) => [...l, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />

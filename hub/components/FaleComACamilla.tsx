@@ -9,11 +9,11 @@ import { ativarAvisos, situacaoAvisos, type SituacaoAvisos } from "@/lib/novidad
 
 /** A conversa da loja com a Camilla. `cheia`: a tela inteira do app do celular (fora do portal). */
 export function FaleComACamilla({ cheia = false }: { cheia?: boolean }) {
-  const { portal, userId, nome } = usePortal();
+  const { portal, userId, nome, vendedora } = usePortal();
   const [tipo, setTipo] = useState<Tipo>("Dúvida");
   const [avisos, setAvisos] = useState<SituacaoAvisos | null>(null);
   const [erro, setErro] = useState("");
-  const { dados, recarregar } = useDados(() => buscarDoPortal(portal.id), [portal.id]);
+  const { dados, recarregar } = useDados(() => buscarDoPortal(portal.id, vendedora ? userId : undefined), [portal.id, vendedora, userId]);
   const { dados: camilla } = useDados(() => buscarCamilla(), []);
 
   // No app do celular a conversa se atualiza sozinha: ao voltar para a tela e a cada 20 segundos.

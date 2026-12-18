@@ -29,12 +29,16 @@ export type Solucao = {
   pdf: { notas: { pilar: string; nota: number }[]; frase: string; resultado: string; missoes: string[] };
   faltando: string[];
 };
+/** O Contrato de Foco que a Solução propõe para a ficha da loja. */
+export type Contrato = { foco_curto: string; resultado_n1: string; indicador: string; fundamentos: string[] };
 export type Escolha = { gargalo: string; alavanca: string; obs: string };
 export type Agente = { parada?: Parada; estado?: "trabalhando" | "pronto" | "erro"; inicio?: string; fim?: string; msg?: string; avisos?: string[]; lote?: string };
 export type Preparo = {
   portal_id: string; transcricoes: { comercial?: string; onboarding?: string; outras?: string };
   raiox: Raiox | null; escolha: Escolha | null; perguntas: string[]; perguntas_liberadas: boolean; respostas: string;
   solucao: Solucao | null; hub: Record<string, unknown> | null; plano: PlanoAgente | null; concorrentes: string; mercado: Mercado | null; ajustes: Partial<Record<Parada, string>>; agente: Agente; updated_at: string;
+  /** "Montar tudo": as etapas que o banco ainda vai pedir, uma depois da outra (0241). */
+  fila?: Parada[]; fila_atual?: Parada | null; fila_em?: string | null;
 };
 export type Arquivo = { nome: string; tamanho: number; em: string };
 
@@ -55,6 +59,22 @@ export async function aplicarHub(portalId: string, dados: Record<string, unknown
   // A pesquisa do segmento não vem do agente: fica a que já estava.
   const mercado = (atual?.dados as { mercado?: unknown } | null)?.mercado;
   await ok(sb().from("loja_diagnostico").upsert({ portal_id: portalId, loja: "", dados: mercado ? { ...dados, mercado } : dados, updated_at: new Date().toISOString() }, { onConflict: "portal_id,loja" }));
+  // O Contrato de Foco sai da Solução e vai para a ficha (só nos campos vazios). Se falhar, o Diagnóstico já foi aplicado.
+  const { data: r } = await sb().functions.invoke("diagnostico-contrato", { body: { portal_id: portalId } });
+  const c = (r as { contrato?: Contrato } | null)?.contrato;
+  if (c) await levarContrato(portalId, c);
+  return !!c;
+}
+/** Leva o Contrato de Foco da Solução para a ficha da loja, só nos campos vazios (o que a Camilla já escreveu fica). */
+export async function levarContrato(portalId: string, c: Contrato) {
+  const { data: f } = await sb().from("fichas").select("foco_curto, resultado_n1, indicador, fundamentos_trabalhando").eq("portal_id", portalId).maybeSingle();
+  const x: Record<string, unknown> = {};
+  if (!f?.foco_curto?.trim() && c.foco_curto?.trim()) x.foco_curto = c.foco_curto.trim().slice(0, 90);
+  if (!f?.resultado_n1?.trim() && c.resultado_n1?.trim()) x.resultado_n1 = c.resultado_n1.trim();
+  if (!f?.indicador?.trim() && c.indicador?.trim()) x.indicador = c.indicador.trim();
+  if (!(f?.fundamentos_trabalhando ?? []).length && c.fundamentos?.length) x.fundamentos_trabalhando = c.fundamentos.slice(0, 4);
+  if (!Object.keys(x).length) return;
+  await ok(sb().from("fichas").update({ ...x, updated_at: new Date().toISOString() }).eq("portal_id", portalId));
 }
 /** Leva o Plano do agente para o Plano de Ação da loja: os temas dos meses e as tarefas (somadas ao que já existe; tarefa igual não repete). */
 export async function aplicarPlano(portalId: string, plano: PlanoAgente) {
@@ -80,6 +100,15 @@ export async function levarMercado(portalId: string, m: Mercado) {
 }
 export async function excluirPreparo(portalId: string) {
   await ok(sb().from("diagnostico_preparo").delete().eq("portal_id", portalId));
+}
+
+/** "Montar tudo": depois da escolha do gargalo, o banco pede sozinho Solução, Diagnóstico da loja e Plano, um depois
+ *  do outro (a cada minuto confere se o anterior terminou). As perguntas ficam de fora: o agente usa o que já está no material. */
+export async function montarTudo(portalId: string) {
+  await ok(sb().from("diagnostico_preparo").update({ fila: ["solucao", "hub", "plano"], fila_atual: null, fila_em: null, updated_at: new Date().toISOString() }).eq("portal_id", portalId));
+}
+export async function pararFila(portalId: string) {
+  await ok(sb().from("diagnostico_preparo").update({ fila: [], fila_atual: null, fila_em: null }).eq("portal_id", portalId));
 }
 
 /** Pede uma parada ao agente (roda em segundo plano; a tela acompanha pelo campo agente). */

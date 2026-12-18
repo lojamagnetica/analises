@@ -13,7 +13,17 @@ export const chaveDoAtalho = (href: string) => href.split("?")[0];
 
 const chaveVisto = (portalId: string, href: string) => `lm_atalho_visto:${portalId}:${chaveDoAtalho(href)}`;
 
-/** Quando a pessoa abriu o atalho pela última vez, neste aparelho. */
+/** A mais nova de duas datas (a do banco e a deste aparelho). */
+export function maisRecente(a: string | null | undefined, b: string | null | undefined) {
+  if (!a) return b ?? null;
+  if (!b) return a;
+  return new Date(a).getTime() >= new Date(b).getTime() ? a : b;
+}
+
+/** Quem pode tirar o laranja: só a própria loja. A equipe (inclusive vendo como a loja) nunca marca como visto (MILA, 12/12/2026). */
+export const podeMarcarVisto = (equipe: boolean) => !equipe;
+
+/** Quando a lojista abriu o atalho pela última vez, neste aparelho (o que valia antes de ir para o banco). */
 export function lerVisto(portalId: string, href: string) {
   try { return localStorage.getItem(chaveVisto(portalId, href)); } catch { return null; }
 }

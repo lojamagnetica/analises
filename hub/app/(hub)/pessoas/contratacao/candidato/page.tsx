@@ -108,7 +108,7 @@ function PaginaCandidato() {
             {ROTEIRO.filter((q) => q.ponto === p.id).map((q) => (
               <div key={q.id} className="mb">
                 <b style={{ fontSize: 14.5 }}>&quot;{q.pergunta}&quot;</b>
-                <div style={{ fontSize: 13, margin: "4px 0" }}><span>✅ {q.bom}</span><br /><span>⚠️ {q.atencao}</span></div>
+                <div style={{ fontSize: 13, margin: "4px 0" }}><span>{q.bom}</span><br /><span>{q.atencao}</span></div>
                 <textarea rows={2} placeholder="O que a pessoa respondeu" value={e.anotacoes?.[q.id] ?? ""} onChange={(x) => anotar(q.id, x.target.value)} />
               </div>
             ))}
@@ -127,7 +127,7 @@ function PaginaCandidato() {
             <textarea rows={2} placeholder="Anotação (opcional)" value={e.anotacoes?.[q.id] ?? ""} onChange={(x) => anotar(q.id, x.target.value)} />
           </div>
         ))}
-        <h3 style={{ margin: "12px 0 6px" }}>👀 O que observar</h3>
+        <h3 style={{ margin: "12px 0 6px" }}>O que observar</h3>
         {OBSERVAR.map((o) => (
           <label key={o.id} className="marcar"><input type="checkbox" checked={!!e.observar?.[o.id]} onChange={(x) => setE({ ...e, observar: { ...(e.observar ?? {}), [o.id]: x.target.checked } })} /><span>{o.texto}</span></label>
         ))}

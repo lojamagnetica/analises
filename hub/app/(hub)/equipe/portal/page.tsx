@@ -1,11 +1,13 @@
 "use client";
 
+import { SEGMENTOS, segmentoDaLoja } from "@/lib/capa";
 import Link from "next/link";
 import { NovaTarefaPlano } from "@/components/NovaTarefaPlano";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnotacoesDaCliente } from "@/components/Anotacoes";
 import { CamposPortal } from "@/components/CamposPortal";
+import { Copiar } from "@/components/Copiar";
 import { FichaLoja } from "@/components/FichaLoja";
 import { FocoPorLoja } from "@/components/FocoPorLoja";
 import { LinkAcesso } from "@/components/LinkAcesso";
@@ -22,11 +24,12 @@ import { TituloMesPlano } from "@/components/TituloMesPlano";
 import { dataHora, haQuanto, isoParaLocal } from "@/lib/formato";
 import { liberarTudo } from "@/lib/entrada";
 import {
-  atualizarPortal, convidarPessoa, desligarPessoa, gerarLink, planoApagar, reuniaoApagar, reuniaoSalvar,
+  atualizarPortal, convidarPessoa, desligarPessoa, gerarLink, linkFixoVendedora, planoApagar, reuniaoApagar, reuniaoSalvar,
   type Acesso,
 } from "@/lib/acoes";
 
 
+import { Icone } from "@/components/Icone";
 // Exclui o portal e tudo o que é dele (plano, reuniões, fichas, contratos...). Pede o nome da loja para confirmar.
 function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
   const router = useRouter();
@@ -68,7 +71,7 @@ function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
   );
 }
 
-type Reuniao = { id: string; titulo: string; data: string; selecionar: string; status: string; gravacao_url: string | null; ata: string | null };
+type Reuniao = { id: string; titulo: string; data: string; selecionar: string; status: string; gravacao_url: string | null; ata: string | null; meet_url: string | null };
 
 function CamposReuniao({ r }: { r?: Reuniao }) {
   return (
@@ -85,6 +88,8 @@ function CamposReuniao({ r }: { r?: Reuniao }) {
           <select name="status" defaultValue={r?.status ?? "Não iniciada"}><option>Não iniciada</option><option>Em andamento</option><option>Concluído</option></select>
         </div>
       </div>
+      <label className="rotulo">Link do Google Meet</label>
+      <input type="url" name="meet_url" defaultValue={r?.meet_url ?? ""} placeholder="https://meet.google.com/… (vem sozinho da Agenda)" />
       <label className="rotulo">Link da gravação</label>
       <input type="url" name="gravacao_url" defaultValue={r?.gravacao_url ?? ""} />
       <label className="rotulo">Ata / combinados</label>
@@ -96,8 +101,10 @@ function CamposReuniao({ r }: { r?: Reuniao }) {
 function EditarPortal() {
   const id = useSearchParams().get("id") ?? "";
   const hub = useEquipe();
-  const [aviso, setAviso] = useState<{ ok?: string; erro?: string; acesso?: Acesso; pessoa?: boolean }>({});
+  const [aviso, setAviso] = useState<{ ok?: string; erro?: string; acesso?: Acesso; pessoa?: boolean; fixo?: { nome: string; link: string } }>({});
   const [salvo, setSalvo] = useState(false);
+  const [erroReuniao, setErroReuniao] = useState("");
+  const [apagarReuniao, setApagarReuniao] = useState("");
 
   useEffect(() => {
     try {
@@ -113,7 +120,7 @@ function EditarPortal() {
     const sb = supabaseBrowser();
     const [{ data: portal }, { data: pessoas }, { data: plano }, { data: reunioes }, { data: pers }, { data: entrada }, { count: equipeLoja }, { data: passos }] = await Promise.all([
       sb.from("portais").select("*").eq("id", id).maybeSingle(),
-      sb.from("perfis").select("id, nome, email, ultimo_acesso, so_caixa, ve_conteudo, loja_acesso").eq("portal_id", id),
+      sb.from("perfis").select("id, nome, email, ultimo_acesso, so_caixa, ve_conteudo, loja_acesso, vendedora, gerente").eq("portal_id", id),
       sb.from("plano_itens").select("id, mes, texto, feito").eq("portal_id", id).order("mes").order("ordem"),
       sb.from("reunioes").select("*").eq("portal_id", id).order("data", { ascending: false }),
       sb.from("personalizacao").select("etapa, respostas, concluida").eq("portal_id", id),
@@ -143,6 +150,14 @@ function EditarPortal() {
       <Titulo voltar={{ href: "/empresa/carteira", rotulo: "Gestão de Clientes" }} titulo={p.loja} sub={`${p.tipo} · passo ${p.passo_atual} de 7`} />
       {aviso.ok && <div className="aviso ok mb">{aviso.ok}</div>}
       {aviso.acesso && <LinkAcesso acesso={aviso.acesso} nome={aviso.pessoa ? "" : p.responsavel ?? ""} whatsapp={aviso.pessoa ? null : p.whatsapp} pessoaDoTime={!!aviso.pessoa} />}
+      {aviso.fixo && (
+        <div className="card card-borda mb" style={{ ["--c" as string]: "var(--green)" }}>
+          <h3>Link fixo de {aviso.fixo.nome}</h3>
+          <p className="mudo" style={{ fontSize: 14 }}>É só desta pessoa e não vence: ela toca, toca em Entrar e já está no app, sem e-mail nem senha. Se o link for parar com outra pessoa, toque em &quot;Trocar link&quot; e o antigo deixa de valer.</p>
+          <input type="text" readOnly value={aviso.fixo.link} />
+          <div className="linha mt"><Copiar texto={aviso.fixo.link} rotulo="Copiar o link" /></div>
+        </div>
+      )}
       {aviso.erro && <div className="aviso mb">{aviso.erro}</div>}
       <div className="mb"><button className="btn p" type="button" onClick={() => hub.abrirPortal(p.id)}>Abrir o portal da loja</button></div>
 
@@ -186,6 +201,14 @@ function EditarPortal() {
           }} />
           <span>Loja na mão: Vendas do dia (cada venda pelo celular, o caixa soma sozinho), Crediário e Compras</span>
         </label>
+        <label className="marcar">
+          <input type="checkbox" checked={!!p.sem_relatorios} onChange={async (e) => {
+            const { error } = await supabaseBrowser().from("portais").update({ sem_relatorios: e.target.checked }).eq("id", p.id);
+            setAviso(error ? { erro: error.message } : { ok: e.target.checked ? "Pronto: o caixa já basta para a análise da semana desta loja." : "A loja volta a mandar o estoque e o crediário toda semana." });
+            recarregar();
+          }} />
+          <span>Loja sem relatórios do sistema: o caixa da semana basta para a análise (o Hub não cobra estoque nem crediário)</span>
+        </label>
         <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>Quem ajuda no conteúdo</b> (aparece no menu Conteúdo)
           <input key={p.apoio_conteudo ?? ""} defaultValue={p.apoio_conteudo ?? ""} placeholder="Ex.: as filhas, uma social media" style={{ display: "block", marginTop: 4, maxWidth: 360 }} onBlur={async (e) => {
             const v = e.target.value.trim() || null;
@@ -219,7 +242,46 @@ function EditarPortal() {
       </div>
 
       <div className="card mb">
-        <h2 style={{ marginTop: 0 }}>🔒 Áreas com cadeado</h2>
+        <h2 style={{ marginTop: 0 }}>Páginas ativadas só nesta loja</h2>
+        <p className="ajuda" style={{ marginTop: -4 }}>Páginas novas que ficam invisíveis em todas as lojas. Marque para aparecer no menu desta loja (sem cadeado).</p>
+        <div className="chips">
+          {PAGINAS_ATIVAVEIS.map(([id, nome]) => {
+            const ativa = (p.menu_extra ?? []).includes(id);
+            return (
+              <label key={id} className={`chip ${ativa ? "escolhido" : ""}`} style={{ cursor: "pointer" }}>
+                <input type="checkbox" checked={ativa} style={{ marginRight: 6 }} onChange={async (e) => {
+                  const lista = e.target.checked ? [...(p.menu_extra ?? []), id] : (p.menu_extra ?? []).filter((x) => x !== id);
+                  const { data, error } = await supabaseBrowser().from("portais").update({ menu_extra: lista }).eq("id", p.id).select("id");
+                  setAviso(error ? { erro: error.message } : !data?.length ? { erro: "Não salvou: nada mudou no banco." }
+                    : { ok: e.target.checked ? `${nome} apareceu no menu da loja.` : `${nome} saiu do menu da loja.` });
+                  recarregar();
+                }} />
+                {nome}
+              </label>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card mb">
+        <h2 style={{ marginTop: 0 }}>Foto do topo do Início</h2>
+        <p className="ajuda" style={{ marginTop: -4 }}>A loja não sobe essa foto: ela usa a foto oficial do segmento (Empresa › Marca). Hoje: <b>{SEGMENTOS.find((x) => x.id === segmentoDaLoja(p))?.nome}</b>{p.segmento_capa ? "" : " (deduzido pelo segmento e pelo nome)"}.</p>
+        <div className="chips">
+          {SEGMENTOS.map((sg) => {
+            const escolhido = segmentoDaLoja(p) === sg.id;
+            return (
+              <button key={sg.id} type="button" className={`chip ${escolhido ? "escolhido" : ""}`} onClick={async () => {
+                const { data, error } = await supabaseBrowser().from("portais").update({ segmento_capa: sg.id }).eq("id", p.id).select("id");
+                setAviso(error ? { erro: error.message } : !data?.length ? { erro: "Não salvou: nada mudou no banco." } : { ok: `Topo da loja com a foto de ${sg.nome.toLowerCase()}.` });
+                recarregar();
+              }}>{sg.nome}</button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="card mb">
+        <h2 style={{ marginTop: 0 }}>Áreas com cadeado</h2>
         <p className="ajuda" style={{ marginTop: -4 }}>A área continua no menu da loja com cadeado e as páginas mostram que ela abre em breve. Desmarque para liberar.</p>
         <div className="chips">
           {AREAS_MENU.map(([id, nome]) => {
@@ -232,7 +294,7 @@ function EditarPortal() {
                   setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${nome} ficou com cadeado para a loja.` : `${nome} foi liberada para a loja.` });
                   recarregar();
                 }} />
-                {trancada ? "🔒 " : ""}{nome}
+                {trancada ? <><Icone nome="lock" className="tranca" /> </> : null}{nome}
               </label>
             );
           })}
@@ -261,7 +323,7 @@ function EditarPortal() {
           {dados.pessoas.map((u) => (
             <div key={u.id} className="linha entre marcar" style={{ cursor: "default" }}>
               <div>
-                <b>{u.nome}</b>{u.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>só envios e caixa</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
+                <b>{u.nome}</b>{u.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>{u.gerente ? "link gerencial" : u.vendedora ? "vendedora" : "só envios e caixa"}</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
                 <div className="mudo" style={{ fontSize: 13 }}>{u.email} · último acesso {haQuanto(u.ultimo_acesso)}</div>
                 <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                   <input type="checkbox" checked={!!u.so_caixa} onChange={async (e) => {
@@ -286,6 +348,26 @@ function EditarPortal() {
                 )}
                 {u.so_caixa && (
                   <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+                    <input type="checkbox" checked={!!u.vendedora} onChange={async (e) => {
+                      const { error } = await supabaseBrowser().from("perfis").update(e.target.checked ? { vendedora: true, gerente: false } : { vendedora: false }).eq("id", u.id);
+                      setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra como vendedora: sem boletos, sem corrigir ou excluir e sem editar o Mural.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
+                      recarregar();
+                    }} />
+                    É vendedora (sem boletos, sem corrigir ou excluir caixa e relatórios, sem editar o Mural; no Fale com a Camilla vê só as conversas dela)
+                  </label>
+                )}
+                {u.so_caixa && (
+                  <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
+                    <input type="checkbox" checked={!!u.gerente} onChange={async (e) => {
+                      const { error } = await supabaseBrowser().from("perfis").update(e.target.checked ? { gerente: true, vendedora: false } : { gerente: false }).eq("id", u.id);
+                      setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra pelo link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
+                      recarregar();
+                    }} />
+                    É gerente: link gerencial (Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador de carrossel e Fale com a Camilla)
+                  </label>
+                )}
+                {u.so_caixa && !u.gerente && (
+                  <label className="linha" style={{ gap: 6, fontSize: 13, cursor: "pointer", marginTop: 4 }}>
                     <input type="checkbox" checked={!!u.ve_conteudo} onChange={async (e) => {
                       const { error } = await supabaseBrowser().from("perfis").update({ ve_conteudo: e.target.checked }).eq("id", u.id);
                       setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora também vê o Conteúdo.` : `${u.nome ?? "A pessoa"} deixou de ver o Conteúdo.` });
@@ -299,6 +381,17 @@ function EditarPortal() {
                 <button className="btn s peq" type="button" onClick={() => acesso(async () => {
                   try { return { acesso: await gerarLink(u.email ?? "", u.nome ?? "") }; } catch (e) { return { aviso: (e as Error).message }; }
                 })}>Nova senha</button>
+                {(u.vendedora || u.gerente) && <>
+                  <button className="btn s peq" type="button" onClick={async () => {
+                    try { setAviso({ fixo: { nome: u.nome ?? "a vendedora", link: await linkFixoVendedora(u.id) } }); } catch (e) { setAviso({ erro: (e as Error).message }); }
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}>Link fixo</button>
+                  <button className="btn s peq" type="button" onClick={async () => {
+                    if (!confirm(`Trocar o link fixo de ${u.nome ?? "a vendedora"}? O link antigo deixa de valer.`)) return;
+                    try { setAviso({ fixo: { nome: u.nome ?? "a vendedora", link: await linkFixoVendedora(u.id, true) } }); } catch (e) { setAviso({ erro: (e as Error).message }); }
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}>Trocar link</button>
+                </>}
                 <button className="btn s peq" type="button" onClick={async () => { await desligarPessoa(p.id, u.id); recarregar(); }}>Remover</button>
               </div>
             </div>
@@ -362,20 +455,31 @@ function EditarPortal() {
         <h2>Reuniões</h2>
         <details className="mb">
           <summary className="btn s peq" style={{ display: "inline-flex" }}>+ Nova reunião</summary>
-          <form action={async (f) => { await reuniaoSalvar(p.id, null, f); recarregar(); }} className="mt">
+          <form action={async (f) => { try { await reuniaoSalvar(p.id, null, f); setErroReuniao(""); recarregar(); } catch (e) { setErroReuniao((e as Error).message); } }} className="mt">
             <CamposReuniao />
             <div className="linha mt"><button className="btn p peq" type="submit">Criar</button></div>
           </form>
         </details>
+        <p className="ajuda" style={{ marginTop: 0 }}>A reunião criada aqui (ou marcada na Agenda com o nome da loja no título) aparece na hora para a loja em Suas reuniões, com o link do Meet.</p>
+        {erroReuniao && <div className="aviso mb">{erroReuniao}</div>}
         {dados.reunioes.map((r) => (
           <details key={r.id} className="marcar" style={{ display: "block" }}>
             <summary style={{ cursor: "pointer", textTransform: "capitalize" }}>{dataHora(r.data)} · <b>{r.titulo}</b> · {r.selecionar}{r.gravacao_url ? " · ▶" : ""}</summary>
-            <form action={async (f) => { await reuniaoSalvar(p.id, r.id, f); recarregar(); }} className="mt">
+            <form action={async (f) => { try { await reuniaoSalvar(p.id, r.id, f); setErroReuniao(""); recarregar(); } catch (e) { setErroReuniao((e as Error).message); } }} className="mt">
               <CamposReuniao r={r} />
               <div className="linha mt"><button className="btn p peq" type="submit">Salvar</button></div>
             </form>
             <RascunhoReuniao reuniaoId={r.id} portalId={p.id} ataLiberada={r.ata} aoMudar={recarregar} />
-            <button className="btn s peq mt" type="button" onClick={async () => { if (!confirm("Apagar esta reunião?")) return; await reuniaoApagar(r.id); recarregar(); }}>Apagar reunião</button>
+            {/* Confirmação na própria tela, nunca a janela do navegador. */}
+            {apagarReuniao === r.id ? (
+              <div className="aviso mt">
+                Apagar esta reunião? Ela sai também do portal da loja.
+                <div className="linha mt" style={{ gap: 8 }}>
+                  <button className="btn p peq" type="button" onClick={async () => { try { await reuniaoApagar(r.id); setErroReuniao(""); } catch (e) { setErroReuniao((e as Error).message); } setApagarReuniao(""); recarregar(); }}>Sim, apagar</button>
+                  <button className="btn s peq" type="button" onClick={() => setApagarReuniao("")}>Cancelar</button>
+                </div>
+              </div>
+            ) : <button className="btn s peq mt" type="button" onClick={() => setApagarReuniao(r.id)}>Apagar reunião</button>}
           </details>
         ))}
       </div>
@@ -393,11 +497,15 @@ function EditarPortal() {
   );
 }
 
+// As áreas guardam o lugar antigo de cada página: o menu da loja agora é pelas 4 frentes, mas o cadeado e o esconder continuam por área.
 const AREAS_MENU: [string, string][] = [
-  ["loja", "Minha loja"], ["marca", "Nossa marca"], ["gestao", "Gestão estratégica"], ["pessoas", "Gestão de pessoas"],
-  ["vendas", "Vendas"], ["clientes", "De cliente a fã"], ["conteudo", "Conteúdo"],
+  ["loja", "Minha loja, diagnóstico e escala"], ["marca", "Nossa marca"], ["gestao", "Caixa, resultado, envios e lista da vez"], ["estoque", "Estoque e compras"], ["pessoas", "Pessoas"],
+  ["vendas", "Campanhas, calendário e plano"], ["clientes", "Clientes"], ["conteudo", "Conteúdo"],
   // Páginas soltas que dá para esconder sem tirar a área inteira.
 ];
+
+/** Páginas novas que só aparecem quando ativadas loja a loja (portais.menu_extra). */
+const PAGINAS_ATIVAVEIS: [string, string][] = [["vip", "Grupo VIP"], ["live", "Live Shop"]];
 
 export default function Pagina() {
   return <Suspense fallback={<Carregando />}><EditarPortal /></Suspense>;

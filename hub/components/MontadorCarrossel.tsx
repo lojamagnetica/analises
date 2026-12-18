@@ -108,8 +108,11 @@ function useFontes() {
 
 const ID = /foto:([0-9a-f-]{36})/g;
 const idsDe = (html: string) => [...new Set([...html.matchAll(ID)].map((m) => m[1]))];
+/** url(foto:<id>) em qualquer grafia. O navegador, ao salvar o slide, escreve url("foto:<id>") e, dentro do
+ *  atributo style, url(&quot;foto:<id>&quot;); sem aceitar as aspas a foto sumia depois de qualquer edição. */
+const REF = /url\((?:&quot;|["'])?foto:([0-9a-f-]{36})(?:&quot;|["'])?\)/g;
 /** Troca as referências foto:<id> pelas imagens carregadas (ou a miniatura enquanto carrega). */
-const mostrar = (html: string, fotos: Record<string, string>) => html.replace(/url\(foto:([0-9a-f-]{36})\)/g, (_, id) => `url(${fotos[id] ?? ""})`);
+const mostrar = (html: string, fotos: Record<string, string>) => html.replace(REF, (_, id) => `url(${fotos[id] ?? ""})`);
 
 /** Tira o que o editor colocou e qualquer coisa perigosa antes de salvar. As fotos voltam a ser foto:<id>. */
 function limpar(html: string) {
@@ -124,7 +127,7 @@ function limpar(html: string) {
     if (!el.getAttribute("class")) el.removeAttribute("class");
     [...el.attributes].forEach((a) => { if (/^on/i.test(a.name) || /javascript:/i.test(a.value)) el.removeAttribute(a.name); });
   });
-  return d.innerHTML;
+  return d.innerHTML.replace(REF, "url(foto:$1)");
 }
 
 /** Elementos com texto próprio viram editáveis (o mais de fora, para não aninhar). */

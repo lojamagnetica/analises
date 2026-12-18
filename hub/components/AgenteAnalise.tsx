@@ -75,7 +75,7 @@ export function AgenteAnalise({ portalId, instagram, agenteInicial, temAnalise, 
   return (
     <div className="card mb card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
       <div className="linha entre">
-        <div><b style={{ fontSize: 16 }}>✨ Agente de análise</b><div className="mudo" style={{ fontSize: 13.5 }}>Dê o @ e o agente faz a análise inteira no padrão do método. Você revisa, ajusta e libera.</div></div>
+        <div><b style={{ fontSize: 16 }}>Agente de análise</b><div className="mudo" style={{ fontSize: 13.5 }}>Dê o @ e o agente faz a análise inteira no padrão do método. Você revisa, ajusta e libera.</div></div>
         {agente.estado && <span className={`selo ${agente.estado === "pronta" ? "feito" : agente.estado === "erro" ? "erro" : "andamento"}`}>{ROTULO[agente.estado]}</span>}
       </div>
 
@@ -88,7 +88,7 @@ export function AgenteAnalise({ portalId, instagram, agenteInicial, temAnalise, 
           )}
           {agente.roteiro_video && (
             <div className="linha mt" style={{ gap: 8 }}>
-              <button type="button" className="btn s peq" onClick={() => setTele(true)}>🎬 Abrir o teleprompter do vídeo</button>
+              <button type="button" className="btn s peq" onClick={() => setTele(true)}>Abrir o teleprompter do vídeo</button>
               <Copiar texto={agente.roteiro_video} rotulo="Copiar roteiro do vídeo" />
             </div>
           )}

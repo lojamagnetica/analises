@@ -2,7 +2,7 @@
 // Uso: const banco = await simular(page, { tabelas: {...}, rpc: {...}, usuario: {...} })
 import { randomUUID } from "node:crypto";
 
-const URL_SUPABASE = "https://gnbjberxugnqzbxvzinh.supabase.co";
+export const URL_SUPABASE = "https://gnbjberxugnqzbxvzinh.supabase.co";
 const CHAVE_SESSAO = "sb-gnbjberxugnqzbxvzinh-auth-token";
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
@@ -34,7 +34,8 @@ function filtrar(linhas, params) {
     const neg = expr.startsWith("not.");
     const e = neg ? expr.slice(4) : expr;
     const i = e.indexOf(".");
-    const op = e.slice(0, i), valor = decodeURIComponent(e.slice(i + 1));
+    const op = e.slice(0, i), cru = e.slice(i + 1);
+    let valor = cru; try { valor = decodeURIComponent(cru); } catch { /* "%" solto (ex.: like): fica como veio */ }
     r = r.filter((l) => comparar(op, l[col], valor) !== neg);
   }
   const ordem = params.get("order");

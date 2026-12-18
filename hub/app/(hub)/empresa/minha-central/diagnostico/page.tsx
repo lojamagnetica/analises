@@ -9,7 +9,7 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataHora } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import {
-  aplicarHub, aplicarPlano, apagarArquivo, buscarPreparo, conferirParada, excluirPreparo, importarDrive, levarMercado, linkArquivo, listarArquivos, rodarParada, salvarPreparo, subirArquivo,
+  aplicarHub, aplicarPlano, apagarArquivo, buscarPreparo, conferirParada, excluirPreparo, importarDrive, levarMercado, linkArquivo, listarArquivos, montarTudo, pararFila, rodarParada, salvarPreparo, subirArquivo,
   type Escolha, type Parada, type Preparo,
 } from "@/lib/diagnostico-preparo";
 
@@ -57,12 +57,13 @@ function Preparar({ portalId }: { portalId: string }) {
   // Sem lote entregue há mais de 5 minutos, a entrega caiu no meio: libera para pedir de novo.
   const caiu = p?.agente?.estado === "trabalhando" && !p.agente.lote && Date.now() - Date.parse(p.agente.inicio ?? "0") > 5 * 60_000;
   const ocupado = p?.agente?.estado === "trabalhando" && !caiu;
-  // Enquanto o agente trabalha, a tela confere o lote a cada 20 segundos.
+  const naFila = (p?.fila?.length ?? 0) > 0 || !!p?.fila_atual;
+  // Enquanto o agente trabalha (ou o "Montar tudo" segue), a tela confere o lote a cada 20 segundos.
   useEffect(() => {
-    if (!ocupado) return;
+    if (!ocupado && !naFila) return;
     const t = setInterval(async () => { await conferirParada(portalId).catch(() => null); recarregar(); }, 20000);
     return () => clearInterval(t);
-  }, [ocupado, recarregar, portalId]);
+  }, [ocupado, naFila, recarregar, portalId]);
   if (!dados) return <Carregando />;
 
   const salvar = async (x: Partial<Preparo>, aviso = "Salvo ✓") => { setMsg(""); try { await salvarPreparo(portalId, x); setMsg(aviso); recarregar(); } catch (e) { setMsg((e as Error).message); } };
@@ -85,9 +86,9 @@ function Preparar({ portalId }: { portalId: string }) {
       {ag?.estado && (
         <div className={`aviso mb${ag.estado === "pronto" ? " ok" : ""}`}>
           {ag.estado === "trabalhando" && !caiu && <>⏳ O agente está fazendo <b>{NOMES[ag.parada ?? "raiox"]}</b> (começou {dataHora(ag.inicio)}). Costuma levar de 5 a 20 minutos (com muito material, pode passar disso). Pode fechar a tela: ele continua, e a resposta fica guardada aqui.</>}
-          {caiu && <>⚠️ {NOMES[ag.parada ?? "raiox"]} parou no meio. Peça de novo no botão da parada.</>}
+          {caiu && <>{NOMES[ag.parada ?? "raiox"]} parou no meio. Peça de novo no botão da parada.</>}
           {ag.estado === "pronto" && <>✓ <b>{NOMES[ag.parada ?? "raiox"]}</b> pronto em {dataHora(ag.fim)}.</>}
-          {ag.estado === "erro" && <>⚠️ {NOMES[ag.parada ?? "raiox"]}: {ag.msg}</>}
+          {ag.estado === "erro" && <>{NOMES[ag.parada ?? "raiox"]}: {ag.msg}</>}
           {(ag.avisos ?? []).length > 0 && <div style={{ marginTop: 4 }}><small>Arquivos: {ag.avisos!.join(" · ")}</small></div>}
         </div>
       )}
@@ -167,6 +168,14 @@ function Preparar({ portalId }: { portalId: string }) {
           <label className="ajuda" style={{ display: "block" }}>Observação para o agente (opcional)<input type="text" value={e.obs} placeholder="Ex.: o foco é a política de prazo, não a cobrança" onChange={(x) => setEsc({ ...e, obs: x.target.value })} /></label>
           <button type="button" className="btn p peq" disabled={!e.gargalo.trim()} onClick={async () => { await salvar({ escolha: e }, "Escolha salva ✓ Agora o agente pode fazer as perguntas do gargalo."); setEsc(null); }}>{p?.escolha ? "Salvar a escolha" : "Escolher e seguir"}</button>
           {p?.escolha && !esc && <small className="mudo"> · Escolhido: {p.escolha.gargalo} + {p.escolha.alavanca}</small>}
+          {p?.escolha && !esc && (
+            <div className="aviso mt">
+              {naFila
+                ? <><b>Montando tudo…</b> {p.fila_atual ? `Agora: ${NOMES[p.fila_atual]}.` : "Começa em até 1 minuto."}{(p.fila?.length ?? 0) > 0 && <> Depois: {p.fila!.map((x) => NOMES[x]).join(", ")}.</>} Pode fechar a tela: segue sozinho. <button type="button" className="link-loja" onClick={async () => { await pararFila(portalId); recarregar(); }}>Parar</button></>
+                : <><b>Montar tudo de uma vez:</b> Solução e roteiro, Diagnóstico da loja e Plano de Ação, um depois do outro, sem você clicar em cada etapa. As perguntas ficam de fora (o agente usa o que já está no material). No fim você revisa e aplica.{" "}
+                  <button type="button" className="btn p peq" disabled={ocupado} onClick={async () => { setMsg(""); try { await montarTudo(portalId); setMsg("Montando ✓ Pode fechar a tela: as etapas seguem sozinhas."); recarregar(); } catch (x) { setMsg((x as Error).message); } }}>Montar tudo</button></>}
+            </div>
+          )}
         </>}
         <Rodar p={p} parada="raiox" rotulo="Montar o Raio-X" ocupado={ocupado} pode aoPedir={pedir("raiox")} />
       </div>
@@ -258,7 +267,7 @@ function Preparar({ portalId }: { portalId: string }) {
               <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
                 <button type="button" className="btn p peq" onClick={async () => {
                   if (!confirm("Aplicar esta versão no Diagnóstico da loja? O rascunho que está lá hoje é trocado por esta. A loja só vê depois que você liberar.")) return;
-                  try { await aplicarHub(portalId, p.hub!); setMsg("Aplicado ✓ Abra o Diagnóstico para revisar e liberar."); } catch (x) { setMsg((x as Error).message); }
+                  try { const foi = await aplicarHub(portalId, p.hub!); setMsg(foi ? "Aplicado ✓ O Contrato de Foco foi para a ficha (só os campos vazios). Abra o Diagnóstico para revisar e liberar." : "Aplicado ✓ Abra o Diagnóstico para revisar e liberar."); } catch (x) { setMsg((x as Error).message); }
                 }}>Aplicar no Diagnóstico da loja</button>
                 <button type="button" className="btn s peq" onClick={() => abrirPortal(portalId, "/painel")}>Abrir o Diagnóstico atual</button>
               </div>

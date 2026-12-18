@@ -8,7 +8,7 @@ import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
-import { buscarExtras, caracteresBio, carregarConteudo, completar, conteudoSalvar, type LojaConteudo } from "@/lib/instagram";
+import { analiseMarcarVista, buscarExtras, caracteresBio, carregarConteudo, completar, conteudoSalvar, type LojaConteudo } from "@/lib/instagram";
 
 const idYoutube = (url: string) => url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1] ?? null;
 
@@ -26,6 +26,7 @@ function Analise() {
   const x = useSearchParams().get("x") ?? "";
   const [feitasLocal, setFeitas] = useState<string[] | null>(null);
   const [checklist, setChecklist] = useState<number[]>([]);
+  const [vista, setVista] = useState<boolean | null>(null);
   const [lojaFoco] = useLojaFoco();
   const { dados } = useDados(async () => {
     const [c, extras] = await Promise.all([carregarConteudo(portal.id, comoLoja, lojaFoco), buscarExtras(portal.id)]);
@@ -61,11 +62,20 @@ function Analise() {
           ))}
         </div>
       )}
+      {/* Análise nova: fica nos atalhos do Início até a loja marcar que viu. */}
+      {!extra && !equipe && analise?.status === "liberada" && (
+        (vista ?? !!analise.vista_em) ? null : (
+          <div className="aviso mb linha entre" style={{ gap: 10 }}>
+            <span>Assistiu ao vídeo e leu a sua análise? Marque aqui e ela sai dos seus atalhos. Ela continua aqui em Conteúdo.</span>
+            <button type="button" className="btn p peq" onClick={async () => { setVista(true); try { await analiseMarcarVista(portal.id); } catch { setVista(false); } }}>Já vi a minha análise ✓</button>
+          </div>
+        )
+      )}
       {equipe && (extra ? extra.status : analise?.status) !== "liberada" && <div className="aviso mb">Rascunho: a loja ainda não vê esta análise. <Link href={`/equipe/analise?p=${portal.id}${extra ? `&x=${extra.id}` : ""}`}>Editar e liberar →</Link></div>}
       <div className="card mb" style={{ overflow: "hidden", padding: 0 }}>
         <div style={{ height: 6, background: "var(--grad)" }} />
         <div style={{ padding: "22px 22px 18px" }}>
-          <span className="selo andamento">★ Método Loja Magnética · Diagnóstico de Perfil</span>
+          <span className="selo andamento">Método Loja Magnética · Diagnóstico de Perfil</span>
           <h1 style={{ margin: "12px 0 4px", fontSize: 30 }}>Análise do Perfil</h1>
           <div style={{ fontSize: 18, fontWeight: 700 }}>{portal.loja}{a.cidade ? ` · ${a.cidade}` : ""}</div>
           {a.lede && <p style={{ marginBottom: 0 }}>{a.lede}</p>}
@@ -76,7 +86,20 @@ function Analise() {
             <div className="mt" style={{ position: "relative", paddingTop: "56.25%", borderRadius: 14, overflow: "hidden", background: "#000" }}>
               <iframe src={`https://www.youtube.com/embed/${yt}?rel=0`} title={`Análise do perfil · ${portal.loja}`} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen loading="lazy" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} />
             </div>
-          ) : null}
+          ) : (
+            // Lugar do vídeo da Camilla: aparece já reservado; o link entra em Equipe › Análise (campo do vídeo).
+            <div className="mt" style={{ position: "relative", paddingTop: "56.25%", borderRadius: 14, overflow: "hidden", background: "var(--soft)", border: "1px dashed var(--line)" }}>
+              <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", textAlign: "center", padding: 16 }}>
+                <div>
+                  <div style={{ fontSize: 34 }} aria-hidden>▶</div>
+                  <b>O vídeo da Camilla explicando a sua análise entra aqui</b>
+                  {equipe
+                    ? <div className="mt"><Link className="btn s peq" href={`/equipe/analise?p=${portal.id}${extra ? `&x=${extra.id}` : ""}`}>Colar o link do vídeo (YouTube)</Link></div>
+                    : <p className="mudo" style={{ margin: "4px 0 0" }}>Assim que ele estiver pronto, você assiste aqui mesmo.</p>}
+                </div>
+              </div>
+            </div>
+          )}
           <div className="grade g4 mt" style={{ gap: 10 }}>
             {[[String(a.correcoes.length), "Correções no perfil"], [`${a.numeros.destaques_de ? `${a.numeros.destaques_de}→` : ""}${a.numeros.destaques_para}`, "Destaques"], [a.numeros.frequencia, "Frequência de posts"], [a.numeros.meta_views, "Meta de views por reels"]].map(([n, l]) => (
               <div key={l} className="kpi" style={{ textAlign: "center", padding: 12, background: "var(--soft)", borderRadius: 12 }}><div style={{ fontSize: 24, fontWeight: 800, color: "var(--accent)" }}>{n}</div><small className="mudo">{l}</small></div>
@@ -202,12 +225,14 @@ function Analise() {
         <p style={{ marginBottom: 0 }}>{m.vender_sem_catalogo.texto}</p>
       </div>
 
+      {!a.sem_checklist && (<>
       <Cabecalho emoji="✅" titulo="Checklist antes de publicar" sub="Passe por cada item antes de soltar o post" />
       <div className="card">
         {m.checklist.map((c, i) => (
           <label key={c} className="marcar"><input type="checkbox" checked={checklist.includes(i)} onChange={() => setChecklist(checklist.includes(i) ? checklist.filter((x) => x !== i) : [...checklist, i])} /><span>{c}</span></label>
         ))}
       </div>
+      </>)}
 
       {a.ferramentas.length > 0 && (
         <>

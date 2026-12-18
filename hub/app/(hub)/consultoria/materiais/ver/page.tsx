@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Texto } from "@/components/Texto";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -15,6 +15,25 @@ import { buscarConsultoria } from "@/lib/consultoria";
 import { abrirAnexo, buscarMaterial, excluirMaterial, nomeDoAnexo, salvarMaterial, subirAnexo, type Material } from "@/lib/materiais";
 
 const VOLTAR = { href: "/consultoria/materiais", rotulo: "Materiais" };
+
+/** Material que é uma página pronta (anexo .html): abre aqui dentro, como página, sem baixar nada. */
+function PaginaDoMaterial({ caminho }: { caminho: string }) {
+  const [html, setHtml] = useState<string | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    supabaseBrowser().storage.from("relatorios").download(caminho).then(async ({ data }) => { if (vivo) setHtml(data ? await data.text() : ""); });
+    return () => { vivo = false; };
+  }, [caminho]);
+  if (html === null) return <Carregando />;
+  if (!html) return <div className="aviso">Não deu para abrir a página. Confira a internet e tente de novo.</div>;
+  const telaCheia = () => window.open(URL.createObjectURL(new Blob([html], { type: "text/html" })), "_blank", "noopener");
+  return (
+    <>
+      <div className="linha entre mb" style={{ gap: 8 }}><span className="mudo">Role dentro da página para ver tudo.</span><button type="button" className="btn s peq" onClick={telaCheia}>Abrir em tela cheia</button></div>
+      <iframe srcDoc={html} title="Material" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" style={{ width: "100%", height: "82vh", border: "1px solid var(--line)", borderRadius: 12, background: "#fff" }} />
+    </>
+  );
+}
 
 /** A equipe escreve o material: título, mês, entrega, texto e anexo. */
 function Editor({ m, meses, entregas, aoSalvar, aoCancelar }: {
@@ -107,9 +126,10 @@ function Ver() {
         </div>
       )}
       {erro && <div className="aviso mb">{erro}</div>}
-      {mat.arquivo && (
+      {mat.arquivo && /\.html?$/i.test(mat.arquivo) && <PaginaDoMaterial caminho={mat.arquivo} />}
+      {mat.arquivo && !/\.html?$/i.test(mat.arquivo) && (
         <div className="card mb linha entre" style={{ gap: 8 }}>
-          <span>📎 {nomeDoAnexo(mat.arquivo)}</span>
+          <span>{nomeDoAnexo(mat.arquivo)}</span>
           <button type="button" className="btn s peq" onClick={() => abrirAnexo(mat.arquivo!)}>Abrir o arquivo</button>
         </div>
       )}

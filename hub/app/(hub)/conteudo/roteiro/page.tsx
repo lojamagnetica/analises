@@ -70,7 +70,7 @@ function Gerador() {
       <Titulo voltar={{ href: "/conteudo/semana", rotulo: "Programação da semana" }} titulo="Criar roteiro" sub={m.textos.roteiro_sub} />
       {pauta && !post && (
         <div className="card card-borda mb" style={{ ["--c" as string]: COR_OBJETIVO[pauta.objetivo] }}>
-          <b>🔥 Pauta quente: {pauta.titulo}</b>
+          <b>Pauta quente: {pauta.titulo}</b>
           {pauta.porque && <p className="mudo" style={{ margin: "6px 0 0", fontSize: 14 }}><b>Por que agora:</b> {pauta.porque}</p>}
           {pauta.angulo && <p style={{ margin: "6px 0 0", fontSize: 14 }}><b>Como a sua loja entra:</b> {pauta.angulo}</p>}
         </div>

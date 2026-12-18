@@ -12,6 +12,7 @@ import { lerModelo, listarModelos, type Modelo, type Valores } from "@/lib/model
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
+import { variaveisDaLoja } from "@/lib/scripts";
 import {
   DIAS_SEMANA, OBJETIVOS, STATUS, diaDaSemana, ehVideo, lerPostLoja, postApagar, postImagemBaixar, postImagemSubir, postImagemTirar,
   postImagemUrl, postSalvar, type ImagemPost, type Post,
@@ -22,6 +23,92 @@ function comLinks(t: string) {
   return t.split(/(https?:\/\/[^\s)]+)/g).map((p, i) => /^https?:\/\//.test(p)
     ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent, #7A1E2A)", textDecoration: "underline" }}>{p}</a>
     : p);
+}
+
+/** Linhas "FOTO DE EXEMPLO:" e "VÍDEO DE REFERÊNCIA:" com link do Instagram: a loja vê o post ali mesmo, sem sair do Hub. */
+function Exemplos({ roteiro }: { roteiro: string }) {
+  const itens = roteiro.split("\n").flatMap((l) => {
+    const m = l.match(/^\s*(FOTO DE EXEMPLO|VÍDEO DE REFERÊNCIA)\s*:\s*(https?:\/\/(?:www\.)?instagram\.com\/(?:[\w.]+\/)?(?:p|reel|reels)\/([\w-]+))\/?\s*(.*)$/i);
+    return m ? [{ tipo: m[1].toUpperCase(), id: m[3], nota: m[4].trim() }] : [];
+  });
+  if (!itens.length) return null;
+  return (
+    <div className="card mb">
+      <h3 style={{ marginTop: 0 }}>Veja como vai ficar</h3>
+      <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: 12 }}>
+        {itens.map((x) => (
+          <div key={x.id}>
+            <p className="ajuda" style={{ margin: "0 0 6px" }}><b>{x.tipo.startsWith("FOTO") ? "Exemplo do seu Instagram" : "Vídeo de referência"}</b>{x.nota ? ` · ${x.nota}` : ""}</p>
+            <iframe title={x.tipo} src={`https://www.instagram.com/p/${x.id}/embed/`} loading="lazy" style={{ width: "100%", height: 520, border: "1px solid var(--line, #e5e5e5)", borderRadius: 12, background: "#fff" }} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** "Veja como vai ficar" com as artes prontas: o post do jeito que aparece no Instagram (feed ou story),
+ *  passando as imagens na ordem, com o @ da loja e o começo da legenda. Substitui o exemplo quando o post já está pronto. */
+function ComoVaiFicar({ p, imagens, loja, insta }: { p: Post; imagens: ImagemPost[]; loja: string; insta: string }) {
+  const [urls, setUrls] = useState<string[]>([]);
+  const [k, setK] = useState(0);
+  const [tudo, setTudo] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    Promise.all(imagens.map((i) => postImagemUrl(i.path))).then((u) => { if (vivo) setUrls(u); });
+    return () => { vivo = false; };
+  }, [imagens]);
+  const story = /stor/i.test(p.formato);
+  const n = imagens.length;
+  const atual = imagens[Math.min(k, n - 1)];
+  const nome = (insta || loja).replace(/^@/, "").toLowerCase().replace(/\s+/g, "");
+  const legenda = (p.legenda ?? "").trim();
+  const seta = (d: number, lado: "left" | "right") => (
+    <button type="button" aria-label={d < 0 ? "Anterior" : "Próximo"} onClick={() => setK((x) => Math.max(0, Math.min(n - 1, x + d)))}
+      style={{ position: "absolute", top: "50%", [lado]: 8, transform: "translateY(-50%)", width: 30, height: 30, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.85)", cursor: "pointer", fontSize: 16, lineHeight: 1 }}>{d < 0 ? "‹" : "›"}</button>
+  );
+  const midia = urls[k]
+    ? ehVideo(atual.nome)
+      ? <video src={urls[k]} controls playsInline style={{ width: "100%", height: "100%", objectFit: "cover", display: "block", background: "#000" }} />
+      // eslint-disable-next-line @next/next/no-img-element
+      : <img src={urls[k]} alt={`Imagem ${k + 1} de ${n}`} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+    : <div style={{ width: "100%", height: "100%", background: "#e8e4dc" }} />;
+  return (
+    <div className="card mb">
+      <h3 style={{ marginTop: 0 }}>Veja como vai ficar</h3>
+      <p className="ajuda" style={{ margin: "0 0 10px" }}>{story ? "Assim o story aparece no celular de quem te segue." : "Assim o post aparece no feed, com as artes que já estão prontas."}{n > 1 ? " Passe com as setas." : ""}</p>
+      <div style={{ maxWidth: story ? 300 : 380, margin: "0 auto", border: "1px solid var(--line, #e5e0d8)", borderRadius: story ? 18 : 10, overflow: "hidden", background: "#fff", color: "#111", fontFamily: "-apple-system, system-ui, sans-serif" }}>
+        {!story && (
+          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px" }}>
+            <span style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)", display: "grid", placeItems: "center" }}>
+              <span style={{ width: 24, height: 24, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700 }}>{nome.slice(0, 1).toUpperCase()}</span>
+            </span>
+            <b style={{ fontSize: 13 }}>{nome}</b>
+          </div>
+        )}
+        <div style={{ position: "relative", aspectRatio: story ? "9 / 16" : "4 / 5", background: "#000" }}>
+          {midia}
+          {story && (
+            <div style={{ position: "absolute", left: 0, right: 0, top: 0, padding: "8px 10px", background: "linear-gradient(rgba(0,0,0,.35),transparent)", color: "#fff" }}>
+              <div style={{ display: "flex", gap: 3, marginBottom: 6 }}>{imagens.map((_, j) => <span key={j} style={{ flex: 1, height: 2, borderRadius: 2, background: j <= k ? "#fff" : "rgba(255,255,255,.4)" }} />)}</div>
+              <b style={{ fontSize: 12.5 }}>{nome}</b>
+            </div>
+          )}
+          {k > 0 && seta(-1, "left")}
+          {k < n - 1 && seta(1, "right")}
+          {!story && n > 1 && <span style={{ position: "absolute", top: 10, right: 10, background: "rgba(0,0,0,.6)", color: "#fff", borderRadius: 12, fontSize: 11.5, padding: "2px 8px" }}>{k + 1}/{n}</span>}
+        </div>
+        {!story && (
+          <div style={{ padding: "8px 10px 10px", fontSize: 13 }}>
+            {n > 1 && <div style={{ display: "flex", justifyContent: "center", gap: 4, marginBottom: 6 }}>{imagens.map((_, j) => <span key={j} style={{ width: 6, height: 6, borderRadius: "50%", background: j === k ? "#0095f6" : "#c7c7c7" }} />)}</div>}
+            {legenda
+              ? <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}><b>{nome}</b> {tudo || legenda.length <= 120 ? legenda : <>{legenda.slice(0, 120).trimEnd()}… <button type="button" onClick={() => setTudo(true)} style={{ background: "none", border: 0, padding: 0, color: "#737373", cursor: "pointer", font: "inherit" }}>mais</button></>}</div>
+              : <span style={{ color: "#737373" }}>Sem legenda ainda.</span>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** Junta o roteiro e a mensagem da lista de transmissão de volta num texto só. */
@@ -174,7 +261,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
       <p className="mudo" style={{ fontSize: 14 }}>
         {itens.length
           ? "Na ordem de postagem. Toque na imagem para ver grande antes de baixar. No celular, o botão abre o compartilhar: escolha “Salvar imagens”."
-          : "Ainda não tem arquivo neste post. Se você aprovou uma arte ou um vídeo por fora, suba aqui para ficar tudo junto."}
+          : "Ainda não tem arquivo neste post. Suba aqui as fotos das peças, o vídeo gravado ou uma arte que você aprovou por fora: fica tudo junto do post."}
       </p>
       {msg && <div className="aviso">{msg}</div>}
       {itens.length > 0 && (
@@ -188,7 +275,9 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
                   : <img src={urls[i.path]} alt={`Arquivo ${k + 1}`} loading="lazy" onClick={() => setVer(k)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "contain", background: "#f3efe9", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", cursor: "zoom-in" }} />
                 : <div style={{ width: "100%", aspectRatio: "4 / 5", background: "#e8e4dc", borderRadius: 8 }} />}
               <button type="button" className="btn s peq" onClick={() => postImagemBaixar(i).catch((e) => setMsg(e.message))}>Baixar {k + 1}</button>
-              {i.modelo_id && <button type="button" className="btn s peq" onClick={() => abrirEditor(i)}>Editar o card</button>}
+              {i.modelo_id
+                ? <button type="button" className="btn s peq" onClick={() => abrirEditor(i)}>Editar o card</button>
+                : !ehVideo(i.nome) && <small className="mudo" style={{ fontSize: 11.5, lineHeight: 1.3 }}>Arte pronta da equipe. Viu um erro? Avise a Claudia: a equipe corrige.</small>}
               <div className="linha entre" style={{ fontSize: 11.5 }}>
                 <span className="linha" style={{ gap: 6 }}>
                   {k > 0 && <button type="button" className="link-loja" onClick={() => mover(k, -1)} aria-label="Mover para antes">←</button>}
@@ -282,7 +371,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
         </div>
       )}
       <label className="btn s peq mt" style={{ display: "inline-block", cursor: "pointer" }}>
-        {itens.length ? "Adicionar arquivo" : "Subir arquivo pronto"}
+        {itens.length ? "Adicionar fotos ou vídeo" : "Subir fotos ou vídeo"}
         <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { subir(e.target.files); e.target.value = ""; }} />
       </label>
     </div>
@@ -371,7 +460,8 @@ function Editar({ p, aoSalvar }: { p: Post; aoSalvar: () => void }) {
 }
 
 function PostDaLoja() {
-  const { portal, comoLoja } = usePortal();
+  const { portal, comoLoja, pers } = usePortal();
+  const vars = variaveisDaLoja(pers.get(2)?.respostas, portal.loja);
   const params = useSearchParams();
   const id = params.get("id") ?? "";
   const { dados, recarregar } = useDados(async () => ({ post: id ? await lerPostLoja(id) : null }), [id]);
@@ -412,9 +502,15 @@ function PostDaLoja() {
           aoSalvar={async (t) => { await postSalvar(p.id, { fazer: t }); recarregar(); }} />
       )}
 
+      {/* Artes prontas: mostra o reflexo do que vai ao ar. Sem artes (ou faltando), o exemplo do roteiro. */}
+      {(p.imagens?.length ?? 0) > 0 && !faltaNoPost(p)
+        ? <ComoVaiFicar key={(p.imagens ?? []).map((i) => i.path).join("|")} p={p} imagens={p.imagens ?? []} loja={vars.loja} insta={vars.instagram} />
+        : <Exemplos roteiro={p.roteiro ?? ""} />}
+
       <Arquivos p={p} aoMudar={recarregar} />
 
       <BlocoTexto titulo="Roteiro" texto={roteiroSemMsg} copiar="Copiar roteiro" vazio="Sem roteiro neste post."
+        ajuda={/\[[^\]]+\]/.test(roteiroSemMsg) ? "Este roteiro é um molde: troque o que está entre [ ] pelas suas peças e pela sua loja. O que está entre ( ) é dica de como gravar e não aparece no vídeo. Toque em “editar” para escrever a sua versão." : undefined}
         aoSalvar={async (t) => { await postSalvar(p.id, { roteiro: juntarRoteiro(t, msgLista) }); recarregar(); }} />
 
       {msgLista && (

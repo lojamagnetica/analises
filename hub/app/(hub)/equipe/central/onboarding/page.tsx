@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { LinkAcesso } from "@/components/LinkAcesso";
+import { TelaDoPortal } from "@/components/TelaDoPortal";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { BASE } from "@/lib/config";
 import { dataCurta, hoje } from "@/lib/formato";
@@ -97,11 +98,11 @@ function Fechar({ c, nome, aoMudar }: { c: ClienteJornada; nome: string; aoMudar
 /** Visão geral do que a loja ganha depois do Diagnóstico, por área, e de que dado cada parte depende. */
 const AREAS: { area: string; vem: string; itens: string[] }[] = [
   { area: "Diagnóstico", vem: "Todos os Dados da loja e os relatórios", itens: ["Diagnóstico da loja: os números, os alertas e o foco", "Diagnóstico de estoque: o que gira e o que está parado", "Análise do Instagram"] },
-  { area: "Minha mentoria", vem: "O Diagnóstico e os seus objetivos", itens: ["Plano de Ação 90 dias, mês a mês", "Os 7 passos da mentoria", "Reuniões, gravações e notas"] },
-  { area: "Gestão estratégica", vem: "Faturamento, estoque e crediário", itens: ["Fechamento de caixa do dia", "Resultado do mês", "Metas e calculadora"] },
+  { area: "Minha mentoria", vem: "O Diagnóstico e os seus objetivos", itens: ["Plano de ação, mês a mês", "Placar dos 90 dias", "Reuniões, gravações e notas"] },
+  { area: "Gestão estratégica", vem: "Faturamento, estoque e crediário", itens: ["Fechamento de caixa do dia", "Resultado do mês"] },
   { area: "Gestão de pessoas", vem: "O time e o teste de perfil", itens: ["Minha equipe e o perfil de cada pessoa", "Reuniões prontas (semanal e do mês) e Dar retorno", "Desenvolvimento, gincanas, contratação e organograma"] },
   { area: "Vendas", vem: "Mix, preços e o que mais vende", itens: ["Ações do Mês", "Planeje aqui: o planejamento do mês"] },
-  { area: "De cliente a fã", vem: "O cadastro de clientes", itens: ["Minhas clientes, com a carteira de cada vendedora", "Missão da semana e resgate de clientes", "Campanhas e experiência da cliente"] },
+  { area: "Carteira ativa", vem: "O cadastro de clientes", itens: ["Minhas clientes, com a carteira de cada vendedora", "Missão da semana e ações por tipo de cliente", "Campanhas e experiência da cliente"] },
   { area: "Conteúdo", vem: "Instagram, cliente ideal e inspirações", itens: ["Programação da semana", "Montador de carrossel", "Link da Bio"] },
   { area: "E mais", vem: "Tudo o que você contar", itens: ["Planner de gestão, com a rotina da sua loja", "Curso", "Mural e Nossa marca (abre na semana depois do Diagnóstico)"] },
 ];
@@ -122,28 +123,6 @@ function Ferramentas() {
   );
 }
 
-/** A tela de verdade do portal da cliente (menu, topo e página), do tamanho de um computador, encaixada no slide.
- *  Fica em modo demonstração: as etapas abrem todas e nada é salvo. */
-function TelaDoPortal({ portalId, caminho }: { portalId: string; caminho: string }) {
-  const caixa = useRef<HTMLDivElement>(null);
-  const [escala, setEscala] = useState(0.7);
-  const L = 1360, A = 860;
-  useEffect(() => {
-    const medir = () => { const w = caixa.current?.clientWidth ?? 0; if (w) setEscala(Math.min(1, w / L)); };
-    medir();
-    const ro = new ResizeObserver(medir);
-    if (caixa.current) ro.observe(caixa.current);
-    return () => ro.disconnect();
-  }, []);
-  const sep = caminho.includes("?") ? "&" : "?";
-  const url = `${BASE}${caminho}${sep}verComoLoja=${portalId}&demo=1`;
-  return (
-    <div ref={caixa} style={{ width: "100%", height: A * escala, overflow: "hidden", borderRadius: 14, border: "1px solid var(--line)", boxShadow: "0 8px 24px rgba(0,0,0,.12)", background: "#fff" }}>
-      <iframe key={url} src={url} title="Tela do portal" style={{ width: L, height: A, border: 0, transform: `scale(${escala})`, transformOrigin: "0 0" }} />
-    </div>
-  );
-}
-
 /** O portal da cliente ao vivo, dentro de um celular na própria tela: a Claudia navega sem sair da apresentação. */
 function PortalAoVivo({ portalId }: { portalId: string }) {
   const [aberto, setAberto] = useState(false);
@@ -151,7 +130,7 @@ function PortalAoVivo({ portalId }: { portalId: string }) {
   return (
     <div className="mt">
       {!aberto ? (
-        <button type="button" className="btn s" onClick={() => setAberto(true)}>👁 Mostrar o portal dela ao vivo</button>
+        <button type="button" className="btn s" onClick={() => setAberto(true)}>Mostrar o portal dela ao vivo</button>
       ) : (
         <div className="linha" style={{ gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
           <div style={{ width: 300, height: 600, borderRadius: 36, border: "10px solid #141210", overflow: "hidden", background: "#fff", boxShadow: "0 10px 30px rgba(0,0,0,.2)", flexShrink: 0 }}>
@@ -310,7 +289,7 @@ function Apresentacao() {
             ["🏠 Início", "Sempre mostra o seu próximo passo, o que falta e o seu próximo encontro."],
             ["🔍 Busca", "Digite o nome do que procura (ex.: metas, clientes) e vá direto."],
             ["💬 Fale com a Camilla", "Dúvidas e pedidos para a equipe. A resposta chega no próprio Hub."],
-            ["🟠 Ponto laranja", "Mostra onde ainda falta algo seu. Some quando você completa."],
+            ["Ponto laranja", "Mostra onde ainda falta algo seu. Some quando você completa."],
             ["❓ Como usar o Hub", "Um guia rápido, no fim do menu, sempre que precisar."],
           ].map(([t, d]) => <div key={t} className="card" style={{ margin: 0 }}><b>{t}</b><p className="mudo" style={{ margin: "4px 0 0" }}>{d}</p></div>)}
         </div>
@@ -383,7 +362,7 @@ function Apresentacao() {
         </div>
         <p className="ajuda" style={{ margin: "6px 0 0" }}>Os nomes vêm do cadastro. Pode trocar aqui na hora: muda só nos slides, não no cadastro.</p>
       </div>
-      {roteiro && <div className="aviso mb" style={{ fontSize: 14 }}>🎙 <b>Roteiro:</b> {tela.roteiro} <small className="mudo">(esconda antes de compartilhar a tela)</small></div>}
+      {roteiro && <div className="aviso mb" style={{ fontSize: 14 }}><b>Roteiro:</b> {tela.roteiro} <small className="mudo">(esconda antes de compartilhar a tela)</small></div>}
       <div className="card" style={{ minHeight: 460, padding: "28px 32px" }}>
         <small className="mudo">{i + 1} de {total}</small>
         <h1 style={{ margin: "6px 0 18px" }}>{tela.titulo}</h1>

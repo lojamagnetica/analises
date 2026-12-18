@@ -27,8 +27,7 @@ export default function MinhaEquipe() {
       <div className="grade g3 mb">
         {([
           ["/pessoas/retorno", "Dar retorno", "Cobrar e reconhecer com roteiro pronto", "var(--red)"],
-          ["/pessoas/reuniao-semanal", "Reunião semanal", "Os números de cada um e o foco da semana", "var(--orange)"],
-          ["/pessoas/reuniao-mensal", "Reunião do mês", "Fechamento e metas individuais", "var(--purple)"],
+          ["/pessoas/reunioes", "Reuniões prontas", "A pauta de cada reunião com o time, pronta para usar", "var(--orange)"],
           ["/pessoas/desenvolvimento", "Desenvolvimento", "Uma habilidade por mês, por pessoa", "var(--blue)"],
           ["/pessoas/gincanas", "Gincanas", "Escolha o que trabalhar e a gincana certa", "var(--green)"],
           ["/acoes", "Ações do Mês", "A ação validada do mês, pronta para a loja", "var(--red)"],

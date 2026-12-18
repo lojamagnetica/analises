@@ -5,6 +5,7 @@ import { Titulo } from "@/components/Titulo";
 import { dataCurta } from "@/lib/formato";
 import { NOME_REQUISITO, PRAZO_DIAGNOSTICO, dadosCompletos, prazoDiagnostico, type Entrada, type Requisito } from "@/lib/entrada";
 
+import { Icone } from "@/components/Icone";
 const PASSOS: { chave: keyof Pick<Entrada, "video" | "loja" | "equipe">; titulo: string; href: string }[] = [
   { chave: "video", titulo: "Assistir ao vídeo de boas-vindas", href: "/comece" },
   { chave: "loja", titulo: "Preencher os Dados da loja", href: "/personalizacao" },
@@ -20,7 +21,7 @@ export function Bloqueado({ req, entrada, faltamEtapas }: { req: Requisito; entr
     <>
       <Titulo titulo="Esta área ainda está fechada" />
       <div className="card card-borda" style={{ ["--c" as string]: "var(--red)", maxWidth: 640 }}>
-        <div style={{ fontSize: 34 }}>🔒</div>
+        <div><Icone nome="lock" className="tranca-grande" /></div>
         <h2 style={{ marginTop: 6 }}>Ela abre quando você {NOME_REQUISITO[req]}.</h2>
         <p className="mudo">
           {req === "video"

@@ -26,6 +26,17 @@ export type Portal = {
   /** Grupos do menu que esta loja não vê (consultorias personalizadas). */
   menu_oculto?: string[] | null;
   menu_trancado?: string[] | null;
+  /** Páginas que só aparecem quando a equipe ativa nesta loja (ex.: "vip", "live"). */
+  menu_extra?: string[] | null;
+  /** Área Campanhas (piloto): atalho "Campanhas" no Início e, em cada campanha, os materiais dela. */
+  area_campanhas?: boolean | null;
+  /** Foto da loja (pasta da loja no bucket "marcas"); sem ela, a seda bordô. */
+  foto_capa?: string | null;
+  segmento_capa?: string | null; // segmento da foto oficial do topo (feminino, moda_intima, masculino, infantil, calcados)
+  /** Ajustes de ordem por loja. "inicio-atalhos-topo": no Início, os atalhos vêm logo depois do "Hoje na campanha". */
+  menu_ordem?: string[] | null;
+  /** Atalhos do Início que a equipe marcou como novidade (endereço → desde quando). Ficam laranja até a loja abrir. */
+  atalhos_novos?: Record<string, string> | null;
   /** A loja só vê o conteúdo até esta data (campanha aberta semana a semana). */
   conteudo_ate?: string | null;
   /** Código do link do formulário da rotina de gestão (sem login). */
@@ -35,6 +46,8 @@ export type Portal = {
   plano_meses?: number | null;
   /** A dona vende sozinha: sem as áreas de time. */
   sem_equipe?: boolean;
+  /** Loja sem relatórios do sistema: o caixa basta para a análise da semana (estoque e crediário não são cobrados). */
+  sem_relatorios?: boolean;
   /** Formas de pagamento com particularidades: mostra as Regras do caixa no Fechamento de caixa. */
   regras_caixa?: boolean;
   segmento?: string | null; // "tecidos" adapta os textos da rotina; vazio = loja de roupa
@@ -67,9 +80,13 @@ export type Hub = {
   soCaixa: boolean;
   /** Acesso de envios travado em uma loja do portal ("" = todas). */
   lojaTravada: string;
+  /** Login de vendedora (acesso de envios de uma pessoa do time): só a loja dela, sem boletos, sem corrigir/excluir e sem editar o Mural. */
+  vendedora: boolean;
+  /** Link gerencial (quem gerencia a loja): Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla. */
+  gerente: boolean;
   /** Quem tem o acesso só do caixa também abre o Conteúdo (o ADM que faz o conteúdo da loja). */
   veConteudo: boolean;
-  /** A equipe vendo como o acesso de envios: "1" só os envios, "c" com o Conteúdo, "" desligado. */
+  /** A equipe vendo como o acesso de envios: "1" só os envios, "c" com o Conteúdo, "v:<loja>" como vendedora da loja, "g" como o link gerencial, "" desligado. */
   comoEnvios: string;
   verComoEnvios: (modo: string) => void;
   /** Pode aprovar e liberar o que vai para a loja (a Camilla). */
@@ -131,7 +148,7 @@ function lerComoLoja() {
 }
 const CHAVE_COMO_ENVIOS = "lm-como-envios";
 function lerComoEnvios() {
-  try { const v = localStorage.getItem(CHAVE_COMO_ENVIOS); return v === "1" || v === "c" ? v : ""; } catch { return ""; }
+  try { const v = localStorage.getItem(CHAVE_COMO_ENVIOS); return v === "1" || v === "c" || v === "g" || (v ?? "").startsWith("v:") ? v ?? "" : ""; } catch { return ""; }
 }
 function gravarComoEnvios(modo: string) {
   try { if (modo) localStorage.setItem(CHAVE_COMO_ENVIOS, modo); else localStorage.removeItem(CHAVE_COMO_ENVIOS); } catch { /* sem armazenamento */ }
@@ -175,7 +192,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
-    const { data: perfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso").eq("id", user.id).maybeSingle();
+    const { data: perfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, gerente").eq("id", user.id).maybeSingle();
     const equipe = perfil?.papel === "equipe";
     const portalId = equipe ? lerPortalEscolhido() : perfil?.portal_id;
 
@@ -213,7 +230,10 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     // Loja em foco: a escolhida neste aparelho; senão, a loja padrão da pessoa; senão, as lojas juntas.
     const lojasDoPortal = portal?.lojas ?? [];
     let lojaFoco = "";
-    const lojaTravada = !equipe && perfil?.loja_acesso && lojasDoPortal.includes(perfil.loja_acesso) ? perfil.loja_acesso : "";
+    // "Ver como vendedora": a equipe vê o acesso travado na loja escolhida.
+    const comoVendedora = comoEnviosAgora.startsWith("v:") ? comoEnviosAgora.slice(2) : "";
+    const lojaTravada = comoVendedora && lojasDoPortal.includes(comoVendedora) ? comoVendedora
+      : !equipe && perfil?.loja_acesso && lojasDoPortal.includes(perfil.loja_acesso) ? perfil.loja_acesso : "";
     if (lojaTravada) lojaFoco = lojaTravada;
     else if (portal && lojasDoPortal.length > 1) {
       let guardada: string | null = null;
@@ -237,11 +257,13 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       estudio: !!perfil?.estudio,
       perfilConteudo,
       soCaixa: (!equipe && !!perfil?.so_caixa) || !!comoEnviosAgora,
+      vendedora: (!equipe && !!perfil?.so_caixa && !!(perfil as { vendedora?: boolean } | null)?.vendedora) || !!comoVendedora,
+      gerente: (!equipe && !!perfil?.so_caixa && !!(perfil as { gerente?: boolean } | null)?.gerente) || comoEnviosAgora === "g",
       veConteudo: equipe ? comoEnviosAgora === "c" : !!perfil?.ve_conteudo,
       comoEnvios: comoEnviosAgora,
       verComoEnvios: (modo) => {
         gravarComoEnvios(modo);
-        carregar().then(() => router.push(modo ? "/envios" : "/inicio"));
+        carregar().then(() => router.push(modo === "g" ? "/inicio" : modo ? "/envios" : "/inicio"));
       },
       aprova: equipe && !!perfil?.aprova && !comoCsAgora,
       monta: equipe && (!!perfil?.aprova || !!perfil?.monta),
@@ -336,21 +358,34 @@ export function useEquipe() {
 
 /** Páginas que só fazem sentido com equipe (somem na loja sem equipe). */
 /** As páginas que quem tem o acesso só do caixa (o ADM dos envios) pode abrir. */
+export const ACESSO_VENDEDORA = ["/meu-dia", "/assistente", "/conta"];
+/** O link gerencial: acompanhar resultado e meta, lançar o caixa, planejar o mês, conteúdo e montador, falar com a Camilla. */
+// O gerente começa pelo Início da loja (meta, placar, campanha e atalhos), igual ao da loja (MILA, 16/12/2026).
+export const ACESSO_GERENTE = ["/inicio", "/ciclo", "/leitura", "/mural", "/campanhas", "/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
 export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente", "/conta"];
 
 export const DE_TIME = /^\/(pessoas|mural|clientes\/missoes)(\/|$)/;
 
 /** Para onde mandar quem abriu uma página que não pode ver (null = pode ver). */
-export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null }) {
+export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; vendedora?: boolean; gerente?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null }) {
   const livre = caminho === "/" || caminho.startsWith("/conta") || caminho.startsWith("/sem-portal");
   // Página escondida da loja (guardada pelo endereço em menu_oculto): a loja não abre nem pelo link.
   if (!hub.equipe && hub.portal && (hub.portal.menu_oculto ?? []).includes(caminho.replace(/(.)\/$/, "$1"))) return "/inicio";
+  // Páginas que só existem na loja em que a equipe ativou (Grupo VIP, Live Shop): nas outras, nem pelo link.
+  if (!hub.equipe && hub.portal) {
+    const extras = hub.portal.menu_extra ?? [];
+    if ((caminho.startsWith("/clientes/grupo-vip") && !extras.includes("vip")) || (caminho.startsWith("/live-shop") && !extras.includes("live"))) return "/inicio";
+  }
   // Scripts de venda prontos saíram de todos os portais (não se encaixavam no tom e nos produtos de cada loja).
   if (!hub.equipe && caminho.startsWith("/scripts")) return "/inicio";
   // A Bússola do gestor saiu: quem tiver o link cai no Planner de gestão.
   if (!hub.equipe && caminho.startsWith("/bussola")) return "/consultoria/planner";
   // Loja sem equipe: as páginas de time não abrem nem pelo link.
   if (!hub.equipe && hub.portal?.sem_equipe && DE_TIME.test(caminho)) return "/inicio";
+  // Link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo e Montador, Fale com a Camilla.
+  if (hub.gerente && !hub.equipe) return ACESSO_GERENTE.some((p) => caminho === p || caminho.startsWith(p + "/")) ? null : "/inicio";
+  // Login pessoal de vendedora: só o Meu dia (meta, lista da vez, clientes para chamar) e o Fale com a Camilla.
+  if (hub.vendedora && !hub.equipe) return ACESSO_VENDEDORA.some((p) => caminho === p || caminho.startsWith(p + "/")) ? null : "/meu-dia";
   // Acesso só do caixa (o ADM que cuida dos envios): Envios, Fechamento de caixa, mural e Fale com a Camilla. O resto leva aos Envios.
   if (hub.soCaixa && !hub.equipe) return [...ACESSO_ENVIOS, ...(hub.veConteudo ? ["/conteudo"] : [])].some((p) => caminho === p || caminho.startsWith(p + "/")) ? null : "/envios";
   // Quem monta (Camilla e CS): preparar diagnóstico, planos, ações, gincanas e agentes. Liberar fica com a Camilla.

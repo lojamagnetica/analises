@@ -19,7 +19,19 @@ export type Forma = (typeof FORMAS)[number]["chave"];
 export type Pagamentos = Partial<Record<Forma, number>>;
 
 /** Um dia de uma vendedora (pessoa_id null = outras vendas: a dona, o online). */
-export type LinhaVendedora = { pessoa_id: string | null; nome: string; faturamento: number; vendas: number; pecas: number };
+/** Cliente que comprou com a vendedora no dia: vira o pós-venda dela no dia seguinte (no link pessoal). */
+export type Compradora = { nome: string; whatsapp: string };
+export type LinhaVendedora = { pessoa_id: string | null; nome: string; faturamento: number; vendas: number; pecas: number; clientes?: Compradora[] };
+
+/** "Quem comprou hoje": uma cliente por linha, com o WhatsApp se tiver (ex.: "Ana Souza 73 99999-1234"). */
+export function lerCompradoras(texto: string): Compradora[] {
+  return texto.split(/\n+/).map((l) => l.trim()).filter(Boolean).map((l) => {
+    const zap = (l.match(/\+?\d[\d\s().-]{7,}\d/) ?? [""])[0];
+    const nome = l.replace(zap, "").replace(/[-–·,;:|]+\s*$/, "").replace(/^\s*[-–·,;:|]+/, "").trim();
+    return { nome: nome.slice(0, 80), whatsapp: zap.replace(/\D/g, "") };
+  }).filter((c) => c.nome.length > 1).slice(0, 60);
+}
+export const textoCompradoras = (l?: Compradora[]) => (l ?? []).map((c) => `${c.nome}${c.whatsapp ? ` ${c.whatsapp}` : ""}`).join("\n");
 
 /** A parte do dia vendida por malinha (a cliente leva as peças para provar em casa, enviadas ou retiradas na loja). O resto é loja física. */
 export type Malinha = { faturamento: number; vendas: number; pecas: number; /** Malinhas que saíram da loja no dia (vem do sistema), vendidas ou não. */ saidas?: number };
@@ -124,7 +136,7 @@ export function problemasDoCaixa(c: Pick<Caixa, "faturamento" | "vendas" | "peca
   const out: string[] = [];
   // Dia salvo todo zerado (fora domingo e feriado, quando a loja costuma fechar): esconde o dia sem número.
   const fechado = !!c.dia && !diaDeLoja(c.dia);
-  if (fat === 0 && vendas === 0 && pecas === 0 && !fechado) out.push("o dia foi salvo zerado (sem faturamento, vendas e peças)");
+  if (fat === 0 && vendas === 0 && pecas === 0 && !fechado) out.push("o dia está zerado (sem faturamento, vendas e peças)");
   if (fat > 0 && vendas === 0) out.push("falta o número de vendas");
   if (vendas > 0 && pecas === 0) out.push("falta o número de peças");
   if (pecas > 0 && pecas < vendas) out.push(`tem menos peças (${pecas}) que vendas (${vendas})`);
@@ -341,6 +353,7 @@ export function mesmaPessoa(nomeDoTime: string, nomeDoArquivo: string) {
 
 export async function lerArquivosDoCaixa(portalId: string, dia: string, loja: string): Promise<LidoDoArquivo | null> {
   const { data, error } = await sb().functions.invoke("caixa-arquivos", { body: { portal_id: portalId, dia, loja } });
-  if (error) return null;
+  // O agente não conseguiu ler (ex.: chave da IA inválida): avisa, para a loja digitar à mão em vez de ver "zerado".
+  if (error) throw new Error("O Hub não conseguiu ler os arquivos agora. Digite os números à mão (os arquivos continuam guardados).");
   return (data?.lido ?? null) as LidoDoArquivo | null;
 }

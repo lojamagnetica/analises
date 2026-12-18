@@ -5,7 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Simbolo } from "@/components/Simbolo";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ABERTAS, SITUACOES, VALORES_TRABALHO, type Teste } from "@/lib/contratacao";
+import { NomeHub } from "@/components/NomeHub";
 
+import { Icone } from "@/components/Icone";
 // O teste do candidato pelo link, sem login: uma situação por tela; envia tudo no fim.
 const TOTAL = SITUACOES.length + 2; // situações + valores + perguntas abertas
 
@@ -28,7 +30,7 @@ function TesteCandidato() {
   if (pronto) {
     return (
       <div className="card" style={{ textAlign: "center", padding: 32 }}>
-        <div style={{ fontSize: 40 }}>✅</div>
+        <div><Icone nome="check" className="tranca-grande" /></div>
         <h2 style={{ margin: "8px 0" }}>Pronto, {info?.nome.split(" ")[0]}!</h2>
         <p className="mudo" style={{ margin: 0 }}>Suas respostas foram enviadas para a {info?.loja}. Agradecemos por responder com sinceridade.</p>
       </div>
@@ -134,7 +136,7 @@ export default function Pagina() {
       <div style={{ maxWidth: 640, margin: "0 auto", padding: "24px max(16px, env(safe-area-inset-left, 0px)) 48px" }}>
         <div className="linha mb" style={{ gap: 10 }}>
           <div className="logo"><Simbolo /></div>
-          <b className="marca-nome" style={{ fontSize: 20 }}>magnética<span>.hub</span></b>
+          <NomeHub tamanho={20} />
         </div>
         <Suspense fallback={<div className="carregando">Carregando…</div>}><TesteCandidato /></Suspense>
       </div>

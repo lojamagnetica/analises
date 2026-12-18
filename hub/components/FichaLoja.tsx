@@ -100,6 +100,7 @@ export function FichaLoja({ portalId }: { portalId: string }) {
             <label className="rotulo">Termômetro</label>
             <select name="termometro" defaultValue={f?.termometro ?? ""}><option value="">—</option>{TERMOMETROS.map((t) => <option key={t}>{t}</option>)}</select>
             <div className="ajuda"><Termometro valor={f?.termometro} desde={f?.termometro_em ? dia(f.termometro_em) : null} /></div>
+            <div className="ajuda">Marcado à mão: não muda sozinho. Confira antes as <a href="#pendencias">pendências vencidas</a> no fim da página.</div>
           </div>
           <div>
             <label className="rotulo">Responsável (CS)</label>
@@ -125,7 +126,7 @@ export function FichaLoja({ portalId }: { portalId: string }) {
         </div>
         <details className="mt">
           <summary style={{ cursor: "pointer" }}><b>Fundamentos do Método</b> · {f?.fundamentos.length ?? 0} de 16 implantados{f?.fundamentos_trabalhando?.length ? ` · ${f.fundamentos_trabalhando.length} trabalhando agora` : ""}</summary>
-          <p className="ajuda" style={{ margin: "6px 0" }}>⚪ Ainda não · 🟡 Trabalhando agora (o que está no Contrato de Foco e no Plano do mês) · 🟢 Implantado (virou rotina na loja). O placar conta só os implantados.</p>
+          <p className="ajuda" style={{ margin: "6px 0" }}>Ainda não · Trabalhando agora (o que está no Contrato de Foco e no Plano do mês) · Implantado (virou rotina na loja). O placar conta só os implantados.</p>
           <div className="grade g2 mt" style={{ gap: "4px 16px" }}>
             {FUNDAMENTOS.map((x) => {
               const v = f?.fundamentos.includes(x) ? "implantado" : f?.fundamentos_trabalhando?.includes(x) ? "trabalhando" : "nao";
@@ -133,9 +134,9 @@ export function FichaLoja({ portalId }: { portalId: string }) {
                 <label key={x} className="linha entre" style={{ gap: 8, padding: "4px 0", borderBottom: "1px solid var(--line)" }}>
                   <span>{x}</span>
                   <select name={`fund:${x}`} defaultValue={v} style={{ maxWidth: 190 }}>
-                    <option value="nao">⚪ Ainda não</option>
-                    <option value="trabalhando">🟡 Trabalhando agora</option>
-                    <option value="implantado">🟢 Implantado</option>
+                    <option value="nao">Ainda não</option>
+                    <option value="trabalhando">Trabalhando agora</option>
+                    <option value="implantado">Implantado</option>
                   </select>
                 </label>
               );

@@ -1,13 +1,13 @@
 "use client";
 
-// Reconquista: a dona confere, uma a uma, as clientes que a análise separou (ex.: compraram em dezembro do
-// ano passado e esfriaram, sumiram ou não voltaram). Para cada uma: o que ela sabe, quem fala com ela e o que fazer.
+// Reconquista: a dona confere, uma a uma, as clientes que a análise separou (ex.: as que mais compraram no
+// ano passado). Para cada uma: o que ela sabe, quem fala com ela e o que fazer.
 import { useMemo, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia, moeda } from "@/lib/formato";
 import { buscarPessoas, quemVende } from "@/lib/pessoas";
-import { EU, NINGUEM, buscarReconquista, salvarReconquista, type ClienteReconquista } from "@/lib/reconquista";
+import { EU, NINGUEM, andamentoChamadas, buscarReconquista, salvarReconquista, type ClienteReconquista } from "@/lib/reconquista";
 
 type Filtro = "falta" | "decididas" | "todas";
 const PASSO = 30;
@@ -15,8 +15,10 @@ const PASSO = 30;
 export default function Reconquista() {
   const { portal } = usePortal();
   const { dados } = useDados(async () => {
-    const [cs, p] = await Promise.all([buscarReconquista(portal.id), buscarPessoas(portal.id)]);
-    return { cs, time: quemVende(p.pessoas.filter((x) => x.ativo)).map((x) => ({ nome: x.nome, loja: x.loja ?? null })) };
+    const [cs, p, ch] = await Promise.all([buscarReconquista(portal.id), buscarPessoas(portal.id), andamentoChamadas(portal.id).catch(() => ({} as Awaited<ReturnType<typeof andamentoChamadas>>))]);
+    // Quem já está chamando as clientes pelo link pessoal: quantas chamou de quantas.
+    const chamadas = p.pessoas.filter((x) => ch[x.id]).map((x) => ({ nome: x.nome.split(" ")[0], ...ch[x.id] }));
+    return { cs, chamadas, time: quemVende(p.pessoas.filter((x) => x.ativo)).map((x) => ({ nome: x.nome, loja: x.loja ?? null })) };
   }, [portal.id]);
   // O que a dona muda aqui entra na hora, sem buscar a lista de novo.
   const [ajustes, setAjustes] = useState<Record<string, Partial<ClienteReconquista>>>({});
@@ -27,7 +29,7 @@ export default function Reconquista() {
   const cs = useMemo(() => (dados?.cs ?? []).map((c) => (ajustes[c.id] ? { ...c, ...ajustes[c.id] } : c)), [dados, ajustes]);
   if (!dados) return <Carregando />;
 
-  const voltar = { href: "/campanha", rotulo: "Sua campanha" };
+  const voltar = { href: "/inicio#mes", rotulo: "Início" };
   if (!cs.length) {
     return (
       <>
@@ -50,7 +52,20 @@ export default function Reconquista() {
   return (
     <>
       <Titulo titulo={cs[0].lista || "Reconquista"} voltar={voltar}
-        sub="As clientes que compraram em dezembro do ano passado e esfriaram, sumiram ou não voltaram, da que mais comprou para a que menos. Para cada uma, conte o que você sabe dela, escolha quem fala com ela (uma vendedora, você mesma ou ninguém) e marque quando tiver decidido. Nada é mandado daqui: a mensagem de cada uma sai depois da reunião." />
+        sub="As clientes desta lista, da que mais comprou para a que menos. Para cada uma, conte o que você sabe dela e escolha quem fala com ela (uma vendedora, você mesma ou ninguém). A mensagem de cada cliente vai para o link pessoal de quem fala com ela." />
+
+      {dados.chamadas.length > 0 && (
+        <div className="card card-borda mb" style={{ ["--c" as string]: "var(--red)" }}>
+          <b>Quem já chamou as clientes</b>
+          <p className="ajuda" style={{ margin: "2px 0 8px" }}>Cada uma chama pelo próprio link e marca "Chamei". O número muda sozinho.</p>
+          {dados.chamadas.map((x) => (
+            <div key={x.nome} style={{ marginBottom: 8 }}>
+              <div className="linha entre"><span>{x.nome}</span><small className="mudo">{x.feitas} de {x.total}{x.ate ? ` · até ${dia(x.ate)}` : ""}</small></div>
+              <div className="barra" style={{ marginTop: 4 }}><i style={{ width: `${x.total ? (x.feitas / x.total) * 100 : 0}%` }} /></div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="card mb">
         <div className="linha entre" style={{ alignItems: "center" }}>
@@ -101,7 +116,7 @@ function Cliente({ c, time, ajustar }: { c: ClienteReconquista; time: { nome: st
         <div style={{ minWidth: 0 }}>
           <b style={{ fontSize: 16 }}>{c.nome}</b> <span className={`selo ${sit}`}>{c.situacao}</span>
           <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>
-            {c.valor != null && <>Dezembro/2025: {moeda(c.valor)} · </>}última compra {dia(c.ultima)}{c.vendedora && <> · atendida por {c.vendedora}</>}{c.tamanho && <> · tamanho {c.tamanho}</>}
+            {c.valor != null && <>Comprou {moeda(c.valor)} · </>}última compra {dia(c.ultima)}{c.vendedora && <> · atendida por {c.vendedora}</>}{c.tamanho && <> · tamanho {c.tamanho}</>}
           </div>
           {c.gosta && <div style={{ fontSize: 13.5, marginTop: 4 }}>Gosta de: <b>{c.gosta}</b></div>}
           {c.levou && <div className="mudo" style={{ fontSize: 12.5, marginTop: 2 }}>Levou: {c.levou}</div>}

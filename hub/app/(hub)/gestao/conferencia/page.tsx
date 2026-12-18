@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
+import { CaixaAbas } from "@/components/CaixaAbas";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dataHora, dia, hoje, moeda } from "@/lib/formato";
 import { FORMAS, diaDaSemana, fimDoMes, mesDeHoje, nomeMes, problemasDoCaixa, somarMes, type Caixa } from "@/lib/caixa";
@@ -99,6 +100,7 @@ export default function ConferenciaDoCaixa() {
   return (
     <>
       <Titulo titulo="Conferência do caixa" sub="Dia a dia: o que foi lançado, quem lançou e quem corrigiu. Para conferir com o sistema da loja." />
+      <CaixaAbas atual="conferir" />
       <div className="linha entre mb" style={{ gap: 8, flexWrap: "wrap" }}>
         <span className="linha" style={{ gap: 8, alignItems: "center" }}>
           <button type="button" className="btn s peq" aria-label="Mês anterior" onClick={() => setMes(somarMes(mes, -1))}>‹</button>

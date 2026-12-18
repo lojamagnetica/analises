@@ -357,7 +357,7 @@ export function atitudes(d: DadosMeuDia, problemaDaLoja: Problema, nVendedoras =
       ? {
           tipo: "CRM", titulo: c.sumidas ? `${c.sumidas} ${c.sumidas === 1 ? "cliente sumida" : "clientes sumidas"}` : `${c.aniversarioSemana} aniversariantes na semana`,
           texto: [c.sumidas ? "Compraram há 30 a 90 dias e não voltaram." : "", c.aniversarioSemana ? `${c.aniversarioSemana} fazem aniversário nos próximos 7 dias.` : ""].filter(Boolean).join(" ") + " As mensagens estão prontas.",
-          href: "/clientes/resgate", botao: "Ver e mandar no WhatsApp",
+          href: "/clientes/tipos", botao: "Ver e mandar no WhatsApp",
         }
       : { tipo: "CRM", titulo: "Carteira em dia", texto: "Ninguém sumido nem aniversariante esta semana. Mande uma novidade para as suas 10 melhores clientes.", href: "/clientes", botao: "Abrir clientes" });
 

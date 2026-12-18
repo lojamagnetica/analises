@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
+import { CaixaAbas } from "@/components/CaixaAbas";
 import { CampoReais } from "@/components/CampoReais";
 import { Excluir } from "@/components/Excluir";
 import { Copiar } from "@/components/Copiar";
@@ -113,6 +114,7 @@ export default function VendasDoDia() {
   return (
     <>
       <Titulo titulo="Vendas do dia" sub="Cada venda numa linha: o que saiu, o valor e como pagou. O fechamento do dia e a ficha da cliente se atualizam sozinhos." />
+      <CaixaAbas atual="fechar" />
       <div style={{ display: "flex", flexWrap: "wrap", gap: 16, alignItems: "flex-start" }}>
         <div className="card" style={{ flex: "1 1 340px", maxWidth: 560 }}>
           <h2 style={{ marginTop: 0 }}>{f.id ? "Corrigir venda" : "Nova venda"}</h2>

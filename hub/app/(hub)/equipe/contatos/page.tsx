@@ -3,6 +3,7 @@
 // Contatos das lojas: onde a CS registra a conversa do dia com cada loja (sem precisar de alerta) e vê a linha do tempo da loja.
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
 import { AnexoDaMensagem } from "@/components/AnexoDaMensagem";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -50,7 +51,9 @@ function Contatos() {
 
   return (
     <>
-      <Titulo titulo="Contatos das lojas" sub="Registre cada conversa com a loja a qualquer hora, pelo canal que usou. Cada loja tem a sua linha do tempo: contatos, combinados e conversas." />
+      <Titulo titulo="Conversas e contatos" sub="Registre cada conversa com a loja a qualquer hora, pelo canal que usou. Cada loja tem a sua linha do tempo: contatos, combinados e conversas." />
+      {/* As Conversas da equipe saíram do menu: abrem por aqui. */}
+      {conversas && <p className="mb" style={{ marginTop: 0 }}><Link className="btn s peq" href="/equipe/conversas">Conversas da equipe (só nós duas)</Link></p>}
 
       {resumoDia && (
         <div className="grade g3 mb">
@@ -86,7 +89,7 @@ function Contatos() {
         </div>
         {ditado.erro && <div className="aviso mt">{ditado.erro}</div>}
         <input ref={seletor} type="file" multiple hidden onChange={(e) => { setAnexos((l) => [...l, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
-        {anexos.length > 0 && <div className="chips mt">{anexos.map((f, i) => <span key={i} className="chip">📎 {f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>✕</button></span>)}</div>}
+        {anexos.length > 0 && <div className="chips mt">{anexos.map((f, i) => <span key={i} className="chip">{f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>✕</button></span>)}</div>}
         <label className="marcar mt"><input type="checkbox" checked={ajuda} onChange={(e) => setAjuda(e.target.checked)} /><span>Tem uma dificuldade em que precisamos ajudar</span></label>
         <div className="grade g2" style={{ gap: 10 }}>
           <div><label className="rotulo">Próximo passo (vira lembrete seu)</label><input type="text" value={passo} onChange={(e) => setPasso(e.target.value)} placeholder="Ex.: perguntar se lançou o caixa" /></div>

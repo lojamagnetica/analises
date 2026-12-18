@@ -56,7 +56,7 @@ function Cartao({ p, lojas, aoSalvar }: { p: Plano; lojas: number; aoSalvar: () 
         <input type="number" min={0} value={i.visitas ?? 0} onChange={(e) => muda({ visitas: Number(e.target.value) || 0 })} />
       </label>
       <label className="ajuda" style={{ display: "block" }}>O que mais o plano inclui
-        <textarea rows={3} value={i.detalhes ?? ""} placeholder="Ex.: Diagnóstico, Plano de Ação 90 dias, acesso ao curso, grupo de WhatsApp" onChange={(e) => muda({ detalhes: e.target.value })} />
+        <textarea rows={3} value={i.detalhes ?? ""} placeholder="Ex.: Diagnóstico, Plano de ação, acesso ao curso, grupo de WhatsApp" onChange={(e) => muda({ detalhes: e.target.value })} />
       </label>
       <label className="marcar"><input type="checkbox" checked={!!i.revisado} onChange={(e) => muda({ revisado: e.target.checked })} /><span>Revisei este plano</span></label>
       {msg && <p className="ajuda" style={{ margin: "4px 0" }}>{msg}</p>}

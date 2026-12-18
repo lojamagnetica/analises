@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Novo WhatsApp</title>
+<style>
+@font-face{font-family:'MontCGR';src:url('/analises/portal/fontes/cormorant-300.woff2') format('woff2');font-weight:300}
+@font-face{font-family:'MontCG';src:url('/analises/portal/fontes/cormorant-500-italico.woff2') format('woff2');font-weight:500;font-style:italic}
+@font-face{font-family:'MontMS';src:url('/analises/portal/fontes/montserrat-400.woff2') format('woff2');font-weight:400}
+@font-face{font-family:'MontMS';src:url('/analises/portal/fontes/montserrat-600.woff2') format('woff2');font-weight:600}
+:root{--fundo:#FCF8F1;--apoio:#EFE5D8;--destaque:#6E1020;--texto:#24150F;--fonte-apoio:'MontMS',Arial,sans-serif}
+html,body{margin:0;padding:0}
+.card{width:1080px;height:1350px;position:relative;overflow:hidden;box-sizing:border-box;background:var(--fundo);color:var(--texto);font-family:var(--fonte-apoio);padding:120px 110px 100px;display:flex;flex-direction:column}
+.moldura{position:absolute;inset:46px;border:2px solid var(--destaque);border-radius:40px;opacity:.5;pointer-events:none}
+.kic{font-size:28px;letter-spacing:.34em;text-transform:uppercase;color:var(--destaque);font-weight:600}
+.tit{font-family:'MontCGR',Georgia,serif;font-weight:300;font-size:120px;line-height:1.0;margin-top:30px;letter-spacing:-.01em}
+.tit i{font-family:'MontCG',Georgia,serif;font-style:italic;font-weight:500;color:var(--destaque)}
+.ln{width:110px;height:3px;background:var(--destaque);margin:46px 0}
+.bloco{background:var(--apoio);border-radius:34px;padding:44px 54px;font-size:42px;line-height:1.45}
+.bloco ul{list-style:none;margin:0;padding:0}
+.bloco li{padding:16px 0;border-bottom:2px solid color-mix(in srgb,var(--texto) 12%,transparent)}
+.bloco li:last-child{border-bottom:0}
+.destaque{font-family:'MontCGR',Georgia,serif;font-weight:300;font-size:92px;line-height:1.05;color:var(--destaque)}
+.texto{font-size:40px;line-height:1.45;margin-top:34px}
+.rodape{margin-top:auto;display:flex;align-items:flex-end;justify-content:space-between;gap:30px}
+.rodape img[data-logo]{max-height:130px;max-width:360px;object-fit:contain;display:block}
+.nome-loja{font-family:'MontCGR',Georgia,serif;font-weight:300;font-size:56px;line-height:1;max-width:560px}
+.sub{font-size:28px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;text-align:right;white-space:nowrap}
+body.tem-logo [data-logo-texto]{display:none}
+body.sem-logo img[data-logo]{display:none}
+</style>
+<script type="application/json" id="modelo">{"nome": "Novo WhatsApp", "grupo": "Avisos e datas · Avisos", "largura": 1080, "altura": 1350, "ordem": 2, "segmento": "Todos os nichos", "colecao": "Avisos e datas · Avisos", "categoria": "avisos", "campos": [{"chave": "kic", "rotulo": "Linha de cima", "tipo": "texto", "valor": "Aviso"}, {"chave": "tit", "rotulo": "Título", "tipo": "texto", "valor": "Anota o nosso *novo WhatsApp*"}, {"chave": "numero", "rotulo": "O número novo", "tipo": "texto", "valor": "{whatsapp}"}, {"chave": "texto", "rotulo": "Recado", "tipo": "texto", "valor": "Salve o número para continuar recebendo as novidades da {loja}."}, {"chave": "loja", "rotulo": "Nome da loja (quando não tem logo)", "tipo": "texto", "valor": "{loja}"}, {"chave": "rodape", "rotulo": "Rodapé", "tipo": "texto", "valor": "{cidade}"}]}</script>
+</head><body class="sem-logo"><div class="card"><div class="moldura"></div>
+<div class="kic" data-campo="kic"></div><div class="tit" data-campo="tit" style="font-size:108px"></div><div class="ln"></div><div class="destaque" data-campo="numero"></div><div class="texto" data-campo="texto"></div>
+<div class="rodape"><div><img data-logo src="" alt=""><div class="nome-loja" data-logo-texto data-campo="loja">{loja}</div></div><div class="sub" data-campo="rodape"></div></div>
+</div></body></html>

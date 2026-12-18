@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Icone } from "@/components/Icone";
 import { Titulo } from "@/components/Titulo";
-import { grupos } from "@/components/Menu";
+import { estacionado, grupos } from "@/components/Menu";
 import { usePortal } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { GUIA } from "@/lib/guia";
@@ -43,9 +43,9 @@ function primeirosPassos(e: Entrada | null, persFaltam: number): PassoGuia[] {
 }
 
 const SELO: Record<Estado, { rotulo: string; classe: string }> = {
-  feito: { rotulo: "✅ feito", classe: "feito" },
+  feito: { rotulo: "feito", classe: "feito" },
   aberto: { rotulo: "🔓 aberto agora", classe: "andamento" },
-  fechado: { rotulo: "🔒 abre depois", classe: "espera" },
+  fechado: { rotulo: "abre depois", classe: "espera" },
 };
 
 export default function Guia() {
@@ -55,15 +55,19 @@ export default function Guia() {
   const ent = equipe ? null : entrada;
   const passos = primeirosPassos(entrada, persFaltam);
   const lista = [
-    ...grupos(false, true, persFaltam, consultoria, false, false, portal.canais ?? []),
-    { id: "mais", rotulo: "Curso e indicação", icone: "play", itens: [{ href: "/cursos", rotulo: "Curso", icone: "play" }, { href: "/indique", rotulo: "Indique uma loja 🎁", icone: "gift" }] },
+    ...grupos(false, true, persFaltam, consultoria, false, false, portal.canais ?? [], false, false, false, false,
+      { extras: portal.menu_extra ?? [], areaCampanhas: !!portal.area_campanhas, vendaDiaria: !!portal.venda_diaria })
+      // O que está estacionado também sai do guia.
+      .map((g) => ({ ...g, itens: g.itens.filter((i) => !estacionado(i, g)) }))
+      .filter((g) => g.itens.length > 0),
+    { id: "mais", rotulo: "Indicação", icone: "gift", itens: [{ href: "/indique", rotulo: "Indique uma loja 🎁", icone: "gift" }] },
   ];
 
   const quando = (href: string) => {
     const r = requisito(href.split("?")[0]);
     if (!r) return { aberta: true, texto: "Sempre aberta" };
     if (!ent || liberado(r, ent)) return { aberta: true, texto: "Aberta" };
-    return { aberta: false, texto: `🔒 Abre quando você ${NOME_REQUISITO[r]}` };
+    return { aberta: false, texto: `Abre quando você ${NOME_REQUISITO[r]}` };
   };
 
   return (
@@ -90,7 +94,7 @@ export default function Guia() {
         if (!novos.length) return null;
         return (
           <div className="card mb" style={{ background: "var(--grad)", color: "var(--side-text)" }}>
-            <h2 style={{ marginTop: 0, color: "inherit" }}>✨ O que chegou de novo no Hub</h2>
+            <h2 style={{ marginTop: 0, color: "inherit" }}>O que chegou de novo no Hub</h2>
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 10 }}>
               {novos.map((i) => (
                 <Link key={i.href} href={i.href} style={{ color: "inherit", textDecoration: "none", background: "rgba(255,255,255,.08)", borderRadius: 12, padding: 12, display: "block" }}>
@@ -118,7 +122,7 @@ export default function Guia() {
                 <div key={i.href} className="card" style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                   <div className="linha entre" style={{ gap: 6 }}>
                     <b className="linha" style={{ gap: 8 }}><Icone nome={i.icone} tamanho={18} /> {i.rotulo}{t?.novo && <span className="selo alerta" style={{ fontSize: 10.5 }}>Novo</span>}</b>
-                    <span className={`selo ${q.aberta ? "feito" : "espera"}`} style={{ fontSize: 11 }}>{q.aberta ? q.texto : "🔒 fechada"}</span>
+                    <span className={`selo ${q.aberta ? "feito" : "espera"}`} style={{ fontSize: 11 }}>{q.aberta ? q.texto : "fechada"}</span>
                   </div>
                   {t && <p style={{ margin: 0, fontSize: 14 }}>{t.oque}</p>}
                   {t && t.passos.length > 0 && (

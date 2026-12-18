@@ -22,10 +22,10 @@ A etapa olha duas réguas: **pela entrega** (o que a loja de fato já recebeu) e
 - Loja adiantada (entrega antes do tempo) segue normal.
 
 ## Etapa 1 · Venda e passagem
-- Comercial (Aline ou Yan) registra a venda. Obrigatórios: e-mail, WhatsApp, responsável, plano, valor, data do pagamento, Instagram. Sem eles a venda não fecha.
+- Comercial (Claudia ou Camilla) registra a venda. Obrigatórios: e-mail, WhatsApp, responsável, plano, valor, data do pagamento, Instagram. Sem eles a venda não fecha.
 - Na hora: **Claudia (ação)** "Cliente nova: receber a passagem" + item no Hoje com o botão Receber; a conversa da loja nasce nas Conversas. **Camilla (ciência)** "Chegou cliente nova".
 - Sem receber em 1 dia útil: aviso de novo para a Claudia, cópia para a Camilla (ciência).
-- Recebida: quem vendeu recebe "Claudia recebeu ✓" (Aline e Yan precisam ativar os avisos no celular). Vai para a etapa 2.
+- Recebida: quem vendeu recebe "Claudia recebeu ✓". Vai para a etapa 2.
 
 ## Etapa 2 · Primeiros passos (CS, dias 0–7)
 - **Automático:** contrato gerado, contrato assinado (PDF enviado), acesso criado, primeiro acesso da cliente, vídeo, Dados da loja, time cadastrado, documentos completos.
@@ -78,7 +78,7 @@ O foco curto do Início junta processo e resultado.
 - 30 dias antes: **Claudia (ação)** agendar a reunião de encerramento (encontro no Premium, hotseat nos outros).
 - 3 dias antes: o agente monta o antes e depois do contrato inteiro e fecha o Manual → **Camilla (ação)** revisar.
 - Na reunião: a cliente apresenta o próximo trimestre sozinha (só no último ciclo); a Camilla entrega o antes e depois e o Manual.
-- Logo depois: **Aline e Yan (ação)** "continuidade: falar em até 48h"; **Camilla (ciência)**. Sem contato registrado em 48h: aviso de novo, cópia para a Camilla.
+- Logo depois: **Claudia, no Comercial (ação)** "continuidade: falar em até 48h"; **Camilla (ciência)**. Sem contato registrado em 48h: aviso de novo, cópia para a Camilla.
 - Renovou → novo ciclo. Não renovou → Concluída, e **perde o acesso ao portal no último dia do contrato**.
 
 ## Telas da Central do Cliente (decidido em 13/11)

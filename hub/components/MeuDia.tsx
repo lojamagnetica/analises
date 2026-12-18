@@ -1,8 +1,9 @@
 "use client";
 
+import { CicloNoMeuDia } from "@/components/CicloNoMeuDia";
 import Link from "next/link";
 import { useState } from "react";
-import { Carregando, useDados, useLojaFoco } from "@/lib/hub";
+import { Carregando, useDados, useHub, useLojaFoco } from "@/lib/hub";
 import { dataCurta, moeda } from "@/lib/formato";
 import { Copiar } from "@/components/Copiar";
 import { fmtPa, pmDoEstoque } from "@/lib/caixa";
@@ -11,7 +12,7 @@ import { buscarMetodo } from "@/lib/pessoas";
 import { deHoje, frentesDa, salvarPlanner, type Planner } from "@/lib/planner";
 import {
   type Modo, DIAS, SITUACOES, acompanhamento, atitudes, buscarMeuDia, feedback, meuDiaDaLoja, padraoPm, placar, problemaDaLoja, salvarRotina, tarefas, vendedoras,
-  type Config, type Rotina,
+  type Config, type Rotina, type Tarefa,
 } from "@/lib/meu-dia";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
@@ -22,16 +23,21 @@ function dobra(campanha: boolean, conteudo: React.ReactNode) {
   if (!campanha) return conteudo;
   return (
     <details className="dobra-c mb">
-      <summary><span>👥 Seu time, o ranking e as atitudes do dia: guardados até a campanha acabar</span><b>ver</b></summary>
+      <summary><span>Seu time, o ranking e as atitudes do dia: guardados até a campanha acabar</span><b>ver</b></summary>
       {conteudo}
     </details>
   );
 }
 
 /** O norte do dia no Início: placar, rotina, o time e as atitudes de atração, tudo a partir dos números. */
-export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], lateral, campanha = false }: { lateral?: React.ReactNode; campanha?: boolean; portalId: string; estoque: Respostas | undefined; modo?: Modo; lojas?: string[]; canais?: string[] }) {
+export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], lateral, campanha = false, atalhos, acaoUm }: { lateral?: React.ReactNode; atalhos?: React.ReactNode; campanha?: boolean; acaoUm?: { texto: string; href: string; botao: string }; portalId: string; estoque: Respostas | undefined; modo?: Modo; lojas?: string[]; canais?: string[] }) {
   // Mais de uma loja: vale a loja em foco do portal inteiro (seletor no topo).
   const [loja] = useLojaFoco();
+  // Loja com o Planner escondido do menu: o "como fazer" não leva para uma página que ela não acha.
+  const ocultos = useHub().portal?.menu_oculto ?? [];
+  const comPlanner = !ocultos.includes("/consultoria/planner");
+  // Área escondida desta loja (PLANEJE, Ações do Mês): o botão da atitude leva ao Plano de ação.
+  const destino = (a: { href: string; botao: string }) => (ocultos.includes(a.href.split("?")[0]) ? { href: "/plano", botao: "Ver o plano de ação" } : a);
   // O planner é de cada loja: com as lojas juntas, ele não aparece aqui.
   const lojaPlanner = lojas.length > 1 ? (loja || null) : "";
   const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner), m: await buscarMetodo().catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner]);
@@ -81,6 +87,29 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
   const marcar = (chave: string, feito: boolean) =>
     salvar({ ...r, feitos: { ...r.feitos, [d.agora]: feito ? [...new Set([...feitosHoje, chave])] : feitosHoje.filter((x) => x !== chave) } });
   const mudarConfig = (c: Config) => salvar({ ...r, config: c });
+  // Separa o que falta do que já foi feito hoje.
+  const feitoLista = (t: Tarefa) => !!t.auto || feitosHoje.includes(ch(t.chave));
+  const pendPlanner = doPlanner.filter((b) => !feitosPlanner.includes(b.id));
+  const feitosPl = doPlanner.filter((b) => feitosPlanner.includes(b.id));
+  const pendLista = lista.filter((t) => !feitoLista(t));
+  const feitosLs = lista.filter(feitoLista);
+  const feitosTotal = feitosPl.length + feitosLs.length;
+  const itemPlanner = (b: (typeof doPlanner)[number], feito: boolean) => (
+    <div key={b.id} className="marcar" style={{ cursor: "default", gap: 10 }}>
+      <input type="checkbox" checked={feito} onChange={(e) => marcarPlanner(b.id, e.target.checked)} aria-label={b.titulo} />
+      <span style={feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>
+        {b.titulo}{b.detalhe ? <span className="mudo"> · {b.detalhe}</span> : null}{!feito && comPlanner && <> · <Link className="link-loja" href="/consultoria/planner">como fazer</Link></>}
+      </span>
+    </div>
+  );
+  const itemLista = (t: Tarefa, feito: boolean) => (
+    <div key={t.chave} className="marcar" style={{ cursor: "default", gap: 10 }}>
+      <input type="checkbox" checked={feito} disabled={!!t.auto} onChange={(e) => marcar(ch(t.chave), e.target.checked)} aria-label={t.texto} />
+      <span style={feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>
+        {t.texto}{t.href && !feito && <> · <Link className="link-loja" href={t.href}>abrir</Link></>}
+      </span>
+    </div>
+  );
 
   return (
     <>
@@ -127,10 +156,19 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
         </div>
       )}
 
+      <CicloNoMeuDia portalId={portalId} />
       <div className="mb" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
       <div className="card card-borda" style={{ ["--c" as string]: "var(--green)", flex: "1 1 260px", maxWidth: 440, minWidth: 0, padding: 10, fontSize: 12.5 }}>
-        <h3 style={{ marginTop: 0, marginBottom: 2, fontSize: 14 }}>✅ Sua rotina de hoje</h3>
-        {!lista.length && !doPlanner.length && <p className="mudo" style={{ margin: 0 }}>Nada pendente hoje. Bom trabalho!</p>}
+        <h3 style={{ marginTop: 0, marginBottom: 2, fontSize: 14 }}>Sua rotina de hoje</h3>
+        {/* Ação nº 1 do dia: a campanha que começa hoje (a única vez que a campanha aparece no Meu dia; nos outros dias ela fica no atalho). */}
+        {acaoUm && (
+          <div className="linha entre" style={{ gap: 8, padding: "8px 0", borderBottom: "1px solid var(--line)", flexWrap: "nowrap" }}>
+            <span style={{ fontSize: 13.5 }}><b>1.</b> {acaoUm.texto}</span>
+            <Link className="btn p peq" href={acaoUm.href}>{acaoUm.botao}</Link>
+          </div>
+        )}
+        {/* O que já foi marcado sai da lista: fica só o que falta (MILA, 14/12/2026). */}
+        {!acaoUm && !pendPlanner.length && !pendLista.length && <p className="mudo" style={{ margin: 0 }}>{feitosTotal ? "Tudo feito hoje. Bom trabalho! ✨" : "Nada pendente hoje. Bom trabalho!"}</p>}
         {!modo.solo && new Date(`${d.agora}T12:00:00Z`).getUTCDay() !== 0 && (
           <details className="mt" style={{ marginBottom: 6 }}>
             <summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 600 }}>Mensagem de direção de hoje, pronta para o grupo</summary>
@@ -139,31 +177,20 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
             <p className="ajuda" style={{ margin: "6px 0 0" }}>Troque o que está entre colchetes. Reconheça alguém pelo nome e diga uma ação concreta: a direção vale mesmo quando você está fora da loja.</p>
           </details>
         )}
-        {doPlanner.map((b) => {
-          const feito = feitosPlanner.includes(b.id);
-          return (
-            <div key={b.id} className="marcar" style={{ cursor: "default", gap: 10 }}>
-              <input type="checkbox" checked={feito} onChange={(e) => marcarPlanner(b.id, e.target.checked)} aria-label={b.titulo} />
-              <span style={feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>
-                {b.titulo}{b.detalhe ? <span className="mudo"> · {b.detalhe}</span> : null}{!feito && <> · <Link className="link-loja" href="/consultoria/planner">como fazer</Link></>}
-              </span>
-            </div>
-          );
-        })}
-        {lista.map((t) => {
-          const feito = !!t.auto || feitosHoje.includes(ch(t.chave));
-          return (
-            <div key={t.chave} className="marcar" style={{ cursor: "default", gap: 10 }}>
-              <input type="checkbox" checked={feito} disabled={!!t.auto} onChange={(e) => marcar(ch(t.chave), e.target.checked)} aria-label={t.texto} />
-              <span style={feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>
-                {t.texto}{t.href && !feito && <> · <Link className="link-loja" href={t.href}>abrir</Link></>}
-              </span>
-            </div>
-          );
-        })}
+        {pendPlanner.map((b) => itemPlanner(b, false))}
+        {pendLista.map((t) => itemLista(t, false))}
+        {feitosTotal > 0 && (
+          <details style={{ marginTop: 6 }}>
+            <summary className="mudo" style={{ cursor: "pointer", fontSize: 12 }}>Feito hoje ({feitosTotal}) · ver ou desmarcar</summary>
+            {feitosPl.map((b) => itemPlanner(b, true))}
+            {feitosLs.map((t) => itemLista(t, true))}
+          </details>
+        )}
       </div>
       {lateral && !campanha && <div style={{ flex: "1 1 240px", minWidth: 0, maxWidth: 400 }}>{lateral}</div>}
       </div>
+      {/* Seus atalhos logo abaixo do dia (MILA, 14/12/2026). */}
+      {atalhos}
 
       {dobra(campanha, <>
       {campanha && lateral && <div className="mt" style={{ maxWidth: 400 }}>{lateral}</div>}
@@ -232,18 +259,14 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
             <span className="selo andamento">{a.tipo}</span>
             <h3 style={{ margin: "8px 0 4px" }}>{a.titulo}</h3>
             <p className="mudo" style={{ margin: "0 0 10px", whiteSpace: "pre-wrap" }}>{a.texto}</p>
-            <Link className="btn s peq" href={a.href}>{a.botao}</Link>
+            <Link className="btn s peq" href={destino(a).href}>{destino(a).botao}</Link>
           </div>
         ))}
       </div>
       </>)}
 
-      {planner ? (
-        <Link href="/consultoria/planner" className="card mb linha entre" style={{ textDecoration: "none", color: "inherit" }}>
-          <span><b>Minha rotina de gestão</b> <span className="mudo">· os dias fixos ficam no Planner de gestão</span></span>
-          <span className="btn s peq">Abrir o planner</span>
-        </Link>
-      ) : (
+      {/* Com o planner liberado, ele fica só no menu lateral (MILA, 11/12/2026): o Início mostra só as demandas de hoje. */}
+      {planner ? null : (
       <details className="card mb">
         <summary style={{ cursor: "pointer" }}><b>Minha rotina</b> <span className="mudo">· os dias fixos da sua gestão: o Hub te lembra e acompanha</span></summary>
         <div className="grade g3 mt" style={{ gap: 12 }}>

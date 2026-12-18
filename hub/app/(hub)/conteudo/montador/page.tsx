@@ -5,11 +5,13 @@ import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { apagarModelo, listarModelos, subirModelo, type Modelo } from "@/lib/modelos";
+import { comoModelo, doNicho, listarDesigns, type Design } from "@/lib/modelos-design";
 import { Titulo } from "@/components/Titulo";
+import { ehPack, PACK } from "@/lib/montador-pack";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia } from "@/lib/formato";
 import {
-  baixarCanvas, buscarModelos, buscarMontador, carregarFontes, compartilharCanvas, desenhar, lerImagem,
+  baixarCanvas, buscarDatas, buscarModelos, coresDaMarca, fotoDeExemplo, ordenarDatas, type ModeloData, papelNoPonto, PAPEIS, type Cores, type Papel, buscarMontador, listarNichos, carregarFontes, compartilharCanvas, desenhar, lerImagem,
   type Dados, type Formato, type Foto, type Identidade, type ModeloMes, type SlideModelo,
 } from "@/lib/montador";
 
@@ -19,12 +21,23 @@ const FORMATOS: { id: Formato; rotulo: string }[] = [
   { id: "capa", rotulo: "Capa de carrossel" },
   { id: "story", rotulo: "Stories" },
   { id: "tweet", rotulo: "Frase da semana" },
+  // O fundo de frase da Oliva para todas: logo no alto, frase grande em serifa e a logo bem clara ao fundo.
+  { id: "citacao", rotulo: "Frase com a marca" },
   { id: "live", rotulo: "Live · convite" },
   { id: "celular", rotulo: "Moldura de celular" },
   { id: "ficha", rotulo: "Ficha do look" },
 ];
 const fotoVazia = (altura = 10): Foto => ({ img: null, zoom: 100, altura });
-type Slide = SlideModelo & { foto: Foto; foto2: Foto; n?: number };
+// ex / ex2: a foto que está no slide ainda é a de exemplo do modelo (a loja precisa trocar pela dela).
+type Slide = SlideModelo & { foto: Foto; foto2: Foto; n?: number; cores?: Cores; ex?: boolean; ex2?: boolean };
+/** Põe as fotos de exemplo do modelo nos slides que ainda estão sem foto. */
+async function comExemplos<T extends Slide>(lista: T[]): Promise<T[]> {
+  const fotos = await Promise.all(lista.map((s) => Promise.all([fotoDeExemplo(s.exemplo), fotoDeExemplo(s.exemplo2)])));
+  return lista.map((s, i) => {
+    const [a, b] = fotos[i];
+    return { ...s, ...(a && !s.foto.img ? { foto: { ...s.foto, img: a }, ex: true } : {}), ...(b && !s.foto2.img ? { foto2: { ...s.foto2, img: b }, ex2: true } : {}) };
+  });
+}
 // Formatos em que o campo de baixo guarda itens separados por "|".
 const COM_ITENS: Formato[] = ["quiz", "manchete", "comparar", "roteiro", "passos", "motivo"];
 const DUAS_FOTOS: Formato[] = ["comparar", "tendencia", "ficha"];
@@ -40,12 +53,13 @@ function Ajuste({ foto, mudar }: { foto: Foto; mudar: (f: Foto) => void }) {
   );
 }
 
-function Subir({ rotulo, foto, mudar }: { rotulo: string; foto: Foto; mudar: (f: Foto) => void }) {
+function Subir({ rotulo, foto, mudar, exemplo, dica }: { rotulo: string; foto: Foto; mudar: (f: Foto) => void; exemplo?: boolean; dica?: string }) {
   return (
     <>
+      {dica && <p style={{ margin: "0 0 6px", fontSize: 13.5 }}><b>Foto que combina:</b> {dica}</p>}
       <label className="card" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 12, borderStyle: foto.img ? "solid" : "dashed", background: foto.img ? "var(--accent-soft)" : "var(--soft)" }}>
         <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const f = e.target.files?.[0]; if (f) mudar({ ...foto, img: await lerImagem(f) }); e.target.value = ""; }} />
-        {foto.img ? `✓ ${rotulo} · trocar` : `${rotulo} · toque para subir`}
+        {foto.img && exemplo ? `${rotulo} · está com a foto de exemplo, toque para subir a sua` : foto.img ? `✓ ${rotulo} · trocar` : `${rotulo} · toque para subir`}
       </label>
       {foto.img && <Ajuste foto={foto} mudar={mudar} />}
     </>
@@ -53,12 +67,12 @@ function Subir({ rotulo, foto, mudar }: { rotulo: string; foto: Foto; mudar: (f:
 }
 
 // Miniatura de um slide do modelo, para ver o carrossel inteiro de uma vez.
-function Miniatura({ slide, id, cta, fontes, tick }: { slide: Slide; id: Identidade; cta: string; fontes: boolean; tick: number }) {
+function Miniatura({ slide, id, cta, fontes, tick, largura = 84 }: { slide: Slide; id: Identidade; cta: string; fontes: boolean; tick: number; largura?: number | string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) desenhar(ref.current, slide.tipo, { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n }, id);
+    if (ref.current) desenhar(ref.current, slide.tipo, { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores }, id);
   }, [slide, id, cta, fontes, tick]);
-  return <canvas ref={ref} style={{ width: 84, height: "auto", display: "block", borderRadius: 4, boxShadow: "0 2px 6px rgba(20,18,16,.15)" }} />;
+  return <canvas ref={ref} style={{ width: largura, height: "auto", display: "block", borderRadius: 4, boxShadow: "0 2px 6px rgba(20,18,16,.15)" }} />;
 }
 
 /** Miniatura de uma sugestão de frase, já desenhada com a marca da loja. */
@@ -68,7 +82,49 @@ function FraseSugerida({ id, frase, fontes }: { id: Identidade; frase: string; f
   return <canvas ref={cv} aria-label={`Sugestão: ${frase.replace(/[*|]/g, "")}`} style={{ width: "100%", height: "auto", borderRadius: 8, border: "1px solid var(--borda, #e5e0d8)" }} />;
 }
 
-function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
+/** O carrossel de uma data em miniatura, já com as fotos de exemplo e a marca da loja. */
+function PreviaData({ m, id, fontes, tick }: { m: ModeloData; id: Identidade; fontes: boolean; tick: number }) {
+  const [lista, setLista] = useState<Slide[]>(() => (m.slides ?? []).map((s) => ({ ...s, foto: fotoVazia(10), foto2: fotoVazia(10) })));
+  useEffect(() => { let vivo = true; comExemplos(lista).then((l) => { if (vivo) setLista(l); }); return () => { vivo = false; }; }, [m.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div style={{ display: "flex", gap: 6, overflowX: "auto", padding: "2px 2px 6px" }}>
+      {lista.map((s, i) => <Miniatura key={i} slide={s} id={id} cta={id.chamada ?? ""} fontes={fontes} tick={tick} largura={lista.length === 1 ? "100%" : 84} />)}
+    </div>
+  );
+}
+
+/** Datas comemorativas: modelos prontos por data (pelo menos 5 por data), com fotos de exemplo para a loja ver como fica. */
+function DatasComemorativas({ datas, id, fontes, tick, usar, escolhido }: { datas: ModeloData[]; id: Identidade; fontes: boolean; tick: number; usar: (m: ModeloData) => void; escolhido?: string }) {
+  const nomes = ordenarDatas([...new Set(datas.map((m) => m.data_comemorativa))]);
+  const [data, setData] = useState(nomes[0] ?? "");
+  if (!nomes.length) return null;
+  const atual = nomes.includes(data) ? data : nomes[0];
+  const lista = datas.filter((m) => m.data_comemorativa === atual);
+  return (
+    <div className="card mb">
+      <div className="linha entre"><b>Datas comemorativas</b>{lista.some((m) => !m.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}</div>
+      <p className="mudo" style={{ margin: "4px 0 12px" }}>Escolha a data e o modelo que combina com a sua loja. As fotos são só de exemplo, para você ver como fica: no montador, troque cada uma pela foto da sua loja.</p>
+      {nomes.length > 1 && <div className="chips mb">{nomes.map((n) => <button key={n} type="button" className={`chip${n === atual ? " escolhido" : ""}`} onClick={() => setData(n)}>{n}</button>)}</div>}
+      <div className="grade g3">
+        {lista.map((m) => (
+          <div key={m.id} className="card" style={{ display: "flex", flexDirection: "column", gap: 6, borderColor: escolhido === m.id ? "var(--accent)" : undefined }}>
+            <small style={{ color: "var(--accent)", fontWeight: 700, letterSpacing: ".06em" }}>MODELO {m.ordem}{m.liberado ? "" : " · RASCUNHO"}</small>
+            <b>{m.nome}</b>
+            <PreviaData m={m} id={id} fontes={fontes} tick={tick} />
+            {m.descricao && <p style={{ margin: 0, fontSize: 14 }}>{m.descricao}</p>}
+            {m.referencia_url && (
+              <small className="mudo">Referência: <a href={m.referencia_url} target="_blank" rel="noopener noreferrer">{m.referencia_perfil ?? "post"}</a>
+                {m.curtidas ? ` · ${m.curtidas.toLocaleString("pt-BR")} curtidas` : ""}{m.comentarios ? ` · ${m.comentarios.toLocaleString("pt-BR")} comentários` : ""}</small>
+            )}
+            <button type="button" className="btn p peq" style={{ marginTop: "auto" }} onClick={() => usar(m)}>Usar no montador</button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; datas: ModeloData[] }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const [fontes, setFontes] = useState(false);
   // a imagem do canto (símbolo da campanha) chega depois: desenha de novo quando carregar
@@ -85,30 +141,75 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
   const [kic, setKic] = useState(id.linha_de_cima?.dupla ?? "");
   const [pre, setPre] = useState(id.precos_exemplo ?? "");
   const [cta, setCta] = useState(id.chamada ?? "");
+  // Cor trocada pela loja numa área do slide (toque na imagem): fundo, quadros, detalhes ou texto, só com as cores da marca.
+  const [coresLivre, setCoresLivre] = useState<Cores>({});
+  const [papel, setPapel] = useState<Papel | null>(null);
+  const paleta = coresDaMarca(id);
 
   useEffect(() => { carregarFontes().then(() => setFontes(true)); }, []);
 
   const slide = modelo ? slides[atual] : null;
   const formatoAtual: Formato = slide ? slide.tipo : formato;
   const dados: Dados = slide
-    ? { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n }
-    : { kic, tit, pre, cta, f1, f2 };
+    ? { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores }
+    : { kic, tit, pre, cta, f1, f2, cores: coresLivre };
+  const tocar = (e: React.MouseEvent<HTMLCanvasElement>) => {
+    const el = e.currentTarget, b = el.getBoundingClientRect();
+    setPapel(papelNoPonto(el, ((e.clientX - b.left) * el.width) / b.width, ((e.clientY - b.top) * el.height) / b.height, id, dados.cores));
+  };
+  const mudarCor = (cor: string | null, todos = false) => {
+    if (!papel) return;
+    const troca = (c?: Cores) => { const n = { ...(c ?? {}) }; if (cor) n[papel] = cor; else delete n[papel]; return n; };
+    if (modelo) setSlides(slides.map((s, i) => (todos || i === atual ? { ...s, cores: troca(todos ? slide?.cores : s.cores) } : s)));
+    else setCoresLivre(troca(coresLivre));
+  };
 
   useEffect(() => { if (cv.current) desenhar(cv.current, formatoAtual, dados, id); });
 
+  // o modelo aberto por último: as fotos de exemplo que chegam depois só entram se ele ainda estiver aberto
+  const aberto = useRef("");
   const usarModelo = (m: ModeloMes) => {
     // fichas do look numeradas na ordem; a enquete mostra um número para cada ficha
     const fichas = (m.slides ?? []).filter((s) => s.tipo === "ficha").length;
     let k = 0;
-    const lista = (m.slides ?? []).map((s) => ({ ...s, foto: fotoVazia(10), foto2: fotoVazia(10), n: s.tipo === "ficha" ? ++k : s.tipo === "enquete" ? fichas || 3 : undefined }));
-    setModelo(m); setSlides(lista);
+    const lista: Slide[] = (m.slides ?? []).map((s) => ({ ...s, foto: fotoVazia(10), foto2: fotoVazia(10), n: s.tipo === "ficha" ? ++k : s.tipo === "enquete" ? fichas || 3 : undefined }));
+    setModelo(m); setSlides(lista); aberto.current = m.id;
     setAtual(Math.max(0, lista.findIndex((s) => s.tipo !== "capa")));
     document.getElementById("montar")?.scrollIntoView({ behavior: "smooth" });
+    if (lista.some((s) => s.exemplo || s.exemplo2)) comExemplos(lista).then((l) => {
+      if (aberto.current !== m.id) return;
+      // mantém o que a loja já mudou; só põe o exemplo onde ainda não tem foto
+      setSlides((agora) => agora.map((s, i) => {
+        const e = l[i];
+        if (!e || e.exemplo !== s.exemplo) return s;
+        return { ...s, ...(e.ex && !s.foto.img ? { foto: { ...s.foto, img: e.foto.img }, ex: true } : {}), ...(e.ex2 && !s.foto2.img ? { foto2: { ...s.foto2, img: e.foto2.img }, ex2: true } : {}) };
+      }));
+    });
+  };
+  const usarData = (d: ModeloData) => usarModelo({
+    id: d.id, mes: "", segmento: d.data_comemorativa, ordem: d.ordem, nome: `${d.data_comemorativa} · ${d.nome}`, descricao: d.descricao,
+    referencia_url: d.referencia_url, referencia_perfil: d.referencia_perfil, referencia_data: null, curtidas: d.curtidas, comentarios: d.comentarios, slides: d.slides, liberado: d.liberado,
+  });
+  const temExemplo = !!modelo && slides.some((s) => s.ex || s.ex2);
+  // Carrossel montado pela loja: a partir de qualquer formato, "Próximo slide" acrescenta uma página
+  // (mesmo formato, textos copiados, fotos em branco). As fichas do look seguem numeradas 1, 2, 3…
+  const numerar = (l: Slide[]) => { let k = 0; return l.map((s) => ({ ...s, n: s.tipo === "ficha" ? ++k : s.n })); };
+  const proximoSlide = () => {
+    const base: Slide = slide ?? { tipo: formato, kic, tit, pre, foto: f1, foto2: f2, cores: coresLivre };
+    const novo: Slide = { ...base, foto: fotoVazia(10), foto2: fotoVazia(10), ex: false, ex2: false };
+    const lista = numerar(modelo ? [...slides.slice(0, atual + 1), novo, ...slides.slice(atual + 1)] : [base, novo]);
+    if (!modelo) setModelo({ id: "livre", mes: "", segmento: "", ordem: 0, nome: "Seu carrossel", descricao: null, referencia_url: null, referencia_perfil: null, referencia_data: null, curtidas: null, comentarios: null, slides: [], liberado: true });
+    setSlides(lista); setAtual(modelo ? atual + 1 : 1); setPapel(null);
+  };
+  const tirarSlide = () => {
+    if (slides.length < 2 || !confirm(`Tirar o slide ${atual + 1} do carrossel?`)) return;
+    setSlides(numerar(slides.filter((_, i) => i !== atual))); setAtual(Math.max(0, atual - 1));
   };
   const mudarSlide = (n: Partial<Slide>) => setSlides(slides.map((s, i) => (i === atual ? { ...s, ...n } : s)));
   const escolherFormato = (f: Formato) => {
     setModelo(null); setFormato(f);
     setKic(f === "dupla" ? id.linha_de_cima?.dupla ?? "" : f === "capa" ? id.linha_de_cima?.capa ?? id.linha_de_cima?.outros ?? "" : id.linha_de_cima?.outros ?? "");
+    if (f === "citacao") { setKic(""); setTit(id.frases_sugeridas?.[0] ?? "Que a fé seja | *sempre maior* | que o medo."); setPre(""); return; }
     if (f === "tweet") { setKic(""); setTit(id.frase_estilo === "citacao" ? "Que a fé seja | *sempre maior* | que o medo." : "*Comece com a parte forte.* E termine a frase aqui."); setPre(id.perfil?.assinatura ?? ""); return; }
     if (f === "live") { setKic("Live · quarta · à noite"); setTit("O tema da live de hoje"); setPre("O que você vai mostrar, ao vivo."); return; }
     if (f === "ficha") { setKic("Nome da loja · marca da peça"); setTit("Detalhe 1 | Detalhe 2"); setPre("Conte o que a peça tem de especial. | Diga como ela valoriza quem veste."); return; }
@@ -120,7 +221,7 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
     if (!cv.current || !modelo) return;
     for (let i = 0; i < slides.length; i++) {
       const s = slides[i];
-      desenhar(cv.current, s.tipo, { kic: s.kic, tit: s.tit, pre: s.pre, cta, f1: s.foto, f2: s.foto2, n: s.n }, id);
+      desenhar(cv.current, s.tipo, { kic: s.kic, tit: s.tit, pre: s.pre, cta, f1: s.foto, f2: s.foto2, n: s.n, cores: s.cores }, id);
       await baixarCanvas(cv.current, `montador-slide-${i + 1}.png`);
       await new Promise((r) => setTimeout(r, 400));
     }
@@ -170,6 +271,8 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
         </div>
       )}
 
+      <DatasComemorativas datas={datas} id={id} fontes={fontes} tick={tick} usar={usarData} escolhido={modelo?.id} />
+
       <div id="montar" className="card mb">
         <div className="linha entre"><b>Montar</b><span className="selo andamento">{modelo ? `Carrossel · ${modelo.nome}` : FORMATOS.find((f) => f.id === formato)?.rotulo}</span></div>
         <div className="grade g2 mt" style={{ alignItems: "start", gridTemplateColumns: "minmax(260px, 360px) 1fr" }}>
@@ -183,10 +286,15 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
 
             <small className="mudo">Fotos</small>
             <div style={{ margin: "6px 0 12px" }}>
-              {slide ? (
+              {slide && ehPack(slide.tipo) ? (
+                PACK[slide.tipo].fotos === 0 ? <small className="mudo">Este slide não usa foto.</small> : <>
+                  <Subir rotulo={PACK[slide.tipo].fotos === 2 ? "Foto 1" : `Foto do slide ${atual + 1}`} foto={slide.foto} exemplo={slide.ex} mudar={(f) => mudarSlide({ foto: f, ex: f.img === slide.foto.img ? slide.ex : false })} />
+                  {PACK[slide.tipo].fotos === 2 && <div style={{ marginTop: 8 }}><Subir rotulo="Foto 2" foto={slide.foto2} exemplo={slide.ex2} mudar={(f) => mudarSlide({ foto2: f, ex2: f.img === slide.foto2.img ? slide.ex2 : false })} /></div>}
+                </>
+              ) : slide ? (
                 <>
-                  <Subir rotulo={slide.tipo === "ficha" ? `Foto do look no corpo · slide ${atual + 1} (os 3 detalhes saem dela)` : DUAS_FOTOS.includes(slide.tipo) ? "Foto da esquerda" : slide.tipo === "celular" ? `Foto da peça · slide ${atual + 1} (vai na tela do celular)` : slide.tipo === "live" || slide.tipo === "motivo" ? `Slide ${atual + 1} não usa foto` : `Foto do slide ${atual + 1}`} foto={slide.foto} mudar={(f) => mudarSlide({ foto: f })} />
-                  {DUAS_FOTOS.includes(slide.tipo) && <div style={{ marginTop: 8 }}><Subir rotulo={slide.tipo === "ficha" ? "Foto da peça sozinha (de preferência em fundo branco)" : "Foto da direita"} foto={slide.foto2} mudar={(f) => mudarSlide({ foto2: f })} /></div>}
+                  <Subir rotulo={slide.tipo === "ficha" ? `Foto do look no corpo · slide ${atual + 1} (os 3 detalhes saem dela)` : DUAS_FOTOS.includes(slide.tipo) ? "Foto da esquerda" : slide.tipo === "celular" ? `Foto da peça · slide ${atual + 1} (vai na tela do celular)` : slide.tipo === "live" || slide.tipo === "motivo" ? `Slide ${atual + 1} não usa foto` : `Foto do slide ${atual + 1}`} dica={slide.dica} foto={slide.foto} exemplo={slide.ex} mudar={(f) => mudarSlide({ foto: f, ex: f.img === slide.foto.img ? slide.ex : false })} />
+                  {DUAS_FOTOS.includes(slide.tipo) && <div style={{ marginTop: 8 }}><Subir rotulo={slide.tipo === "ficha" ? "Foto da peça sozinha (de preferência em fundo branco)" : "Foto da direita"} foto={slide.foto2} exemplo={slide.ex2} mudar={(f) => mudarSlide({ foto2: f, ex2: f.img === slide.foto2.img ? slide.ex2 : false })} /></div>}
                 </>
               ) : (
                 <>
@@ -204,9 +312,17 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
                 {id.frase && <option value={id.frase}>Frase da campanha</option>}
               </select>
             )}
-            <label className="rotulo">{formatoAtual === "ficha" ? "Nomes dos detalhes (até 2, separe com | )" : formatoAtual === "enquete" ? "Pergunta grande" : formatoAtual === "tweet" ? (id.frase_estilo === "citacao" ? "Frase (o que estiver entre *asteriscos* sai em itálico; | quebra a linha)" : "Frase (o que estiver entre *asteriscos* sai em negrito)") : formatoAtual === "celular" ? "Etiqueta na tela do celular" : "Título"}</label><input type="text" value={slide ? slide.tit : tit} onChange={(e) => (slide ? mudarSlide({ tit: e.target.value }) : setTit(e.target.value))} />
+            {slide && ehPack(slide.tipo) ? (
+              <>
+                <label className="rotulo">{PACK[slide.tipo].tit}</label><input type="text" value={slide.tit} onChange={(e) => mudarSlide({ tit: e.target.value })} />
+                {PACK[slide.tipo].kic && <><label className="rotulo">{PACK[slide.tipo].kic}</label><input type="text" value={slide.kic} onChange={(e) => mudarSlide({ kic: e.target.value })} /></>}
+                {PACK[slide.tipo].pre && <><label className="rotulo">{PACK[slide.tipo].pre}</label><input type="text" value={slide.pre} onChange={(e) => mudarSlide({ pre: e.target.value })} /></>}
+              </>
+            ) : (<>
+            <label className="rotulo">{formatoAtual === "ficha" ? "Nomes dos detalhes (até 2, separe com | )" : formatoAtual === "enquete" ? "Pergunta grande" : formatoAtual === "tweet" || formatoAtual === "citacao" ? (id.frase_estilo === "citacao" || formatoAtual === "citacao" ? "Frase (o que estiver entre *asteriscos* sai em itálico; | quebra a linha)" : "Frase (o que estiver entre *asteriscos* sai em negrito)") : formatoAtual === "celular" ? "Etiqueta na tela do celular" : "Título"}</label><input type="text" value={slide ? slide.tit : tit} onChange={(e) => (slide ? mudarSlide({ tit: e.target.value }) : setTit(e.target.value))} />
             <label className="rotulo">{formatoAtual === "tweet" ? "Nome · @perfil (em branco usa o da loja)" : formatoAtual === "celular" ? "Frase em cima do celular" : formatoAtual === "live" || formatoAtual === "motivo" ? "Linha ao vivo (dia e horário)" : "Linha de cima"}</label><input type="text" value={slide ? slide.kic : kic} onChange={(e) => (slide ? mudarSlide({ kic: e.target.value }) : setKic(e.target.value))} />
             <label className="rotulo">{formatoAtual === "ficha" ? "Texto da peça (2 parágrafos, separe com | )" : formatoAtual === "abertura" ? "Frase embaixo" : formatoAtual === "enquete" ? "Pergunta de apoio (o que estiver entre *asteriscos* sai em negrito)" : formatoAtual === "capa" ? "Rodapé" : formatoAtual === "motivo" ? "Itens (separe com | ; a chamada final começa com →)" : COM_ITENS.includes(formatoAtual) ? "Itens (separe com | )" : formatoAtual === "celular" ? "Recado embaixo do celular" : formatoAtual === "live" ? "Texto de apoio" : "Peças e preços"}</label><input type="text" value={slide ? slide.pre : pre} onChange={(e) => (slide ? mudarSlide({ pre: e.target.value }) : setPre(e.target.value))} />
+            </>)}
             {formatoAtual === "story" && <><label className="rotulo">Chamada</label><input type="text" value={cta} onChange={(e) => setCta(e.target.value)} /></>}
             {id.aviso && <div className="ajuda mt">{id.aviso}</div>}
           </div>
@@ -220,17 +336,35 @@ function Montar({ id, modelos }: { id: Identidade; modelos: ModeloMes[] }) {
                     <button key={i} type="button" aria-label={`Slide ${i + 1}`} onClick={() => setAtual(i)}
                       style={{ flex: "0 0 auto", padding: 0, border: `2px solid ${i === atual ? "var(--accent)" : "transparent"}`, borderRadius: 6, background: "none", cursor: "pointer", position: "relative" }}>
                       <Miniatura slide={s} id={id} cta={cta} fontes={fontes} tick={tick} />
-                      <span style={{ position: "absolute", top: 3, left: 5, fontSize: 11, fontWeight: 700, color: "#fff", textShadow: "0 1px 2px rgba(0,0,0,.6)" }}>{i + 1}{s.foto.img ? " ✓" : ""}</span>
+                      <span style={{ position: "absolute", top: 3, left: 5, fontSize: 11, fontWeight: 700, color: "#fff", textShadow: "0 1px 2px rgba(0,0,0,.6)" }}>{i + 1}{s.foto.img && !s.ex ? " ✓" : ""}</span>
                     </button>
                   ))}
                 </div>
               </div>
             )}
             {!fontes && <small className="mudo">Carregando as letras…</small>}
-            <canvas ref={cv} aria-label="Imagem montada" width={1080} height={1350} style={{ width: "100%", maxWidth: 420, height: "auto", boxShadow: "0 10px 28px rgba(20,18,16,.16)", borderRadius: 2 }} />
-            <div className="linha" style={{ gap: 8, justifyContent: "center" }}>
+            {temExemplo && <div className="aviso" style={{ width: "100%", maxWidth: 420, margin: 0 }}>Este modelo veio com fotos de exemplo, só para você ver como fica. Troque cada uma pela foto da sua loja antes de postar.</div>}
+            <canvas ref={cv} aria-label="Imagem montada" width={1080} height={1350} onClick={tocar} style={{ width: "100%", maxWidth: 420, height: "auto", boxShadow: "0 10px 28px rgba(20,18,16,.16)", borderRadius: 2, cursor: paleta.length ? "pointer" : undefined }} />
+            {paleta.length > 0 && (papel ? (
+              <div className="card" style={{ width: "100%", maxWidth: 420, padding: 12 }}>
+                <div className="linha entre"><b style={{ fontSize: 14 }}>Cor {PAPEIS[papel]}</b><button type="button" className="link-loja" onClick={() => setPapel(null)}>fechar</button></div>
+                <div className="linha" style={{ gap: 8, flexWrap: "wrap", margin: "8px 0" }}>
+                  {paleta.map((cor) => (
+                    <button key={cor} type="button" aria-label={`Usar a cor ${cor}`} onClick={() => mudarCor(cor)}
+                      style={{ width: 34, height: 34, borderRadius: "50%", background: cor, cursor: "pointer", border: (dados.cores?.[papel] ?? id.cores?.[papel])?.toUpperCase() === cor ? "3px solid var(--accent)" : "1px solid #d9d2c7" }} />
+                  ))}
+                </div>
+                <div className="linha" style={{ gap: 12, flexWrap: "wrap" }}>
+                  {dados.cores?.[papel] && <button type="button" className="link-loja" onClick={() => mudarCor(null)}>Voltar à cor do kit</button>}
+                  {modelo && dados.cores?.[papel] && <button type="button" className="link-loja" onClick={() => mudarCor(dados.cores?.[papel] ?? null, true)}>Usar esta cor em todos os slides</button>}
+                </div>
+              </div>
+            ) : <small className="mudo">Toque numa área da imagem (fundo, texto ou detalhe) para trocar por outra cor da sua marca.</small>)}
+            <div className="linha" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
               <button type="button" className="btn p" onClick={() => cv.current && baixarCanvas(cv.current, nome())}>Baixar imagem</button>
               {modelo && <button type="button" className="btn s" onClick={baixarTodos}>Baixar todos os slides</button>}
+              <button type="button" className="btn s" onClick={proximoSlide}>+ Próximo slide</button>
+              {modelo && slides.length > 1 && <button type="button" className="link-loja" onClick={tirarSlide}>Tirar este slide</button>}
               <button type="button" className="btn s" onClick={() => cv.current && compartilharCanvas(cv.current, nome())}>Compartilhar</button>
             </div>
           </div>
@@ -302,29 +436,84 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
   );
 }
 
+
+/** Designs prontos: os kits do Canva, fiéis ao Canva, do nicho da loja. Ela troca textos e fotos e baixa. */
+function DesignsProntos({ segmento, equipe }: { segmento: string | null; equipe: boolean }) {
+  const [lista, setLista] = useState<Design[] | null>(null);
+  const [aberto, setAberto] = useState<Design | null>(null);
+  useEffect(() => { listarDesigns(!equipe).then((l) => setLista(doNicho(l.filter((d) => !d.categoria), segmento))).catch(() => setLista([])); }, [segmento, equipe]);
+  if (!lista?.length) return null;
+  const colecoes = Array.from(new Set(lista.map((d) => d.colecao)));
+  return (
+    <div className="card mb">
+      <h2 style={{ margin: 0 }}>Designs prontos</h2>
+      <p className="mudo" style={{ fontSize: 14, margin: "4px 0 10px" }}>Escolha um design, troque os textos e as fotos de exemplo pelas da sua loja e baixe a imagem.</p>
+      {lista.some((d) => !d.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}
+      {colecoes.map((c) => (
+        <div key={c} className="mt">
+          <small className="mudo" style={{ letterSpacing: ".08em", textTransform: "uppercase" }}>{c}</small>
+          <div className="chips mt">
+            {lista.filter((d) => d.colecao === c).map((d) => (
+              <button key={d.id} type="button" className={`chip${aberto?.id === d.id ? " escolhido" : ""}`} onClick={() => setAberto(aberto?.id === d.id ? null : d)}>{d.nome}</button>
+            ))}
+          </div>
+          {aberto && aberto.colecao === c && <div className="mt"><ModeloEditor key={aberto.id} modelo={comoModelo(aberto)} rotuloSalvar="Baixar" aoFechar={() => setAberto(null)} /></div>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function MontadorColecao() {
   const { portal, pers, equipe } = usePortal();
-  const segmento = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
+  const doCadastro = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
+  const [nicho, setNicho] = useState<string | null>(null);
+  const segmento = nicho ?? doCadastro;
   const { dados } = useDados(async () => {
-    const [mont, modelos] = await Promise.all([buscarMontador(portal.id, equipe), buscarModelos(segmento, equipe)]);
-    return { mont, modelos };
+    const [mont, modelos, nichos, datas] = await Promise.all([buscarMontador(portal.id, equipe), buscarModelos(segmento, equipe), listarNichos(equipe), buscarDatas(segmento, equipe)]);
+    return { mont, modelos, nichos, datas };
   }, [portal.id, equipe, segmento]);
   if (!dados) return <Carregando />;
-  const { mont, modelos } = dados;
+  const { mont, modelos, nichos, datas } = dados;
+  const ehKit = !mont || mont.colecao === "Kit da marca";
+  const escolherNicho = ehKit && nichos.length > 1 && (
+    <div className="card mb">
+      <b>Escolha o seu nicho</b>
+      <p className="mudo" style={{ margin: "4px 0 10px" }}>Os carrosséis prontos mudam conforme o nicho. Escolha o que tem mais a ver com a sua loja.</p>
+      <div className="chips">{nichos.map((n) => <button key={n} type="button" className={`chip${(segmento ?? modelos[0]?.segmento ?? "") === n ? " escolhido" : ""}`} onClick={() => setNicho(n)}>{n}</button>)}</div>
+    </div>
+  );
 
   return (
     <>
-      <Titulo titulo={mont ? `Montador de carrossel · ${mont.colecao}` : "Montador de carrossel"} sub="Suba a foto que você fez com IA e baixe a imagem pronta, com as letras e as cores da sua campanha." />
+      <Titulo titulo={mont && mont.colecao !== "Kit da marca" ? `Montador de carrossel · ${mont.colecao}` : "Montador de carrossel"}
+        sub={mont && mont.colecao !== "Kit da marca" ? "Suba a foto que você fez com IA e baixe a imagem pronta, com as letras e as cores da sua campanha." : "Escolha um carrossel pronto, suba as suas fotos e baixe as imagens com as cores e a logo da sua loja."} />
       <ModelosDaCampanha portalId={portal.id} equipe={equipe} />
-      {!mont ? (
-        <div className="card">
-          <p style={{ margin: 0 }}>Quando a próxima campanha estiver pronta, o montador da sua coleção aparece aqui.</p>
-          <p className="mudo" style={{ margin: "6px 0 0" }}>Enquanto isso, a <Link href="/conteudo/semana">programação da semana</Link> continua com os seus posts.</p>
+      {ehKit && !mont && !equipe && (portal.menu_trancado ?? []).includes("marca") ? (
+        <div className="card card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
+          <b>O Montador abre junto com a sua marca</b>
+          <p style={{ margin: "6px 0 0" }}>Os carrosséis saem com a logo e as cores do seu Kit da marca, que fica na área Nossa marca. Ela abre na próxima etapa da sua jornada.</p>
         </div>
+      ) : ehKit && !mont ? (
+        <div className="card card-borda" style={{ ["--c" as string]: "var(--orange)" }}>
+          <b>Primeiro passo: o Kit da marca</b>
+          <p style={{ margin: "6px 0 12px" }}>O Montador abre depois que você cadastra a logo e as cores da sua loja. Assim todos os carrosséis já saem com a cara da sua marca. Leva poucos minutos.</p>
+          <Link className="btn p" href="/conteudo/kit">Cadastrar o Kit da marca</Link>
+        </div>
+      ) : ehKit ? (
+        <>
+          <div className={`aviso mb${mont ? " ok" : ""}`}>
+            {mont ? <>Os carrosséis saem com as cores e a logo do seu Kit da marca. <Link href="/conteudo/kit">Mudar o kit</Link></>
+              : <>Cadastre as cores e a logo da sua loja no <Link href="/conteudo/kit"><b>Kit da marca</b></Link> e todos os carrosséis passam a sair com a cara da sua marca.</>}
+          </div>
+          {escolherNicho}
+          <DesignsProntos segmento={segmento} equipe={equipe} />
+          <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} datas={datas} />
+        </>
       ) : (
         <>
           {equipe && !mont.liberado && <div className="aviso mb">Rascunho: a loja ainda não vê o montador. Libere quando revisar.</div>}
-          <Montar id={mont.identidade} modelos={modelos} />
+          <Montar id={mont.identidade} modelos={modelos} datas={datas} />
         </>
       )}
     </>

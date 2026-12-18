@@ -62,11 +62,11 @@ export function roteiroEntrega(d: DadosEntrega): Bloco[] {
   const mes1 = d.p.plano_titulos?.["1"];
   const meses = new Set(d.itens.map((i) => i.mes)).size;
   const NOMES: Record<string, string> = {
-    marca: "Nossa marca (a história e o guia das marcas)", conteudo: "Conteúdo (a análise do Instagram e as ferramentas)", clientes: "De cliente a fã",
-    loja: "Minha loja", diagnostico: "Diagnóstico", gestao: "Gestão estratégica", pessoas: "Gestão de pessoas", vendas: "Vendas",
+    marca: "Nossa marca (a história e o guia das marcas)", conteudo: "Conteúdo (a análise do Instagram e as ferramentas)", clientes: "Carteira ativa",
+    loja: "Minha loja", diagnostico: "Diagnóstico", gestao: "Gestão estratégica", pessoas: "Gestão de pessoas", vendas: "Vendas", estoque: "Estoque e compras",
   };
   // Na ordem em que abrem: Nossa marca na semana depois do Diagnóstico, depois Conteúdo, depois o resto.
-  const ORDEM = ["marca", "conteudo", "clientes", "vendas", "gestao", "pessoas", "diagnostico", "loja"];
+  const ORDEM = ["marca", "conteudo", "clientes", "vendas", "gestao", "pessoas", "estoque", "diagnostico", "loja"];
   const trancadas = [...(d.p.menu_trancado ?? [])].sort((a, b) => (ORDEM.indexOf(a) + 99) % 99 - (ORDEM.indexOf(b) + 99) % 99).map((x) => NOMES[x] ?? x);
   const proxima = proximaPeloPlano(d.ct?.plano_id, d.ct?.inicio, d.reunioes, hoje());
   const plano = d.ct?.plano_id ? NOME_PLANO[d.ct.plano_id] ?? d.ct.plano_id : "";

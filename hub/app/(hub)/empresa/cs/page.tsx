@@ -144,7 +144,13 @@ export default function InicioCs() {
 
       {aprova && !comoCs && <PlannerDoDia />}
       {aprova && !comoCs && <MeuMapa />}
-      {podeVerComoCs && !comoCs && <p className="mb" style={{ marginTop: 0 }}><button type="button" className="btn s peq" onClick={() => verComoCs(true)}>👁 Ver como a Claudia</button></p>}
+      {((podeVerComoCs && !comoCs) || (aprova && !comoCs)) && (
+        <p className="mb linha" style={{ marginTop: 0, gap: 8, flexWrap: "wrap" }}>
+          {/* A Minha central saiu do menu: abre por aqui. */}
+          {aprova && !comoCs && <Link className="btn s peq" href="/empresa/minha-central">Minha central</Link>}
+          {podeVerComoCs && !comoCs && <button type="button" className="btn s peq" onClick={() => verComoCs(true)}>Ver como a Claudia</button>}
+        </p>
+      )}
       {aprova && (
         <div className={`aviso mb ${pendentesAprov.length ? "" : "ok"}`}>
           {pendentesAprov.length

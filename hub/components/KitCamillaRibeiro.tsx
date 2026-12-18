@@ -2,11 +2,40 @@
 
 import { BASE } from "@/lib/config";
 
-// Kit do perfil pessoal da Camilla (@camillaribeiromentora): capas e stories dos destaques, em alta para baixar.
-// Aprovado pela Mila em 16/12/2026. Paleta pessoal: creme, bordô, Mystic Navy, taupe e preto. Ícone dos ímãs como assinatura. Letras Outfit + Lato.
+// Kit do perfil pessoal da Camilla (@camillaribeiromentora), em alta para baixar.
+// Desde 18/12/2026 a identidade é a do pack Animal Print (paleta e letras abaixo). O kit bordô de 16/12 fica recolhido no fim,
+// só com os stories dos destaques que ainda não foram refeitos no pack.
 type Arquivo = { arq: string; rotulo: string; alto?: boolean; largo?: boolean };
 
 const PASTA = "/marca/camilla-ribeiro";
+const AP = "animal-print";
+
+const AP_DESTAQUES: Arquivo[] = [
+  { arq: `${AP}/destaques/destaque-formacao.png`, rotulo: "Formação", alto: true },
+  { arq: `${AP}/destaques/destaque-destaques.png`, rotulo: "Destaques", alto: true },
+  { arq: `${AP}/destaques/destaque-treinamento.png`, rotulo: "Treinamento", alto: true },
+  { arq: `${AP}/destaques/destaque-novo.png`, rotulo: "Novo", alto: true },
+  { arq: `${AP}/destaques/destaque-comunidade.png`, rotulo: "Comunidade", alto: true },
+];
+const AP_FRASES: Arquivo[] = [
+  { arq: `${AP}/feed/frase-01-meta-zebra.png`, rotulo: "Frase · Bateu a meta? Comemore." },
+  { arq: `${AP}/feed/frase-02-dono-veludo.png`, rotulo: "Frase · Ninguém vai querer mais que o dono." },
+  { arq: `${AP}/feed/frase-03-reflexo-azul.png`, rotulo: "Frase · A loja é reflexo do dono." },
+  { arq: `${AP}/feed/fixado-muito-prazer.png`, rotulo: "Fixado · Muito prazer, sou a Camilla" },
+];
+const AP_CHIQUE: Arquivo[] = ["01-capa", "02", "03", "04", "05", "06", "07-fim"].map((n, i) => ({ arq: `${AP}/feed/chique-${n}.png`, rotulo: `Coisas que deixam uma loja chique · ${i + 1}` }));
+const AP_REELS: Arquivo[] = [
+  { arq: `${AP}/reels/capa-reel-3-coisas.png`, rotulo: "Capa de reel · 3 coisas na sua loja", alto: true },
+  { arq: `${AP}/reels/capa-reel-meta-do-time.png`, rotulo: "Capa de reel · O time sabe a meta de hoje?", alto: true },
+];
+const AP_HUB: Arquivo[] = [
+  ...Array.from({ length: 7 }, (_, i) => ({ arq: `${AP}/hub/slide-${i + 1}.png`, rotulo: `Por dentro do magnética.hub · ${i + 1}` })),
+  { arq: `${AP}/hub/story-capa.png`, rotulo: "Story · Calendário de conteúdo", alto: true },
+];
+const CANVA = [
+  { href: "https://www.canva.com/d/KPsR2XmO8-xJAHb", rotulo: "Carrossel Muito prazer (8 slides)" },
+  { href: "https://www.canva.com/design/DAHeGN3kMoM/edit", rotulo: "Modelos Animal Print (4 modelos)" },
+];
 
 const DESTAQUES: { pasta: string; nome: string; stories: number }[] = [
   { pasta: "01-comece-aqui", nome: "Comece aqui", stories: 4 },
@@ -17,40 +46,18 @@ const DESTAQUES: { pasta: string; nome: string; stories: number }[] = [
   { pasta: "06-palestras", nome: "Palestras", stories: 3 },
 ];
 
-const TONS: { id: string; nome: string }[] = [
-  { id: "vinho", nome: "Bordô (o escolhido)" },
-  { id: "claro", nome: "Creme" },
-];
-
-const capas = (tom: string): Arquivo[] =>
-  DESTAQUES.map((d) => ({ arq: `destaques/destaque-${d.pasta}-${tom}.png`, rotulo: d.nome, alto: true }));
 const storiesDe = (d: (typeof DESTAQUES)[number]): Arquivo[] =>
   Array.from({ length: d.stories }, (_, i) => {
     const n = String(i + 1).padStart(2, "0");
     return { arq: `stories/${d.pasta}/${d.pasta}-${n}.png`, rotulo: `${d.nome} · ${n}`, alto: true };
   });
 
-const ICONE: Arquivo[] = [
-  { arq: "icone/icone-imas-bordo.png", rotulo: "Ícone dos ímãs · bordô" },
-  { arq: "icone/icone-imas-creme.png", rotulo: "Ícone dos ímãs · creme" },
-  { arq: "paleta-camilla-story.png", rotulo: "Minha paleta (story)", alto: true },
-];
-
-const DIA_A_DIA: Arquivo[] = [
-  { arq: "dia-a-dia/01-bastidor.png", rotulo: "Bastidor: foto real e frase com fundo bordô", alto: true },
-  { arq: "dia-a-dia/02-frase-do-dia.png", rotulo: "Frase do dia: fundo bordô, letra creme", alto: true },
-  { arq: "dia-a-dia/03-enquete.png", rotulo: "Enquete: foto e pergunta", alto: true },
-  { arq: "dia-a-dia/04-caixinha.png", rotulo: "Caixinha: fundo creme, texto bordô", alto: true },
-  { arq: "dia-a-dia/05-chamada.png", rotulo: "Chamada: foto, frase e link por último", alto: true },
-  { arq: "dia-a-dia/06-pessoal.png", rotulo: "Pessoal: foto inteira no creme", alto: true },
-];
-
 const CORES = [
-  { nome: "Creme", hex: "#ECEBE0", papel: "Fundo claro", texto: "#090706" },
-  { nome: "Bordô", hex: "#3A060A", papel: "Cor principal, fundo escuro", texto: "#ECEBE0" },
-  { nome: "Mystic Navy", hex: "#13273F", papel: "Apoio escuro", texto: "#ECEBE0" },
-  { nome: "Taupe", hex: "#5A4941", papel: "Detalhes e descritores", texto: "#ECEBE0" },
-  { nome: "Preto", hex: "#090706", papel: "Texto", texto: "#ECEBE0" },
+  { nome: "Marfim", hex: "#F8F4ED", papel: "Fundo claro e texto no escuro", texto: "#030303" },
+  { nome: "Areia", hex: "#B5AB9B", papel: "Apoio e detalhes", texto: "#030303" },
+  { nome: "Vinho", hex: "#380B09", papel: "Fundo de destaque", texto: "#F8F4ED" },
+  { nome: "Preto", hex: "#030303", papel: "Fundo principal e texto", texto: "#F8F4ED" },
+  { nome: "Azul tinta", hex: "#121720", papel: "Apoio escuro", texto: "#F8F4ED" },
 ];
 
 function Grade({ itens }: { itens: Arquivo[] }) {
@@ -74,44 +81,8 @@ export function KitCamillaRibeiro() {
   return (
     <>
       <div className="card mb">
-        <h2>Simulação do perfil</h2>
-        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Como o @camillaribeiromentora fica com os destaques em bordô e em creme. O bordô é o escolhido.</p>
-        <Grade itens={[{ arq: "simulacao-perfil-bordo-creme.png", rotulo: "Simulação: bordô e creme", largo: true }]} />
-      </div>
-
-      <div className="card mb">
-        <h2>Ícone, paleta e stories do dia a dia</h2>
-        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>O ícone dos ímãs é a sua assinatura: sempre pequeno, no canto de cima à esquerda, bordô no fundo claro e creme no fundo escuro ou na foto. Salve os PNGs e a paleta no celular. No story, coloque como figurinha de foto e use o conta-gotas para pegar o tom certo.</p>
-        <Grade itens={ICONE} />
-        <h3 style={{ margin: "16px 0 8px" }}>Como usar no dia a dia</h3>
-        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Uma ideia por story, letras em minúscula, só bordô e creme. A faixa atrás da frase sai no botão &quot;A&quot; com estrelinhas do Instagram.</p>
-        <Grade itens={DIA_A_DIA} />
-      </div>
-
-      <div className="card mb">
-        <h2>Capas dos destaques</h2>
-        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Comece aqui, Quem sou, Método, Formação, Resultados e Palestras. Capas 1080×1920 em bordô e em creme. O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
-        {TONS.map((t) => (
-          <div key={t.id}>
-            <h3 style={{ margin: "16px 0 8px" }}>{t.nome}</h3>
-            <Grade itens={capas(t.id)} />
-          </div>
-        ))}
-      </div>
-
-      <div className="card mb">
-        <h2>Stories dos destaques</h2>
-        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>A sequência de cada destaque, na ordem de postar. Poste os stories e adicione cada um ao destaque com a capa acima.</p>
-        {DESTAQUES.map((d) => (
-          <div key={d.pasta}>
-            <h3 style={{ margin: "16px 0 8px" }}>{d.nome}</h3>
-            <Grade itens={storiesDe(d)} />
-          </div>
-        ))}
-      </div>
-
-      <div className="card">
-        <h2>Cores e letras</h2>
+        <h2>Identidade Animal Print</h2>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>A identidade do perfil desde 18/12/2026. Textos sempre alinhados à esquerda, linhas juntas, Poppins fina com as palavras-chave em negrito. Fotos coloridas nos posts de foto e reels; preto e branco nas capas e slides. O carrossel tweet não muda.</p>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 10 }}>
           {CORES.map((c) => (
             <div key={c.hex} style={{ background: c.hex, color: c.texto, borderRadius: 12, padding: 12, border: "1px solid var(--line)", display: "flex", flexDirection: "column", gap: 4 }}>
@@ -121,8 +92,44 @@ export function KitCamillaRibeiro() {
             </div>
           ))}
         </div>
-        <p className="ajuda" style={{ marginTop: 10 }}>Letras: <strong>Outfit</strong> nos títulos e <strong>Lato</strong> nos textos e descritores em caixa alta espaçada, as mesmas da Lojas Magnéticas.</p>
+        <p className="ajuda" style={{ marginTop: 10 }}>Letras: <strong>Fraunces</strong> e <strong>Poppins</strong> nos títulos e textos, sempre em tamanho clean; <strong>Handsome</strong> (letra cursiva) só em uma palavra de assinatura, como o nome.</p>
+        <div className="linha" style={{ gap: 8, flexWrap: "wrap", marginTop: 10 }}>
+          {CANVA.map((c) => <a key={c.href} className="btn s peq" href={c.href} target="_blank" rel="noreferrer">Abrir no Canva · {c.rotulo}</a>)}
+        </div>
       </div>
+
+      <div className="card mb">
+        <h2>Capas dos destaques</h2>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Capas 1080×1920 do pack. O nome embaixo de cada destaque é digitado no próprio Instagram.</p>
+        <Grade itens={AP_DESTAQUES} />
+      </div>
+
+      <div className="card mb">
+        <h2>Posts prontos do feed</h2>
+        <h3 style={{ margin: "8px 0 8px" }}>Frases e fixado</h3>
+        <Grade itens={AP_FRASES} />
+        <h3 style={{ margin: "16px 0 8px" }}>Carrossel · Coisas que deixam uma loja chique</h3>
+        <Grade itens={AP_CHIQUE} />
+        <h3 style={{ margin: "16px 0 8px" }}>Capas de reel</h3>
+        <Grade itens={AP_REELS} />
+      </div>
+
+      <div className="card mb">
+        <h2>Carrossel · Por dentro do magnética.hub</h2>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Telas reais do calendário de conteúdo do Hub, com uma loja de exemplo. 7 slides 4:5 e a capa de story.</p>
+        <Grade itens={AP_HUB} />
+      </div>
+
+      <details className="card">
+        <summary style={{ cursor: "pointer", fontWeight: 700 }}>Kit anterior (bordô, 16/12) · stories dos destaques ainda não refeitos no pack</summary>
+        <p className="mudo" style={{ fontSize: "var(--fs-texto-p)", marginTop: 8 }}>A identidade bordô saiu em 18/12. Os textos destes stories continuam valendo; as artes ainda estão na identidade antiga.</p>
+        {DESTAQUES.map((d) => (
+          <div key={d.pasta}>
+            <h3 style={{ margin: "16px 0 8px" }}>{d.nome}</h3>
+            <Grade itens={storiesDe(d)} />
+          </div>
+        ))}
+      </details>
     </>
   );
 }

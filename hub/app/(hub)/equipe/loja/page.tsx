@@ -3,6 +3,7 @@
 // Ficha da loja: um lugar só para cada cliente. Resumo, conversas (com o histórico inteiro), jornada, reuniões e planos, acesso.
 import { confirmar, avisar } from "@/components/Confirmar";
 import Link from "next/link";
+import { AcessosDaLoja } from "@/components/AcessosDaLoja";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Titulo } from "@/components/Titulo";
@@ -220,16 +221,10 @@ function Ficha({ id }: { id: string }) {
 
       {aba === "acesso" && (
         <div className="card">
-          <b>Quem acessa</b>
-          {!f.acessos.length && <p className="mudo">Ninguém com acesso ainda.</p>}
-          {f.acessos.map((a, i) => (
-            <div key={i} style={{ padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-              <b>{a.nome ?? "—"}</b> <span className="mudo">· {a.email} · {a.ultimo_acesso ? `entrou ${haQuanto(a.ultimo_acesso)}` : "nunca entrou"}</span>
-              {a.so_caixa ? <span className="selo andamento" style={{ marginLeft: 6 }}>só envios e caixa</span> : <span className="selo feito" style={{ marginLeft: 6 }}>vê o portal inteiro</span>}
-            </div>
-          ))}
-          <p className="mudo mt">Para criar acesso, dar nova senha, mudar os dados do portal, o passo da jornada ou a Ficha (Contrato de Foco):</p>
-          <Link className="btn p peq" href={`/equipe/portal?id=${id}`}>Editar o portal</Link>
+          {/* A CS cria e libera acesso, dá nova senha e cria o login da vendedora aqui mesmo, com registro de quem fez. */}
+          <AcessosDaLoja portalId={id} loja={p.loja} />
+          <p className="mudo mt">Para mudar os dados do portal, o passo da jornada ou a Ficha (Contrato de Foco):</p>
+          <Link className="btn s peq" href={`/equipe/portal?id=${id}`}>Editar o portal</Link>
         </div>
       )}
     </>

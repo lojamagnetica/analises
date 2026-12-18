@@ -48,8 +48,10 @@ export async function subirRelatorio(portalId: string, arquivo: File, tipo: Tipo
   const video = arquivo.type.startsWith("video/");
   if (arquivo.size > (video ? LIMITE_VIDEO : LIMITE)) throw new Error(video ? "O vídeo passa de 50 MB. Grave em HD (não em 4K) ou mande em duas partes." : "O arquivo passa de 25 MB. Exporte só o período pedido ou mande em partes.");
   const limpo = arquivo.name.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\w.-]+/g, "_").slice(-80);
-  const { error } = await supabaseBrowser().storage.from(BALDE).upload(`${portalId}/${Date.now()}-${tipo}__${limpo}`, arquivo, { upsert: false });
+  const caminho = `${portalId}/${Date.now()}-${tipo}__${limpo}`;
+  const { error } = await supabaseBrowser().storage.from(BALDE).upload(caminho, arquivo, { upsert: false });
   if (error) throw new Error("Não deu para subir o arquivo. Confira a internet e tente de novo.");
+  return caminho;
 }
 
 /** A loja apaga um arquivo que subiu por engano. */

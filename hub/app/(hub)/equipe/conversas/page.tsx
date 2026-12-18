@@ -11,6 +11,7 @@ import { dataCurta, dataHora, hoje } from "@/lib/formato";
 import { AcoesDaMensagem } from "@/components/AcoesDaMensagem";
 import { ConfirmarReuniao } from "@/components/ConfirmarReuniao";
 import { AnexoDaMensagem } from "@/components/AnexoDaMensagem";
+import { converterMensagem, donoPadrao, nasceConvertida, palpiteTipo, prazoPadrao } from "@/lib/demandas";
 import { TIPOS_CONVERSA, abertasPorLoja, buscarLembretes, buscarMensagens, buscarPessoas, enviarMensagem, marcarLembrete, type TipoConversa } from "@/lib/conversas";
 
 type LojaLista = { id: string; loja: string };
@@ -36,7 +37,17 @@ export default function ConversasDaEquipe() {
   const tudo = () => { recarregarMsgs(); recarregarAbertas(); recarregarLembretes(); };
   const enviar = async () => {
     if (!texto.trim()) return;
-    try { await enviarMensagem(loja === "geral" ? null : loja, tipo, texto, { id: userId, nome: nome.split(" ")[0] }, para || null); setTexto(""); tudo(); } catch (e) { avisar((e as Error).message); }
+    try {
+      const portal = loja === "geral" ? null : loja;
+      const por = { id: userId, nome: nome.split(" ")[0] };
+      const id = await enviarMensagem(portal, tipo, texto, por, para || null);
+      // Pedido que se repete (acesso, suporte), urgente ou "Pedido" já nasce como solicitação, com dono e prazo.
+      if (portal && (tipo === "Pedido" || nasceConvertida(texto, tipo === "Urgente"))) {
+        const t = palpiteTipo(texto);
+        await converterMensagem({ id, portal_id: portal, texto }, t, donoPadrao(t), prazoPadrao(t, tipo === "Urgente"), por).catch(() => undefined);
+      }
+      setTexto(""); tudo();
+    } catch (e) { avisar((e as Error).message); }
   };
   return (
     <>
@@ -80,7 +91,7 @@ export default function ConversasDaEquipe() {
               <span className="linha" style={{ gap: 6 }}><span className={`selo ${m.tipo === "Urgente" ? "erro" : m.tipo === "Pedido" ? "andamento" : "espera"}`}>{m.tipo}</span>{m.status === "concluida" && <span className="selo feito">concluída</span>}</span>
             </div>
             <p style={{ margin: "4px 0", whiteSpace: "pre-wrap" }}>{m.texto}</p>
-            {(m.arquivos ?? []).map((x) => <AnexoDaMensagem key={x.caminho} a={x} />)}
+            {(m.arquivos ?? []).map((x) => <AnexoDaMensagem key={x.caminho} a={x} m={m} aoArquivar={tudo} />)}
             {m.acao?.tipo === "confirmar_reuniao" && <ConfirmarReuniao id={m.id} acao={m.acao} aoFeito={tudo} />}
             <AcoesDaMensagem m={m} pessoas={base.pessoas} por={nome.split(" ")[0]} aoFeito={tudo} />
           </div>

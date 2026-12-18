@@ -663,7 +663,7 @@ function Calendario({ portalId, d, guardar }: { portalId: string; d: DadosMural;
         <span className="mudo">{dia ? `Dia ${dia.slice(8)}:` : "Clique em um dia para marcar um evento."}</span>
         {dia && <>
           <input placeholder="O que acontece" value={txt} onChange={(e) => setTxt(e.target.value)} onKeyDown={(e) => e.key === "Enter" && add()} style={{ flex: 1, minWidth: 160 }} />
-          {CORES_EVENTO.map((cc, i) => <button key={cc} type="button" aria-label={`cor ${i + 1}`} onClick={() => setCor(i)} style={{ width: 22, height: 22, borderRadius: 11, background: cc, border: cor === i ? "3px solid #000" : "1px solid #999" }} />)}
+          {CORES_EVENTO.map((cc, i) => <button key={cc} type="button" aria-label={`cor ${i + 1}`} onClick={() => setCor(i)} style={{ width: 22, height: 22, borderRadius: 11, background: cc, border: cor === i ? "3px solid var(--texto-forte)" : "1px solid var(--borda)" }} />)}
           <button type="button" className="btn p peq" onClick={add}>Marcar</button>
         </>}
       </div>

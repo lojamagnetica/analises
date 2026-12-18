@@ -18,7 +18,7 @@ import { exibirLoja } from "@/lib/nome-loja";
 type Visao = "semana" | "mes" | "dia" | "lista";
 const VISOES: { id: Visao; rotulo: string }[] = [{ id: "semana", rotulo: "Semana" }, { id: "mes", rotulo: "Mês" }, { id: "dia", rotulo: "Dia" }, { id: "lista", rotulo: "Lista" }];
 // Uma cor por agenda (a ordem é a do cadastro em agenda_calendarios).
-const CORES = ["#c0392b", "#2a7de1", "#2e9e6b", "#9b59b6", "#d98a00"];
+const CORES = ["var(--acento)", "var(--texto-forte)", "var(--acento-degrade-vinho)", "var(--texto-apoio)", "var(--acento-degrade-de)"];
 
 /** Do primeiro ao último dia que a tela mostra para a visão e a data escolhidas (a semana começa no domingo). */
 function periodo(visao: Visao, ancora: string) {

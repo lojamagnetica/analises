@@ -6,10 +6,11 @@ import { feriadoNacional } from "./feriados.ts";
 
 /** Os códigos de cada dia, sempre escritos na folha: T trabalha, F folga, FE feriado, FS férias. Tocar no dia passa para o próximo. */
 export const ESCALA = [
-  { c: "T", nome: "Trabalha", cor: "#7BC47F", letra: "#111" },
-  { c: "F", nome: "Folga", cor: "#F2C230", letra: "#111" },
-  { c: "FE", nome: "Feriado", cor: "#D9332B", letra: "#fff" },
-  { c: "FS", nome: "Férias", cor: "#F28C28", letra: "#111" },
+  // Cores da paleta do Hub (trava de cor, 18/12/2026), fixas porque a escala vai impressa no papel.
+  { c: "T", nome: "Trabalha", cor: "#DCC9B8", letra: "#1C100C" },
+  { c: "F", nome: "Folga", cor: "#D9481A", letra: "#FFF8F3" },
+  { c: "FE", nome: "Feriado", cor: "#5A0F0F", letra: "#FFF8F3" },
+  { c: "FS", nome: "Férias", cor: "#1C100C", letra: "#FFF8F3" },
 ];
 /** O código gravado, com o nome antigo de férias ("FÉ") convertido. */
 const gravado = (c: string | undefined) => (c === "FÉ" ? "FS" : c ?? "");

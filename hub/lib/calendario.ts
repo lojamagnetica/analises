@@ -9,10 +9,10 @@ export const MESES_ANO = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Ju
 
 export type TipoCampanha = "lancamento" | "posicionamento" | "mini" | "desconto";
 export const TIPOS_CAMPANHA: { id: TipoCampanha; nome: string; ajuda: string; cor: string }[] = [
-  { id: "lancamento", nome: "Lançamento", ajuda: "Coleção ou novidade que chegou.", cor: "#B8923A" },
-  { id: "posicionamento", nome: "Posicionamento", ajuda: "Mostra quem a loja é, sem falar de preço.", cor: "#2B2620" },
-  { id: "mini", nome: "Mini ativação", ajuda: "Uma data diferente, do jeito da sua marca, curta.", cor: "#8A5326" },
-  { id: "desconto", nome: "Desconto", ajuda: "Giro do estoque parado e liquidação.", cor: "#6B6A62" },
+  { id: "lancamento", nome: "Lançamento", ajuda: "Coleção ou novidade que chegou.", cor: "var(--acento)" },
+  { id: "posicionamento", nome: "Posicionamento", ajuda: "Mostra quem a loja é, sem falar de preço.", cor: "var(--texto-forte)" },
+  { id: "mini", nome: "Mini ativação", ajuda: "Uma data diferente, do jeito da sua marca, curta.", cor: "var(--acento-degrade-vinho)" },
+  { id: "desconto", nome: "Desconto", ajuda: "Giro do estoque parado e liquidação.", cor: "var(--texto-apoio)" },
 ];
 export const FILTRO = ["Combina com a nossa marca", "A nossa cliente se identifica", "Rende história e oferta", "Cabe no momento da loja"];
 

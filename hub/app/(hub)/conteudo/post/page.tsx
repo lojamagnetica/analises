@@ -66,7 +66,7 @@ function ComoVaiFicar({ p, imagens, loja, insta }: { p: Post; imagens: ImagemPos
   const legenda = (p.legenda ?? "").trim();
   const seta = (d: number, lado: "left" | "right") => (
     <button type="button" aria-label={d < 0 ? "Anterior" : "Próximo"} onClick={() => setK((x) => Math.max(0, Math.min(n - 1, x + d)))}
-      style={{ position: "absolute", top: "50%", [lado]: 8, transform: "translateY(-50%)", width: 30, height: 30, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.85)", cursor: "pointer", fontSize: 16, lineHeight: 1 }}>{d < 0 ? "‹" : "›"}</button>
+      style={{ position: "absolute", top: "50%", [lado]: 8, transform: "translateY(-50%)", width: 30, height: 30, borderRadius: "50%", border: 0, background: "rgba(255,255,255,.85)", cursor: "pointer", fontSize: "var(--fs-texto)", lineHeight: 1 }}>{d < 0 ? "‹" : "›"}</button>
   );
   const midia = urls[k]
     ? ehVideo(atual.nome)
@@ -82,9 +82,9 @@ function ComoVaiFicar({ p, imagens, loja, insta }: { p: Post; imagens: ImagemPos
         {!story && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px" }}>
             <span style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)", display: "grid", placeItems: "center" }}>
-              <span style={{ width: 24, height: 24, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", fontSize: 11, fontWeight: 700 }}>{nome.slice(0, 1).toUpperCase()}</span>
+              <span style={{ width: 24, height: 24, borderRadius: "50%", background: "#fff", display: "grid", placeItems: "center", fontSize: "var(--fs-legenda)", fontWeight: 700 }}>{nome.slice(0, 1).toUpperCase()}</span>
             </span>
-            <b style={{ fontSize: 13 }}>{nome}</b>
+            <b style={{ fontSize: "var(--fs-apoio)" }}>{nome}</b>
           </div>
         )}
         <div style={{ position: "relative", aspectRatio: story ? "9 / 16" : "4 / 5", background: "#000" }}>
@@ -92,15 +92,15 @@ function ComoVaiFicar({ p, imagens, loja, insta }: { p: Post; imagens: ImagemPos
           {story && (
             <div style={{ position: "absolute", left: 0, right: 0, top: 0, padding: "8px 10px", background: "linear-gradient(rgba(0,0,0,.35),transparent)", color: "#fff" }}>
               <div style={{ display: "flex", gap: 3, marginBottom: 6 }}>{imagens.map((_, j) => <span key={j} style={{ flex: 1, height: 2, borderRadius: 2, background: j <= k ? "#fff" : "rgba(255,255,255,.4)" }} />)}</div>
-              <b style={{ fontSize: 12.5 }}>{nome}</b>
+              <b style={{ fontSize: "var(--fs-apoio)" }}>{nome}</b>
             </div>
           )}
           {k > 0 && seta(-1, "left")}
           {k < n - 1 && seta(1, "right")}
-          {!story && n > 1 && <span style={{ position: "absolute", top: 10, right: 10, background: "rgba(0,0,0,.6)", color: "#fff", borderRadius: 12, fontSize: 11.5, padding: "2px 8px" }}>{k + 1}/{n}</span>}
+          {!story && n > 1 && <span style={{ position: "absolute", top: 10, right: 10, background: "rgba(0,0,0,.6)", color: "#fff", borderRadius: 12, fontSize: "var(--fs-legenda)", padding: "2px 8px" }}>{k + 1}/{n}</span>}
         </div>
         {!story && (
-          <div style={{ padding: "8px 10px 10px", fontSize: 13 }}>
+          <div style={{ padding: "8px 10px 10px", fontSize: "var(--fs-apoio)" }}>
             {n > 1 && <div style={{ display: "flex", justifyContent: "center", gap: 4, marginBottom: 6 }}>{imagens.map((_, j) => <span key={j} style={{ width: 6, height: 6, borderRadius: "50%", background: j === k ? "#0095f6" : "#c7c7c7" }} />)}</div>}
             {legenda
               ? <div style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}><b>{nome}</b> {tudo || legenda.length <= 120 ? legenda : <>{legenda.slice(0, 120).trimEnd()}… <button type="button" onClick={() => setTudo(true)} style={{ background: "none", border: 0, padding: 0, color: "#737373", cursor: "pointer", font: "inherit" }}>mais</button></>}</div>
@@ -259,7 +259,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
         <h2 style={{ margin: 0 }}>{itens.length && !faltaNoPost(p) ? "Pronto para postar" : "Arquivos do post"}</h2>
         {itens.length > 0 && <button type="button" className="btn p peq" onClick={salvarTodas}>Salvar no celular ({itens.length})</button>}
       </div>
-      <p className="mudo" style={{ fontSize: 14 }}>
+      <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>
         {itens.length
           ? "Na ordem de postagem. Toque na imagem para ver grande antes de baixar. No celular, o botão abre o compartilhar: escolha “Salvar imagens”."
           : "Ainda não tem arquivo neste post. Suba aqui as fotos das peças, o vídeo gravado ou uma arte que você aprovou por fora: fica tudo junto do post."}
@@ -278,8 +278,8 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
               <button type="button" className="btn s peq" onClick={() => postImagemBaixar(i).catch((e) => setMsg(e.message))}>Baixar {k + 1}</button>
               {i.modelo_id
                 ? <button type="button" className="btn s peq" onClick={() => abrirEditor(i)}>Editar o card</button>
-                : !ehVideo(i.nome) && <small className="mudo" style={{ fontSize: 11.5, lineHeight: 1.3 }}>Arte pronta da equipe. Viu um erro? Avise a Claudia: a equipe corrige.</small>}
-              <div className="linha entre" style={{ fontSize: 11.5 }}>
+                : !ehVideo(i.nome) && <small className="mudo" style={{ fontSize: "var(--fs-legenda)", lineHeight: 1.3 }}>Arte pronta da equipe. Viu um erro? Avise a Claudia: a equipe corrige.</small>}
+              <div className="linha entre" style={{ fontSize: "var(--fs-legenda)" }}>
                 <span className="linha" style={{ gap: 6 }}>
                   {k > 0 && <button type="button" className="link-loja" onClick={() => mover(k, -1)} aria-label="Mover para antes">←</button>}
                   {k < itens.length - 1 && <button type="button" className="link-loja" onClick={() => mover(k, 1)} aria-label="Mover para depois">→</button>}
@@ -293,15 +293,15 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
       {ver !== null && itens[ver] && (
         <div role="dialog" aria-label={`Arquivo ${ver + 1} de ${itens.length}`} onClick={() => setVer(null)}
           style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(12,12,12,.92)", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "56px 12px 16px" }}>
-          <button type="button" onClick={() => setVer(null)} aria-label="Fechar" style={{ position: "absolute", top: 10, right: 14, background: "none", border: 0, color: "#fff", fontSize: 30, cursor: "pointer" }}>×</button>
-          <div style={{ position: "absolute", top: 18, left: 0, right: 0, textAlign: "center", color: "#fff", fontSize: 14 }}>{ver + 1} de {itens.length}</div>
+          <button type="button" onClick={() => setVer(null)} aria-label="Fechar" style={{ position: "absolute", top: 10, right: 14, background: "none", border: 0, color: "#fff", fontSize: "var(--fs-numero)", cursor: "pointer" }}>×</button>
+          <div style={{ position: "absolute", top: 18, left: 0, right: 0, textAlign: "center", color: "#fff", fontSize: "var(--fs-texto-p)" }}>{ver + 1} de {itens.length}</div>
           <div onClick={(e) => e.stopPropagation()} style={{ display: "flex", alignItems: "center", gap: 8, maxWidth: "100%", flex: 1, minHeight: 0 }}>
-            <button type="button" onClick={() => setVer(Math.max(0, ver - 1))} disabled={ver === 0} aria-label="Anterior" style={{ background: "none", border: 0, color: "#fff", fontSize: 34, cursor: "pointer", opacity: ver === 0 ? 0.25 : 1 }}>‹</button>
+            <button type="button" onClick={() => setVer(Math.max(0, ver - 1))} disabled={ver === 0} aria-label="Anterior" style={{ background: "none", border: 0, color: "#fff", fontSize: "var(--fs-numero-g)", cursor: "pointer", opacity: ver === 0 ? 0.25 : 1 }}>‹</button>
             {ehVideo(itens[ver].nome)
               ? <video src={urls[itens[ver].path]} controls playsInline autoPlay style={{ maxWidth: "calc(100vw - 100px)", maxHeight: "calc(100vh - 140px)", borderRadius: 6, background: "#000" }} />
               // eslint-disable-next-line @next/next/no-img-element
               : <img src={urls[itens[ver].path]} alt={`Arquivo ${ver + 1}`} style={{ maxWidth: "calc(100vw - 100px)", maxHeight: "calc(100vh - 140px)", objectFit: "contain", borderRadius: 6 }} />}
-            <button type="button" onClick={() => setVer(Math.min(itens.length - 1, ver + 1))} disabled={ver === itens.length - 1} aria-label="Próximo" style={{ background: "none", border: 0, color: "#fff", fontSize: 34, cursor: "pointer", opacity: ver === itens.length - 1 ? 0.25 : 1 }}>›</button>
+            <button type="button" onClick={() => setVer(Math.min(itens.length - 1, ver + 1))} disabled={ver === itens.length - 1} aria-label="Próximo" style={{ background: "none", border: 0, color: "#fff", fontSize: "var(--fs-numero-g)", cursor: "pointer", opacity: ver === itens.length - 1 ? 0.25 : 1 }}>›</button>
           </div>
           <button type="button" className="btn p peq" style={{ marginTop: 12 }} onClick={(e) => { e.stopPropagation(); postImagemBaixar(itens[ver]).catch((er) => setMsg(er.message)); }}>Baixar {ver + 1}</button>
         </div>
@@ -309,7 +309,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
       {editando && (
         <div className="card mt" style={{ borderColor: "var(--accent, #7A1E2A)" }}>
           <div className="linha entre"><b>Editar o card · {editando.modelo.nome}</b></div>
-          <p className="mudo" style={{ fontSize: 13.5 }}>Troque o texto e veja o card mudar ao lado. Ao salvar, o card novo entra no lugar deste, na mesma ordem.</p>
+          <p className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Troque o texto e veja o card mudar ao lado. Ao salvar, o card novo entra no lugar deste, na mesma ordem.</p>
           <ModeloEditor key={editando.img.path} modelo={editando.modelo} inicial={editando.img.valores} aoSalvar={salvarCard} aoFechar={() => setEditando(null)} />
         </div>
       )}
@@ -317,14 +317,14 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
         // Reels sem o vídeo: um lugar claro para subir o vídeo pronto, junto da capa.
         <label className="card mt" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 16, borderStyle: "dashed", borderColor: "var(--accent, #7A1E2A)" }}>
           <b>Falta o vídeo do Reels</b>
-          <div className="mudo" style={{ fontSize: 13.5, marginTop: 4 }}>Toque aqui para subir o vídeo pronto. Ele fica junto da capa e você baixa tudo daqui na hora de postar.</div>
+          <div className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 4 }}>Toque aqui para subir o vídeo pronto. Ele fica junto da capa e você baixa tudo daqui na hora de postar.</div>
           <input type="file" accept="video/*" hidden onChange={(e) => { subir(e.target.files); e.target.value = ""; }} />
         </label>
       )}
       {plano.length > 0 && !editando && (
         <div className="mt" style={{ borderTop: "1px solid var(--line, #e5e0d8)", paddingTop: 12 }}>
           <div className="linha entre"><b>Monte o carrossel aqui</b><span className={`selo ${prontos === plano.length ? "feito" : "andamento"}`}>{prontos} de {plano.length} slides prontos</span></div>
-          <p className="mudo" style={{ fontSize: 13.5, margin: "4px 0 10px" }}>São {plano.length} slides, na ordem em que aparecem no Instagram. Toque em cada número, coloque as suas fotos e o texto e salve. Quando todos estiverem prontos, toque em qualquer imagem acima para ver o carrossel inteiro, passando com as setas, e depois é só salvar no celular e postar.</p>
+          <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 10px" }}>São {plano.length} slides, na ordem em que aparecem no Instagram. Toque em cada número, coloque as suas fotos e o texto e salve. Quando todos estiverem prontos, toque em qualquer imagem acima para ver o carrossel inteiro, passando com as setas, e depois é só salvar no celular e postar.</p>
           <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6 }}>
             {plano.map((v) => {
               const feito = doSlide(v.n);
@@ -336,9 +336,9 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
                   {feito && urls[feito.path]
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={urls[feito.path]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                    : <span style={{ display: "grid", placeItems: "center", height: "100%", padding: 6 }}><b style={{ fontSize: 26 }}>{v.n}</b><small style={{ fontSize: 10.5, lineHeight: 1.2 }}>{v.modelo.nome.replace(/^[^·]+·\s*/, "")}</small></span>}
-                  <span style={{ position: "absolute", left: 4, top: 4, background: feito ? "var(--ok, #2e7d32)" : "rgba(0,0,0,.55)", color: "#fff", borderRadius: 10, fontSize: 11, padding: "1px 6px" }}>{feito ? `✓ ${v.n}` : v.n}</span>
-                  {rascunhos[`slide-${v.n}`] && !feito && <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "#fff8e1", fontSize: 10 }}>não salvo</span>}
+                    : <span style={{ display: "grid", placeItems: "center", height: "100%", padding: 6 }}><b style={{ fontSize: "var(--fs-numero)" }}>{v.n}</b><small style={{ fontSize: "var(--fs-legenda)", lineHeight: 1.2 }}>{v.modelo.nome.replace(/^[^·]+·\s*/, "")}</small></span>}
+                  <span style={{ position: "absolute", left: 4, top: 4, background: feito ? "var(--ok, #2e7d32)" : "rgba(0,0,0,.55)", color: "#fff", borderRadius: 10, fontSize: "var(--fs-legenda)", padding: "1px 6px" }}>{feito ? `✓ ${v.n}` : v.n}</span>
+                  {rascunhos[`slide-${v.n}`] && !feito && <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "#fff8e1", fontSize: "var(--fs-legenda)" }}>não salvo</span>}
                 </button>
               );
             })}
@@ -346,7 +346,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
           {vagaAtual && (
             <div className="card mt" style={{ borderColor: "var(--accent, #7A1E2A)" }}>
               <b>Slide {vagaAtual.n} de {plano.length} · {vagaAtual.modelo.nome.replace(/^[^·]+·\s*/, "")}</b>
-              {doSlide(vagaAtual.n) && <p className="mudo" style={{ fontSize: 13, margin: "4px 0 0" }}>Este slide já está pronto. Mude o que quiser e salve: o novo entra no lugar.</p>}
+              {doSlide(vagaAtual.n) && <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 0" }}>Este slide já está pronto. Mude o que quiser e salve: o novo entra no lugar.</p>}
               <ModeloEditor key={`slide-${vagaAtual.n}`} modelo={vagaAtual.modelo} inicial={doSlide(vagaAtual.n)?.valores ?? vagaAtual.valores} rascunho={rascunhos[`slide-${vagaAtual.n}`]}
                 aoMudar={(val) => guardarRascunho(`slide-${vagaAtual.n}`, val)} rotuloSalvar={`Salvar o slide ${vagaAtual.n}`} aoSalvar={salvarSlide} aoFechar={() => setVaga(null)} />
             </div>
@@ -356,7 +356,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
       {modelos.length > 0 && !editando && plano.length === 0 && (
         <div className="mt" style={{ borderTop: "1px solid var(--line, #e5e0d8)", paddingTop: 12 }}>
           <b>Montar aqui no Hub</b>
-          <p className="mudo" style={{ fontSize: 13.5, margin: "4px 0 8px" }}>Toque no modelo, coloque as suas fotos e o texto e salve: o card entra em “Pronto para postar”, na ordem. Monte um slide de cada vez.</p>
+          <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 8px" }}>Toque no modelo, coloque as suas fotos e o texto e salve: o card entra em “Pronto para postar”, na ordem. Monte um slide de cada vez.</p>
           <div className="chips">
             {sugeridos.map((m, k) => <button key={m.id} type="button" className={`chip${criando?.id === m.id ? " on" : ""}`} onClick={() => setCriando(m)}>{sugeridos.length > 1 ? `${k + 1} · ` : ""}{m.nome.replace(/^[^·]+·\s*/, "")}{rascunhos[m.id] ? " · não salvo" : ""}</button>)}
             {(outros || !sugeridos.length) && resto.map((m) => <button key={m.id} type="button" className={`chip${criando?.id === m.id ? " on" : ""}`} onClick={() => setCriando(m)}>{m.nome}{rascunhos[m.id] ? " · não salvo" : ""}</button>)}
@@ -365,7 +365,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
           {criando && (
             <div className="card mt" style={{ borderColor: "var(--accent, #7A1E2A)" }}>
               <b>{criando.nome}</b>
-              {rascunhos[criando.id] && <p className="mudo" style={{ fontSize: 13, margin: "4px 0 0" }}>Voltou de onde você parou. Toque em “Salvar no post” para o card entrar em “Pronto para postar”.</p>}
+              {rascunhos[criando.id] && <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 0" }}>Voltou de onde você parou. Toque em “Salvar no post” para o card entrar em “Pronto para postar”.</p>}
               <ModeloEditor key={criando.id} modelo={criando} rascunho={rascunhos[criando.id]} aoMudar={(val) => guardarRascunho(criando.id, val)} aoSalvar={criarCard} aoFechar={() => setCriando(null)} />
             </div>
           )}
@@ -397,8 +397,8 @@ function BlocoTexto({ titulo, texto, copiar, borda, ajuda, lista, aoSalvar, vazi
         <h2 style={{ margin: 0 }}>{titulo}</h2>
         <span className="linha" style={{ gap: 10 }}>
           {texto && edit === null && copiar && <Copiar texto={texto} rotulo={copiar} />}
-          {edit === null && <button type="button" className="link-loja" style={{ fontSize: 13.5 }} onClick={() => setEdit(texto)}>{texto ? "editar" : "escrever"}</button>}
-          {texto && edit === null && <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13.5 }} onClick={async () => { if ((await confirmar(`Excluir o texto de "${titulo}"? Não dá para desfazer.`))) salvar(""); }}>excluir</button>}
+          {edit === null && <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} onClick={() => setEdit(texto)}>{texto ? "editar" : "escrever"}</button>}
+          {texto && edit === null && <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: "var(--fs-apoio)" }} onClick={async () => { if ((await confirmar(`Excluir o texto de "${titulo}"? Não dá para desfazer.`))) salvar(""); }}>excluir</button>}
         </span>
       </div>
       {ajuda && edit === null && texto && <p className="ajuda">{ajuda}</p>}
@@ -414,7 +414,7 @@ function BlocoTexto({ titulo, texto, copiar, borda, ajuda, lista, aoSalvar, vazi
       ) : texto ? (
         lista
           ? <ol style={{ margin: "8px 0 0 18px", padding: 0, display: "grid", gap: 6 }}>{passos.map((s, k) => <li key={k}>{s}</li>)}</ol>
-          : <div style={{ whiteSpace: "pre-wrap", marginTop: 8, fontSize: 15, lineHeight: 1.5, overflowWrap: "anywhere" }}>{comLinks(texto)}</div>
+          : <div style={{ whiteSpace: "pre-wrap", marginTop: 8, fontSize: "var(--fs-texto)", lineHeight: 1.5, overflowWrap: "anywhere" }}>{comLinks(texto)}</div>
       ) : <p className="mudo" style={{ marginTop: 8 }}>{vazio ?? "Sem texto."}</p>}
       {msg && <div className="aviso mt">{msg}</div>}
     </div>
@@ -526,7 +526,7 @@ function PostDaLoja() {
       {p.status === "Publicado" && (
         <div className="card mb">
           <h2>Resultado</h2>
-          <p className="mudo" style={{ fontSize: 14 }}>Dois ou três dias depois de postar, anote o que o Instagram mostra.</p>
+          <p className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>Dois ou três dias depois de postar, anote o que o Instagram mostra.</p>
           <div className="grade g4" style={{ gap: "0 8px" }}>
             <div><label className="rotulo">Alcance</label><input type="number" min={0} defaultValue={p.alcance ?? ""} onBlur={salvarNum("alcance")} /></div>
             <div><label className="rotulo">Envios</label><input type="number" min={0} defaultValue={p.envios ?? ""} onBlur={salvarNum("envios")} /></div>

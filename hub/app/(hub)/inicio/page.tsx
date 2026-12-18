@@ -30,6 +30,7 @@ import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
 import { QuadroDoMes } from "@/components/QuadroDoMes";
 import { gamificacaoLigada } from "@/lib/vez";
 import { analisePendente } from "@/lib/instagram";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const ATALHOS = [
   // O Planner de gestão saiu dos atalhos: fica só no menu lateral (MILA, 11/12/2026).
@@ -215,8 +216,8 @@ export default function Inicio() {
             {/* PLANEJE do mês seguinte: o prazo de envio para a Camilla (dia 20) à vista, ou o enviado ✓. */}
             {a.href.startsWith("/planeje/mes") && !trancado(a.href) && (
               planoProx && planoProx.status !== "rascunho"
-                ? <small style={{ color: "var(--feito)", fontWeight: 700, fontSize: 11.5 }}>Enviado ✓</small>
-                : <small style={{ color: "var(--red)", fontWeight: 700, fontSize: 11.5, lineHeight: 1.25 }}>
+                ? <small style={{ color: "var(--feito)", fontWeight: 700, fontSize: "var(--fs-legenda)" }}>Enviado ✓</small>
+                : <small style={{ color: "var(--red)", fontWeight: 700, fontSize: "var(--fs-legenda)", lineHeight: 1.25 }}>
                     {Number(hoje().slice(8)) > 20 ? "Prazo passou: envie hoje" : `Planeje e envie para a Camilla até 20/${hoje().slice(5, 7)}`}
                   </small>
             )}
@@ -241,7 +242,7 @@ export default function Inicio() {
       {/* A foto é a oficial do segmento da loja (Empresa › Marca), nunca subida pela loja; sem foto, a seda bordô. */}
       <div className="heroi compacto mt" style={estiloCapa(fotoDoSegmento(fotosSeg, segmentoDaLoja(portal)))}>
         <div className="heroi-saudacao">
-          <h1 title={portal.lojas?.length > 1 ? `Hub da ${portal.lojas.join(" e ")}` : `Hub da ${portal.loja}`}>
+          <h1 title={portal.lojas?.length > 1 ? `Hub da ${portal.lojas.map(exibirLoja).join(" e ")}` : `Hub da ${exibirLoja(portal.loja)}`}>
             {socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}
           </h1>
         </div>
@@ -253,7 +254,7 @@ export default function Inicio() {
             <div className="foco-texto">
               <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.78)" }}>Contrato de Foco · o resultado nº 1</small>
               {/* No Início vai a versão curta; o contrato completo fica no Diagnóstico. */}
-              <b style={{ display: "block", marginTop: 2, lineHeight: 1.2, fontFamily: "var(--font-marca)", fontSize: 18, fontWeight: 600 }}>{foco.curto?.trim() || foco.resultado}</b>
+              <b style={{ display: "block", marginTop: 2, lineHeight: 1.2, fontFamily: "var(--font-marca)", fontSize: "var(--fs-cartao)", fontWeight: 600 }}>{foco.curto?.trim() || foco.resultado}</b>
             </div>
             <div className="foco-linha">
               <span>{foco.de_acordo_em ? `✓ De acordo em ${dataCurta(foco.de_acordo_em.slice(0, 10))} · ver o contrato` : equipe ? "Esperando o de acordo da loja" : "Falta o seu de acordo · toque para ver"}</span>

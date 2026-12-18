@@ -34,11 +34,11 @@ export default function Vendedoras() {
           const meta = Number(m[v] ?? 0);
           return (
             <div key={v} className="card card-borda" style={{ ["--c" as string]: meta && hojeN < meta ? "var(--red)" : "var(--line)" }}>
-              <div className="linha entre"><b style={{ fontSize: 16 }}>{v}</b><small className="mudo">{meus.length} lojistas</small></div>
+              <div className="linha entre"><b style={{ fontSize: "var(--fs-texto)" }}>{v}</b><small className="mudo">{meus.length} lojistas</small></div>
               <small className="mudo">{moeda(meus.reduce((s, c) => s + Number(c.total_ano), 0))} no ano · projeção {moeda(meus.reduce((s, c) => s + Number(c.projecao ?? 0), 0))} · {meus.filter((c) => situacao(c) === "ativo").length} ativos · <span style={{ color: parados.length ? "var(--red)" : undefined }}>{parados.length} parados</span></small>
               <div className="grade g2 mt" style={{ gap: 8 }}>
-                <div className="kpi"><small>Contatos hoje</small><b style={{ fontSize: 22 }}>{hojeN}{meta ? ` / ${meta}` : ""}</b></div>
-                <div className="kpi"><small>Na semana</small><b style={{ fontSize: 22 }}>{semana}{meta ? ` / ${meta * 5}` : ""}</b></div>
+                <div className="kpi"><small>Contatos hoje</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{hojeN}{meta ? ` / ${meta}` : ""}</b></div>
+                <div className="kpi"><small>Na semana</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{semana}{meta ? ` / ${meta * 5}` : ""}</b></div>
               </div>
               <label className="ajuda" style={{ display: "block", marginTop: 8 }}>Meta de contatos por dia
                 <input type="number" min={0} value={m[v] ?? ""} onChange={(e) => setMetas({ ...m, [v]: Number(e.target.value) })} />

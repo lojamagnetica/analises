@@ -33,7 +33,7 @@ function Bloco({ c, portalId }: { c: Ciclo; portalId: string }) {
         <>
           <div className="linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
             <small className="mudo">Missão da semana {semana} de {c.semanas}</small>
-            <Link className="link-loja" href="/ciclo" style={{ fontSize: 13 }}>ver o placar dos 90 dias</Link>
+            <Link className="link-loja" href="/ciclo" style={{ fontSize: "var(--fs-apoio)" }}>ver o placar dos 90 dias</Link>
           </div>
           <div><b>{missao.titulo}</b></div>
           {missao.oque && <p style={{ margin: "4px 0 0" }}>{missao.oque}</p>}
@@ -55,7 +55,7 @@ function Bloco({ c, portalId }: { c: Ciclo; portalId: string }) {
           ))}
           {feitos.length > 0 && (
             <details style={{ marginTop: 6 }}>
-              <summary className="mudo" style={{ cursor: "pointer", fontSize: 12 }}>Feito ({feitos.length}) · ver ou desmarcar</summary>
+              <summary className="mudo" style={{ cursor: "pointer", fontSize: "var(--fs-legenda)" }}>Feito ({feitos.length}) · ver ou desmarcar</summary>
               {RITUAL.filter((r) => feitos.includes(r.chave)).map((r) => (
                 <label key={r.chave} className="marcar" style={{ gap: 10 }}>
                   <input type="checkbox" checked onChange={(e) => passo(r.chave, e.target.checked)} aria-label={r.titulo} />

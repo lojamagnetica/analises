@@ -13,7 +13,7 @@ function Lista({ titulo, itens, editavel, marcar, aoMudar }: { titulo: string; i
   if (!editavel && !itens.length) return null;
   return (
     <div className="mt">
-      <b style={{ fontSize: 14 }}>{titulo}</b>
+      <b style={{ fontSize: "var(--fs-texto-p)" }}>{titulo}</b>
       {itens.map((it) => (
         <div key={it.id} className="linha" style={{ gap: 8, alignItems: "flex-start", marginTop: 4 }}>
           {marcar
@@ -21,7 +21,7 @@ function Lista({ titulo, itens, editavel, marcar, aoMudar }: { titulo: string; i
                 onChange={() => aoMudar(itens.map((x) => (x.id === it.id ? { ...x, feito: !x.feito } : x)))} />
             : <span aria-hidden="true">•</span>}
           <span style={{ flex: 1, textDecoration: it.feito ? "line-through" : undefined, opacity: it.feito ? 0.6 : 1 }}>{it.texto}</span>
-          {editavel && <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: 13 }} onClick={async () => { if ((await confirmar(`Tirar "${it.texto}"?`))) aoMudar(itens.filter((x) => x.id !== it.id)); }}>Tirar</button>}
+          {editavel && <button type="button" className="link-loja" style={{ color: "var(--red)", fontSize: "var(--fs-apoio)" }} onClick={async () => { if ((await confirmar(`Tirar "${it.texto}"?`))) aoMudar(itens.filter((x) => x.id !== it.id)); }}>Tirar</button>}
         </div>
       ))}
       {editavel && (

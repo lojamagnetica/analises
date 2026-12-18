@@ -12,6 +12,7 @@ import { dataHora, dia, hoje, moeda } from "@/lib/formato";
 import { FORMAS, diaDaSemana, fimDoMes, mesDeHoje, nomeMes, problemasDoCaixa, somarMes, type Caixa } from "@/lib/caixa";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { diaDeLoja, feriadoNacional } from "@/lib/feriados";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Lancado = Caixa & { lancado_por: string | null; corrigido_por: string | null; created_at: string; atualizado_em: string | null };
 type VendaLink = { id: string; dia: string; canal: string; valor: number; pecas: number | null; quem: string | null; created_at: string };
@@ -136,7 +137,7 @@ export default function ConferenciaDoCaixa() {
           return (
             <div key={c.id} className="card card-borda mb" style={{ ["--c" as string]: problemas.length ? "var(--orange)" : "var(--feito)" }}>
               <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-                <b style={{ textTransform: "capitalize" }}>{diaDaSemana(d)} · {dia(d)}{c.loja ? ` · ${c.loja}` : ""}{feriadoNacional(d) ? ` · ${feriadoNacional(d)}` : ""}</b>
+                <b style={{ textTransform: "capitalize" }}>{diaDaSemana(d)} · {dia(d)}{c.loja ? ` · ${exibirLoja(c.loja)}` : ""}{feriadoNacional(d) ? ` · ${feriadoNacional(d)}` : ""}</b>
                 <b style={NUM}>{moeda(c.faturamento)}</b>
               </div>
               <div className="mudo" style={NUM}>{c.vendas} {c.vendas === 1 ? "venda" : "vendas"} · {c.pecas} {c.pecas === 1 ? "peça" : "peças"}</div>

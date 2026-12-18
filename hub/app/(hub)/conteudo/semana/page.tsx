@@ -48,7 +48,7 @@ function Mes({ inicio, posts, datas, lancamentos, aoMudarMes, aoAbrirDia }: {
         </div>
         <small className="mudo">{plural(doMes.length, "post")} no mês · {plural(doMes.filter((p) => p.status === "Publicado").length, "publicado")}</small>
       </div>
-      <div className="linha mt" style={{ gap: 10, fontSize: 12.5 }}>
+      <div className="linha mt" style={{ gap: 10, fontSize: "var(--fs-apoio)" }}>
         {OBJETIVOS.map((o) => <span key={o} className="linha" style={{ gap: 4 }}><i className="mes-ponto" style={{ ["--c" as string]: COR_OBJETIVO[o] }} />{o}</span>)}
         <span className="mudo">{STATUS.map((x, i) => <span key={x} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>{i ? " · " : ""}<Icone nome={ICONE_STATUS[x]} tamanho={14} />{x}</span>)}</span>
       </div>
@@ -81,7 +81,7 @@ function Mes({ inicio, posts, datas, lancamentos, aoMudarMes, aoAbrirDia }: {
 const prontoParaPostar = (p: Post) => p.status !== "Publicado" && (p.imagens?.length ?? 0) > 0 && !faltaNoPost(p) && !temPassoDaLoja(p);
 function SeloPost({ p }: { p: Post }) {
   const pronto = prontoParaPostar(p);
-  return <span className={`selo ${p.status === "Publicado" || pronto ? "feito" : p.status === "Ideia" ? "espera" : "andamento"}`} style={{ fontSize: 11 }}>{pronto ? "Pronto" : p.status}</span>;
+  return <span className={`selo ${p.status === "Publicado" || pronto ? "feito" : p.status === "Ideia" ? "espera" : "andamento"}`} style={{ fontSize: "var(--fs-legenda)" }}>{pronto ? "Pronto" : p.status}</span>;
 }
 
 /** O que significa cada selo do post, em palavras da loja. */
@@ -117,11 +117,11 @@ function PostsDeHoje({ posts }: { posts: Post[] }) {
         </div>
       )}
       <details style={{ marginTop: 10 }}>
-        <summary style={{ cursor: "pointer", fontSize: 13.5 }}>O que quer dizer cada selo?</summary>
-        <ul style={{ margin: "6px 0 0 18px", padding: 0, fontSize: 13.5, display: "grid", gap: 4 }}>
-          <li><span className="selo feito" style={{ fontSize: 11 }}>Pronto</span> a arte ou o vídeo já estão prontos. Abra, toque em “Salvar no celular” e poste.</li>
-          <li><span className="selo andamento" style={{ fontSize: 11 }}>Roteiro</span> tem um passo seu antes de postar: gravar, fotografar ou montar o card. O post diz o que fazer.</li>
-          <li><span className="selo espera" style={{ fontSize: 11 }}>Ideia</span> sugestão do Hub para você adaptar. O que está entre [ ] você troca pelas suas peças; o que está entre ( ) é dica de gravação e não vai no vídeo.</li>
+        <summary style={{ cursor: "pointer", fontSize: "var(--fs-apoio)" }}>O que quer dizer cada selo?</summary>
+        <ul style={{ margin: "6px 0 0 18px", padding: 0, fontSize: "var(--fs-apoio)", display: "grid", gap: 4 }}>
+          <li><span className="selo feito" style={{ fontSize: "var(--fs-legenda)" }}>Pronto</span> a arte ou o vídeo já estão prontos. Abra, toque em “Salvar no celular” e poste.</li>
+          <li><span className="selo andamento" style={{ fontSize: "var(--fs-legenda)" }}>Roteiro</span> tem um passo seu antes de postar: gravar, fotografar ou montar o card. O post diz o que fazer.</li>
+          <li><span className="selo espera" style={{ fontSize: "var(--fs-legenda)" }}>Ideia</span> sugestão do Hub para você adaptar. O que está entre [ ] você troca pelas suas peças; o que está entre ( ) é dica de gravação e não vai no vídeo.</li>
         </ul>
       </details>
     </div>
@@ -146,12 +146,12 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
         <small><b>{p.formato}</b> · {p.hora ?? ""}</small>
         <SeloPost p={p} />
       </div>
-      <div style={{ fontWeight: 700, margin: "6px 0 2px", fontSize: 14 }}>{p.gancho || p.tema}</div>
+      <div style={{ fontWeight: 700, margin: "6px 0 2px", fontSize: "var(--fs-texto-p)" }}>{p.gancho || p.tema}</div>
       <small className="mudo">{p.tema}</small>
       {(p.imagens?.length ?? 0) > 0 && (faltaNoPost(p)
-        ? <div className="mt"><span className="selo andamento" style={{ fontSize: 11 }}>Falta: {faltaNoPost(p)}</span></div>
-        : <div className="mt"><span className="selo feito" style={{ fontSize: 11 }}>Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
-      {temPassoDaLoja(p) && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: 11 }}>Tem um passo para você</span></div>}
+        ? <div className="mt"><span className="selo andamento" style={{ fontSize: "var(--fs-legenda)" }}>Falta: {faltaNoPost(p)}</span></div>
+        : <div className="mt"><span className="selo feito" style={{ fontSize: "var(--fs-legenda)" }}>Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
+      {temPassoDaLoja(p) && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: "var(--fs-legenda)" }}>Tem um passo para você</span></div>}
       <div className="linha mt" style={{ gap: 6 }}>
         <Link className="btn p peq" href={`/conteudo/post?id=${p.id}`}>Abrir</Link>
         <button type="button" className="btn s peq" onClick={() => setAberto(!aberto)}>{aberto ? "Fechar edição" : "Editar aqui"}</button>
@@ -286,10 +286,10 @@ export default function Semana() {
         <div className="card mb card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
           <div className="linha entre">
             <b>Foco da semana · plano de {mesDoPlano(plano.mes).toLowerCase()}</b>
-            <Link className="link-loja" style={{ fontSize: 13.5 }} href={`/planeje/mes?m=${plano.mes}`}>Abrir o plano →</Link>
+            <Link className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} href={`/planeje/mes?m=${plano.mes}`}>Abrir o plano →</Link>
           </div>
           <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{semanaPlano.foco}</div>
-          {semanaPlano.conteudo?.trim() && <div className="mudo" style={{ whiteSpace: "pre-wrap", marginTop: 6, fontSize: 14 }}><b>Conteúdo planejado:</b> {semanaPlano.conteudo}</div>}
+          {semanaPlano.conteudo?.trim() && <div className="mudo" style={{ whiteSpace: "pre-wrap", marginTop: 6, fontSize: "var(--fs-texto-p)" }}><b>Conteúdo planejado:</b> {semanaPlano.conteudo}</div>}
           {destaques.length > 0 && <p className="ajuda" style={{ marginBottom: 0 }}>O &quot;Montar a minha semana&quot; já coloca os seus produtos em destaque ({destaques.join(", ")}) nos posts.</p>}
         </div>
       )}
@@ -298,7 +298,7 @@ export default function Semana() {
         <div className="card mb card-borda" style={{ ["--c" as string]: "var(--accent)" }}>
           <div className="linha entre"><b>Lista de gravação em lote · {reels.length} posts</b><Copiar texto={listaGravacao} rotulo="Copiar lista" /></div>
           <p className="ajuda">Uma manhã no provador, com luz natural, rende a semana. Separe as peças antes e grave na ordem.</p>
-          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 13.5, margin: 0 }}>{listaGravacao}</pre>
+          <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-apoio)", margin: 0 }}>{listaGravacao}</pre>
         </div>
       )}
 
@@ -335,7 +335,7 @@ export default function Semana() {
       )}
 
       <details className="card mt">
-        <summary style={{ cursor: "pointer" }}><b>Ajustes da programação</b> <span className="mudo" style={{ fontSize: 13.5 }}>· dias, horário, cadência e série fixa</span></summary>
+        <summary style={{ cursor: "pointer" }}><b>Ajustes da programação</b> <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>· dias, horário, cadência e série fixa</span></summary>
         <label className="rotulo">Dias de postar</label>
         <div className="chips">
           {[1, 2, 3, 4, 5, 6, 0].map((d) => {

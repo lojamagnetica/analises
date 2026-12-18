@@ -108,7 +108,7 @@ export default function LinkDaBio() {
               <div className="card mb">
                 <h3 style={{ marginTop: 0 }}>Perfil</h3>
                 <div className="linha" style={{ gap: 12 }}>
-                  <span className="avatar grande" style={{ width: 72, height: 72, fontSize: 26 }}>
+                  <span className="avatar grande" style={{ width: 72, height: 72, fontSize: "var(--fs-numero)" }}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     {p.perfil.foto ? <img src={p.perfil.foto} alt="" /> : (p.perfil.nome || "?").charAt(0).toUpperCase()}
                   </span>
@@ -119,7 +119,7 @@ export default function LinkDaBio() {
                       try { mudar({ perfil: { ...p.perfil, foto: await fotoPequena(f) } }); } catch (x) { setAviso({ ok: false, texto: (x as Error).message }); }
                     }} />
                   </label>
-                  {p.perfil.foto && <button type="button" className="link-loja" style={{ fontSize: 13.5, color: "var(--red)" }} onClick={async () => { if ((await confirmar("Tirar a foto da página?"))) mudar({ perfil: { ...p.perfil, foto: null } }); }}>Tirar a foto</button>}
+                  {p.perfil.foto && <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)", color: "var(--red)" }} onClick={async () => { if ((await confirmar("Tirar a foto da página?"))) mudar({ perfil: { ...p.perfil, foto: null } }); }}>Tirar a foto</button>}
                 </div>
                 <div className="grade g2" style={{ gap: "0 12px" }}>
                   <div><label className="rotulo" htmlFor="bio-nome">Nome</label><input id="bio-nome" type="text" value={p.perfil.nome} onChange={(e) => mudar({ perfil: { ...p.perfil, nome: e.target.value } })} /></div>

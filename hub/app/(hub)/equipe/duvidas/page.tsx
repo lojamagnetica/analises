@@ -9,6 +9,7 @@ import {
   STATUS, aberta, buscarCaixa, buscarEquipe, mensagensDe, mudarResponsavel, mudarStatus, prazoTexto, desde, responder, virarTarefa,
   type Solicitacao, type Status,
 } from "@/lib/assistente";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Conversa = { portal_id: string; loja: string; tipo: string; inicio: string | null; lista: Solicitacao[]; ultima: string; abertas: number; urgente: boolean };
 
@@ -71,7 +72,7 @@ export default function CaixaAssistente() {
                 <button key={c.portal_id} type="button" className={`wa-loja ${atual?.portal_id === c.portal_id ? "on" : ""}`} onClick={() => setEscolhida(c.portal_id)}>
                   <span className="ini">{c.loja.slice(0, 1).toUpperCase()}</span>
                   <span style={{ minWidth: 0 }}>
-                    <b>{c.loja}</b>{c.urgente && <span className="selo alerta" style={{ marginLeft: 6 }}>urgente</span>}
+                    <b>{exibirLoja(c.loja)}</b>{c.urgente && <span className="selo alerta" style={{ marginLeft: 6 }}>urgente</span>}
                     <small>{ultimaMsg ? (ultimaMsg.da_loja ? "" : "Você: ") + (ultimaMsg.texto || (ultimaMsg.audio ? "Áudio" : "")) : ""}</small>
                   </span>
                   {c.abertas > 0 && <span className="num">{c.abertas}</span>}
@@ -91,7 +92,7 @@ export default function CaixaAssistente() {
                 <div className="wa-topo">
                   <span className="ini avatar-camilla" style={{ background: "rgba(255,255,255,.25)" }}>{atual.loja.slice(0, 1).toUpperCase()}</span>
                   <div>
-                    <button type="button" className="link-loja" style={{ color: "inherit", fontSize: 16 }} onClick={() => abrirPortal(atual.portal_id, "/equipe/portal")}>{atual.loja}</button>
+                    <button type="button" className="link-loja" style={{ color: "inherit", fontSize: "var(--fs-texto)" }} onClick={() => abrirPortal(atual.portal_id, "/equipe/portal")}>{exibirLoja(atual.loja)}</button>
                     <small style={{ display: "block" }}>{atual.tipo}{espera ? ` · prazo ${espera.texto}` : ""}</small>
                   </div>
                 </div>

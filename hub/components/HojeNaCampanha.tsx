@@ -28,9 +28,9 @@ export function CampanhaNoTopo({ c: inicial }: { c: Campanha }) {
       <Link href="/campanha" className="campanha">
         <small>{c.chamada || "Sua campanha"}</small>
         <div className="nome">{c.nome}</div>
-        <div style={{ fontSize: 13, opacity: 0.9 }}>{semana}</div>
+        <div style={{ fontSize: "var(--fs-apoio)", opacity: 0.9 }}>{semana}</div>
         <div className="barra"><i style={{ width: `${Math.max(s.pct, 4)}%` }} /></div>
-        {destaque && <div style={{ fontSize: 14, lineHeight: 1.4, marginBottom: 10 }} dangerouslySetInnerHTML={{ __html: negrito(destaque) }} />}
+        {destaque && <div style={{ fontSize: "var(--fs-texto-p)", lineHeight: 1.4, marginBottom: 10 }} dangerouslySetInnerHTML={{ __html: negrito(destaque) }} />}
         <span className="btn b peq">Abrir a campanha →</span>
       </Link>
     );

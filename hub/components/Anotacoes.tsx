@@ -34,7 +34,7 @@ export function AnotacoesDaCliente({ portalId, nome }: { portalId: string; nome:
         {dados.map((a) => (
           <div key={a.id} className="marcar" style={{ display: "block", cursor: "default" }}>
             <div className="linha entre">
-              <span className="mudo" style={{ fontSize: 13 }}><b>{a.por_nome ?? "Equipe"}</b> · {dataHora(a.created_at)}</span>
+              <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}><b>{a.por_nome ?? "Equipe"}</b> · {dataHora(a.created_at)}</span>
               {confirmando === a.id ? (
                 <span className="linha">
                   <button type="button" className="btn p peq" onClick={async () => { await apagarAnotacao(a.id); setConfirmando(""); recarregar(); }}>Apagar mesmo</button>

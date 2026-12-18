@@ -13,6 +13,7 @@ import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
 import {
   buscarLeitura, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, semanaDe, type Leitura,
 } from "@/lib/leitura";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const DIAS = ["seg", "ter", "qua", "qui", "sex", "sáb"];
 
@@ -109,8 +110,8 @@ export function CaixaDaSemana() {
           <b>Caixa desta semana</b>
           <div className="linha" style={{ gap: 6, marginTop: 6 }}>
             {dados.map((d, i) => (
-              <span key={d.dia} title={d.feriado ? `${dia(d.dia)} · ${d.feriado} (não precisa lançar)` : d.soArquivo ? `${dia(d.dia)} · arquivos enviados; os números ainda não estão no Hub` : dia(d.dia)} style={{ textAlign: "center", fontSize: 11.5, width: 34 }}>
-                <span style={{ display: "block", width: 22, height: 22, margin: "0 auto 2px", borderRadius: 11, lineHeight: "22px", fontSize: 12,
+              <span key={d.dia} title={d.feriado ? `${dia(d.dia)} · ${d.feriado} (não precisa lançar)` : d.soArquivo ? `${dia(d.dia)} · arquivos enviados; os números ainda não estão no Hub` : dia(d.dia)} style={{ textAlign: "center", fontSize: "var(--fs-legenda)", width: 34 }}>
+                <span style={{ display: "block", width: 22, height: 22, margin: "0 auto 2px", borderRadius: 11, lineHeight: "22px", fontSize: "var(--fs-legenda)",
                   background: d.problemas.length ? "var(--orange)" : d.lancado ? "var(--feito)" : d.feriado ? "var(--soft)" : d.passou ? "var(--red)" : "var(--soft)", color: d.lancado || (d.passou && !d.feriado) ? "#fff" : "var(--text)", border: d.hoje ? "2px solid var(--ink)" : "none" }}>
                   {d.problemas.length ? "?" : d.soArquivo ? <Icone nome="clip" tamanho={12} /> : d.lancado ? "✓" : d.feriado ? "F" : d.passou ? "!" : ""}
                 </span>{DIAS[i]}
@@ -151,14 +152,14 @@ function Publicada({ l, recarregar, extra }: { l: Leitura; recarregar: () => voi
       {/* Pele 2026: a Leitura abre em bordô com a foto da loja (ou a seda bordô); o texto fica no marfim, para ler bem. */}
       <div className="capa-foto" style={{ ...estiloCapa(portal.foto_capa), borderRadius: 0, padding: "22px 24px 20px" }}>
         <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.8)" }}>Leitura da semana · semana de {dia(l.semana)}</small>
-        <h2 style={{ margin: "6px 0 2px", fontSize: 28 }}>A leitura da sua semana</h2>
+        <h2 style={{ margin: "6px 0 2px", fontSize: "var(--fs-numero)" }}>A leitura da sua semana</h2>
         <small>por {l.autor_nome || "Camilla"}</small>
       </div>
       <div style={{ padding: "18px 24px 22px" }}>
-      {l.texto && <p style={{ margin: "0 0 8px", fontSize: 15.5, whiteSpace: "pre-wrap" }}>{l.texto}</p>}
+      {l.texto && <p style={{ margin: "0 0 8px", fontSize: "var(--fs-texto)", whiteSpace: "pre-wrap" }}>{l.texto}</p>}
       {l.acoes.length > 0 && (
         <>
-          <b style={{ fontSize: 14 }}>As ações da semana · {feitas} de {l.acoes.length}</b>
+          <b style={{ fontSize: "var(--fs-texto-p)" }}>As ações da semana · {feitas} de {l.acoes.length}</b>
           {l.acoes.map((a, i) => (
             <label key={i} className="marcar" style={{ margin: "4px 0" }}>
               <input type="checkbox" checked={a.feita} onChange={async (e) => { try { await marcarAcao(l.id, i, e.target.checked); recarregar(); } catch (x) { setErro((x as Error).message); } }} />
@@ -208,7 +209,7 @@ export function LeituraDaSemana() {
     return (
       <div className="card card-borda mt" style={{ ["--c" as string]: "var(--purple)" }}>
         <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-          <h3 style={{ margin: 0 }}>A leitura da semana de {dia(semanaDe())} · {portal.loja}</h3>
+          <h3 style={{ margin: 0 }}>A leitura da semana de {dia(semanaDe())} · {exibirLoja(portal.loja)}</h3>
           <span className={`selo ${r?.pronta ? "alerta" : "espera"}`}>{r?.pronta ? "encaminhada · esperando a Camilla publicar" : r ? "rascunho do Hub" : "ainda sem rascunho"}</span>
         </div>
         <p className="mudo" style={{ marginTop: 4 }}>{aprova ? "Só a equipe vê esta caixa. Revise, ajuste e publique: aparece no topo do Início da loja, com o seu nome. As suas correções ensinam o agente." : "Só a equipe vê esta caixa. Revise os números, ajuste o texto e as ações e encaminhe: a Camilla confere e publica para a loja."}</p>
@@ -225,7 +226,7 @@ export function LeituraDaSemana() {
         <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>A análise da semana (resumo, equipe, produtos, estoque x giro e canais)</b>
           <textarea rows={tx.length > 600 ? 16 : 4} value={tx} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: A semana fechou 18% abaixo do ritmo da meta. O ticket subiu, mas entraram menos clientes: o foco é trazer gente para a loja." />
         </label>
-        <b style={{ fontSize: 14 }}>As ações da semana (até 5; a vazia não entra)</b>
+        <b style={{ fontSize: "var(--fs-texto-p)" }}>As ações da semana (até 5; a vazia não entra)</b>
         {ac.map((a, i) => (
           <textarea key={i} rows={a.length > 120 ? 3 : 1} value={a} placeholder={`Ação ${i + 1}`} onChange={(e) => setAcoes(ac.map((x, j) => (j === i ? e.target.value : x)))} />
         ))}

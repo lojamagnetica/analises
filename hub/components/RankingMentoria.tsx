@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Carregando, useDados } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
 import { buscarDestaqueBrasil, buscarRankingMentoria, destaqueBrasilPago, premioMentoraPago, salvarMetaMinimaMentoria } from "@/lib/vez";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 
@@ -28,9 +29,9 @@ export function RankingMentoria() {
         {ranking.length === 0 && <p className="mudo">Nenhuma loja pontuou neste mês ainda.</p>}
         {ranking.map((r, i) => (
           <div key={r.portal_id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-            <span><b>{i + 1}º {r.loja}</b> <span className="mudo">· {r.pontos.toLocaleString("pt-BR")} pontos</span></span>
+            <span><b>{i + 1}º {exibirLoja(r.loja)}</b> <span className="mudo">· {r.pontos.toLocaleString("pt-BR")} pontos</span></span>
             <span className="linha" style={{ gap: 6, alignItems: "center" }}>
-              <span className="mudo" style={{ fontSize: 13 }}>{r.meta ? `${Math.round((r.realizado / r.meta) * 100)}% da meta` : "sem meta"}</span>
+              <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{r.meta ? `${Math.round((r.realizado / r.meta) * 100)}% da meta` : "sem meta"}</span>
               <span className={`selo ${r.elegivel ? "feito" : "espera"}`}>{r.elegivel ? (topo?.portal_id === r.portal_id ? "Concorrendo na frente" : "Concorre") : "Ainda não bateu a meta"}</span>
             </span>
           </div>
@@ -46,7 +47,7 @@ export function RankingMentoria() {
         {!br ? <Carregando /> : br.ranking.length === 0 ? <p className="mudo">Ninguém somou estrelas neste mês ainda.</p>
           : br.ranking.map((r, i) => (
             <div key={r.pessoa_id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-              <span><b>{i + 1}º {r.nome}</b> <span className="mudo">· {r.loja ?? "loja"}</span></span><b>{r.estrelas} <Icone nome="star" tamanho={14} /></b>
+              <span><b>{i + 1}º {r.nome}</b> <span className="mudo">· {(r.loja ? exibirLoja(r.loja) : "loja")}</span></span><b>{r.estrelas} <Icone nome="star" tamanho={14} /></b>
             </div>
           ))}
         {br && br.premios.length > 0 && (
@@ -54,7 +55,7 @@ export function RankingMentoria() {
             <small className="mudo">Prêmios a pagar</small>
             {br.premios.map((p) => (
               <div key={`${p.mes}-${p.pessoa_id}`} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-                <span><b>{p.loja_equipe?.nome.split(" ")[0] ?? "Pessoa"}</b> <span className="mudo">· {p.loja_equipe?.loja ?? ""} · {p.mes.slice(5)}/{p.mes.slice(0, 4)} · {p.estrelas} estrelas · {brl(p.valor)}</span></span>
+                <span><b>{p.loja_equipe?.nome.split(" ")[0] ?? "Pessoa"}</b> <span className="mudo">· {(p.loja_equipe?.loja ? exibirLoja(p.loja_equipe?.loja) : "")} · {p.mes.slice(5)}/{p.mes.slice(0, 4)} · {p.estrelas} estrelas · {brl(p.valor)}</span></span>
                 <button type="button" className={`btn ${p.pago ? "s" : "p"} peq`} onClick={async () => { await destaqueBrasilPago(p.mes, p.pessoa_id, !p.pago); recarregarBr(); }}>{p.pago ? "Pago ✓ (desfazer)" : "Marcar como pago"}</button>
               </div>
             ))}
@@ -66,7 +67,7 @@ export function RankingMentoria() {
           <b>Prêmios da mentora</b>
           {premios.map((p) => (
             <div key={`${p.mes}-${p.portal_id}`} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-              <span><b>{p.portais?.loja ?? "Loja"}</b> <span className="mudo">· {p.mes.slice(5)}/{p.mes.slice(0, 4)} · {p.pontos.toLocaleString("pt-BR")} pontos · {brl(p.valor)}</span></span>
+              <span><b>{(p.portais?.loja ? exibirLoja(p.portais?.loja) : "Loja")}</b> <span className="mudo">· {p.mes.slice(5)}/{p.mes.slice(0, 4)} · {p.pontos.toLocaleString("pt-BR")} pontos · {brl(p.valor)}</span></span>
               <button type="button" className={`btn ${p.pago ? "s" : "p"} peq`} onClick={async () => { await premioMentoraPago(p.mes, p.portal_id, !p.pago); recarregar(); }}>{p.pago ? "Pago ✓ (desfazer)" : "Marcar como pago"}</button>
             </div>
           ))}

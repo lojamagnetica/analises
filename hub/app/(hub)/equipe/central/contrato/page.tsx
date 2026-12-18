@@ -11,6 +11,7 @@ import { dataHora, hoje } from "@/lib/formato";
 import { buscarJornada, marcarCheck } from "@/lib/jornada";
 import { baixarPdf, buscarGerados, buscarModelos, camposDoContrato, enviarParaAceite, preencher, registrarContrato } from "@/lib/contratos";
 import { registroDoAceite } from "@/lib/contrato";
+import { exibirLoja } from "@/lib/nome-loja";
 
 // Gera o contrato da cliente a partir do modelo do plano e dos dados da passagem do Comercial.
 function GerarContrato() {
@@ -49,7 +50,7 @@ function GerarContrato() {
   // Aceite no Hub: a cliente lê e aceita em Contrato e renovação, sem assinar por fora.
   const mandarAceite = async () => {
     if (/[\[]PREENCHER/.test(texto) && !(await confirmar("Ainda há campos [PREENCHER] no texto. Mandar assim mesmo?"))) return;
-    if (!(await confirmar(`Mandar este contrato para ${c.loja} aceitar no Hub? Ela vê em Contrato e renovação.`))) return;
+    if (!(await confirmar(`Mandar este contrato para ${exibirLoja(c.loja)} aceitar no Hub? Ela vê em Contrato e renovação.`))) return;
     try {
       await enviarParaAceite(c.id, c.plano, texto, nome);
       await marcarCheck(c.id, "contrato", { feito: true }, nome);
@@ -67,7 +68,7 @@ function GerarContrato() {
       )}
       {msg && <div className="aviso ok mb">{msg}</div>}
       <div className="card mb">
-        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={28} style={{ fontFamily: "inherit", fontSize: 14, lineHeight: 1.5 }} />
+        <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={28} style={{ fontFamily: "inherit", fontSize: "var(--fs-texto-p)", lineHeight: 1.5 }} />
       </div>
       <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn p" onClick={mandarAceite}>Mandar para a cliente aceitar no Hub</button>

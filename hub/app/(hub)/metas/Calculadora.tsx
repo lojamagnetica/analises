@@ -17,7 +17,7 @@ function Campo({ rotulo, valor, mudar, passo }: { rotulo: string; valor: number;
 }
 
 function Kpi({ valor, rotulo }: { valor: string; rotulo: string }) {
-  return <div className="kpi"><b style={{ fontSize: 22 }}>{valor}</b><small>{rotulo}</small></div>;
+  return <div className="kpi"><b style={{ fontSize: "var(--fs-numero-p)" }}>{valor}</b><small>{rotulo}</small></div>;
 }
 
 export function Calculadora({ inicial }: { inicial: Inicial }) {

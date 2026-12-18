@@ -13,6 +13,7 @@ import { ConfirmarReuniao } from "@/components/ConfirmarReuniao";
 import { AnexoDaMensagem } from "@/components/AnexoDaMensagem";
 import { converterMensagem, donoPadrao, nasceConvertida, palpiteTipo, prazoPadrao } from "@/lib/demandas";
 import { TIPOS_CONVERSA, abertasPorLoja, buscarLembretes, buscarMensagens, buscarPessoas, enviarMensagem, marcarLembrete, type TipoConversa } from "@/lib/conversas";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type LojaLista = { id: string; loja: string };
 
@@ -32,7 +33,7 @@ export default function ConversasDaEquipe() {
   const { dados: lembretes, recarregar: recarregarLembretes } = useDados(() => buscarLembretes(null), []);
   if (!conversas) return <div className="card mudo">Este espaço é só da Camilla e da CS.</div>;
   if (!base || !msgs || !lembretes) return <Carregando />;
-  const nomeLoja = (id: string | null) => (id ? base.lojas.find((l) => l.id === id)?.loja ?? "Loja" : "Geral");
+  const nomeLoja = (id: string | null) => { if (!id) return "Geral"; const n = base.lojas.find((l) => l.id === id)?.loja; return n ? exibirLoja(n) : "Loja"; };
   const pessoa = (id: string | null) => base.pessoas.find((p) => p.id === id)?.nome.split(" ")[0] ?? null;
   const tudo = () => { recarregarMsgs(); recarregarAbertas(); recarregarLembretes(); };
   const enviar = async () => {
@@ -77,7 +78,7 @@ export default function ConversasDaEquipe() {
         <div><label className="rotulo">Conversa</label>
           <select value={loja} onChange={(e) => setLoja(e.target.value)}>
             <option value="geral">Geral{abertas?.geral ? ` (${abertas.geral})` : ""}</option>
-            {base.lojas.map((l) => <option key={l.id} value={l.id}>{l.loja}{abertas?.[l.id] ? ` (${abertas[l.id]})` : ""}</option>)}
+            {base.lojas.map((l) => <option key={l.id} value={l.id}>{exibirLoja(l.loja)}{abertas?.[l.id] ? ` (${abertas[l.id]})` : ""}</option>)}
           </select>
         </div>
       </div>

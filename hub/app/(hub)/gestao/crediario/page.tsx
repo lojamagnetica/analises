@@ -56,9 +56,9 @@ export default function Crediario() {
     <>
       <Titulo titulo="Crediário" sub="Quem deve, quanto e quando vence. Marque a parcela quando a cliente pagar e cobre pelo WhatsApp com a mensagem pronta." />
       <div className="grade g3 mb" style={{ gap: 12 }}>
-        <div className="card"><div className="mudo">A receber</div><div style={{ fontSize: 26, fontWeight: 800 }}>{moeda(abertas.reduce((s, c) => s + emAberto(c.parcelas), 0))}</div><div className="mudo" style={{ fontSize: 13 }}>{abertas.length} {abertas.length === 1 ? "cliente" : "clientes"}</div></div>
-        <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}><div className="mudo">Atrasado</div><div style={{ fontSize: 26, fontWeight: 800, color: somaAtraso ? "var(--red)" : undefined }}>{moeda(somaAtraso)}</div><div className="mudo" style={{ fontSize: 13 }}>{comAtraso.length} {comAtraso.length === 1 ? "cliente" : "clientes"}</div></div>
-        <div className="card"><div className="mudo">Vence nos próximos 7 dias</div><div style={{ fontSize: 26, fontWeight: 800 }}>{moeda(daSemana.reduce((s, c) => s + c.parcelas.filter((p) => !p.pago_em && p.vence >= ref && p.vence <= em7).reduce((t, p) => t + p.valor, 0), 0))}</div><div className="mudo" style={{ fontSize: 13 }}>{daSemana.length} {daSemana.length === 1 ? "cliente" : "clientes"}</div></div>
+        <div className="card"><div className="mudo">A receber</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{moeda(abertas.reduce((s, c) => s + emAberto(c.parcelas), 0))}</div><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{abertas.length} {abertas.length === 1 ? "cliente" : "clientes"}</div></div>
+        <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}><div className="mudo">Atrasado</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700, color: somaAtraso ? "var(--red)" : undefined }}>{moeda(somaAtraso)}</div><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{comAtraso.length} {comAtraso.length === 1 ? "cliente" : "clientes"}</div></div>
+        <div className="card"><div className="mudo">Vence nos próximos 7 dias</div><div style={{ fontSize: "var(--fs-numero)", fontWeight: 700 }}>{moeda(daSemana.reduce((s, c) => s + c.parcelas.filter((p) => !p.pago_em && p.vence >= ref && p.vence <= em7).reduce((t, p) => t + p.valor, 0), 0))}</div><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{daSemana.length} {daSemana.length === 1 ? "cliente" : "clientes"}</div></div>
       </div>
 
       {f ? (
@@ -101,7 +101,7 @@ export default function Crediario() {
             <div className="linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
               <div>
                 <b>{c.nome}</b> <span className={`selo ${aberto === 0 ? "feito" : atr.length ? "erro" : "andamento"}`}>{aberto === 0 ? "Quitada" : atr.length ? "Atrasada" : "Em dia"}</span>
-                <div className="mudo" style={{ fontSize: 13 }}>
+                <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>
                   {aberto > 0 ? <>Em aberto {moeda(aberto)}{prox ? ` · próxima ${dia(prox.vence)}` : ""}</> : "Tudo pago"}{c.descricao ? ` · ${c.descricao}` : ""}
                 </div>
               </div>

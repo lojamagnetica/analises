@@ -33,7 +33,7 @@ export default function MinhaEquipe() {
           ["/acoes", "Ações do Mês", "A ação validada do mês, pronta para a loja", "var(--red)"],
         ] as const).map(([href, t, s, c]) => (
           <Link key={href} href={href} className="card card-borda" style={{ ["--c" as string]: c, textDecoration: "none", color: "inherit" }}>
-            <b style={{ color: "var(--ink)" }}>{t}</b><div className="mudo" style={{ fontSize: 13.5 }}>{s}</div>
+            <b style={{ color: "var(--ink)" }}>{t}</b><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{s}</div>
           </Link>
         ))}
       </div>
@@ -69,15 +69,15 @@ export default function MinhaEquipe() {
             return (
               <Link key={p.id} href={`/pessoas/pessoa?id=${p.id}`} className="card card-borda" style={{ ["--c" as string]: pr ? PERFIS[pr.letra].cor : "var(--line)", textDecoration: "none", color: "inherit" }}>
                 <div className="linha entre">
-                  <b style={{ color: "var(--ink)", fontSize: 16 }}>{p.nome}</b>
+                  <b style={{ color: "var(--ink)", fontSize: "var(--fs-texto)" }}>{p.nome}</b>
                   {pr ? <span className="selo espera">{pr.letra}{pr.segunda ?? ""} · {PERFIS[pr.letra].nome}</span> : <span className="selo alerta">fazer o teste</span>}
                 </div>
-                <div className="mudo" style={{ fontSize: 13.5 }}>{p.funcao ?? "—"}{p.motor ? ` · motor: ${p.motor}` : ""}</div>
-                <div style={{ fontSize: 13.5, marginTop: 8 }}>
+                <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{p.funcao ?? "—"}{p.motor ? ` · motor: ${p.motor}` : ""}</div>
+                <div style={{ fontSize: "var(--fs-apoio)", marginTop: 8 }}>
                   Retornos: {reconhec} reconhecimento{reconhec === 1 ? "" : "s"} · {cobr} cobrança{cobr === 1 ? "" : "s"}
                   {cobr > 0 && reconhec < cobr * 3 && <div className="mudo">{m.textos.proporcao}</div>}
                 </div>
-                <div style={{ fontSize: 13.5, marginTop: 6 }}>{ficha ? <>Habilidade do mês: <b>{ficha.competencia}</b> ({ficha.estagio})</> : <span className="mudo">Sem habilidade do mês</span>}</div>
+                <div style={{ fontSize: "var(--fs-apoio)", marginTop: 6 }}>{ficha ? <>Habilidade do mês: <b>{ficha.competencia}</b> ({ficha.estagio})</> : <span className="mudo">Sem habilidade do mês</span>}</div>
               </Link>
             );
           })}

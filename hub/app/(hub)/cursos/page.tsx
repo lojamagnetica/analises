@@ -80,7 +80,7 @@ export default function Curso() {
         <div>
           <div className="linha entre" style={{ marginBottom: 10 }}>
             <h2 style={{ margin: 0 }}>Placar Magnético</h2>
-            <span className="mudo" style={{ fontSize: 13 }}>Cada prova entregue soma 1. Pilar completo ganha o selo.</span>
+            <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Cada prova entregue soma 1. Pilar completo ganha o selo.</span>
           </div>
           <div className="mb-pilares">
             {t.porPilar.map((p) => (

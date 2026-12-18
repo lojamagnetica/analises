@@ -11,6 +11,7 @@ import {
   PA_IDEAL, arredondarGanho, buscarCaixa, daLoja, diagnosticar, fmtPa, fraseFoco, indicadores, mesDeHoje, mesValido, nomeMes, numeroDe,
   pmDoEstoque, somar, somarMes, type Foco, type PmEstoque,
 } from "@/lib/caixa";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 const ETAPA_ESTOQUE = "/personalizacao/etapa?n=8";
@@ -54,7 +55,7 @@ function Barra({ valor, ideal }: { valor: number; ideal: number | null }) {
 }
 
 function Estimado({ pm }: { pm: PmEstoque }) {
-  return pm.estimado ? <span className="selo espera" style={{ marginLeft: 6, fontSize: 11 }}>estimado</span> : null;
+  return pm.estimado ? <span className="selo espera" style={{ marginLeft: 6, fontSize: "var(--fs-legenda)" }}>estimado</span> : null;
 }
 
 function SemPmEstoque() {
@@ -89,7 +90,7 @@ function Resultado() {
   const diag = diagnosticar(ind, pmEst?.valor ?? null);
   const mesFechado = mes < mesDeHoje();
   const noMes = mesFechado ? "no mês" : "neste mês, só com as vendas lançadas";
-  const onde = loja ? ` na ${loja}` : "";
+  const onde = loja ? ` na ${exibirLoja(loja)}` : "";
 
   // Referência da Personalização (Metas e números) para quando ainda não há fechamento.
   const metas = pers.get(6)?.respostas;
@@ -157,14 +158,14 @@ function Resultado() {
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", ...NUM }}>
               {ticketCadastro ? (
                 <div className="kpi">
-                  <small>Ticket médio <span className="selo espera" style={{ fontSize: 11 }}>do cadastro</span></small>
+                  <small>Ticket médio <span className="selo espera" style={{ fontSize: "var(--fs-legenda)" }}>do cadastro</span></small>
                   <b>{moeda(ticketCadastro)}</b>
                   {pmEst && <small>Ideal: {moeda(pmEst.valor * PA_IDEAL)}</small>}
                 </div>
               ) : null}
               {paCadastro ? (
                 <div className="kpi">
-                  <small>PA <span className="selo espera" style={{ fontSize: 11 }}>do cadastro</span></small>
+                  <small>PA <span className="selo espera" style={{ fontSize: "var(--fs-legenda)" }}>do cadastro</span></small>
                   <b>{fmtPa(paCadastro)}</b>
                   <small>Ideal: {fmtPa(PA_IDEAL)}</small>
                 </div>
@@ -193,11 +194,11 @@ function Resultado() {
       <div className="heroi mb">
         <div style={{ flex: 1, minWidth: 240 }}>
           <small style={{ opacity: 0.8, letterSpacing: ".08em", textTransform: "uppercase" }}>
-            {loja || (varias ? todas : nomeMes(mes))} · {ind.dias} {ind.dias === 1 ? "dia lançado" : "dias lançados"}{mesFechado ? "" : " · mês em andamento"}
+            {exibirLoja(loja) || (varias ? todas : nomeMes(mes))} · {ind.dias} {ind.dias === 1 ? "dia lançado" : "dias lançados"}{mesFechado ? "" : " · mês em andamento"}
           </small>
           {principal ? (
             <>
-              <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.2, margin: "4px 0 8px" }}>Foco do mês: {FOCOS[principal.tipo].titulo.toLowerCase()}</div>
+              <div style={{ fontSize: "var(--fs-numero)", fontWeight: 700, lineHeight: 1.2, margin: "4px 0 8px" }}>Foco do mês: {FOCOS[principal.tipo].titulo.toLowerCase()}</div>
               <p style={NUM}>{fraseFoco(principal, mesFechado)}</p>
               {diag.focos.length > 1 && diag.tkmIdeal != null && diag.ganhoTotal ? (
                 <p className="mt" style={NUM}>
@@ -207,12 +208,12 @@ function Resultado() {
             </>
           ) : diag.pmOk ? (
             <>
-              <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.2, margin: "4px 0 8px" }}>PA e preço médio no ideal</div>
+              <div style={{ fontSize: "var(--fs-numero)", fontWeight: 700, lineHeight: 1.2, margin: "4px 0 8px" }}>PA e preço médio no ideal</div>
               <p style={NUM}>Ticket médio de {moeda(tkm)}, com ideal de {moeda(diag.tkmIdeal ?? 0)}. Mantenha a rotina e suba a meta do próximo mês.</p>
             </>
           ) : (
             <>
-              <div style={{ fontSize: 26, fontWeight: 800, lineHeight: 1.2, margin: "4px 0 8px" }}>PA no ideal</div>
+              <div style={{ fontSize: "var(--fs-numero)", fontWeight: 700, lineHeight: 1.2, margin: "4px 0 8px" }}>PA no ideal</div>
               <p>Falta o preço médio do estoque para saber se o ticket médio está no ideal.</p>
             </>
           )}
@@ -243,7 +244,7 @@ function Resultado() {
         </div>
       </div>
       {varias && pmEst && (
-        <p className="ajuda">O preço médio do estoque é o mesmo para {lojas.join(" e ")}: por enquanto a Personalização é uma só para o portal.</p>
+        <p className="ajuda">O preço médio do estoque é o mesmo para {lojas.map(exibirLoja).join(" e ")}: por enquanto a Personalização é uma só para o portal.</p>
       )}
       {!pmEst && <SemPmEstoque />}
 
@@ -290,7 +291,7 @@ function Resultado() {
                 const i = indicadores(somar(l ? dados.filter((c) => c.loja === l) : dados));
                 return (
                   <tr key={l || "total"}>
-                    <td>{l ? <button type="button" className="chip" onClick={() => setLoja(l)}>{l}</button> : <b>Total</b>}</td>
+                    <td>{l ? <button type="button" className="chip" onClick={() => setLoja(l)}>{exibirLoja(l)}</button> : <b>Total</b>}</td>
                     <td>{moeda(i.faturamento)}</td>
                     <td>{i.vendas}</td>
                     <td>{i.pa != null ? fmtPa(i.pa) : "—"}</td>

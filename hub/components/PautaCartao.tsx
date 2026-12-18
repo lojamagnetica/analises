@@ -16,10 +16,10 @@ export function PautaCartao({ p, portalId, hora, compacta, aoColocar }: { p: Pau
     <div className="card card-borda" style={{ ["--c" as string]: COR_OBJETIVO[p.objetivo], display: "flex", flexDirection: "column", gap: 6, padding: compacta ? 14 : undefined }}>
       <div className="linha entre" style={{ gap: 6 }}>
         <b>{p.titulo}</b>
-        <span className="selo espera" style={{ fontSize: 11 }}>{p.objetivo}</span>
+        <span className="selo espera" style={{ fontSize: "var(--fs-legenda)" }}>{p.objetivo}</span>
       </div>
-      {!compacta && p.porque && <p className="mudo" style={{ margin: 0, fontSize: 14 }}><b>Por que agora:</b> {p.porque}</p>}
-      {p.angulo && <p style={{ margin: 0, fontSize: 14 }}>{compacta ? p.angulo.split(/(?<=[.!?])\s|\n/)[0] : <><b>Como a sua loja entra:</b> {p.angulo}</>}</p>}
+      {!compacta && p.porque && <p className="mudo" style={{ margin: 0, fontSize: "var(--fs-texto-p)" }}><b>Por que agora:</b> {p.porque}</p>}
+      {p.angulo && <p style={{ margin: 0, fontSize: "var(--fs-texto-p)" }}>{compacta ? p.angulo.split(/(?<=[.!?])\s|\n/)[0] : <><b>Como a sua loja entra:</b> {p.angulo}</>}</p>}
       {ok ? <div className="aviso ok">{ok}</div> : escolhendo ? (
         <div className="linha" style={{ gap: 6 }}>
           <input type="date" value={data} min={hoje()} onChange={(e) => setData(e.target.value)} style={{ maxWidth: 170 }} aria-label="Dia do post" />

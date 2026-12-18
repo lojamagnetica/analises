@@ -12,6 +12,7 @@ import { CampanhaVitrine } from "@/components/CampanhaVitrine";
 import { antesFeitos, buscarCampanha, buscarCampanhaAtiva, buscarCampanhas, urlMaterial, buscarPostsDaCampanha, itensDoDia, marcarCampanha, semanaDaCampanha, semanasDaCampanha, type Aba, type Campanha, type MaterialCampanha } from "@/lib/campanha";
 
 import { Icone } from "@/components/Icone";
+import { exibirLoja } from "@/lib/nome-loja";
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "antes", rotulo: "1 · Antes" },
   { id: "semanas", rotulo: "2 · Semanas" },
@@ -66,7 +67,7 @@ export default function SuaCampanha() {
 
   return (
     <>
-      <Titulo titulo={`Sua campanha · ${c.nome}${c.loja ? ` · ${c.loja}` : ""}`} aba="Sua campanha" voltar={voltar}
+      <Titulo titulo={`Sua campanha · ${c.nome}${c.loja ? ` · ${exibirLoja(c.loja)}` : ""}`} aba="Sua campanha" voltar={voltar}
         sub={<>{dataCurta(c.inicio).slice(0, 5)} a {dataCurta(c.fim).slice(0, 5)}{s.atual ? ` · semana ${s.atual} de ${s.total}` : " · semana de preparo"}{c.aprovada_em ? ` · aprovada pela Camilla em ${dataCurta(c.aprovada_em).slice(0, 5)}` : ""}</>} />
       {equipe && c.status === "rascunho" && <div className="aviso mb">Rascunho: a loja ainda não vê esta campanha.</div>}
       {erro && <div className="aviso mb">{erro}</div>}
@@ -126,7 +127,7 @@ function Antes({ c, marcar }: { c: Campanha; marcar: (chave: string, feito: bool
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
               <b style={feito ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>{p.titulo}</b>
-              {(p.texto || p.ate) && <div className="mudo" style={{ fontSize: 13, margin: "2px 0 0" }}>{p.ate && !feito ? <b style={{ color: "var(--red)" }}>Até {p.ate}. </b> : null}{p.texto}</div>}
+              {(p.texto || p.ate) && <div className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "2px 0 0" }}>{p.ate && !feito ? <b style={{ color: "var(--red)" }}>Até {p.ate}. </b> : null}{p.texto}</div>}
               {p.link && (
                 externo
                   ? <a className="btn s peq mt" style={{ marginTop: 8 }} href={p.link} target="_blank" rel="noopener">{p.botao || "Abrir"}</a>
@@ -163,7 +164,7 @@ function Semanas({ c, marcar, volta }: { c: Campanha; marcar: (chave: string, fe
           return (
             <div key={s.n} className="card card-borda mb" style={{ ["--c" as string]: "var(--line)", opacity: 0.75 }}>
               <div className="linha entre"><b>Semana {s.n} · {dataCurta(s.ini).slice(0, 5)} a {dataCurta(s.fim).slice(0, 5)}</b><span className="selo espera"><Icone nome="lock" className="tranca" /> em preparo</span></div>
-              <p className="mudo" style={{ margin: "6px 0 0", fontSize: 13.5 }}>A Camilla abre esta semana com tudo pronto antes de ela começar.</p>
+              <p className="mudo" style={{ margin: "6px 0 0", fontSize: "var(--fs-apoio)" }}>A Camilla abre esta semana com tudo pronto antes de ela começar.</p>
             </div>
           );
         }
@@ -181,7 +182,7 @@ function Semanas({ c, marcar, volta }: { c: Campanha; marcar: (chave: string, fe
                 <span aria-hidden>{aberto ? "▾" : "▸"}</span>
               </span>
             </button>
-            {foco && <div style={{ marginTop: 8, fontSize: 14, lineHeight: 1.5, whiteSpace: "pre-line" }} dangerouslySetInnerHTML={{ __html: negrito(foco) }} />}
+            {foco && <div style={{ marginTop: 8, fontSize: "var(--fs-texto-p)", lineHeight: 1.5, whiteSpace: "pre-line" }} dangerouslySetInnerHTML={{ __html: negrito(foco) }} />}
             {aberto && s.dias.map((d) => {
               const its = itensDoDia(c, posts ?? [], d);
               const dest = c.dias[d]?.destaque;
@@ -189,7 +190,7 @@ function Semanas({ c, marcar, volta }: { c: Campanha; marcar: (chave: string, fe
               return (
                 <div key={d} style={{ marginTop: 14 }}>
                   <div className="secao" style={{ margin: "0 0 4px", textTransform: "capitalize" }}>{diaDaSemana(d)}, {dataCurta(d).slice(0, 5)}</div>
-                  {dest && <div style={{ fontSize: 14, lineHeight: 1.4, marginBottom: 6 }} dangerouslySetInnerHTML={{ __html: negrito(dest) }} />}
+                  {dest && <div style={{ fontSize: "var(--fs-texto-p)", lineHeight: 1.4, marginBottom: 6 }} dangerouslySetInnerHTML={{ __html: negrito(dest) }} />}
                   {its.map((it) => (
                     <div key={it.chave} className="item-c">
                       {it.post
@@ -234,7 +235,7 @@ function GrupoVip({ c }: { c: Campanha }) {
       <p className="ajuda" style={{ margin: "0 0 6px" }}>São só {avisos.length} mensagens na campanha. No dia de cada uma, copie e cole no grupo. Nos outros dias, se quiser, compartilhe no grupo o post do dia.</p>
       {avisos.map(({ d, it }) => (
         <div key={`${d}:${it.id}`} className="item-c" style={{ alignItems: "flex-start" }}>
-          <span className="num-c" style={{ cursor: "default", flexBasis: 46, width: 46, height: 26, fontSize: 12, borderRadius: 8 }} aria-hidden>{dataCurta(d).slice(0, 5)}</span>
+          <span className="num-c" style={{ cursor: "default", flexBasis: 46, width: 46, height: 26, fontSize: "var(--fs-legenda)", borderRadius: 8 }} aria-hidden>{dataCurta(d).slice(0, 5)}</span>
           <div className="t">
             <span>{it.titulo.replace(/^Aviso (\d+) do Grupo VIP · /i, "Mensagem $1 · ")}</span>
             <small style={{ whiteSpace: "pre-line" }}>{textoParaCopiar(it.texto ?? "")}</small>
@@ -262,7 +263,7 @@ function Materiais({ lista }: { lista: MaterialCampanha[] }) {
       {erro && <div className="aviso">{erro}</div>}
       {lista.map((m) => (
         <div key={m.id} className="item-c">
-          <span className="num-c" style={{ cursor: "default", flexBasis: 26, width: 26, height: 26, fontSize: 13 }} aria-hidden><Icone nome={m.tipo === "imprimir" ? "note" : m.tipo === "link" ? "link" : "arquivo"} tamanho={14} /></span>
+          <span className="num-c" style={{ cursor: "default", flexBasis: 26, width: 26, height: 26, fontSize: "var(--fs-apoio)" }} aria-hidden><Icone nome={m.tipo === "imprimir" ? "note" : m.tipo === "link" ? "link" : "arquivo"} tamanho={14} /></span>
           <div className="t"><span>{m.titulo}</span>{m.texto && <small>{m.texto}</small>}</div>
           {m.arquivo
             ? <button className="btn s peq" onClick={() => baixar(m)}>{m.botao || "Baixar"}</button>

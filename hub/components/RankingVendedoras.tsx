@@ -19,7 +19,7 @@ export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false 
   return (
     <div className={compacto ? "card" : "card mt"} style={compacto ? { padding: 12, height: "100%", boxSizing: "border-box" } : undefined}>
       <div className="linha entre" style={{ gap: 8 }}>
-        <b style={{ fontSize: compacto ? 13.5 : undefined }}>{titulo}</b>
+        <b style={{ fontSize: compacto ? "var(--fs-apoio)" : undefined }}>{titulo}</b>
         <small className="mudo" style={NUM}>{moeda(total)}</small>
       </div>
       {r.map((v, i) => {
@@ -27,16 +27,16 @@ export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false 
         const pct = Math.max(6, Math.round((v.faturamento / max) * 100));
         return (
           <div key={`${v.nome}-${i}`} style={{ display: "flex", alignItems: "center", gap: 8, marginTop: compacto ? 8 : 12 }}>
-            <span style={{ width: compacto ? 26 : 32, height: compacto ? 26 : 32, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", background: "var(--soft)", fontSize: compacto ? 14 : 17 }} aria-hidden>{medalha[i] ?? <small style={{ fontWeight: 700 }}>{i + 1}º</small>}</span>
+            <span style={{ width: compacto ? 26 : 32, height: compacto ? 26 : 32, borderRadius: "50%", flex: "none", display: "grid", placeItems: "center", background: "var(--soft)", fontSize: compacto ? "var(--fs-texto-p)" : "var(--fs-cartao)" }} aria-hidden>{medalha[i] ?? <small style={{ fontWeight: 700 }}>{i + 1}º</small>}</span>
             <div style={{ flex: 1, minWidth: 0 }} role="img" aria-label={`${i + 1}º ${v.nome}: ${moeda(v.faturamento)}`}>
-              <div className="linha entre" style={{ gap: 6, fontSize: compacto ? 12.5 : 14 }}>
+              <div className="linha entre" style={{ gap: 6, fontSize: compacto ? "var(--fs-apoio)" : "var(--fs-texto-p)" }}>
                 <b style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v.nome}</b>
                 <b style={NUM}>{moeda(v.faturamento)}</b>
               </div>
               <div style={{ height: compacto ? 7 : 10, borderRadius: 99, background: "var(--soft)", marginTop: 3, overflow: "hidden" }}>
                 <div style={{ width: `${pct}%`, height: "100%", borderRadius: 99, background: cores[Math.min(i, 2)] }} />
               </div>
-              <small className="mudo" style={{ ...NUM, fontSize: compacto ? 10.5 : undefined }}>{v.vendas} {v.vendas === 1 ? "venda" : "vendas"}{k.pa != null ? ` · PA ${fmtPa(k.pa)}` : ""}{k.tkm != null ? ` · ticket ${moeda(k.tkm)}` : ""}</small>
+              <small className="mudo" style={{ ...NUM, fontSize: compacto ? "var(--fs-legenda)" : undefined }}>{v.vendas} {v.vendas === 1 ? "venda" : "vendas"}{k.pa != null ? ` · PA ${fmtPa(k.pa)}` : ""}{k.tkm != null ? ` · ticket ${moeda(k.tkm)}` : ""}</small>
             </div>
           </div>
         );

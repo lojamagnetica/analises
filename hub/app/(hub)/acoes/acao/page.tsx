@@ -83,11 +83,11 @@ function Acao() {
         <div className="card">
           <h2>Por que funciona</h2>
           <p style={{ marginTop: 0 }}>{acao.resumo}</p>
-          {acao.contexto && <details><summary style={{ cursor: "pointer" }}><b>Dados do mercado</b></summary><div className="mt" style={{ fontSize: 14 }}><Texto md={acao.contexto} /></div></details>}
+          {acao.contexto && <details><summary style={{ cursor: "pointer" }}><b>Dados do mercado</b></summary><div className="mt" style={{ fontSize: "var(--fs-texto-p)" }}><Texto md={acao.contexto} /></div></details>}
         </div>
         <div className="card">
           {acao.publico && <><h2>Para quem</h2><Texto md={acao.publico} /></>}
-          {acao.oferta && <details className="mt" open={!acao.publico}><summary style={{ cursor: "pointer" }}><b>A oferta e as regras de ouro</b></summary><div className="mt" style={{ fontSize: 14 }}><Texto md={acao.oferta} /></div></details>}
+          {acao.oferta && <details className="mt" open={!acao.publico}><summary style={{ cursor: "pointer" }}><b>A oferta e as regras de ouro</b></summary><div className="mt" style={{ fontSize: "var(--fs-texto-p)" }}><Texto md={acao.oferta} /></div></details>}
         </div>
       </div>
 

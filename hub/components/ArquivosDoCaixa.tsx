@@ -9,6 +9,7 @@ import { dataCurta, dia as dataBr } from "@/lib/formato";
 import { abrirEnvio, excluirEnvio, listarEnvios, subirEnvio, type Envio } from "@/lib/rotina";
 import { semanaDoDia } from "@/lib/envios";
 import { somarDias } from "@/lib/acoes-mes";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
 /** Até três arquivos por dia: o que o sistema da loja entrega no fechamento (ex.: o resumo do caixa e o relatório de vendas do dia). */
@@ -31,7 +32,7 @@ export function ArquivosDoCaixa({ portalId, dia, loja, soEnviar = false }: { por
       if (agora !== esperando.antes && (data ?? []).length) {
         const c = (data ?? []).find((x) => (x.loja ?? "") === loja) ?? (data ?? [])[0];
         const outra = loja && c.loja && c.loja !== loja;
-        setRetorno({ ok: true, texto: `Recebido e lido: caixa de ${dataBr(dia)} lançado${c.loja ? ` na ${c.loja}` : ""}, ${moeda(Number(c.faturamento))} em ${c.vendas} ${c.vendas === 1 ? "venda" : "vendas"}.${outra ? " O arquivo era dessa loja e o Hub passou para ela." : ""} A meta do Início e do app das vendedoras já conta este dia, e o pós-venda das clientes com nome vai para o Meu dia de cada vendedora.` });
+        setRetorno({ ok: true, texto: `Recebido e lido: caixa de ${dataBr(dia)} lançado${c.loja ? ` na ${exibirLoja(c.loja)}` : ""}, ${moeda(Number(c.faturamento))} em ${c.vendas} ${c.vendas === 1 ? "venda" : "vendas"}.${outra ? " O arquivo era dessa loja e o Hub passou para ela." : ""} A meta do Início e do app das vendedoras já conta este dia, e o pós-venda das clientes com nome vai para o Meu dia de cada vendedora.` });
         setEsperando(null);
       } else if (Date.now() - esperando.desde > 4 * 60 * 1000) {
         setRetorno({ ok: false, texto: "Arquivo guardado. O Hub ainda está lendo: em alguns minutos o caixa e o pós-venda aparecem. Se não aparecer, confira se é a lista de vendas do dia com o nome das clientes." });
@@ -63,7 +64,7 @@ export function ArquivosDoCaixa({ portalId, dia, loja, soEnviar = false }: { por
         <span className={`selo ${dados.length ? "feito" : "espera"}`}>{dados.length ? `${dados.length} de 3 enviados` : "nenhum enviado"}</span>
       </div>
       {/* Loja com mais de uma marca: deixa claro para qual loja o arquivo vai (MILA, 15/12/2026). */}
-      {loja && <div className="aviso mt" style={{ fontSize: 15 }}>Você está enviando o caixa da <b>{loja.toUpperCase()}</b>. É outra loja? Troque a loja no formulário acima antes de subir.</div>}
+      {loja && <div className="aviso mt" style={{ fontSize: "var(--fs-texto)" }}>Você está enviando o caixa da <b>{loja.toUpperCase()}</b>. É outra loja? Troque a loja no formulário acima antes de subir.</div>}
       <p className="ajuda" style={{ margin: "4px 0 0" }}>Já fecha o caixa no sistema? Então é só subir até 3 arquivos do fechamento do dia (PDF, Excel ou foto) com todas as informações: não precisa digitar nada, e o dia conta como enviado. Suba sempre a lista de vendas com o nome das clientes: é dela que sai o pós-venda das vendedoras. Não tem sistema? Digite os números no formulário acima.</p>
       {SLOTS.map((s) => {
         const e = dados.find((x) => x.slot === s.chave);

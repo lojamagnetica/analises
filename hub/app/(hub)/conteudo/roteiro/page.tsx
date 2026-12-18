@@ -71,8 +71,8 @@ function Gerador() {
       {pauta && !post && (
         <div className="card card-borda mb" style={{ ["--c" as string]: COR_OBJETIVO[pauta.objetivo] }}>
           <b>Pauta quente: {pauta.titulo}</b>
-          {pauta.porque && <p className="mudo" style={{ margin: "6px 0 0", fontSize: 14 }}><b>Por que agora:</b> {pauta.porque}</p>}
-          {pauta.angulo && <p style={{ margin: "6px 0 0", fontSize: 14 }}><b>Como a sua loja entra:</b> {pauta.angulo}</p>}
+          {pauta.porque && <p className="mudo" style={{ margin: "6px 0 0", fontSize: "var(--fs-texto-p)" }}><b>Por que agora:</b> {pauta.porque}</p>}
+          {pauta.angulo && <p style={{ margin: "6px 0 0", fontSize: "var(--fs-texto-p)" }}><b>Como a sua loja entra:</b> {pauta.angulo}</p>}
         </div>
       )}
       {post && <div className="aviso mb">Preenchendo o post de {post.data.split("-").reverse().join("/")}: {post.tema}</div>}
@@ -111,12 +111,12 @@ function Gerador() {
         <div>
           <div className="card mb card-borda" style={{ ["--c" as string]: COR_OBJETIVO[r.objetivo] }}>
             <div className="linha entre"><h2 style={{ margin: 0 }}>O roteiro</h2><Copiar texto={roteiro} rotulo="Copiar roteiro" /></div>
-            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14, lineHeight: 1.55 }}>{roteiro}</pre>
+            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-texto-p)", lineHeight: 1.55 }}>{roteiro}</pre>
             <small className="mudo">Até 30 segundos · música em alta · termina seco, sem despedida.</small>
           </div>
           <div className="card mb">
             <div className="linha entre"><h2 style={{ margin: 0 }}>A legenda</h2><Copiar texto={legenda} rotulo="Copiar legenda" /></div>
-            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14, lineHeight: 1.55 }}>{legenda}</pre>
+            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-texto-p)", lineHeight: 1.55 }}>{legenda}</pre>
             <p className="ajuda">{m.legenda.regras.join(" ")}</p>
           </div>
           <div className="card mb">

@@ -23,7 +23,7 @@ function Pagina() {
   if (p === undefined) return <div style={{ minHeight: "100vh" }} />;
   if (!p) return (
     <div style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, textAlign: "center", background: "#F4EEE6", color: "#2B2522" }}>
-      <div><h1 style={{ fontSize: 22 }}>Página não encontrada</h1><p>Confira o link ou procure a loja no Instagram.</p></div>
+      <div><h1 style={{ fontSize: "var(--fs-numero-p)" }}>Página não encontrada</h1><p>Confira o link ou procure a loja no Instagram.</p></div>
     </div>
   );
   return <div style={{ minHeight: "100vh" }}><BioPagina p={p} aoClicar={(b) => registrarClique(p.slug, b)} /></div>;

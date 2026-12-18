@@ -14,19 +14,20 @@ import {
   CAMPOS_ANALISE, CAMPOS_FEEDBACK, porLojaESemana, CAMPOS_PLANO, CAMPOS_SEMANA, TIPOS_COMBINADO, buscarReunioesGestao, nomeMes, numerosDaSemana, reuniaoGestaoExcluir, reuniaoGestaoSalvar, somarMes, textoDaReuniao,
   type Combinado, type DadosGestao, type ReuniaoGestao, type TipoGestao,
 } from "@/lib/reunioes-gestao";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const NOME: Record<TipoGestao, string> = { analise: "Análise do mês", planejamento: "Planejamento do mês", analise_semana: "Análise da semana", feedback_time: "Feedback do time" };
 const CAMPOS_DO: Record<TipoGestao, typeof CAMPOS_ANALISE> = { analise: CAMPOS_ANALISE, planejamento: CAMPOS_PLANO, analise_semana: CAMPOS_SEMANA, feedback_time: CAMPOS_FEEDBACK };
 const COR: Record<TipoGestao, string> = { analise: "var(--blue)", planejamento: "var(--green)", analise_semana: "var(--red)", feedback_time: "var(--purple)" };
 const ddmm = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
 /** O nome da reunião no registro: o mês, ou a loja e a semana. */
-const rotuloDe = (t: TipoGestao, d: DadosGestao) => (porLojaESemana(t) ? `${NOME[t]}${d.loja ? ` · ${d.loja}` : ""} · semana de ${ddmm(d.semana ?? "")}` : `${NOME[t]} · ${nomeMes(d.mes)}`);
+const rotuloDe = (t: TipoGestao, d: DadosGestao) => (porLojaESemana(t) ? `${NOME[t]}${d.loja ? ` · ${exibirLoja(d.loja)}` : ""} · semana de ${ddmm(d.semana ?? "")}` : `${NOME[t]} · ${nomeMes(d.mes)}`);
 
 /** Os números da semana da loja, do Fechamento de caixa. */
 function NumerosDaSemana({ portalId, loja, semana }: { portalId: string; loja: string; semana: string }) {
   const { dados } = useDados(() => numerosDaSemana(portalId, loja, semana), [portalId, loja, semana]);
   if (!dados) return <p className="ajuda">Buscando os números do caixa…</p>;
-  if (!dados.dias) return <div className="aviso mt">Ainda não há fechamento de caixa lançado nesta semana{loja ? ` para ${loja}` : ""}. Com o caixa em dia, os números aparecem aqui.</div>;
+  if (!dados.dias) return <div className="aviso mt">Ainda não há fechamento de caixa lançado nesta semana{loja ? ` para ${exibirLoja(loja)}` : ""}. Com o caixa em dia, os números aparecem aqui.</div>;
   const pa = (p: number, v: number) => (v ? (p / v).toFixed(2).replace(".", ",") : "—");
   const tk = (f: number, v: number) => (v ? moeda(f / v) : "—");
   return (
@@ -63,7 +64,7 @@ function Editor({ portalId, lojas, lojaFoco, tipo, r, aoFim }: { portalId: strin
         {porLojaESemana(tipo) ? (
           <>
             {lojas.length > 1 && <div><label className="rotulo" htmlFor="as-loja">Loja</label>
-              <select id="as-loja" value={d.loja ?? ""} onChange={(e) => setD({ ...d, loja: e.target.value })}>{lojas.map((l) => <option key={l}>{l}</option>)}</select></div>}
+              <select id="as-loja" value={d.loja ?? ""} onChange={(e) => setD({ ...d, loja: e.target.value })}>{lojas.map((l) => <option key={l} value={l}>{exibirLoja(l)}</option>)}</select></div>}
             <div><label className="rotulo" htmlFor="as-sem">Qualquer dia da semana analisada</label>
               <input id="as-sem" type="date" value={d.semana ?? ""} onChange={(e) => { const s = segundaDa(e.target.value || hoje()); setD({ ...d, semana: s, mes: s.slice(0, 7) }); }} required /></div>
           </>

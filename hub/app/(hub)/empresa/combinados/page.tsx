@@ -8,6 +8,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Comb = { id: string; portal_id: string; texto: string; quem: string; prazo: string | null; status: string; link: string | null; impacta: boolean | null; loja?: string };
 const QUEM = [{ id: "camilla", nome: "Camilla" }, { id: "claudia", nome: "Claudia" }, { id: "sistema", nome: "Hub" }, { id: "loja", nome: "Loja" }, { id: "", nome: "Todos" }, { id: "sem_resposta", nome: "Sem resposta do impacta" }];
@@ -65,7 +66,7 @@ export default function Combinados() {
         <div key={c.id} className={`card mb demanda${venc(c) ? " vencida" : ""}`} style={{ padding: "12px 16px" }}>
           <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
             <span style={{ minWidth: 0, flex: 1 }}>
-              <span className="rotulo-pequeno">{c.loja} · {QUEM.find((q) => q.id === c.quem)?.nome ?? c.quem}{c.status === "rascunho" ? " · rascunho (a loja não vê)" : ""}</span>
+              <span className="rotulo-pequeno">{exibirLoja(c.loja)} · {QUEM.find((q) => q.id === c.quem)?.nome ?? c.quem}{c.status === "rascunho" ? " · rascunho (a loja não vê)" : ""}</span>
               <b style={{ display: "block", fontWeight: 600 }}>{c.texto}</b>
             </span>
             <span className={`selo ${venc(c) ? "erro" : "espera"}`}>{c.prazo ? (venc(c) ? `venceu ${dataCurta(c.prazo)}` : `até ${dataCurta(c.prazo)}`) : "sem prazo"}</span>

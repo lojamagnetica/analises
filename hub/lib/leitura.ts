@@ -9,6 +9,7 @@ import { hoje } from "@/lib/formato";
 import { diasComArquivoDoCaixa } from "@/lib/rotina";
 import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { exibirLoja } from "@/lib/nome-loja";
 
 export type Acao = { t: string; feita: boolean };
 export type Rascunho = { texto: string; acoes: string[]; para_camilla?: string; agente?: boolean };
@@ -132,7 +133,7 @@ export async function caixaDaSemana(portalId: string, semana = semanaDe(), loja 
   // O que falta ou não bate em cada dia lançado (com o nome da loja, no portal com mais de uma).
   const problemas = new Map<string, string[]>();
   for (const c of (data ?? []) as (Pick<Caixa, "dia" | "loja" | "faturamento" | "vendas" | "pecas" | "pagamentos" | "vendedoras"> & { origem: string | null; justificativa: string | null })[]) {
-    const p = problemasDoCaixa(c, (count ?? 0) > 0, !!pt?.regras_caixa).map((x) => (c.loja ? `${c.loja}: ${x}` : x));
+    const p = problemasDoCaixa(c, (count ?? 0) > 0, !!pt?.regras_caixa).map((x) => (c.loja ? `${exibirLoja(c.loja)}: ${x}` : x));
     if (p.length) problemas.set(c.dia, [...(problemas.get(c.dia) ?? []), ...p]);
   }
   const h = hoje();

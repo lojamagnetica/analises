@@ -45,7 +45,7 @@ function Linha({ a, recarregar }: { a: Acesso; recarregar: () => void }) {
     <div className="card mb">
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
         <div>
-          <b style={{ fontSize: 16 }}>{a.ferramenta}</b>
+          <b style={{ fontSize: "var(--fs-texto)" }}>{a.ferramenta}</b>
           <br /><small className="mudo">{a.login || "sem login"}{a.obs ? ` · ${a.obs}` : ""} · atualizado em {dataCurta(a.updated_at)}</small>
         </div>
         <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>

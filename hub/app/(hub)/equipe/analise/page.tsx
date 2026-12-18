@@ -12,11 +12,12 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import {
   OBJETIVOS, type Agente, analiseInicial, analiseLiberar, analiseSalvar, buscarExtras, buscarMetodoConteudo, caracteresBio, completar, extraCriar, extraLiberar, extraSalvar, type Analise,
 } from "@/lib/instagram";
+import { exibirLoja } from "@/lib/nome-loja";
 
 function Secao({ titulo, sub, children, aberta = false }: { titulo: string; sub?: string; children: React.ReactNode; aberta?: boolean }) {
   return (
     <details className="card mb" open={aberta}>
-      <summary style={{ cursor: "pointer" }}><b style={{ fontSize: 16 }}>{titulo}</b>{sub && <span className="mudo" style={{ fontSize: 13.5 }}> · {sub}</span>}</summary>
+      <summary style={{ cursor: "pointer" }}><b style={{ fontSize: "var(--fs-texto)" }}>{titulo}</b>{sub && <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}> · {sub}</span>}</summary>
       <div className="mt">{children}</div>
     </details>
   );
@@ -101,7 +102,7 @@ function Editor() {
 
   return (
     <>
-      <Titulo voltar={{ href: "/equipe/analises", rotulo: "Análises de perfil" }} titulo={`Análise do Perfil · ${portal.loja}`}
+      <Titulo voltar={{ href: "/equipe/analises", rotulo: "Análises de perfil" }} titulo={`Análise do Perfil · ${exibirLoja(portal.loja)}`}
         sub="Método Loja Magnética · Diagnóstico de Perfil. Quando liberada, abre o módulo de Conteúdo no portal da loja, com a programação montada a partir desta análise." />
       <Perfis portalId={portal.id} principal={dados.igPrincipal} extras={dados.extras} atual={x} />
       {x && <p className="ajuda" style={{ marginTop: -8 }}>Análise extra: aparece para a loja num seletor dentro de Análise do perfil. A Programação da semana continua montada pela análise principal.</p>}
@@ -109,7 +110,7 @@ function Editor() {
         <div className="linha entre">
           <div>
             <span className={`selo ${liberada ? "feito" : "alerta"}`}>{liberada ? `liberada em ${dataCurta(dados.linha?.liberada_em)}` : "rascunho: a loja ainda não vê"}</span>
-            {mudou && <span className="mudo" style={{ marginLeft: 8, fontSize: 13 }}>alterações não salvas</span>}
+            {mudou && <span className="mudo" style={{ marginLeft: 8, fontSize: "var(--fs-apoio)" }}>alterações não salvas</span>}
           </div>
           <div className="linha" style={{ gap: 8 }}>
             <button className="btn p" type="button" onClick={salvar}>Salvar</button>
@@ -213,7 +214,7 @@ function Editor() {
       </Secao>
 
       <details className="card mb">
-        <summary style={{ cursor: "pointer" }}><b>Colar análise pronta (JSON)</b> <span className="mudo" style={{ fontSize: 13.5 }}>· quando a análise foi montada com o Claude</span></summary>
+        <summary style={{ cursor: "pointer" }}><b>Colar análise pronta (JSON)</b> <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>· quando a análise foi montada com o Claude</span></summary>
         <p className="ajuda">Cole o JSON com os mesmos campos desta tela. O que vier substitui o que está aqui; o que não vier fica como está. Confira e salve.</p>
         <textarea rows={6} value={json} onChange={(e) => setJson(e.target.value)} placeholder='{"bio": "...", "correcoes": [...], "reels": [...], "posts": [...]}' />
         <button className="btn s peq mt" type="button" onClick={() => {

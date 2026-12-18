@@ -10,6 +10,7 @@ import { ETAPAS, buscarJornada, receberPassagem, situacao, type ClienteJornada }
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { prazoDiagnostico } from "@/lib/entrada";
 import { buscarEnvios, etapasFeitas, faltasDoEnvio, type EnvioDados } from "@/lib/envio-dados";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const NOME_PLANO: Record<string, string> = { premium: "Premium", gold: "Gold", start: "Start", "consultoria-3m": "Consultoria", "consultoria-6m": "Consultoria" };
 
@@ -18,7 +19,7 @@ function Card({ c, envio }: { c: ClienteJornada; envio?: EnvioDados }) {
   return (
     <Link href={`/equipe/central/cliente?id=${c.id}`} className={`card jornada-card ${s.alerta ? "atrasada" : ""}`}>
       <div className="linha entre" style={{ gap: 6 }}>
-        <b style={{ minWidth: 0, overflowWrap: "anywhere" }}>{c.loja}</b>
+        <b style={{ minWidth: 0, overflowWrap: "anywhere" }}>{exibirLoja(c.loja)}</b>
         {c.termometro && <Termometro valor={c.termometro} />}
       </div>
       <small className="mudo">{c.plano ? NOME_PLANO[c.plano] ?? c.plano : c.tipo}{c.dia != null ? ` · dia ${c.dia}` : ""}</small>
@@ -94,7 +95,7 @@ export default function Central() {
             const atrasado = e.prazo < hojeIso;
             return (
               <div key={e.id} className="linha entre" style={{ padding: "4px 0" }}>
-                <Link href={`/equipe/central/cliente?id=${e.id}`}>{c?.loja ?? "Loja"}</Link>
+                <Link href={`/equipe/central/cliente?id=${e.id}`}>{(c?.loja ? exibirLoja(c?.loja) : "Loja")}</Link>
                 <span className={`selo ${atrasado ? "erro" : "andamento"}`}>{atrasado ? "atrasado · " : ""}até {dataCurta(e.prazo)}</span>
               </div>
             );
@@ -114,7 +115,7 @@ export default function Central() {
             {mandando.map(({ c, e }) => (
               <div key={c.id} style={{ padding: "6px 0", borderTop: "1px solid var(--linha, #eee)" }}>
                 <div className="linha entre" style={{ gap: 8 }}>
-                  <Link href={`/equipe/central/cliente?id=${c.id}`}><b>{c.loja}</b></Link>
+                  <Link href={`/equipe/central/cliente?id=${c.id}`}><b>{exibirLoja(c.loja)}</b></Link>
                   <span className="selo andamento">{etapasFeitas(e)}</span>
                 </div>
                 <small style={{ display: "block" }}>
@@ -136,7 +137,7 @@ export default function Central() {
             return (
               <div key={c.id} className="card card-borda mb" style={{ ["--c" as string]: "var(--orange)" }}>
                 <div className="linha entre">
-                  <div><b>{c.loja}</b> <small className="mudo">· {c.plano ? NOME_PLANO[c.plano] ?? c.plano : ""}{p.valor ? ` · ${moeda(Number(p.valor))}` : ""} · vendido por {p.vendido_por ?? "—"} · {dataHora(p.created_at)}</small></div>
+                  <div><b>{exibirLoja(c.loja)}</b> <small className="mudo">· {c.plano ? NOME_PLANO[c.plano] ?? c.plano : ""}{p.valor ? ` · ${moeda(Number(p.valor))}` : ""} · vendido por {p.vendido_por ?? "—"} · {dataHora(p.created_at)}</small></div>
                   <div className="linha" style={{ gap: 8 }}>
                     <Link className="btn s peq" href={`/equipe/central/cliente?id=${c.id}`}>Ver a passagem</Link>
                     <button type="button" className="btn p peq" onClick={async () => { setErro(""); try { await receberPassagem(c.id, nome); recarregar(); } catch (e) { setErro((e as Error).message); } }}>Receber</button>

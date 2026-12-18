@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { MESES_ABREV, dia, diasAte, hoje } from "@/lib/formato";
 import { salvarPlanoLoja, semValores, situacaoMarco, type LinhaPlano, type Marco } from "@/lib/acompanhamento";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Coluna = "loja" | "fim";
 type Campo = "dor" | "desejo" | "entrega";
@@ -70,7 +71,7 @@ export function PlanoTabela({ lojas, ver, salvo }: { lojas: LinhaPlano[]; ver: b
     const valor = l.p?.[campo] ?? "";
     if (editando?.id === l.loja.id && editando.campo === campo) {
       return (
-        <textarea autoFocus value={editando.valor} style={{ minHeight: 70, fontSize: 13 }}
+        <textarea autoFocus value={editando.valor} style={{ minHeight: 70, fontSize: "var(--fs-apoio)" }}
           onChange={(e) => setEditando({ ...editando, valor: e.target.value })}
           onBlur={salvarCampo}
           onKeyDown={(e) => { if (e.key === "Escape") setEditando(null); }} />
@@ -125,7 +126,7 @@ export function PlanoTabela({ lojas, ver, salvo }: { lojas: LinhaPlano[]; ver: b
               return (
                 <tr key={l.loja.id}>
                   <td className="fixa">
-                    <Link href={`/equipe/portal?id=${l.loja.id}#ficha`}><b>{l.loja.loja}</b></Link>
+                    <Link href={`/equipe/portal?id=${l.loja.id}#ficha`}><b>{exibirLoja(l.loja.loja)}</b></Link>
                     <div><small className="mudo">{l.plano || "Sem plano"}</small></div>
                   </td>
                   <td style={{ whiteSpace: "nowrap" }}>

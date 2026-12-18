@@ -12,6 +12,7 @@ import { dataHora, hoje } from "@/lib/formato";
 import { CANAIS, buscarLojas, buscarResumo, linhaDoTempo, registrarContato, type Canal } from "@/lib/contatos";
 import { subirAnexo } from "@/lib/conversas";
 import { suportaDitado, useDitado } from "@/lib/ditado";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const ROTULO = { contato: "Contato", combinado: "Combinado", conversa: "Conversa interna", reuniao: "Reunião", entrega: "Entrega" } as const;
 
@@ -66,7 +67,7 @@ function Contatos() {
         <div className="card mb">
           <b>Há mais tempo sem contato</b>
           <div className="chips mt">
-            {resumoDia.parados.slice(0, 8).map(({ l, dias }) => <button key={l.id} type="button" className="chip" onClick={() => setLoja(l.id)}>{l.loja} · {dias === null ? "nunca" : `${dias} dias`}</button>)}
+            {resumoDia.parados.slice(0, 8).map(({ l, dias }) => <button key={l.id} type="button" className="chip" onClick={() => setLoja(l.id)}>{exibirLoja(l.loja)} · {dias === null ? "nunca" : `${dias} dias`}</button>)}
           </div>
         </div>
       )}
@@ -77,7 +78,7 @@ function Contatos() {
           <div><label className="rotulo">Loja</label>
             <select value={loja} onChange={(e) => setLoja(e.target.value)}>
               <option value="">Escolha a loja</option>
-              {lojas.map((l) => <option key={l.id} value={l.id}>{l.loja}{l.acompanhada ? "" : " (ainda na entrega)"}</option>)}
+              {lojas.map((l) => <option key={l.id} value={l.id}>{exibirLoja(l.loja)}{l.acompanhada ? "" : " (ainda na entrega)"}</option>)}
             </select></div>
           <div><label className="rotulo">Por onde foi</label>
             <select value={canal} onChange={(e) => setCanal(e.target.value as Canal)}>{CANAIS.map((c) => <option key={c}>{c}</option>)}</select></div>
@@ -100,7 +101,7 @@ function Contatos() {
         <div className="linha mt"><button type="button" className="btn p" disabled={salvando} onClick={salvar}>{salvando ? "Salvando…" : "Registrar contato"}</button></div>
       </div>
 
-      <div className="secao">Linha do tempo{nomeLoja ? ` · ${nomeLoja}` : ""}</div>
+      <div className="secao">Linha do tempo{nomeLoja ? ` · ${exibirLoja(nomeLoja)}` : ""}</div>
       {!loja && <div className="card mudo">Escolha uma loja acima para ver o histórico dela.</div>}
       {loja && !linha && <Carregando />}
       {loja && linha && linha.length === 0 && <div className="card mudo">Nada registrado com esta loja ainda.</div>}

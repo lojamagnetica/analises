@@ -7,6 +7,7 @@ import { MESES_ABREV, dataHora, moeda } from "@/lib/formato";
 import { nomeMes, numeroDe } from "@/lib/caixa";
 import { MESES_PLANO, calcularOtb, mesesComVenda, resumoOtb, type PlanoOtb } from "@/lib/otb-conta";
 import { COBERTURA_PADRAO, apagarOtb, buscarOtb, novoPedido, salvarOtb } from "@/lib/otb";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const mesCurto = (m: string) => `${MESES_ABREV[Number(m.slice(5, 7)) - 1]}/${m.slice(2, 4)}`;
 const um = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -48,7 +49,7 @@ export function GuiaCompras() {
     <div id="otb">
       {lojas.length > 1 && (
         <div className="chips mb" role="group" aria-label="Escolher a loja do plano">
-          {lojas.map((l) => <button key={l} type="button" className={`chip ${l === loja ? "escolhido" : ""}`} onClick={() => setLoja(l)}>{l}</button>)}
+          {lojas.map((l) => <button key={l} type="button" className={`chip ${l === loja ? "escolhido" : ""}`} onClick={() => setLoja(l)}>{exibirLoja(l)}</button>)}
         </div>
       )}
 
@@ -67,7 +68,7 @@ export function GuiaCompras() {
         <div className="card card-borda kpi" style={{ ["--c" as string]: r.excesso > 0 ? "var(--orange)" : "var(--green)" }}><small>Excesso a girar</small><b>{moeda(r.excesso)}</b><small className="mudo">{r.excesso > 0 ? "vira plano de giro" : "sem excesso"}</small></div>
         <div className="card kpi"><small>Já comprado a chegar</small><b>{moeda(r.jaComprado)}</b></div>
         <div className="card card-borda kpi" style={{ ["--c" as string]: "var(--green)" }}><small>Compra liberada em 6 meses</small><b>{moeda(r.compraTotal)}</b></div>
-        <div className="card kpi"><small>Primeira compra liberada</small><b style={{ fontSize: 22 }}>{r.primeiraCompra ? mesCurto(r.primeiraCompra.mes) : "—"}</b><small className="mudo">{r.primeiraCompra ? moeda(r.primeiraCompra.compra) : "nenhuma no período"}</small></div>
+        <div className="card kpi"><small>Primeira compra liberada</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{r.primeiraCompra ? mesCurto(r.primeiraCompra.mes) : "—"}</b><small className="mudo">{r.primeiraCompra ? moeda(r.primeiraCompra.compra) : "nenhuma no período"}</small></div>
       </div>
 
       <div className="card mb">

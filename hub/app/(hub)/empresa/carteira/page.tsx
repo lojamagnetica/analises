@@ -8,6 +8,7 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { ETAPAS_JORNADA, SITUACOES, contratoAtual } from "@/lib/carteira";
 import { PERIODOS, buscarGestao, numeros, precisaAtencao, resumoPorLoja, type Periodo } from "@/lib/gestao-clientes";
 import { dataHora, dia, diasAte, diasDesde, haQuanto, moeda } from "@/lib/formato";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const ordemTermometro: Record<string, number> = { Vermelho: 0, Amarelo: 1, Verde: 2 };
 
@@ -117,7 +118,7 @@ export default function GestaoDeClientes() {
               const parado = !!l.r?.acesso && diasDesde(l.r.acesso) >= 14;
               return (
                 <tr key={l.id}>
-                  <td><b>{l.loja}</b><div className="mudo" style={{ fontSize: 12.5 }}>{l.responsavel ?? l.tipo}</div></td>
+                  <td><b>{exibirLoja(l.loja)}</b><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{l.responsavel ?? l.tipo}</div></td>
                   <td>{nomePlano(l.f?.plano_id ?? l.c?.plano_id) ?? <span className="mudo">—</span>}</td>
                   <td>{l.f?.situacao ?? "—"}</td>
                   <td>{l.f?.etapa ? `${l.f.etapa} · ${ETAPAS_JORNADA[l.f.etapa]}` : <span className="mudo">—</span>}</td>

@@ -13,6 +13,7 @@ import { buscarPessoas, quemVende, type Pessoa } from "@/lib/pessoas";
 import { buscarMeuDia, placar } from "@/lib/meu-dia";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { FOCOS, buscarMissoes, excluirMissao, focoSugerido, mensagemGrupo, salvarMissao, semanaAtual, tirarPessoa, type Missao, type MissaoPessoa } from "@/lib/missoes";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const linkMissao = (token: string) => `${SITE_HUB}/analises/portal/missao/?t=${token}`;
 const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
@@ -93,7 +94,7 @@ function BlocoMissao({ loja, dados: tudo, recarregar }: { loja: string; dados: D
             }}>{daSemana ? "Salvar" : `Lançar para o time (${dados.time.length})`}</button>
             {daSemana && <button type="button" className="btn s" onClick={() => setEd(null)}>Cancelar</button>}
           </div>
-          {!dados.time.length && <div className="aviso mt">Cadastre a equipe{loja ? ` da ${loja}` : ""} em Minha equipe (com a função de venda e a loja) para lançar a missão.</div>}
+          {!dados.time.length && <div className="aviso mt">Cadastre a equipe{loja ? ` da ${exibirLoja(loja)}` : ""} em Minha equipe (com a função de venda e a loja) para lançar a missão.</div>}
           {erro && <div className="aviso mt">{erro}</div>}
         </div>
       )}
@@ -105,7 +106,7 @@ function BlocoMissao({ loja, dados: tudo, recarregar }: { loja: string; dados: D
         return (
           <div key={m.id} className="card card-borda mb" style={{ ["--c" as string]: atual ? "var(--orange)" : "var(--line)" }}>
             <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-              <span><b style={{ fontSize: 16 }}>{FOCOS.find((f) => f.id === m.foco)?.nome ?? m.foco}</b> <small className="mudo">· semana de {dia(m.semana)} a {dia(somarDias(m.semana, 5))}</small>
+              <span><b style={{ fontSize: "var(--fs-texto)" }}>{FOCOS.find((f) => f.id === m.foco)?.nome ?? m.foco}</b> <small className="mudo">· semana de {dia(m.semana)} a {dia(somarDias(m.semana, 5))}</small>
                 <br /><small className="mudo">{m.criterio} · meta {m.meta} por pessoa</small></span>
               <span className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
                 {atual && <a className="btn p peq" href={`https://wa.me/?text=${encodeURIComponent(mensagemGrupo(m, ls, linkMissao))}`} target="_blank" rel="noopener">Mandar no grupo do time</a>}
@@ -114,10 +115,10 @@ function BlocoMissao({ loja, dados: tudo, recarregar }: { loja: string; dados: D
               </span>
             </div>
             <div className="grade g4 mt">
-              <div className="kpi"><small>Mensagens</small><b style={{ fontSize: 22 }}>{tot.e} / {m.meta * ls.length}</b></div>
-              <div className="kpi"><small>Responderam</small><b style={{ fontSize: 22 }}>{tot.r}</b><small className="mudo">{pct(tot.r, tot.e)} das mensagens</small></div>
-              <div className="kpi"><small>Compraram</small><b style={{ fontSize: 22 }}>{tot.v}</b><small className="mudo">{pct(tot.v, tot.e)} das mensagens</small></div>
-              <div className="kpi"><small>Time na meta</small><b style={{ fontSize: 22 }}>{ls.filter((p) => p.enviadas >= m.meta).length} / {ls.length}</b></div>
+              <div className="kpi"><small>Mensagens</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{tot.e} / {m.meta * ls.length}</b></div>
+              <div className="kpi"><small>Responderam</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{tot.r}</b><small className="mudo">{pct(tot.r, tot.e)} das mensagens</small></div>
+              <div className="kpi"><small>Compraram</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{tot.v}</b><small className="mudo">{pct(tot.v, tot.e)} das mensagens</small></div>
+              <div className="kpi"><small>Time na meta</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{ls.filter((p) => p.enviadas >= m.meta).length} / {ls.length}</b></div>
             </div>
             <div className="tabela-wrap mt"><table className="tabela">
               <thead><tr><th>Pessoa</th><th>Mandou</th><th>Responderam</th><th>Compraram</th><th>Retorno</th><th /></tr></thead>
@@ -136,7 +137,7 @@ function BlocoMissao({ loja, dados: tudo, recarregar }: { loja: string; dados: D
       })}
       {!daSemana && !ed && (
         <div className="card">
-          <p className="mudo" style={{ marginTop: 0 }}>Ainda não tem missão nesta semana{loja ? ` na ${loja}` : ""}.</p>
+          <p className="mudo" style={{ marginTop: 0 }}>Ainda não tem missão nesta semana{loja ? ` na ${exibirLoja(loja)}` : ""}.</p>
           {dados.daAnalise && (
             <div className="aviso ok mb">
               <b>A análise da semana já sugere a missão do time: {dados.daAnalise.foco}</b>

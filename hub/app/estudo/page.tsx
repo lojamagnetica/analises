@@ -8,6 +8,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Historia, Narrativa, Respostas } from "@/lib/historia";
 import { CAMPOS_MARCA, montarQuiz, urlFotoMarca, type Marca, type ResultadoQuiz } from "@/lib/marcas";
 import { NomeHub } from "@/components/NomeHub";
+import { exibirLoja } from "@/lib/nome-loja";
 
 // O material de estudo da pessoa nova (link do onboarding, sem login): a história, o guia das marcas e o quiz.
 type Estudo = { pessoa: string; loja: string; historia: { loja: string; respostas: Respostas; narrativa?: Narrativa | null; narrativa_aprovada?: boolean } | null; marcas: Marca[] };
@@ -25,7 +26,7 @@ function Quiz({ e, token }: { e: Estudo; token: string }) {
         <h2 style={{ margin: "0 0 6px" }}>Você acertou {fim.acertos} de {fim.total}</h2>
         {fim.erros.length > 0 && <>
           <p className="mudo">Reveja estas:</p>
-          {fim.erros.map((x, k) => <p key={k} style={{ fontSize: 14, margin: "6px 0" }}>{x.pergunta}<br /><b>Resposta: {x.certa}</b></p>)}
+          {fim.erros.map((x, k) => <p key={k} style={{ fontSize: "var(--fs-texto-p)", margin: "6px 0" }}>{x.pergunta}<br /><b>Resposta: {x.certa}</b></p>)}
         </>}
         <p className="mudo">O resultado foi para a sua líder. Pode refazer quando quiser.</p>
         <button type="button" className="btn s" onClick={() => { setFim(null); setResp([]); setI(0); }}>Refazer o quiz</button>
@@ -40,7 +41,7 @@ function Quiz({ e, token }: { e: Estudo; token: string }) {
       <h3 style={{ margin: "4px 0 10px" }}>{q.pergunta}</h3>
       <div style={{ display: "grid", gap: 8 }}>
         {q.opcoes.map((o, k) => (
-          <button key={k} type="button" className="chip" style={{ textAlign: "left", padding: "12px 14px", fontSize: 15 }} onClick={async () => {
+          <button key={k} type="button" className="chip" style={{ textAlign: "left", padding: "12px 14px", fontSize: "var(--fs-texto)" }} onClick={async () => {
             const r = [...resp, k];
             if (i + 1 < qs.length) { setResp(r); setI(i + 1); return; }
             const res: ResultadoQuiz = {
@@ -73,7 +74,7 @@ function Material() {
     <>
       <div className="card mb">
         <h1 style={{ margin: "0 0 6px" }}>Boas-vindas, {e.pessoa.split(" ")[0]}!</h1>
-        <p style={{ margin: 0 }}>Este é o seu material de estudo da <b>{e.loja}</b>: {h ? "a nossa história, " : ""}as marcas e os produtos que a gente trabalha e um quiz para você ver o quanto já aprendeu.</p>
+        <p style={{ margin: 0 }}>Este é o seu material de estudo da <b>{exibirLoja(e.loja)}</b>: {h ? "a nossa história, " : ""}as marcas e os produtos que a gente trabalha e um quiz para você ver o quanto já aprendeu.</p>
       </div>
       {h && <NossaHistoria h={h} urls={{}} />}
       {e.marcas.length > 0 && (
@@ -83,7 +84,7 @@ function Material() {
             <div key={m.id} className="card mb">
               {m.foto && <img src={urlFotoMarca(m.foto)} alt="" style={{ width: "100%", maxHeight: 320, objectFit: "cover", borderRadius: 12, marginBottom: 10 }} />}
               <h3 style={{ margin: "0 0 6px" }}>{m.nome}</h3>
-              {CAMPOS_MARCA.filter((c) => m[c.id]?.trim()).map((c) => <p key={c.id} style={{ margin: "6px 0", fontSize: 14.5, whiteSpace: "pre-wrap" }}><b>{c.rotulo}:</b> {m[c.id]}</p>)}
+              {CAMPOS_MARCA.filter((c) => m[c.id]?.trim()).map((c) => <p key={c.id} style={{ margin: "6px 0", fontSize: "var(--fs-texto-p)", whiteSpace: "pre-wrap" }}><b>{c.rotulo}:</b> {m[c.id]}</p>)}
             </div>
           ))}
           <div className="secao">Quiz</div>

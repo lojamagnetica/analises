@@ -114,12 +114,12 @@ function Cliente({ c, time, ajustar }: { c: ClienteReconquista; time: { nome: st
     <div className="card card-borda mb" style={{ ["--c" as string]: c.conferido ? "var(--feito)" : "var(--line)" }}>
       <div className="linha entre" style={{ alignItems: "flex-start", gap: 10 }}>
         <div style={{ minWidth: 0 }}>
-          <b style={{ fontSize: 16 }}>{c.nome}</b> <span className={`selo ${sit}`}>{c.situacao}</span>
-          <div className="mudo" style={{ fontSize: 13, marginTop: 4 }}>
+          <b style={{ fontSize: "var(--fs-texto)" }}>{c.nome}</b> <span className={`selo ${sit}`}>{c.situacao}</span>
+          <div className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 4 }}>
             {c.valor != null && <>Comprou {moeda(c.valor)} · </>}última compra {dia(c.ultima)}{c.vendedora && <> · atendida por {c.vendedora}</>}{c.tamanho && <> · tamanho {c.tamanho}</>}
           </div>
-          {c.gosta && <div style={{ fontSize: 13.5, marginTop: 4 }}>Gosta de: <b>{c.gosta}</b></div>}
-          {c.levou && <div className="mudo" style={{ fontSize: 12.5, marginTop: 2 }}>Levou: {c.levou}</div>}
+          {c.gosta && <div style={{ fontSize: "var(--fs-apoio)", marginTop: 4 }}>Gosta de: <b>{c.gosta}</b></div>}
+          {c.levou && <div className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 2 }}>Levou: {c.levou}</div>}
         </div>
         <button className={`num-c${c.conferido ? " ok" : ""}`} onClick={() => salvar({ conferido: !c.conferido })}
           aria-label={c.conferido ? `Desmarcar: ${c.nome}` : `Marcar como decidida: ${c.nome}`} title={c.conferido ? "Decidida" : "Marcar como decidida"}>

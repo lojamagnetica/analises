@@ -14,6 +14,7 @@ import {
   type Modo, DIAS, SITUACOES, acompanhamento, atitudes, buscarMeuDia, feedback, meuDiaDaLoja, padraoPm, placar, problemaDaLoja, salvarRotina, tarefas, vendedoras,
   type Config, type Rotina, type Tarefa,
 } from "@/lib/meu-dia";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 const COR = { CRM: "var(--purple)", Conteúdo: "var(--blue)", Ação: "var(--orange)" } as const;
@@ -113,7 +114,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
 
   return (
     <>
-      <div className="secao">Meu dia · {semana}, {dataCurta(d.agora)}{loja ? ` · ${loja}` : ""}</div>
+      <div className="secao">Meu dia · {semana}, {dataCurta(d.agora)}{loja ? ` · ${exibirLoja(loja)}` : ""}</div>
       {lojaPlanner === null && <p className="ajuda mb">Cada loja tem o seu planner de gestão: escolha a loja no topo para ver as demandas de hoje dela.</p>}
       {erro && <div className="aviso mb">{erro}</div>}
 
@@ -124,10 +125,10 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
           <span className="btn s peq">Definir a meta</span>
         </Link>
       ) : (
-        <div className="grade g3 mb" style={{ ...NUM, fontSize: 12.5 }}>
+        <div className="grade g3 mb" style={{ ...NUM, fontSize: "var(--fs-apoio)" }}>
           <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}>
             <small className="mudo">Meta de hoje</small>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{moeda(p.metaHoje ?? 0)}</div>
+            <div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{moeda(p.metaHoje ?? 0)}</div>
             {p.deHoje > 0 && <small>Parcial lançada: {moeda(p.deHoje)} · faltam {moeda(Math.max(0, (p.metaHoje ?? 0) - p.deHoje))}</small>}
             {p.ontem != null
               ? <div><small>Ontem: <b>{moeda(p.ontem)}</b>{p.metaOntem ? (p.ontem >= p.metaOntem ? " ✓ bateu a meta" : <span style={{ color: "var(--red)" }}> · {moeda(p.metaOntem - p.ontem)} abaixo</span>) : ""}</small></div>
@@ -135,14 +136,14 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
           </div>
           <div className="card card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
             <small className="mudo">No mês · meta {moeda(p.meta)}</small>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{moeda(p.vendido)}</div>
+            <div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{moeda(p.vendido)}</div>
             {(() => {
               const feito = Math.round((p.vendido / p.meta) * 100);
               const deveria = Math.round(p.esperado * 100);
               const ok = feito >= deveria;
               return (
                 <>
-                  <div style={{ margin: "4px 0 2px" }}><b style={{ fontSize: 15, color: ok ? "var(--feito)" : "var(--red)" }}>{feito}% da meta feito</b>{deveria > 0 && <span className="mudo"> · já deveria estar em {deveria}%</span>}</div>
+                  <div style={{ margin: "4px 0 2px" }}><b style={{ fontSize: "var(--fs-texto)", color: ok ? "var(--feito)" : "var(--red)" }}>{feito}% da meta feito</b>{deveria > 0 && <span className="mudo"> · já deveria estar em {deveria}%</span>}</div>
                   <div className="barra" style={{ position: "relative" }}><i style={{ width: `${Math.min(100, feito)}%`, background: ok ? "var(--feito)" : undefined }} />{deveria > 0 && <span title={`Já deveria estar em ${deveria}%`} style={{ position: "absolute", left: `${Math.min(100, deveria)}%`, top: -2, bottom: -2, width: 2, background: "var(--ink)" }} />}</div>
                 </>
               );
@@ -151,7 +152,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
           </div>
           <div className="card card-borda" style={{ ["--c" as string]: p.abaixo ? "var(--orange)" : "var(--green)" }}>
             <small className="mudo">Ritmo</small>
-            <div style={{ fontSize: 20, fontWeight: 800 }}>{p.ritmo != null ? <>{moeda(p.ritmo)}<span className="mudo" style={{ fontSize: 15 }}>/dia</span></> : "—"}</div>
+            <div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{p.ritmo != null ? <>{moeda(p.ritmo)}<span className="mudo" style={{ fontSize: "var(--fs-texto)" }}>/dia</span></> : "—"}</div>
             <small>Precisa de <b>{moeda(p.metaHoje ?? 0)}/dia</b>{p.abaixo ? <> · <b style={{ color: "var(--red)" }}>{Math.round(p.abaixo * 100)}% abaixo</b></> : p.ritmo != null ? " · no ritmo ✓" : ""}</small>
           </div>
         </div>
@@ -159,12 +160,12 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
 
       <CicloNoMeuDia portalId={portalId} />
       <div className="mb" style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-start" }}>
-      <div className="card card-borda" style={{ ["--c" as string]: "var(--green)", flex: "1 1 260px", maxWidth: 440, minWidth: 0, padding: 10, fontSize: 12.5 }}>
-        <h3 style={{ marginTop: 0, marginBottom: 2, fontSize: 14 }}>Sua rotina de hoje</h3>
+      <div className="card card-borda" style={{ ["--c" as string]: "var(--green)", flex: "1 1 260px", maxWidth: 440, minWidth: 0, padding: 10, fontSize: "var(--fs-apoio)" }}>
+        <h3 style={{ marginTop: 0, marginBottom: 2, fontSize: "var(--fs-texto-p)" }}>Sua rotina de hoje</h3>
         {/* Ação nº 1 do dia: a campanha que começa hoje (a única vez que a campanha aparece no Meu dia; nos outros dias ela fica no atalho). */}
         {acaoUm && (
           <div className="linha entre" style={{ gap: 8, padding: "8px 0", borderBottom: "1px solid var(--line)", flexWrap: "nowrap" }}>
-            <span style={{ fontSize: 13.5 }}><b>1.</b> {acaoUm.texto}</span>
+            <span style={{ fontSize: "var(--fs-apoio)" }}><b>1.</b> {acaoUm.texto}</span>
             <Link className="btn p peq" href={acaoUm.href}>{acaoUm.botao}</Link>
           </div>
         )}
@@ -172,8 +173,8 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
         {!acaoUm && !pendPlanner.length && !pendLista.length && <p className="mudo" style={{ margin: 0 }}>{feitosTotal ? "Tudo feito hoje. Bom trabalho!" : "Nada pendente hoje. Bom trabalho!"}</p>}
         {!modo.solo && new Date(`${d.agora}T12:00:00Z`).getUTCDay() !== 0 && (
           <details className="mt" style={{ marginBottom: 6 }}>
-            <summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 600 }}>Mensagem de direção de hoje, pronta para o grupo</summary>
-            <div className="card mt" style={{ whiteSpace: "pre-wrap", background: "var(--soft)", fontSize: 14 }}>{direcao}</div>
+            <summary style={{ cursor: "pointer", fontSize: "var(--fs-apoio)", fontWeight: 600 }}>Mensagem de direção de hoje, pronta para o grupo</summary>
+            <div className="card mt" style={{ whiteSpace: "pre-wrap", background: "var(--soft)", fontSize: "var(--fs-texto-p)" }}>{direcao}</div>
             <Copiar texto={direcao} rotulo="Copiar a mensagem" />
             <p className="ajuda" style={{ margin: "6px 0 0" }}>Troque o que está entre colchetes. Reconheça alguém pelo nome e diga uma ação concreta: a direção vale mesmo quando você está fora da loja.</p>
           </details>
@@ -182,7 +183,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
         {pendLista.map((t) => itemLista(t, false))}
         {feitosTotal > 0 && (
           <details style={{ marginTop: 6 }}>
-            <summary className="mudo" style={{ cursor: "pointer", fontSize: 12 }}>Feito hoje ({feitosTotal}) · ver ou desmarcar</summary>
+            <summary className="mudo" style={{ cursor: "pointer", fontSize: "var(--fs-legenda)" }}>Feito hoje ({feitosTotal}) · ver ou desmarcar</summary>
             {feitosPl.map((b) => itemPlanner(b, true))}
             {feitosLs.map((t) => itemLista(t, true))}
           </details>
@@ -199,7 +200,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
         <>
           <div className="linha entre" id="seu-time">
             <div className="secao">Seu time no mês</div>
-            <Link className="link-loja" style={{ fontSize: 13.5 }} href={`/planeje/mes?m=${d.agora.slice(0, 7)}`}>Ajustar a meta de cada vendedora →</Link>
+            <Link className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} href={`/planeje/mes?m=${d.agora.slice(0, 7)}`}>Ajustar a meta de cada vendedora →</Link>
           </div>
           {padrao && <div className="aviso mb"><b>Padrão da loja:</b> {padrao.texto}</div>}
           <div className="grade g2 mb">

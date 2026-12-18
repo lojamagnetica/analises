@@ -9,6 +9,7 @@ import { buscarKit } from "@/lib/kit";
 import { Carregando, primeiroNome, useDados, usePortal } from "@/lib/hub";
 import { BASE } from "@/lib/config";
 import { buscarVideo, idYoutube, marcarVideoVisto, salvarVideo, type VideoBoasVindas } from "@/lib/entrada";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type YTPlayer = { destroy: () => void };
 type YTWindow = Window & {
@@ -132,7 +133,7 @@ export default function Comece() {
 
   return (
     <>
-      <Titulo titulo="Comece aqui" sub={`O primeiro passo no Hub da ${portal.loja}.`} />
+      <Titulo titulo="Comece aqui" sub={`O primeiro passo no Hub da ${exibirLoja(portal.loja)}.`} />
       {equipe && <ConfigVideo v={v} aoSalvar={recarregar} />}
       <div className="grade g2" style={{ alignItems: "start" }}>
         <div className="card" style={{ minWidth: 0 }}>
@@ -152,7 +153,7 @@ export default function Comece() {
             return (
               <div key={p.n} className="marcar" style={{ cursor: "default", alignItems: "flex-start", gap: 12 }}>
                 <span className={`selo ${feito ? "feito" : "espera"}`}>{feito ? "✓" : p.n}</span>
-                <div><b>{p.titulo}</b><div className="mudo" style={{ fontSize: 13 }}>Abre: {p.abre}</div></div>
+                <div><b>{p.titulo}</b><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Abre: {p.abre}</div></div>
               </div>
             );
           })}

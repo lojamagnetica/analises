@@ -17,7 +17,7 @@ export function Recolhivel({ id, titulo, extra, cor, aberto: padrao = true, chil
     <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
       <button type="button" onClick={trocar} aria-expanded={aberto}
         style={{ background: "none", border: 0, padding: 0, font: "inherit", color: "inherit", cursor: "pointer", display: "flex", alignItems: "center", gap: 8, textAlign: "left", flex: 1, minWidth: 0 }}>
-        <span aria-hidden style={{ display: "inline-block", transition: "transform .15s", transform: aberto ? "rotate(90deg)" : "none", fontSize: 13, flex: "none" }}>▶</span>
+        <span aria-hidden style={{ display: "inline-block", transition: "transform .15s", transform: aberto ? "rotate(90deg)" : "none", fontSize: "var(--fs-apoio)", flex: "none" }}>▶</span>
         <b>{titulo}</b>
       </button>
       {extra}

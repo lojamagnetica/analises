@@ -99,7 +99,7 @@ function Retorno() {
           {!p ? <p className="mudo">Escolha a pessoa.</p> : !pronto ? <p className="mudo">Preencha os campos e o roteiro aparece aqui.</p> : (
             <>
               {alertas.map((a) => <div key={a} className="aviso mb">{a}</div>)}
-              <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: 14.5, lineHeight: 1.55, margin: 0 }}>{roteiro}</pre>
+              <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "var(--fs-texto-p)", lineHeight: 1.55, margin: 0 }}>{roteiro}</pre>
               <div className="linha mt">
                 <Copiar texto={roteiro} rotulo="Copiar roteiro" />
                 <button className="btn s peq" type="button" disabled={!!salvo} onClick={async () => {

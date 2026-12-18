@@ -20,7 +20,7 @@ export function EncontroGrupo() {
           {p.agora ? <b style={{ color: "var(--red)" }}>Acontecendo agora</b> : p.hoje ? <b style={{ color: "var(--red)" }}>Hoje · {dataHora(p.iso)}</b> : <>Próximo: <b>{dataHora(p.iso)}</b></>}
         </div>
         {(e.recessos ?? []).filter((r) => r.de && r.ate && r.ate >= hoje()).map((r) => (
-          <div key={r.de} className="mudo" style={{ fontSize: 13 }}>Recesso: sem encontro de {dataCurta(r.de)} a {dataCurta(r.ate)}.</div>
+          <div key={r.de} className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Recesso: sem encontro de {dataCurta(r.de)} a {dataCurta(r.ate)}.</div>
         ))}
       </span>
       <span className="linha" style={{ gap: 6 }}>

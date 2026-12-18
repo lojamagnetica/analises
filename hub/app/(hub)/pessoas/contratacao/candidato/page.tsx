@@ -88,8 +88,8 @@ function PaginaCandidato() {
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 10 }}>
               {res!.map((r) => (
                 <div key={r.id} style={{ background: "var(--soft)", borderRadius: 12, padding: 10 }}>
-                  <div className="linha entre"><b style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}><Icone nome={r.icone} tamanho={16} />{r.nome}</b><span className={`selo ${NIVEL[r.nivel].classe}`}>{NIVEL[r.nivel].txt}</span></div>
-                  {r.nivel === "atencao" && <p style={{ margin: "6px 0 0", fontSize: 13 }}>{r.perguntar}</p>}
+                  <div className="linha entre"><b style={{ fontSize: "var(--fs-texto-p)", display: "inline-flex", alignItems: "center", gap: 6 }}><Icone nome={r.icone} tamanho={16} />{r.nome}</b><span className={`selo ${NIVEL[r.nivel].classe}`}>{NIVEL[r.nivel].txt}</span></div>
+                  {r.nivel === "atencao" && <p style={{ margin: "6px 0 0", fontSize: "var(--fs-apoio)" }}>{r.perguntar}</p>}
                 </div>
               ))}
             </div>
@@ -109,8 +109,8 @@ function PaginaCandidato() {
             <h3 style={{ margin: "12px 0 6px", color: "var(--red)" }}>{p.nome}</h3>
             {ROTEIRO.filter((q) => q.ponto === p.id).map((q) => (
               <div key={q.id} className="mb">
-                <b style={{ fontSize: 14.5 }}>&quot;{q.pergunta}&quot;</b>
-                <div style={{ fontSize: 13, margin: "4px 0" }}><span>{q.bom}</span><br /><span>{q.atencao}</span></div>
+                <b style={{ fontSize: "var(--fs-texto-p)" }}>&quot;{q.pergunta}&quot;</b>
+                <div style={{ fontSize: "var(--fs-apoio)", margin: "4px 0" }}><span>{q.bom}</span><br /><span>{q.atencao}</span></div>
                 <textarea rows={2} placeholder="O que a pessoa respondeu" value={e.anotacoes?.[q.id] ?? ""} onChange={(x) => anotar(q.id, x.target.value)} />
               </div>
             ))}
@@ -125,7 +125,7 @@ function PaginaCandidato() {
         <h3 style={{ margin: "12px 0 6px" }}>Sobre a vaga</h3>
         {SOBRE_A_VAGA.map((q) => (
           <div key={q.id} className="mb">
-            <b style={{ fontSize: 14.5 }}>&quot;{q.pergunta}&quot;</b>
+            <b style={{ fontSize: "var(--fs-texto-p)" }}>&quot;{q.pergunta}&quot;</b>
             <textarea rows={2} placeholder="Anotação (opcional)" value={e.anotacoes?.[q.id] ?? ""} onChange={(x) => anotar(q.id, x.target.value)} />
           </div>
         ))}

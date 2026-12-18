@@ -50,8 +50,8 @@ function PaginaOnboarding() {
       <div className="card mb card-borda" style={{ ["--c" as string]: "var(--red)" }}>
         <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
           <div>
-            <b style={{ fontSize: 18 }}>{diaDo < 1 ? `Começa em ${dia(o.inicio)}` : diaDo > 31 ? "Primeiro mês concluído" : `Hoje é o dia ${diaDo} de ${nome} na loja`}</b>
-            <div className="mudo" style={{ fontSize: 14 }}>{total} de {totalItensOnb} passos feitos</div>
+            <b style={{ fontSize: "var(--fs-cartao)" }}>{diaDo < 1 ? `Começa em ${dia(o.inicio)}` : diaDo > 31 ? "Primeiro mês concluído" : `Hoje é o dia ${diaDo} de ${nome} na loja`}</b>
+            <div className="mudo" style={{ fontSize: "var(--fs-texto-p)" }}>{total} de {totalItensOnb} passos feitos</div>
           </div>
           <label className="ajuda" style={{ margin: 0 }}>Primeiro dia
             <input type="date" value={o.inicio} onChange={async (e) => { if (e.target.value) { await salvar({ inicio: e.target.value }); recarregar(); } }} style={{ margin: 0 }} />
@@ -81,7 +81,7 @@ function PaginaOnboarding() {
                 </div>
               )}
               {it.quiz && (
-                <div style={{ marginLeft: 30, marginTop: 6, fontSize: 14 }}>
+                <div style={{ marginLeft: 30, marginTop: 6, fontSize: "var(--fs-texto-p)" }}>
                   {o.quiz
                     ? <><b>Acertou {o.quiz.acertos} de {o.quiz.total}</b> <small className="mudo">em {dataHora(o.quiz_em)}</small>
                       {o.quiz.erros.length > 0 && <ul style={{ margin: "4px 0", paddingLeft: 18 }}>{o.quiz.erros.map((x, k) => <li key={k}>{x.pergunta} <b>→ {x.certa}</b></li>)}</ul>}</>
@@ -91,7 +91,7 @@ function PaginaOnboarding() {
               {it.historia && (
                 <details style={{ marginLeft: 30, marginTop: 6 }}>
                   <summary className="link-loja" style={{ cursor: "pointer" }}>Roteiro de 30 minutos para apresentar a história</summary>
-                  <ol style={{ margin: "8px 0", paddingLeft: 20, fontSize: 14 }}>
+                  <ol style={{ margin: "8px 0", paddingLeft: 20, fontSize: "var(--fs-texto-p)" }}>
                     {ROTEIRO_HISTORIA.map((r) => <li key={r.t} style={{ marginBottom: 6 }}><b>{r.t}:</b> {r.d}</li>)}
                   </ol>
                   <Link href="/nossa-historia" className="btn s peq">Abrir Nossa história</Link>

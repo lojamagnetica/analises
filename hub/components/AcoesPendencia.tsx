@@ -33,11 +33,11 @@ export function AcoesPendencia({ p, mudou, escuro, semFeito, cobrar }: {
 
   const neon = "#FF5B1F";
   const botao = (principal = false): CSSProperties => escuro
-    ? { minHeight: 34, padding: "0 12px", borderRadius: 999, fontFamily: "inherit", fontSize: 10, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", cursor: "pointer", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6, ...(principal ? { background: neon, color: "#0B0B0B", border: `1px solid ${neon}` } : { background: "transparent", color: "#F5F1EA", border: "1px solid #3a3a3a" }) }
+    ? { minHeight: 34, padding: "0 12px", borderRadius: 999, fontFamily: "inherit", fontSize: "var(--fs-legenda)", fontWeight: 700, letterSpacing: "0.16em", textTransform: "uppercase", cursor: "pointer", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 6, ...(principal ? { background: neon, color: "#0B0B0B", border: `1px solid ${neon}` } : { background: "transparent", color: "#F5F1EA", border: "1px solid #3a3a3a" }) }
     : {};
   const cls = (principal = false) => (escuro ? undefined : `btn ${principal ? "p" : "s"} peq`);
   const itemMenu: CSSProperties = escuro
-    ? { display: "block", width: "100%", textAlign: "left", background: "transparent", border: 0, color: "#F5F1EA", fontFamily: "inherit", fontSize: 13, padding: "10px 12px", cursor: "pointer", textDecoration: "none", minHeight: 40 }
+    ? { display: "block", width: "100%", textAlign: "left", background: "transparent", border: 0, color: "#F5F1EA", fontFamily: "inherit", fontSize: "var(--fs-apoio)", padding: "10px 12px", cursor: "pointer", textDecoration: "none", minHeight: 40 }
     : { display: "block", width: "100%", textAlign: "left", background: "transparent", border: 0, color: "inherit", font: "inherit", padding: "10px 12px", cursor: "pointer", textDecoration: "none", minHeight: 40 };
 
   const resolver = destino && (
@@ -60,8 +60,8 @@ export function AcoesPendencia({ p, mudou, escuro, semFeito, cobrar }: {
           <button type="button" disabled={ocupado} style={itemMenu} onClick={() => fazer(() => adiar(p, proximaSemana()), true)}>Adiar uma semana</button>
           <label style={{ ...itemMenu, display: "flex", gap: 8, alignItems: "center", cursor: "default" }}>
             <span>Outro dia</span>
-            <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ flex: 1, minWidth: 0, font: "inherit", fontSize: 12, background: "transparent", color: "inherit", border: "1px solid #3a3a3a", borderRadius: 4, padding: 4 }} />
-            <button type="button" disabled={!data || ocupado} onClick={() => fazer(() => adiar(p, data), true)} style={{ font: "inherit", fontSize: 11, fontWeight: 700, background: "transparent", color: escuro ? neon : "var(--red)", border: 0, cursor: "pointer" }}>OK</button>
+            <input type="date" value={data} onChange={(e) => setData(e.target.value)} style={{ flex: 1, minWidth: 0, font: "inherit", fontSize: "var(--fs-legenda)", background: "transparent", color: "inherit", border: "1px solid #3a3a3a", borderRadius: 4, padding: 4 }} />
+            <button type="button" disabled={!data || ocupado} onClick={() => fazer(() => adiar(p, data), true)} style={{ font: "inherit", fontSize: "var(--fs-legenda)", fontWeight: 700, background: "transparent", color: escuro ? neon : "var(--red)", border: 0, cursor: "pointer" }}>OK</button>
           </label>
           {!cobrar && p.whatsapp && <a style={itemMenu} href={linkZap(p.whatsapp, "")} target="_blank" rel="noopener">Abrir o WhatsApp da loja ↗</a>}
           {podePassar && <button type="button" disabled={ocupado} style={itemMenu} onClick={async () => { if ((await confirmar("Passar esta pendência para a Claudia?"))) fazer(() => passarParaClaudia(p, userId), true); }}>Passar para a Claudia</button>}

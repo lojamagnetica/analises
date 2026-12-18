@@ -35,7 +35,7 @@ export function CampoEtapa({ c, r, padrao }: { c: Campo; r: Respostas; padrao: s
           <input type="hidden" name={chaveSituacao(c.id)} value={st} />
           {SITUACOES.map((s) => (
             <button key={s.valor} type="button" className="chip" aria-pressed={st === s.valor} onClick={() => setSt(s.valor)}
-              style={st === s.valor ? { background: "var(--ink)", color: "var(--card)", borderColor: "var(--ink)", fontSize: 12.5 } : { fontSize: 12.5 }}>
+              style={st === s.valor ? { background: "var(--ink)", color: "var(--card)", borderColor: "var(--ink)", fontSize: "var(--fs-apoio)" } : { fontSize: "var(--fs-apoio)" }}>
               {s.rotulo}
             </button>
           ))}

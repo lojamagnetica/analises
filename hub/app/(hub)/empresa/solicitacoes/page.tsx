@@ -15,6 +15,7 @@ import {
   atualizarDemanda, criarDemanda, encerrarLote, manterDemanda, sugeridoEncerrar, DONOS, donoPadrao, escalar, listarDemandas, marcarPasso, nomeDono, nomeTipo, NOME_STATUS, prazoPadrao,
   roteiro, TIPOS, vencida, type Demanda, type Dono, type TipoDemanda,
 } from "@/lib/demandas";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Visao = "minhas" | "camilla" | "a_definir" | "sugerido" | "sistema" | "todas" | "feitas";
 const VISOES: { id: Visao; nome: string }[] = [
@@ -65,7 +66,7 @@ function LoteEncerrar({ lista, feito, manter }: { lista: Demanda[]; feito: (n: D
       {erro && <small style={{ color: "var(--red)" }}>{erro}</small>}
       {lista.map((d) => (
         <div key={d.id} className="lote-linha">
-          <span className="rotulo-pequeno">{d.loja ?? "Geral"}</span>
+          <span className="rotulo-pequeno">{(d.loja ? exibirLoja(d.loja) : "Geral")}</span>
           <span className="lote-assunto">{d.titulo}</span>
           <small className="mudo">{d.sugestao?.motivo}</small>
           <button type="button" className="btn s peq" disabled={ocupado} onClick={() => fazer(async () => manter(await manterDemanda(d, por)))}>Manter</button>
@@ -92,7 +93,7 @@ function Cartao({ d, aberto, abrir, trocar, verLoja }: { d: Demanda; aberto: boo
       <button type="button" className="demanda-topo" onClick={abrir} aria-expanded={aberto}>
         <span className="demanda-icone"><Icone nome={iconeTipo(d.tipo)} /></span>
         <span style={{ flex: 1, minWidth: 0 }}>
-          <span className="rotulo-pequeno">{nomeTipo(d.tipo)}{d.loja ? ` · ${d.loja}` : " · geral"}</span>
+          <span className="rotulo-pequeno">{nomeTipo(d.tipo)}{d.loja ? ` · ${exibirLoja(d.loja)}` : " · geral"}</span>
           <b className="demanda-titulo">{d.titulo}</b>
         </span>
         <span className="demanda-meta">
@@ -104,7 +105,7 @@ function Cartao({ d, aberto, abrir, trocar, verLoja }: { d: Demanda; aberto: boo
         <div className="demanda-corpo">
           {erro && <div className="aviso" style={{ color: "var(--red)" }}>{erro}</div>}
           {d.detalhe && d.detalhe.trim() !== d.titulo && <p style={{ whiteSpace: "pre-wrap", margin: "0 0 10px" }}>{d.detalhe}</p>}
-          <div className="linha" style={{ gap: 10, flexWrap: "wrap", fontSize: 13 }}>
+          <div className="linha" style={{ gap: 10, flexWrap: "wrap", fontSize: "var(--fs-apoio)" }}>
             {d.link && <Link className="link-loja" href={d.link}>{d.origem === "conversa" ? "Ver a conversa" : d.origem === "solicitacao" ? "Ver o pedido da loja" : "Abrir onde se resolve"}</Link>}
             {d.portal_id && <Link className="link-loja" href={`/equipe/loja?id=${d.portal_id}`}>Ficha da loja</Link>}
             {d.portal_id && <button type="button" className="link-loja" onClick={() => verLoja(d.portal_id!)}>Ver como a loja</button>}
@@ -173,7 +174,7 @@ function Cartao({ d, aberto, abrir, trocar, verLoja }: { d: Demanda; aberto: boo
 
           {(d.historico ?? []).length > 0 && (
             <details className="mt">
-              <summary className="mudo" style={{ cursor: "pointer", fontSize: 13 }}>Histórico ({d.historico.length})</summary>
+              <summary className="mudo" style={{ cursor: "pointer", fontSize: "var(--fs-apoio)" }}>Histórico ({d.historico.length})</summary>
               <ul className="historico">{[...d.historico].reverse().map((h, i) => <li key={i}><small className="mudo">{dataHora(h.em)} · {h.por}</small><div style={{ whiteSpace: "pre-wrap" }}>{h.texto}</div></li>)}</ul>
             </details>
           )}
@@ -200,12 +201,12 @@ function NovaSolicitacao({ lojas, criada }: { lojas: { id: string; loja: string 
         setTitulo(""); setDetalhe(""); criada({ ...d, loja: lojas.find((l) => l.id === loja)?.loja ?? null });
       } catch (x) { setErro((x as Error).message); }
     }}>
-      <b className="titulo-serif" style={{ fontSize: 20 }}>Nova solicitação</b>
+      <b className="titulo-serif" style={{ fontSize: "var(--fs-secao)" }}>Nova solicitação</b>
       <p className="ajuda" style={{ margin: "2px 0 10px" }}>Todo pedido nasce com tipo, loja, dono e prazo. Só decisão vai para a Camilla.</p>
       {erro && <div className="aviso" style={{ color: "var(--red)" }}>{erro}</div>}
       <div className="grade g3" style={{ gap: 8 }}>
         <label className="campo-mini">Tipo<select value={tipo} onChange={(e) => { const t = e.target.value as TipoDemanda; setTipo(t); setDono(donoPadrao(t)); setPrazo(prazoPadrao(t)); }}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
-        <label className="campo-mini">Loja<select value={loja} onChange={(e) => setLoja(e.target.value)}><option value="">Geral (sem loja)</option>{lojas.map((l) => <option key={l.id} value={l.id}>{l.loja}</option>)}</select></label>
+        <label className="campo-mini">Loja<select value={loja} onChange={(e) => setLoja(e.target.value)}><option value="">Geral (sem loja)</option>{lojas.map((l) => <option key={l.id} value={l.id}>{exibirLoja(l.loja)}</option>)}</select></label>
         <label className="campo-mini">Dono<select value={dono} onChange={(e) => setDono(e.target.value as Dono)}>{DONOS.filter((x) => x.id !== "a_definir").map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>
       </div>
       <div className="grade g3 mt" style={{ gap: 8, gridTemplateColumns: "2fr 1fr" }}>
@@ -271,7 +272,7 @@ export default function Solicitacoes() {
       {nova && <NovaSolicitacao lojas={dados.lojas} criada={(d) => { setNova(false); trocar(d); setAberto(d.id); }} />}
       <div className="linha mb filtros-sol" style={{ gap: 8, flexWrap: "wrap" }}>
         <select value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo"><option value="">Todos os tipos</option><option value="suporte,acesso">Suporte e acesso</option>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select>
-        <select value={loja} onChange={(e) => setLoja(e.target.value)} aria-label="Loja"><option value="">Todas as lojas</option>{dados.lojas.map((l) => <option key={l.id} value={l.id}>{l.loja}</option>)}</select>
+        <select value={loja} onChange={(e) => setLoja(e.target.value)} aria-label="Loja"><option value="">Todas as lojas</option>{dados.lojas.map((l) => <option key={l.id} value={l.id}>{exibirLoja(l.loja)}</option>)}</select>
         {visao !== "feitas" && <small className={vencidas.length ? "" : "mudo"} style={vencidas.length ? { color: "var(--red)", fontWeight: 600 } : undefined}>{vencidas.length ? `${vencidas.length} vencida${vencidas.length > 1 ? "s" : ""} nesta lista` : lista.length ? "Nenhuma vencida nesta lista" : ""}</small>}
       </div>
       {visao === "a_definir" && lista.length > 0 && <div className="aviso mb">A triagem automática não classificou estes com segurança. Cada um já vem com a sugestão de tipo, dono e prazo e o motivo: abra e toque em &quot;Confirmar a sugestão&quot; ou corrija.</div>}

@@ -23,6 +23,7 @@ import { RegrasDoCaixa } from "@/components/RegrasDoCaixa";
 import { AulaDoCaixa } from "@/components/AulaDoCaixa";
 import { LerRelatorioDoCaixa } from "@/components/LerRelatorioDoCaixa";
 import { BoletosMes } from "@/components/BoletosMes";
+import { exibirLoja } from "@/lib/nome-loja";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 
@@ -163,7 +164,7 @@ function FechamentoCaixa() {
     if (!texto) return;
     const loja = varias ? f.loja : null;
     const ja = dados!.find((c) => c.dia === f.dia && (c.loja ?? "") === (loja ?? ""));
-    if (ja && !(await confirmar(`Já tem fechamento em ${dia(f.dia)}${loja ? ` na ${loja}` : ""}. Trocar por "loja fechada"?`))) return;
+    if (ja && !(await confirmar(`Já tem fechamento em ${dia(f.dia)}${loja ? ` na ${exibirLoja(loja)}` : ""}. Trocar por "loja fechada"?`))) return;
     setSalvando(true); setErro("");
     try {
       await salvarCaixa(portal.id, { id: f.id ?? ja?.id, loja, dia: f.dia, faturamento: 0, vendas: 0, pecas: 0, obs: null, pagamentos: null, vendedoras: null, malinha: null, justificativa: `Loja fechada: ${texto}` });
@@ -272,7 +273,7 @@ function FechamentoCaixa() {
     if (!id) {
       const ja = dados!.find((c) => c.dia === f.dia && (c.loja ?? "") === (loja ?? ""));
       if (ja) {
-        if (!(await confirmar(`Já tem fechamento em ${dia(f.dia)}${loja ? ` na ${loja}` : ""}. Trocar pelos números novos?`))) return;
+        if (!(await confirmar(`Já tem fechamento em ${dia(f.dia)}${loja ? ` na ${exibirLoja(loja)}` : ""}. Trocar pelos números novos?`))) return;
         id = ja.id;
       }
     }
@@ -312,7 +313,7 @@ function FechamentoCaixa() {
   }
 
   async function remover(c: Caixa) {
-    if (!(await confirmar(`Tirar o fechamento de ${dia(c.dia)}${c.loja ? ` da ${c.loja}` : ""}?`))) return;
+    if (!(await confirmar(`Tirar o fechamento de ${dia(c.dia)}${c.loja ? ` da ${exibirLoja(c.loja)}` : ""}?`))) return;
     try {
       await removerCaixa(c.id);
       if (f.id === c.id) setF(novo(f.loja, f.soTotal));
@@ -329,10 +330,10 @@ function FechamentoCaixa() {
       <AulaDoCaixa />
       {comErro.length > 0 && (
         <div className="aviso mb" role="alert">
-          <b style={{ fontSize: 15.5 }}>{comErro.length === 1 ? "1 dia do caixa precisa de correção" : `${comErro.length} dias do caixa precisam de correção`}</b>
+          <b style={{ fontSize: "var(--fs-texto)" }}>{comErro.length === 1 ? "1 dia do caixa precisa de correção" : `${comErro.length} dias do caixa precisam de correção`}</b>
           {comErro.map(({ c, p }) => (
             <div key={c.id} className="linha entre mt" style={{ gap: 8, flexWrap: "wrap" }}>
-              <span><b>{dia(c.dia)}{c.loja ? ` · ${c.loja}` : ""}</b>: {juntar(p)}.</span>
+              <span><b>{dia(c.dia)}{c.loja ? ` · ${exibirLoja(c.loja)}` : ""}</b>: {juntar(p)}.</span>
               {vendedora ? <small className="mudo">A gestão corrige.</small> : <button type="button" className="btn p peq" onClick={() => { editar(c); window.scrollTo({ top: 0, behavior: "smooth" }); }}>Corrigir</button>}
             </div>
           ))}
@@ -354,7 +355,7 @@ function FechamentoCaixa() {
               <label className="rotulo" htmlFor="cx-loja">Loja</label>
               <select id="cx-loja" value={f.loja} onChange={mudar("loja")} required>
                 {!f.loja && <option value="">Escolha a loja</option>}
-                {lojas.map((l) => <option key={l}>{l}</option>)}
+                {lojas.map((l) => <option key={l} value={l}>{exibirLoja(l)}</option>)}
               </select>
             </div>
           )}
@@ -391,7 +392,7 @@ function FechamentoCaixa() {
                             placeholder={campo === "faturamento" ? "0,00" : "0"} value={f.vend[p.chave]?.[campo] ?? ""} onChange={(e) => mudarVend(p.chave, campo, e.target.value)} />
                         </td>
                       ))}
-                      <td className="mudo" style={{ fontSize: 13, whiteSpace: "nowrap" }}>{v.vendas > 0 ? <Indicadores {...v} /> : ""}</td>
+                      <td className="mudo" style={{ fontSize: "var(--fs-apoio)", whiteSpace: "nowrap" }}>{v.vendas > 0 ? <Indicadores {...v} /> : ""}</td>
                     </tr>
                   );
                 })}
@@ -430,7 +431,7 @@ function FechamentoCaixa() {
           {!equipe.length && !soCaixa && <> Cadastre o time em <Link className="link-loja" href="/pessoas">Minha equipe</Link> para lançar por vendedora.</>}
         </div>
         <div className="grade mt" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", ...NUM }}>
-          <div className="kpi"><small>Total do dia</small><b style={{ fontSize: 20 }}>{moeda(valor.faturamento || somaPag)}</b></div>
+          <div className="kpi"><small>Total do dia</small><b style={{ fontSize: "var(--fs-secao)" }}>{moeda(valor.faturamento || somaPag)}</b></div>
         </div>
         <label className="rotulo" style={{ marginTop: 10 }}>Formas de pagamento (R$)</label>
         <p className="ajuda" style={{ marginTop: 0 }}>Voucher e saldo de troca não entram: não é dinheiro novo no caixa. Se o sistema conta a venda paga com vale-troca, coloque esse valor em &quot;Vale-troca usado&quot;.</p>
@@ -465,7 +466,7 @@ function FechamentoCaixa() {
           </div>
         )}
         {valor.vendas > 0 && <div className="ajuda mt">Este dia: <Indicadores {...valor} faturamento={valor.faturamento || somaPag} /></div>}
-        {erro && <div className="aviso mt" role="alert" style={{ fontWeight: 700, fontSize: 15.5 }}>{erro}</div>}
+        {erro && <div className="aviso mt" role="alert" style={{ fontWeight: 700, fontSize: "var(--fs-texto)" }}>{erro}</div>}
         {aviso && (
           <div className="aviso ok mt linha entre" role="status">
             <span>{aviso}</span>
@@ -527,12 +528,12 @@ function FechamentoCaixa() {
           <span className="mudo" style={NUM}>{t.dias} {t.dias === 1 ? "dia lançado" : "dias lançados"}</span>
         </div>
         <div className="grade mt" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", ...NUM }}>
-          <div className="kpi"><small>Faturamento</small><b style={{ fontSize: 24 }}>{moeda(t.faturamento)}</b></div>
-          <div className="kpi"><small>Vendas</small><b style={{ fontSize: 24 }}>{t.vendas}</b></div>
-          <div className="kpi"><small>Peças</small><b style={{ fontSize: 24 }}>{t.pecas}</b></div>
-          <div className="kpi"><small>PA</small><b style={{ fontSize: 24 }}>{t.pa != null ? fmtPa(t.pa) : "—"}</b></div>
-          <div className="kpi"><small>Ticket médio</small><b style={{ fontSize: 24 }}>{t.tkm != null ? moeda(t.tkm) : "—"}</b></div>
-          <div className="kpi"><small>Preço médio</small><b style={{ fontSize: 24 }}>{t.pm != null ? moeda(t.pm) : "—"}</b></div>
+          <div className="kpi"><small>Faturamento</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(t.faturamento)}</b></div>
+          <div className="kpi"><small>Vendas</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t.vendas}</b></div>
+          <div className="kpi"><small>Peças</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t.pecas}</b></div>
+          <div className="kpi"><small>PA</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t.pa != null ? fmtPa(t.pa) : "—"}</b></div>
+          <div className="kpi"><small>Ticket médio</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t.tkm != null ? moeda(t.tkm) : "—"}</b></div>
+          <div className="kpi"><small>Preço médio</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{t.pm != null ? moeda(t.pm) : "—"}</b></div>
         </div>
         {somaMes > 0 && (
           <>
@@ -541,7 +542,7 @@ function FechamentoCaixa() {
               {FORMAS.map((x) => (
                 <div key={x.chave} className="kpi">
                   <small>{x.nome}</small>
-                  <b style={{ fontSize: 20 }}>{moeda(formasMes[x.chave] ?? 0)}</b>
+                  <b style={{ fontSize: "var(--fs-secao)" }}>{moeda(formasMes[x.chave] ?? 0)}</b>
                   <small className="mudo">{Math.round(((formasMes[x.chave] ?? 0) / somaMes) * 100)}%</small>
                 </div>
               ))}
@@ -591,13 +592,13 @@ function FechamentoCaixa() {
           <div key={c.id} className="marcar" style={{ cursor: "default", alignItems: "center" }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <b>{diaDaSemana(c.dia)}, {dia(c.dia).slice(0, 5)}</b>
-              {varias && c.loja && <span className="chip" style={{ fontSize: 11.5, padding: "1px 8px", marginLeft: 8 }}>{c.loja}</span>}
-              <div style={{ fontSize: 14, ...NUM }}>
+              {varias && c.loja && <span className="chip" style={{ fontSize: "var(--fs-legenda)", padding: "1px 8px", marginLeft: 8 }}>{exibirLoja(c.loja)}</span>}
+              <div style={{ fontSize: "var(--fs-texto-p)", ...NUM }}>
                 {moeda(c.faturamento)} · {c.vendas} {c.vendas === 1 ? "venda" : "vendas"} · {c.pecas} {c.pecas === 1 ? "peça" : "peças"}
               </div>
-              {c.vendas > 0 && <div className="mudo" style={{ fontSize: 13 }}><Indicadores {...c} /></div>}
-              {c.vendedoras && <div className="mudo" style={{ fontSize: 13, ...NUM }}>{c.vendedoras.map((v) => `${v.nome} ${moeda(v.faturamento)}`).join(" · ")}</div>}
-              {c.pagamentos && <div className="mudo" style={{ fontSize: 13, ...NUM }}><ListaFormas p={c.pagamentos} /></div>}
+              {c.vendas > 0 && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}><Indicadores {...c} /></div>}
+              {c.vendedoras && <div className="mudo" style={{ fontSize: "var(--fs-apoio)", ...NUM }}>{c.vendedoras.map((v) => `${v.nome} ${moeda(v.faturamento)}`).join(" · ")}</div>}
+              {c.pagamentos && <div className="mudo" style={{ fontSize: "var(--fs-apoio)", ...NUM }}><ListaFormas p={c.pagamentos} /></div>}
               {c.obs && <div className="ajuda" style={{ margin: 0 }}>{c.obs}</div>}
               {c.justificativa && <div className="ajuda" style={{ margin: 0 }}>Fechado com motivo: {c.justificativa}</div>}
             </div>

@@ -8,6 +8,7 @@ import { Carregando, useDados, usePortal, useLojaFoco } from "@/lib/hub";
 import { dataHora } from "@/lib/formato";
 import { classeNivel, corNivel, rotuloNivel } from "@/lib/diagnostico";
 import { buscarGestao, completa, liberarGestao, salvarGestao, type AnaliseGestao, type Area } from "@/lib/gestao";
+import { exibirLoja } from "@/lib/nome-loja";
 
 type Props = { area: Area; titulo: string; sub: string; oque: string; embutida?: boolean };
 
@@ -50,7 +51,7 @@ export function AnaliseDaGestao({ area, titulo, sub, oque, embutida }: Props) {
         <div className="chips mb" role="group" aria-label="Escolher a loja">
           {linhas.map((l) => (
             <button key={l.loja} type="button" className={`chip ${atual.loja === l.loja ? "escolhido" : ""}`} onClick={() => setEscolhida(l.loja)}>
-              {l.loja || (varias ? "As lojas juntas" : "Visão geral")}{equipe && l.status === "rascunho" ? " · rascunho" : ""}
+              {exibirLoja(l.loja) || (varias ? "As lojas juntas" : "Visão geral")}{equipe && l.status === "rascunho" ? " · rascunho" : ""}
             </button>
           ))}
         </div>

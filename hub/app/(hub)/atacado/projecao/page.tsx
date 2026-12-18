@@ -40,7 +40,7 @@ export default function Projecao() {
         <div className="kpi"><small>Projeção da carteira</small><b>{moeda(total)}</b></div>
         <div className="kpi"><small>{dados.meta ? `Meta 1 · ${dados.meta.nome}` : "Meta 1 do atacado"}</small><b>{meta1 ? moeda(meta1) : "—"}</b></div>
         <div className="kpi"><small>Falta para a meta</small><b style={{ color: meta1 > total ? "var(--red)" : undefined }}>{meta1 ? moeda(Math.max(0, meta1 - total)) : "—"}</b></div>
-        <div className="kpi"><small>Lojistas com projeção</small><b style={{ fontSize: 26 }}>{cs.filter((c) => proj(c.id, Number(c.projecao ?? 0)) > 0).length} / {cs.length}</b></div>
+        <div className="kpi"><small>Lojistas com projeção</small><b style={{ fontSize: "var(--fs-numero)" }}>{cs.filter((c) => proj(c.id, Number(c.projecao ?? 0)) > 0).length} / {cs.length}</b></div>
       </div>
       <div className="grade g2 mb">
         <div className="card">
@@ -75,8 +75,8 @@ export default function Projecao() {
             const s = situacao(c);
             return (
               <tr key={c.id}>
-                <td><b>{c.nome}</b> <span className="selo espera" style={{ fontSize: 11 }}>{curva.get(c.id)}</span>{c.exclusivo && <span className="selo andamento" style={{ fontSize: 11, marginLeft: 4 }}>exclusivo</span>}<br /><small className="mudo">{[c.cidade, c.uf].filter(Boolean).join("/")} · {c.vendedora || "sem vendedora"}</small></td>
-                <td><span className={`selo ${SITUACOES[s].classe}`} style={{ fontSize: 11 }}>{SITUACOES[s].nome}</span></td>
+                <td><b>{c.nome}</b> <span className="selo espera" style={{ fontSize: "var(--fs-legenda)" }}>{curva.get(c.id)}</span>{c.exclusivo && <span className="selo andamento" style={{ fontSize: "var(--fs-legenda)", marginLeft: 4 }}>exclusivo</span>}<br /><small className="mudo">{[c.cidade, c.uf].filter(Boolean).join("/")} · {c.vendedora || "sem vendedora"}</small></td>
+                <td><span className={`selo ${SITUACOES[s].classe}`} style={{ fontSize: "var(--fs-legenda)" }}>{SITUACOES[s].nome}</span></td>
                 <td>{moeda(Number(c.total_ano))}</td>
                 <td style={{ minWidth: 130 }}><input type="number" min={0} step={100} value={proj(c.id, Number(c.projecao ?? 0)) || ""} placeholder="0" onChange={(e) => setEdit({ ...edit, [c.id]: Number(e.target.value) })} style={{ margin: 0 }} /></td>
               </tr>

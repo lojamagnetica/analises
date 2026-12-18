@@ -30,7 +30,7 @@ function Teleprompter({ texto, aoFechar }: { texto: string; aoFechar: () => void
         <span style={{ flex: 1 }} />
         <button type="button" className="btn s peq" onClick={aoFechar}>Fechar</button>
       </div>
-      <div id="teleprompter" style={{ overflowY: "auto", flex: 1, padding: "40vh 8vw", fontSize: 34, lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
+      <div id="teleprompter" style={{ overflowY: "auto", flex: 1, padding: "40vh 8vw", fontSize: "var(--fs-numero-g)", lineHeight: 1.5, whiteSpace: "pre-wrap" }}>
         {texto.split(/(\[[^\]]+\])/).map((t, i) => (t.startsWith("[") ? <span key={i} style={{ color: "#E08A3C" }}>{t}</span> : t))}
       </div>
     </div>
@@ -76,7 +76,7 @@ export function AgenteAnalise({ portalId, instagram, agenteInicial, temAnalise, 
   return (
     <div className="card mb card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
       <div className="linha entre">
-        <div><b style={{ fontSize: 16 }}>Agente de análise</b><div className="mudo" style={{ fontSize: 13.5 }}>Dê o @ e o agente faz a análise inteira no padrão do método. Você revisa, ajusta e libera.</div></div>
+        <div><b style={{ fontSize: "var(--fs-texto)" }}>Agente de análise</b><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Dê o @ e o agente faz a análise inteira no padrão do método. Você revisa, ajusta e libera.</div></div>
         {agente.estado && <span className={`selo ${agente.estado === "pronta" ? "feito" : agente.estado === "erro" ? "erro" : "andamento"}`}>{ROTULO[agente.estado]}</span>}
       </div>
 

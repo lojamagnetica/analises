@@ -59,17 +59,21 @@ export async function buscarPendencias(portalId?: string): Promise<PortalPend[]>
     de("portal_pendencias", "*", 5000),
   ]);
   const lista = (portais ?? []) as { id: string; loja: string; responsavel: string | null; tipo: string }[];
-  const relatorios = new Map(await Promise.all(lista.map(async (p) => {
-    const [{ data }, { count }] = await Promise.all([
-      sb().storage.from("relatorios").list(p.id, { limit: 200 }),
-      sb().from("loja_relatorios_drive").select("id", { count: "exact", head: true }).eq("portal_id", p.id),
-    ]);
+  // Os relatórios de todas as lojas numa consulta só (listar o Storage loja por loja deixava a tela minutos em "Carregando…").
+  const ids = lista.map((p) => p.id);
+  const [{ data: arqs }, { data: drive }] = ids.length ? await Promise.all([
+    sb().rpc("relatorios_por_loja", { ids }),
+    sb().from("loja_relatorios_drive").select("portal_id").in("portal_id", ids),
+  ]) : [{ data: [] }, { data: [] }];
+  const relatorios = new Map(lista.map((p) => {
+    const data = ((arqs ?? []) as { portal_id: string; nome: string }[]).filter((a) => a.portal_id === p.id).map((a) => ({ id: a.nome, name: a.nome }));
+    const count = ((drive ?? []) as { portal_id: string }[]).filter((d) => d.portal_id === p.id).length;
     // Arquivos novos têm o tipo no nome (<data>-<tipo>__arquivo); antigos e os do Drive contam como "já mandou".
-    const nomes = (Array.isArray(data) ? data : []).filter((f) => f.id).map((f) => f.name.replace(/^\d{13}-/, ""));
+    const nomes = data.filter((f) => f.id).map((f) => f.name.replace(/^\d{13}-/, ""));
     const tipos = new Set(nomes.map((n) => n.split("__")[0]));
-    const antigos = nomes.some((n) => !RELATORIOS.some((r) => n.startsWith(r.chave + "__")) && !n.startsWith("outros__")) || (count ?? 0) > 0;
+    const antigos = nomes.some((n) => !RELATORIOS.some((r) => n.startsWith(r.chave + "__")) && !n.startsWith("outros__")) || count > 0;
     return [p.id, { tipos, antigos }] as const;
-  })));
+  }));
   const nCaixa = conta(caixa), nClientes = conta(clientes), nReun = conta(reunioes), nInsta = conta(insta), nDiag = conta(diag), nAcesso = conta(acessos);
 
   return lista.map((p) => {

@@ -23,6 +23,7 @@ const AP_FRASES: Arquivo[] = [
   { arq: `${AP}/feed/fixado-muito-prazer.png`, rotulo: "Fixado · Muito prazer, sou a Camilla" },
 ];
 const AP_CHIQUE: Arquivo[] = ["01-capa", "02", "03", "04", "05", "06", "07-fim"].map((n, i) => ({ arq: `${AP}/feed/chique-${n}.png`, rotulo: `Coisas que deixam uma loja chique · ${i + 1}` }));
+const AP_PRAZER: Arquivo[] = Array.from({ length: 8 }, (_, i) => ({ arq: `${AP}/feed/muito-prazer-0${i + 1}.png`, rotulo: `Muito prazer, sou a Camilla · ${i + 1}` }));
 const AP_REELS: Arquivo[] = [
   { arq: `${AP}/reels/capa-reel-3-coisas.png`, rotulo: "Capa de reel · 3 coisas na sua loja", alto: true },
   { arq: `${AP}/reels/capa-reel-meta-do-time.png`, rotulo: "Capa de reel · O time sabe a meta de hoje?", alto: true },
@@ -41,7 +42,7 @@ const DESTAQUES: { pasta: string; nome: string; stories: number }[] = [
   { pasta: "02-quem-sou", nome: "Quem sou", stories: 7 },
   { pasta: "03-metodo", nome: "Método", stories: 4 },
   { pasta: "04-formacao", nome: "Formação", stories: 5 },
-  { pasta: "05-resultados", nome: "Resultados", stories: 3 },
+  { pasta: "05-resultados", nome: "Resultados", stories: 2 },
   { pasta: "06-palestras", nome: "Palestras", stories: 3 },
 ];
 
@@ -123,6 +124,8 @@ export function KitCamillaRibeiro() {
         <h2>Posts prontos do feed</h2>
         <h3 style={{ margin: "8px 0 8px" }}>Frases e fixado</h3>
         <Grade itens={AP_FRASES} />
+        <h3 style={{ margin: "16px 0 8px" }}>Carrossel · Muito prazer, sou a Camilla (post de 23/12)</h3>
+        <Grade itens={AP_PRAZER} />
         <h3 style={{ margin: "16px 0 8px" }}>Carrossel · Coisas que deixam uma loja chique</h3>
         <Grade itens={AP_CHIQUE} />
         <h3 style={{ margin: "16px 0 8px" }}>Capas de reel</h3>

@@ -220,9 +220,12 @@ export function DirecaoDoDia(props: OpcoesDirecao) {
             <div className="dd-mini">
               <span className="dd-mini-rot"><Icone nome="chart" tamanho={15} />Leitura da semana{d.mes.leitura?.nova && <span className="selo-novo">novo</span>}</span>
               {d.mes.leitura
-                ? <><p>{d.mes.leitura.nova ? "A Camilla liberou a análise da sua semana: abra e veja o que fazer." : `A análise da semana de ${dataCurta(d.mes.leitura.semana)} está aberta para você rever.`}</p>
+                ? d.mes.leitura.aviso
+                  ? <><p><b>Sua Leitura da semana não foi realizada:</b> o caixa da semana não chegou completo. Veja o que faltou.</p>
+                      <Botao href="/leitura" principal={d.mes.leitura.nova} onClick={abriuLeitura}>Ver o que faltou</Botao></>
+                  : <><p>{d.mes.leitura.nova ? "A sua Leitura da semana saiu: abra e veja o que fazer." : `A Leitura da semana de ${dataCurta(d.mes.leitura.semana)} está aberta para você rever.`}</p>
                     <Botao href="/leitura" principal={d.mes.leitura.nova} onClick={abriuLeitura}>Abrir a leitura</Botao></>
-                : <p className="mudo">A análise sai na segunda para as lojas com o caixa da semana 100% lançado.</p>}
+                : <p className="mudo">A Leitura sai na segunda de manhã para as lojas com o caixa da semana 100% lançado até sábado.</p>}
             </div>
             <div className="dd-mini">
               <span className="dd-mini-rot"><Icone nome="cal" tamanho={15} />Próxima reunião</span>

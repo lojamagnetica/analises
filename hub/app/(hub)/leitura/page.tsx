@@ -10,7 +10,7 @@ export default function Leitura() {
   const { portal } = usePortal();
   return (
     <>
-      <Titulo titulo="Leitura da semana" sub="Toda segunda a Camilla lê os números da sua semana e deixa aqui o que eles mostram e as ações para a semana." />
+      <Titulo titulo="Leitura da semana" sub="Toda segunda de manhã chega aqui a leitura dos números da sua semana: o que eles mostram, as ações, a missão do time e as perguntas para você responder." />
       <LeituraDaSemana />
       {/* Os números de agora, dos relatórios que a loja já mandou (os mesmos da equipe). */}
       <div className="secao mt">Seus números agora</div>

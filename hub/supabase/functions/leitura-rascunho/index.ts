@@ -347,7 +347,7 @@ const ESQUEMA_CONF = {
 };
 
 /** A conferência com IA: um segundo olhar, só para achar divergência entre o texto e os dados de entrada. */
-async function conferirComAgente(out: Saida, nums: Nums, extras: { crediario: unknown; conteudo: unknown }, relatorios: string[], cadastro: string): Promise<Divergencia[]> {
+async function conferirComAgente(out: Saida, nums: Nums, extras: { crediario: unknown; conteudo: unknown }, relatorios: string[], cadastro: string, contexto: string, conversas: string, regrasExtra: string): Promise<Divergencia[]> {
   const client = new Anthropic({ apiKey: CHAVE });
   const r = await client.beta.messages.stream({
     model: MODELO, max_tokens: 8000,
@@ -362,25 +362,28 @@ Confira:
 3. produto_sem_relatorio: afirmação sobre produto, categoria, marca, tamanho ou "mais vendido" sem o relatório correspondente na lista (sem relatório o texto tem que dizer que não sabe).
 4. meta: a meta do mês usada é a oficial (mes_ate_ontem.meta_do_mes); outra meta da loja no texto é divergência.
 5. acao_pede_dado: ação da semana que pede envio de relatório, dado ou lançamento de caixa (isso é do alerta, não da Leitura).
-Não aponte estilo, tom, opinião ou escolha de ação. Se está tudo certo, devolva a lista vazia.`,
+NÃO é divergência: metas e quantidades que a Leitura PROPÕE nas ações e na missão (ex.: "chamar 15 clientes", "meta do time: 10 kits", "2 stories por dia"); datas e prazos da semana; números que estão no CONTEXTO DA LOJA (ficha, contrato, plano do mês, reuniões, combinados) ou no FALE COM A CAMILLA.
+Não aponte estilo, tom, opinião ou escolha de ação. Se está tudo certo, devolva a lista vazia.${regrasExtra ? `\n\nRegras da Camilla para a conferência:\n${regrasExtra}` : ""}`,
     messages: [{ role: "user", content: [{ type: "text", text: [
       `DADOS DE ENTRADA (números, R$): ${JSON.stringify(nums)}`,
       `CRÉDITO E CONTEÚDO: ${JSON.stringify(extras)}`,
       `CADASTRO DO TIME: ${cadastro || "sem time cadastrado"}`,
       `RELATÓRIOS LIDOS (tipo e data): ${relatorios.length ? relatorios.join("; ") : "nenhum"}`,
+      contexto ? `CONTEXTO DA LOJA:\n${contexto}` : "",
+      conversas ? `FALE COM A CAMILLA:\n${conversas}` : "",
       `RASCUNHO\nTEXTO:\n${out.texto}\n\nAÇÕES:\n${out.acoes.map((x, i) => `${i + 1}. ${x}`).join("\n")}\n\nPERGUNTAS:\n${out.perguntas.join("\n")}\n\nMISSÃO: ${JSON.stringify(out.missao ?? null)}`,
       "Responda só com o JSON.",
-    ].join("\n\n") }] }],
+    ].filter(Boolean).join("\n\n") }] }],
   }).finalMessage();
   const bloco = r.content.find((b) => b.type === "text");
   if (!bloco || bloco.type !== "text") throw new Error("a conferência não respondeu");
   return (JSON.parse(bloco.text) as { divergencias: Divergencia[] }).divergencias ?? [];
 }
 
-async function conferir(out: Saida, nums: Nums, agente: boolean, extras: { crediario: unknown; conteudo: unknown }, relatorios: string[], cadastro: string): Promise<Conferencia> {
+async function conferir(out: Saida, nums: Nums, agente: boolean, extras: { crediario: unknown; conteudo: unknown }, relatorios: string[], cadastro: string, contexto = "", conversas = "", regrasExtra = ""): Promise<Conferencia> {
   const div = conferirRegras(out, nums, agente);
   if (agente && CHAVE) {
-    try { div.push(...await conferirComAgente(out, nums, extras, relatorios, cadastro)); }
+    try { div.push(...await conferirComAgente(out, nums, extras, relatorios, cadastro, contexto, conversas, regrasExtra)); }
     catch (e) { div.push({ tipo: "conferencia", trecho: "", motivo: `A conferência automática não rodou (${(e as Error).message}): confira antes de publicar.` }); }
   }
   const NOME: Record<string, string> = { nao_terminado: "Não terminado", degenerado: "Texto degenerado", meta: "Meta", tempo_de_casa: "Tempo de casa", pessoa: "Pessoa", numero_orfao: "Número sem origem",
@@ -415,7 +418,9 @@ async function rascunho(admin: SupabaseClient, portalId: string, o: { todas?: bo
     .map((x) => `${x.dia.slice(8)}/${x.dia.slice(5, 7)}: ${x.motivo}`);
   if (motivos.length) out.para_camilla = [out.para_camilla, `Caixa fechado com motivo (${motivos.length} ${motivos.length === 1 ? "dia" : "dias"}): ${motivos.join(" · ")}`].filter(Boolean).join("\n");
   const cadastro = (nums.equipe_tempo_de_casa as { nome: string; funcao: string | null }[]).map((p) => `${p.nome} (${p.funcao ?? "sem função"})`).join(", ");
-  const conf = await conferir(out, nums, !!CHAVE, extras, arquivos.nomes, cadastro);
+  // Regras extras da conferência que a Camilla pode ajustar sem mexer no código (metodo.leitura_conferencia.instrucoes).
+  const { data: rc } = await admin.from("metodo").select("dados").eq("chave", "leitura_conferencia").maybeSingle();
+  const conf = await conferir(out, nums, !!CHAVE, extras, arquivos.nomes, cadastro, contexto, conversas, String((rc?.dados as { instrucoes?: string } | null)?.instrucoes ?? ""));
   if (o.teste) return { portal_id: portalId, loja: portal?.loja, semana, teste: true, saida: out, conferencia: conf, relatorios: arquivos.nomes, extras };
   const acoes = out.acoes.slice(0, 5).map((t) => ({ t, feita: false }));
   const retida = conf.ok ? null : conf.motivos.join("\n");

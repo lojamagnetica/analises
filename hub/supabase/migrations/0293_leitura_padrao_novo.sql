@@ -114,6 +114,15 @@ begin
     if (fx->>'caixa_completo')::boolean then
       -- Relatório faltando não bloqueia: a Leitura sai com as frases de falta.
       prontas := prontas || r.loja;
+      -- Marca já como exceção: se o agente não terminar (tempo, erro), a Leitura fica retida e nunca chega à loja assim.
+      -- Quando o agente termina, ele grava o texto e o resultado da conferência por cima.
+      if not dry then
+        insert into loja_leituras (portal_id, semana, tipo, texto, acoes, perguntas, autor_nome, publicada, pronta, retida, publicar_em, vetada, updated_at)
+        values (r.id, semana, 'leitura', '', '[]', '[]', '', false, true, 'Não terminado: o agente ainda não terminou esta Leitura (ou não conseguiu). Monte de novo ou escreva à mão antes de liberar.',
+          (semana::timestamp + time '08:00') at time zone 'America/Recife', false, now())
+        on conflict (portal_id, semana) do update set tipo = 'leitura', falta = null, pronta = true, vetada = false,
+          retida = excluded.retida, publicar_em = excluded.publicar_em, updated_at = now();
+      end if;
       if not dry and chave is not null then
         perform net.http_post(
           url := 'https://gnbjberxugnqzbxvzinh.supabase.co/functions/v1/leitura-rascunho',

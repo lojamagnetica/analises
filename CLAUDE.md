@@ -110,7 +110,7 @@ Detalhes em `.claude/skills/metodo-loja-magnetica/SKILL.md`. Valem para toda res
 - Nossa história: o agente monta o storytelling sem mudar fatos e sem expor o que não é para a equipe (dificuldade financeira atual, desabafos); rascunho até a Camilla aprovar.
 
 ## Padrões do código
-- Cores do Hub = Composição A (Claro limpo, escolhida pela Camilla em 18/12/2026), fixas nos tokens de `:root` em `globals.css`: fundo `#FBF8F5`, cartão `#FFFDFB`, texto `#1C100C`/`#2B1B15`, secundário `#6E5A4E`, bordô `#7A0E24`, borda `#DCC9B8`, barra lateral `#160C09`. Nada de creme/bege como fundo dominante, laranja, branco puro ou cinza frio; não aproximar tom por conta própria.
+- Cores do Hub = laranja neon que morre no vinho (escolhido pela Camilla em 19/12/2026), fixas nos tokens de `globals.css`: clara em `:root` (fundo `#FBF8F5`, cartão `#FFFDFB`, texto `#1C100C`/`#2B1B15`, secundário `#6E5A4E`, laranja `#D9481A`, borda `#DCC9B8`, barra lateral `#0A0807`) e escura em `:root[data-theme="dark"]` (botão da lua: fundo `#070707`, cartão `#0F0D0C`, laranja `#FF5A1F`). Degradê `--grad`: `#FF7A2A` → `#F0461C` → `#9A1E14` → `#5A0F0F`, com brilho neon nos botões principais, no item ativo do menu e no símbolo do Hub. Nada de bordô como cor principal, tom rosado, creme/bege como fundo dominante, branco puro ou cinza frio; não aproximar tom por conta própria.
 - Páginas client (`"use client"`), dados com `useDados` de `lib/hub.tsx`, `usePortal()` no portal e `useEquipe()` na equipe.
 - Classes prontas em `globals.css`: `card`, `card-borda` (com `--c`), `selo feito|andamento|espera|alerta|erro`,
   `btn p|s peq`, `chips/chip`, `aviso ok`, `ajuda`, `mudo`, `linha entre`, `secao`, `grade g3|g4`.

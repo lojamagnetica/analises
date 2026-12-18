@@ -32,6 +32,7 @@ export type Portal = {
   area_campanhas?: boolean | null;
   /** Foto da loja (pasta da loja no bucket "marcas"); sem ela, a seda bordô. */
   foto_capa?: string | null;
+  segmento_capa?: string | null; // segmento da foto oficial do topo (feminino, moda_intima, masculino, infantil, calcados)
   /** Ajustes de ordem por loja. "inicio-atalhos-topo": no Início, os atalhos vêm logo depois do "Hoje na campanha". */
   menu_ordem?: string[] | null;
   /** Atalhos do Início que a equipe marcou como novidade (endereço → desde quando). Ficam laranja até a loja abrir. */

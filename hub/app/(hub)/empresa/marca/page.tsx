@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Copiar } from "@/components/Copiar";
 import { GeradorCracha } from "@/components/GeradorCracha";
+import { FotosDoTopo } from "@/components/FotosDoTopo";
 import { KitLojasMagneticas } from "@/components/KitLojasMagneticas";
 import { Titulo } from "@/components/Titulo";
 import { BASE } from "@/lib/config";
@@ -70,6 +71,7 @@ export default function Marca() {
   return (
     <>
       <Titulo titulo="Marca" sub="Lojas Magnéticas (@lojasmagneticas): logos, símbolos, destaques, estampa e cores em alta para baixar. Mais abaixo, o crachá de boas-vindas e as artes antigas da magnética.hub." />
+      <FotosDoTopo />
       <KitLojasMagneticas />
       <h2 style={{ marginTop: 32 }}>Crachá e artes antigas da magnética.hub</h2>
 

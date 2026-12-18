@@ -113,7 +113,7 @@ export default function Central() {
             <h3 style={{ marginTop: 0 }}>Mandando os dados</h3>
             <p className="ajuda" style={{ marginTop: -4 }}>O que cada cliente já mandou e o que falta para o Diagnóstico. Quando terminar, ela vai para &quot;Prontas para o Diagnóstico&quot; com a data da quarta-feira.</p>
             {mandando.map(({ c, e }) => (
-              <div key={c.id} style={{ padding: "6px 0", borderTop: "1px solid var(--linha, #eee)" }}>
+              <div key={c.id} style={{ padding: "6px 0", borderTop: "1px solid var(--borda)" }}>
                 <div className="linha entre" style={{ gap: 8 }}>
                   <Link href={`/equipe/central/cliente?id=${c.id}`}><b>{exibirLoja(c.loja)}</b></Link>
                   <span className="selo andamento">{etapasFeitas(e)}</span>

@@ -106,7 +106,7 @@ function VideoPronto({ arquivo, url }: { arquivo: File | null | "erro"; url: str
     const obj = URL.createObjectURL(arquivo); setSrc(obj);
     return () => URL.revokeObjectURL(obj);
   }, [arquivo]);
-  const estilo = { width: "100%", aspectRatio: "9 / 16", objectFit: "cover" as const, borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", background: "#000" };
+  const estilo = { width: "100%", aspectRatio: "9 / 16", objectFit: "cover" as const, borderRadius: 8, border: "1px solid var(--borda)", background: "#000" };
   if (arquivo === "erro") return <a href={url} target="_blank" rel="noreferrer" style={{ ...estilo, display: "grid", placeItems: "center", color: "#fff", fontSize: "var(--fs-apoio)" }}>Abrir o vídeo</a>;
   if (!src) return <div style={{ ...estilo, display: "grid", placeItems: "center", color: "#fff", fontSize: "var(--fs-apoio)" }}>Carregando o vídeo…</div>;
   return <video src={src} controls playsInline preload="metadata" style={estilo} />;
@@ -184,7 +184,11 @@ function ImagensProntas({ urls, nomeBase }: { urls: string[]; nomeBase: string }
           <div key={u} style={{ display: "grid", gap: 4 }}>
             {ehVideo(u) ? <VideoPronto arquivo={arqs[i]} url={u} /> : (
               // eslint-disable-next-line @next/next/no-img-element
+<<<<<<< HEAD
               <img src={u} alt={`Slide ${i + 1}`} loading="lazy" onClick={() => setVer(i)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", cursor: "zoom-in" }} />
+=======
+              <img src={u} alt={`Slide ${i + 1}`} loading="lazy" onClick={() => setVer(i)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, border: "1px solid var(--borda)", cursor: "zoom-in" }} />
+>>>>>>> origin/main
             )}
             <button type="button" className="btn s peq" onClick={() => salvarUma(i)}>{ehVideo(u) ? "Baixar o vídeo" : `Baixar ${i + 1}`}</button>
           </div>

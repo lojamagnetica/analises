@@ -14,8 +14,8 @@ import {
   planoVazio, regua, salvarPlanejada, somar, sugestaoFases, type Plano, type Planejada,
 } from "@/lib/planejador";
 
-const COR_FASE = ["#E3D3A8", "#B8923A", "#7D5D11"];
-const TEXTO_FASE = ["#14120f", "#14120f", "#fbf8f2"];
+const COR_FASE = ["var(--acento-suave)", "var(--acento)", "var(--acento-degrade-ate)"];
+const TEXTO_FASE = ["var(--texto-forte)", "var(--sobre-acento)", "var(--sobre-acento)"];
 
 function Opcoes({ valor, opcoes, mudar, outro, min, max }: { valor: number; opcoes: [number, string][]; mudar: (n: number) => void; outro: string; min: number; max: number }) {
   const livre = !opcoes.some(([n]) => n === valor);

@@ -134,7 +134,7 @@ function PortalAoVivo({ portalId }: { portalId: string }) {
         <button type="button" className="btn s" onClick={() => setAberto(true)}>Mostrar o portal dela ao vivo</button>
       ) : (
         <div className="linha" style={{ gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
-          <div style={{ width: 300, height: 600, borderRadius: 36, border: "10px solid #141210", overflow: "hidden", background: "#fff", boxShadow: "0 10px 30px rgba(0,0,0,.2)", flexShrink: 0 }}>
+          <div style={{ width: 300, height: 600, borderRadius: 36, border: "10px solid var(--escuro-fundo)", overflow: "hidden", background: "#fff", boxShadow: "0 10px 30px rgba(0,0,0,.2)", flexShrink: 0 }}>
             <iframe src={url} title="Portal da cliente ao vivo" style={{ width: 390, height: 780, border: 0, transform: "scale(0.7436)", transformOrigin: "0 0" }} />
           </div>
           <div style={{ maxWidth: 360 }}>
@@ -228,7 +228,7 @@ function Apresentacao() {
               <li>Toque em <b>Adicionar</b>. O ícone da magnética aparece na tela.</li>
             </ol>
             <video src={`${BASE}/video/${guia("primeiro-acesso-iphone").arquivo}`} poster={`${BASE}/video/primeiro-acesso.jpg`} controls playsInline preload="none"
-              style={{ width: "100%", maxWidth: 260, borderRadius: 12, display: "block", margin: "14px auto 0", background: "#141210" }} />
+              style={{ width: "100%", maxWidth: 260, borderRadius: 12, display: "block", margin: "14px auto 0", background: "var(--escuro-fundo)" }} />
           </div>
           <div className="card" style={{ margin: 0 }}>
             <h3 style={{ marginTop: 0 }}>Android</h3>
@@ -239,7 +239,7 @@ function Apresentacao() {
               <li>Confirme. O ícone da magnética aparece na tela.</li>
             </ol>
             <video src={`${BASE}/video/${guia("primeiro-acesso-android").arquivo}`} poster={`${BASE}/video/primeiro-acesso.jpg`} controls playsInline preload="none"
-              style={{ width: "100%", maxWidth: 260, borderRadius: 12, display: "block", margin: "14px auto 0", background: "#141210" }} />
+              style={{ width: "100%", maxWidth: 260, borderRadius: 12, display: "block", margin: "14px auto 0", background: "var(--escuro-fundo)" }} />
           </div>
         </div>
       ),

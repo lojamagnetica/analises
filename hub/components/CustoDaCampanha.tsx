@@ -19,7 +19,7 @@ export function CustoDaCampanha() {
   const projecao = c.dia > 0 ? (custo / c.dia) * c.diasNoMes : 0;
   const pct = orcamento > 0 ? custo / orcamento : 0, pctProj = orcamento > 0 ? projecao / orcamento : 0;
   // Paleta fechada: passou do orçamento = chocolate-bordô escuro; perto = rosado; dentro = bordô (o rótulo diz qual).
-  const cor = pctProj > 1 ? "#5A0F0F" : pctProj > 0.8 ? "#F08A4B" : "#D9481A";
+  const cor = pctProj > 1 ? "var(--status-urgente)" : pctProj > 0.8 ? "var(--status-atencao)" : "var(--acento)";
   const cabem = custo_ponto > 0 ? orcamento / custo_ponto : 0;
   const porPessoaDia = c.pessoas > 0 ? cabem / c.pessoas / c.diasNoMes : 0;
   const tipos = Object.entries(c.porTipo).sort((a, b) => b[1] - a[1]);

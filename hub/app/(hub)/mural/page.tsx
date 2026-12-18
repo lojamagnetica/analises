@@ -392,7 +392,7 @@ function DiaDoConhecimento({ portalId, loja, varias, d, guardar }: { portalId: s
         </span>
       </div>
       {editar && (
-        <div className="card mb" style={{ background: "var(--fundo, #faf7f3)" }}>
+        <div className="card mb" style={{ background: "var(--superficie-suave)" }}>
           <label style={{ display: "block" }}><b>Temas do mês, definidos pela gestão (um por linha)</b>
             <textarea rows={5} value={temas} onChange={(e) => setTemas(e.target.value)} onBlur={() => mudar({ ...atual, temas: listaTemas })} placeholder={"Ex.: Como apresentar o crediário\nOs tecidos da coleção nova\nComo fazer o pós-venda"} style={{ width: "100%" }} /></label>
           <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -495,7 +495,7 @@ function EscalaDoMes({ portalId, varias, d, guardar }: { portalId: string; loja:
       </div>
       <div className="aviso mb">{avisoDoMes(mes)}</div>
       {editar && (
-        <div className="card mb" style={{ background: "var(--fundo, #faf7f3)" }}>
+        <div className="card mb" style={{ background: "var(--superficie-suave)" }}>
           <b>Dias em que a loja fica fechada</b>
           <div className="linha" style={{ gap: 10, flexWrap: "wrap", margin: "4px 0 10px" }}>
             {DIAS_FECHA.map(([r, wd]) => <label key={wd} className="marcar"><input type="checkbox" checked={lojaFechada(doMes, wd)} onChange={(e) => marcarFecha(wd, e.target.checked)} /><span>{r}</span></label>)}

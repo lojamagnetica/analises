@@ -22,7 +22,7 @@ import {
 /** Links no texto (ex.: o vídeo de referência) viram clicáveis. */
 function comLinks(t: string) {
   return t.split(/(https?:\/\/[^\s)]+)/g).map((p, i) => /^https?:\/\//.test(p)
-    ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" style={{ color: "var(--accent, #7A1E2A)", textDecoration: "underline" }}>{p}</a>
+    ? <a key={i} href={p} target="_blank" rel="noopener noreferrer" style={{ color: "var(--acento)", textDecoration: "underline" }}>{p}</a>
     : p);
 }
 
@@ -40,7 +40,7 @@ function Exemplos({ roteiro }: { roteiro: string }) {
         {itens.map((x) => (
           <div key={x.id}>
             <p className="ajuda" style={{ margin: "0 0 6px" }}><b>{x.tipo.startsWith("FOTO") ? "Exemplo do seu Instagram" : "Vídeo de referência"}</b>{x.nota ? ` · ${x.nota}` : ""}</p>
-            <iframe title={x.tipo} src={`https://www.instagram.com/p/${x.id}/embed/`} loading="lazy" style={{ width: "100%", height: 520, border: "1px solid var(--line, #e5e5e5)", borderRadius: 12, background: "#fff" }} />
+            <iframe title={x.tipo} src={`https://www.instagram.com/p/${x.id}/embed/`} loading="lazy" style={{ width: "100%", height: 520, border: "1px solid var(--borda)", borderRadius: 12, background: "#fff" }} />
           </div>
         ))}
       </div>
@@ -78,7 +78,7 @@ function ComoVaiFicar({ p, imagens, loja, insta }: { p: Post; imagens: ImagemPos
     <div className="card mb">
       <h3 style={{ marginTop: 0 }}>Veja como vai ficar</h3>
       <p className="ajuda" style={{ margin: "0 0 10px" }}>{story ? "Assim o story aparece no celular de quem te segue." : "Assim o post aparece no feed, com as artes que já estão prontas."}{n > 1 ? " Passe com as setas." : ""}</p>
-      <div style={{ maxWidth: story ? 300 : 380, margin: "0 auto", border: "1px solid var(--line, #e5e0d8)", borderRadius: story ? 18 : 10, overflow: "hidden", background: "#fff", color: "#111", fontFamily: "-apple-system, system-ui, sans-serif" }}>
+      <div style={{ maxWidth: story ? 300 : 380, margin: "0 auto", border: "1px solid var(--borda)", borderRadius: story ? 18 : 10, overflow: "hidden", background: "#fff", color: "#111", fontFamily: "-apple-system, system-ui, sans-serif" }}>
         {!story && (
           <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 10px" }}>
             <span style={{ width: 28, height: 28, borderRadius: "50%", background: "linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)", display: "grid", placeItems: "center" }}>
@@ -273,7 +273,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
                 ? ehVideo(i.nome)
                   ? <video src={urls[i.path]} controls playsInline style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 8, background: "#000" }} />
                   // eslint-disable-next-line @next/next/no-img-element
-                  : <img src={urls[i.path]} alt={`Arquivo ${k + 1}`} loading="lazy" onClick={() => setVer(k)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "contain", background: "#f3efe9", borderRadius: 8, border: "1px solid var(--linha, #e5e0d8)", cursor: "zoom-in" }} />
+                  : <img src={urls[i.path]} alt={`Arquivo ${k + 1}`} loading="lazy" onClick={() => setVer(k)} title="Ver grande" style={{ width: "100%", aspectRatio: "4 / 5", objectFit: "contain", background: "#f3efe9", borderRadius: 8, border: "1px solid var(--borda)", cursor: "zoom-in" }} />
                 : <div style={{ width: "100%", aspectRatio: "4 / 5", background: "#e8e4dc", borderRadius: 8 }} />}
               <button type="button" className="btn s peq" onClick={() => postImagemBaixar(i).catch((e) => setMsg(e.message))}>Baixar {k + 1}</button>
               {i.modelo_id
@@ -307,7 +307,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
         </div>
       )}
       {editando && (
-        <div className="card mt" style={{ borderColor: "var(--accent, #7A1E2A)" }}>
+        <div className="card mt" style={{ borderColor: "var(--acento)" }}>
           <div className="linha entre"><b>Editar o card · {editando.modelo.nome}</b></div>
           <p className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Troque o texto e veja o card mudar ao lado. Ao salvar, o card novo entra no lugar deste, na mesma ordem.</p>
           <ModeloEditor key={editando.img.path} modelo={editando.modelo} inicial={editando.img.valores} aoSalvar={salvarCard} aoFechar={() => setEditando(null)} />
@@ -315,14 +315,14 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
       )}
       {/^reels?$/i.test(p.formato) && !itens.some((i) => ehVideo(i.nome)) && (
         // Reels sem o vídeo: um lugar claro para subir o vídeo pronto, junto da capa.
-        <label className="card mt" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 16, borderStyle: "dashed", borderColor: "var(--accent, #7A1E2A)" }}>
+        <label className="card mt" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 16, borderStyle: "dashed", borderColor: "var(--acento)" }}>
           <b>Falta o vídeo do Reels</b>
           <div className="mudo" style={{ fontSize: "var(--fs-apoio)", marginTop: 4 }}>Toque aqui para subir o vídeo pronto. Ele fica junto da capa e você baixa tudo daqui na hora de postar.</div>
           <input type="file" accept="video/*" hidden onChange={(e) => { subir(e.target.files); e.target.value = ""; }} />
         </label>
       )}
       {plano.length > 0 && !editando && (
-        <div className="mt" style={{ borderTop: "1px solid var(--line, #e5e0d8)", paddingTop: 12 }}>
+        <div className="mt" style={{ borderTop: "1px solid var(--borda)", paddingTop: 12 }}>
           <div className="linha entre"><b>Monte o carrossel aqui</b><span className={`selo ${prontos === plano.length ? "feito" : "andamento"}`}>{prontos} de {plano.length} slides prontos</span></div>
           <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 10px" }}>São {plano.length} slides, na ordem em que aparecem no Instagram. Toque em cada número, coloque as suas fotos e o texto e salve. Quando todos estiverem prontos, toque em qualquer imagem acima para ver o carrossel inteiro, passando com as setas, e depois é só salvar no celular e postar.</p>
           <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 6 }}>
@@ -332,19 +332,19 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
               return (
                 <button key={v.n} type="button" onClick={() => setVaga(ativo ? null : v.n)} aria-label={`Slide ${v.n}`}
                   style={{ flex: "0 0 86px", height: 108, borderRadius: 8, padding: 0, cursor: "pointer", position: "relative", overflow: "hidden", background: feito ? "#fff" : "var(--bg2, #f6f2ec)",
-                    border: ativo ? "2px solid var(--accent, #7A1E2A)" : feito ? "1px solid var(--line, #e5e0d8)" : "1px dashed #b9b0a3" }}>
+                    border: ativo ? "2px solid var(--acento)" : feito ? "1px solid var(--borda)" : "1px dashed #b9b0a3" }}>
                   {feito && urls[feito.path]
                     // eslint-disable-next-line @next/next/no-img-element
                     ? <img src={urls[feito.path]} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
                     : <span style={{ display: "grid", placeItems: "center", height: "100%", padding: 6 }}><b style={{ fontSize: "var(--fs-numero)" }}>{v.n}</b><small style={{ fontSize: "var(--fs-legenda)", lineHeight: 1.2 }}>{v.modelo.nome.replace(/^[^·]+·\s*/, "")}</small></span>}
-                  <span style={{ position: "absolute", left: 4, top: 4, background: feito ? "var(--ok, #2e7d32)" : "rgba(0,0,0,.55)", color: "#fff", borderRadius: 10, fontSize: "var(--fs-legenda)", padding: "1px 6px" }}>{feito ? `✓ ${v.n}` : v.n}</span>
+                  <span style={{ position: "absolute", left: 4, top: 4, background: feito ? "var(--feito)" : "rgba(0,0,0,.55)", color: "#fff", borderRadius: 10, fontSize: "var(--fs-legenda)", padding: "1px 6px" }}>{feito ? `✓ ${v.n}` : v.n}</span>
                   {rascunhos[`slide-${v.n}`] && !feito && <span style={{ position: "absolute", left: 0, right: 0, bottom: 0, background: "#fff8e1", fontSize: "var(--fs-legenda)" }}>não salvo</span>}
                 </button>
               );
             })}
           </div>
           {vagaAtual && (
-            <div className="card mt" style={{ borderColor: "var(--accent, #7A1E2A)" }}>
+            <div className="card mt" style={{ borderColor: "var(--acento)" }}>
               <b>Slide {vagaAtual.n} de {plano.length} · {vagaAtual.modelo.nome.replace(/^[^·]+·\s*/, "")}</b>
               {doSlide(vagaAtual.n) && <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 0" }}>Este slide já está pronto. Mude o que quiser e salve: o novo entra no lugar.</p>}
               <ModeloEditor key={`slide-${vagaAtual.n}`} modelo={vagaAtual.modelo} inicial={doSlide(vagaAtual.n)?.valores ?? vagaAtual.valores} rascunho={rascunhos[`slide-${vagaAtual.n}`]}
@@ -354,7 +354,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
         </div>
       )}
       {modelos.length > 0 && !editando && plano.length === 0 && (
-        <div className="mt" style={{ borderTop: "1px solid var(--line, #e5e0d8)", paddingTop: 12 }}>
+        <div className="mt" style={{ borderTop: "1px solid var(--borda)", paddingTop: 12 }}>
           <b>Montar aqui no Hub</b>
           <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 8px" }}>Toque no modelo, coloque as suas fotos e o texto e salve: o card entra em “Pronto para postar”, na ordem. Monte um slide de cada vez.</p>
           <div className="chips">
@@ -363,7 +363,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
             {sugeridos.length > 0 && resto.length > 0 && !outros && <button type="button" className="chip" onClick={() => setOutros(true)}>Outros modelos</button>}
           </div>
           {criando && (
-            <div className="card mt" style={{ borderColor: "var(--accent, #7A1E2A)" }}>
+            <div className="card mt" style={{ borderColor: "var(--acento)" }}>
               <b>{criando.nome}</b>
               {rascunhos[criando.id] && <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 0" }}>Voltou de onde você parou. Toque em “Salvar no post” para o card entrar em “Pronto para postar”.</p>}
               <ModeloEditor key={criando.id} modelo={criando} rascunho={rascunhos[criando.id]} aoMudar={(val) => guardarRascunho(criando.id, val)} aoSalvar={criarCard} aoFechar={() => setCriando(null)} />
@@ -515,7 +515,7 @@ function PostDaLoja() {
         aoSalvar={async (t) => { await postSalvar(p.id, { roteiro: juntarRoteiro(t, msgLista) }); recarregar(); }} />
 
       {msgLista && (
-        <BlocoTexto titulo="Mensagem para a lista de transmissão" texto={msgLista} copiar="Copiar a mensagem" borda="var(--green, #3B4835)"
+        <BlocoTexto titulo="Mensagem para a lista de transmissão" texto={msgLista} copiar="Copiar a mensagem" borda="var(--texto-apoio)"
           ajuda="Cada pessoa da equipe manda pela lista de transmissão dela, trocando [seu nome] pelo próprio nome."
           aoSalvar={async (t) => { await postSalvar(p.id, { roteiro: juntarRoteiro(roteiroSemMsg, t) }); recarregar(); }} />
       )}

@@ -102,7 +102,7 @@ function PostsDeHoje({ posts }: { posts: Post[] }) {
   const proximoDia = deHoje.length ? null : posts.filter((p) => p.data > hj && p.status !== "Publicado").map((p) => p.data).sort()[0];
   const lista = deHoje.length ? deHoje : posts.filter((p) => p.data === proximoDia);
   return (
-    <div className="card mb card-borda" style={{ ["--c" as string]: "var(--green, #3B4835)" }}>
+    <div className="card mb card-borda" style={{ ["--c" as string]: "var(--texto-apoio)" }}>
       <b>{deHoje.length ? `Para postar hoje · ${dia(hj).slice(0, 5)}` : proximoDia ? `Nada para hoje. O próximo post é ${DIA_CHEIO[diaDaSemana(proximoDia)]}, ${dia(proximoDia).slice(0, 5)}` : "Nada programado para hoje"}</b>
       {lista.length > 0 && (
         <div style={{ display: "grid", gap: 8, marginTop: 10 }}>

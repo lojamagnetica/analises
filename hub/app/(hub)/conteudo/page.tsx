@@ -146,7 +146,7 @@ function Analise() {
           <div className="linha mt" style={{ gap: 10 }}>
             {a.destaques.map((d, i) => (
               <div key={d} style={{ textAlign: "center", width: 74 }}>
-                <div style={{ width: 52, height: 52, borderRadius: 99, margin: "0 auto 4px", display: "grid", placeItems: "center", background: "var(--grad)", color: "#fff", fontWeight: 700 }}>{String(i + 1).padStart(2, "0")}</div>
+                <div style={{ width: 52, height: 52, borderRadius: 99, margin: "0 auto 4px", display: "grid", placeItems: "center", background: "var(--grad)", color: "var(--sobre-acento)", fontWeight: 700 }}>{String(i + 1).padStart(2, "0")}</div>
                 <small>{d}</small>
               </div>
             ))}

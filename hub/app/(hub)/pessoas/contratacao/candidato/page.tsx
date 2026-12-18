@@ -127,7 +127,7 @@ function PaginaCandidato() {
             <textarea rows={2} placeholder="Anotação (opcional)" value={e.anotacoes?.[q.id] ?? ""} onChange={(x) => anotar(q.id, x.target.value)} />
           </div>
         ))}
-        <h3 style={{ margin: "12px 0 6px" }}>👀 O que observar</h3>
+        <h3 style={{ margin: "12px 0 6px" }}>O que observar</h3>
         {OBSERVAR.map((o) => (
           <label key={o.id} className="marcar"><input type="checkbox" checked={!!e.observar?.[o.id]} onChange={(x) => setE({ ...e, observar: { ...(e.observar ?? {}), [o.id]: x.target.checked } })} /><span>{o.texto}</span></label>
         ))}

@@ -15,7 +15,7 @@ export function RankingDasLojas({ r }: { r: RankingDaLoja }) {
       <p style={{ margin: 0, fontSize: 14 }} className="mudo">
         O 1º lugar do mês ganha <b>R$ 200 extra da mentora</b>, desde que a loja bata {r.minimo_pct}% da meta de vendas.{" "}
         {r.meta_pct === null ? "A meta do mês ainda não foi definida."
-          : r.elegivel ? <b style={{ color: "#2E9D57" }}>A sua loja já está dentro da meta ({r.meta_pct}%). ✓</b>
+          : r.elegivel ? <b style={{ color: "var(--red)" }}>A sua loja já está dentro da meta ({r.meta_pct}%). ✓</b>
           : <>A sua loja está em <b>{r.meta_pct}%</b> da meta: faltam {falta} pontos percentuais para concorrer.</>}
       </p>
     </div>

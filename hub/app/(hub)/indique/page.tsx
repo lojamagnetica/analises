@@ -78,7 +78,7 @@ export default function Indique() {
       {equipe && <ConfigPremio texto={dados.premio} aoSalvar={recarregar} />}
       {dados.premio && (
         <div className="card card-borda mb" style={{ ["--c" as string]: "var(--orange)", maxWidth: 760 }}>
-          <b>🎁 Prêmio da indicação</b>
+          <b>Prêmio da indicação</b>
           <p style={{ margin: "6px 0 0", whiteSpace: "pre-wrap" }}>{dados.premio}</p>
         </div>
       )}

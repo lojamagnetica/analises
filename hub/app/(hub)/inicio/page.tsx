@@ -5,6 +5,8 @@ import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
 import { ACESSO_GERENTE, Carregando, primeiroNome, useDados, useLojaFoco, usePortal, useHub } from "@/lib/hub";
 import { buscarContratoFoco } from "@/lib/foco";
+import { estiloCapa } from "@/lib/capa";
+import { TrocarFotoDaLoja } from "@/components/TrocarFotoDaLoja";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dataCurta, dataHora, dia, hoje, mesAtual, MESES_ABREV } from "@/lib/formato";
 import { buscarPlanos, mesDoPlano, mesesDoInicio, semanaDoDia } from "@/lib/plano-mes";
@@ -230,7 +232,7 @@ export default function Inicio() {
           <Link className="btn s" href="/clientes">Minhas clientes</Link>
         </div>
       )}
-      <div className="heroi mt">
+      <div className="heroi mt" style={estiloCapa(portal.foto_capa)}>
         <div>
           <h1>{socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}</h1>
           <p>{portal.lojas?.length > 1
@@ -243,15 +245,16 @@ export default function Inicio() {
         {!onboarding && foco?.resultado && !gerente && (
           <Link href="/painel" className="meet foco" style={{ color: "inherit", textDecoration: "none" }}>
             <div className="foco-texto">
-              <small>🎯 Contrato de Foco · o resultado nº 1</small>
+              <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.78)" }}>Contrato de Foco · o resultado nº 1</small>
               {/* No Início vai a versão curta; o contrato completo fica no Diagnóstico. */}
-              <b style={{ display: "block", marginTop: 2, lineHeight: 1.35 }}>{foco.curto?.trim() || foco.resultado}</b>
+              <b style={{ display: "block", marginTop: 6, lineHeight: 1.2, fontFamily: "var(--font-marca)", fontSize: 24, fontWeight: 600 }}>{foco.curto?.trim() || foco.resultado}</b>
             </div>
             <div className="foco-linha">
               <span>{foco.de_acordo_em ? `✓ De acordo em ${dataCurta(foco.de_acordo_em.slice(0, 10))} · ver o contrato` : equipe ? "Esperando o de acordo da loja" : "Falta o seu de acordo · toque para ver"}</span>
             </div>
           </Link>
         )}
+        {!gerente && <TrocarFotoDaLoja />}
       </div>
 
       {!onboarding && quadro && <QuadroDoMes q={quadro} nomeMes={nomeQuadro} portalId={portal.id} />}
@@ -296,7 +299,7 @@ export default function Inicio() {
 
       {!trancado("/planeje") && focoSemana && (
         <Link href={escondido("/planeje") ? "/plano" : `/planeje/mes?m=${meses.atual}`} className="card card-borda mt" style={{ ["--c" as string]: "var(--purple)", display: "block", textDecoration: "none", color: "inherit" }}>
-          <small className="mudo">🎯 Foco desta semana · do seu plano de {mesDoPlano(meses.atual).toLowerCase()}</small>
+          <small className="mudo">Foco desta semana · do seu plano de {mesDoPlano(meses.atual).toLowerCase()}</small>
           <div style={{ whiteSpace: "pre-wrap", fontWeight: 600, marginTop: 4 }}>{focoSemana}</div>
         </Link>
       )}

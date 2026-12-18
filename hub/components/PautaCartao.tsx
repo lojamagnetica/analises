@@ -15,7 +15,7 @@ export function PautaCartao({ p, portalId, hora, compacta, aoColocar }: { p: Pau
   return (
     <div className="card card-borda" style={{ ["--c" as string]: COR_OBJETIVO[p.objetivo], display: "flex", flexDirection: "column", gap: 6, padding: compacta ? 14 : undefined }}>
       <div className="linha entre" style={{ gap: 6 }}>
-        <b>🔥 {p.titulo}</b>
+        <b>{p.titulo}</b>
         <span className="selo espera" style={{ fontSize: 11 }}>{p.objetivo}</span>
       </div>
       {!compacta && p.porque && <p className="mudo" style={{ margin: 0, fontSize: 14 }}><b>Por que agora:</b> {p.porque}</p>}

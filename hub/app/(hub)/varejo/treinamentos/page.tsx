@@ -42,7 +42,7 @@ export default function Treinamentos() {
           if (!(await confirmar(`Programar 4 semanas de treinamento a partir de ${dia(inicio)}?`))) return;
           for (const t of sugerirTreinos(inicio, dados.marcas)) await salvarTreinamento(portal.id, null, { ...t, participantes: "Todo o time de vendas" });
           recarregar();
-        }}>✨ Sugerir as próximas 4 semanas</button>
+        }}>Sugerir as próximas 4 semanas</button>
         <div className="chips">
           <button type="button" className={`chip${ver === "proximos" ? " escolhido" : ""}`} onClick={() => setVer("proximos")}>Programados</button>
           <button type="button" className={`chip${ver === "feitos" ? " escolhido" : ""}`} onClick={() => setVer("feitos")}>Feitos</button>

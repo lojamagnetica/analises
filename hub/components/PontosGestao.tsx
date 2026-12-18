@@ -36,7 +36,7 @@ export function PontosGestao() {
         <RegrasDosPontos />
       </div>
       <div className="card mb">
-        {dados.some((d) => d.loja && d.r.estrelasMes > 0) && <p style={{ margin: "0 0 6px" }}><b>Destaque do mês até agora:</b> {dados.find((d) => d.loja)?.nome.split(" ")[0]} · {dados.find((d) => d.loja)?.r.estrelasMes} ⭐</p>}
+        {dados.some((d) => d.loja && d.r.estrelasMes > 0) && <p style={{ margin: "0 0 6px" }}><b>Destaque do mês até agora:</b> {dados.find((d) => d.loja)?.nome.split(" ")[0]} · {dados.find((d) => d.loja)?.r.estrelasMes} estrelas</p>}
         {dados.map(({ id, nome, loja, r, responsavel_caixa }) => (
           <div key={id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
             <span><b>{nome.split(" ")[0]}</b>{loja ? <span className="mudo"> · {loja}</span> : null}</span>

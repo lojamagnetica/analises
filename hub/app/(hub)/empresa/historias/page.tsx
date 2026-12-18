@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -53,7 +54,7 @@ function Editor({ h, urls: urls0, aoSalvar, aoCancelar }: { h: Historia; urls: R
       {fotos.length > 0 && <b style={{ fontSize: 14 }}>Fotos</b>}
       {fotos.map((f) => (
         <div key={f.caminho} className="linha mb" style={{ gap: 10, alignItems: "flex-start" }}>
-          {urls[f.caminho] ? <img src={urls[f.caminho]} alt="" style={{ width: 80, height: 80, objectFit: "cover", borderRadius: 10 }} /> : <div style={{ width: 80 }}>📷</div>}
+          {urls[f.caminho] ? <img src={urls[f.caminho]} alt="" style={{ width: 80, height: 80, objectFit: "cover", borderRadius: 10 }} /> : <div style={{ width: 80, height: 80, display: "grid", placeItems: "center", color: "var(--muted)" }}><Icone nome="insta" tamanho={26} /></div>}
           <div style={{ flex: 1 }}>
             <input type="text" placeholder="Ano" value={f.ano} style={{ marginTop: 0 }} onChange={(e) => setFotos(fotos.map((x) => (x.caminho === f.caminho ? { ...x, ano: e.target.value } : x)))} />
             <input type="text" placeholder="Legenda" value={f.legenda} onChange={(e) => setFotos(fotos.map((x) => (x.caminho === f.caminho ? { ...x, legenda: e.target.value } : x)))} />
@@ -147,7 +148,7 @@ function Storytelling({ h, aprova, recarregar }: { h: Historia; aprova: boolean;
           setMontando(true); setErro("");
           try { await montarNarrativa(h.id); recarregar(); } catch (e) { setErro((e as Error).message); }
           setMontando(false);
-        }}>{montando ? "Montando…" : "✨ Montar o storytelling"}</button>
+        }}>{montando ? "Montando…" : "Montar o storytelling"}</button>
       </div>
       {erro && <div className="aviso mt">{erro}</div>}
       {!atual && <button type="button" className="link-loja mt" onClick={() => setN(vazia)}>Ou escrever à mão</button>}

@@ -2,6 +2,7 @@
 
 // Lista da vez, na visão da gestora: a fila ao vivo, a missão do dia de cada pessoa, o resumo do dia
 // (fluxo por horário, conversão, motivos) e os links pessoais da equipe.
+import { Icone } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
 import { SITE_HUB } from "@/lib/config";
 import { useEffect, useState } from "react";
@@ -106,7 +107,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
           <div style={{ marginTop: 10 }}>
             {missoesDaLoja.map((x) => (
               <div key={x.id} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)" }}>
-                <span>{x.feito ? "✅" : "⬜"} <b>{nomeDe(x.pessoa_id)}</b>: {x.texto}{x.feito && x.feito_em ? <span className="mudo"> · feito às {horaMin(x.feito_em)}</span> : null}</span>
+                <span>{x.feito ? <Icone nome="check" tamanho={14} /> : "○"} <b>{nomeDe(x.pessoa_id)}</b>: {x.texto}{x.feito && x.feito_em ? <span className="mudo"> · feito às {horaMin(x.feito_em)}</span> : null}</span>
                 <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar("Tirar esta missão?"))) falha((await missaoExcluir(x.id)).error); }}>Tirar</button>
               </div>
             ))}
@@ -177,7 +178,7 @@ function PainelDaLoja({ loja, dia, ehHoje }: { loja: string | null; dia: string;
         {dados.atend.length ? [...dados.atend].reverse().map((x) => (
           <div key={x.id} style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
             <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-              <span>{horaMin(x.inicio_em)} · <b>{nomeDe(x.pessoa_id) || x.nome.split(" ")[0]}</b> · {x.resultado === "vendeu" ? "✅ vendeu" : x.resultado === "nao_vendeu" ? `❌ não vendeu${x.motivo ? `: ${x.motivo}` : ""}` : "em atendimento"}{x.cliente ? ` · ${x.cliente}` : ""}{x.obs ? ` · “${x.obs}”` : ""}{x.fora_da_vez ? <span className="mudo"> · fora da vez</span> : null}</span>
+              <span>{horaMin(x.inicio_em)} · <b>{nomeDe(x.pessoa_id) || x.nome.split(" ")[0]}</b> · {x.resultado === "vendeu" ? "vendeu" : x.resultado === "nao_vendeu" ? `não vendeu${x.motivo ? `: ${x.motivo}` : ""}` : "em atendimento"}{x.cliente ? ` · ${x.cliente}` : ""}{x.obs ? ` · “${x.obs}”` : ""}{x.fora_da_vez ? <span className="mudo"> · fora da vez</span> : null}</span>
               <span className="linha" style={{ gap: 6 }}>
                 <button type="button" className="btn s peq" onClick={() => { setEditar(editar === x.id ? null : x.id); setRes(x.resultado ?? ""); setMot(x.motivo); setObsEd(x.obs ?? ""); }}>Editar</button>
                 <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar("Excluir este atendimento?"))) falha((await atendExcluir(x.id)).error); }}>Excluir</button>

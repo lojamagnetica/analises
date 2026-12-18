@@ -113,7 +113,7 @@ export function AgenteAnalise({ portalId, instagram, agenteInicial, temAnalise, 
           <label className="rotulo">Observações para o agente (opcional)</label>
           <textarea rows={2} value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Ex.: a loja abriu filial; o foco agora é a linha masculina." />
           {erro && <div className="aviso mt">{erro}</div>}
-          <button type="button" className="btn p mt" disabled={enviando || !arroba.trim()} onClick={rodar}>{enviando ? "Enviando…" : "✨ Fazer a análise"}</button>
+          <button type="button" className="btn p mt" disabled={enviando || !arroba.trim()} onClick={rodar}>{enviando ? "Enviando…" : "Fazer a análise"}</button>
         </details>
       )}
       {ativo && <p className="ajuda">Pode continuar usando o Hub. Esta tela atualiza sozinha quando a análise ficar pronta.</p>}

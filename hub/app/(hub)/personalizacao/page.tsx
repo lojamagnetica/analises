@@ -23,7 +23,7 @@ function Personalizacao() {
       <div className="heroi mb" style={{ background: "var(--red)" }}>
         <div style={{ fontSize: 34, fontWeight: 800 }}>{feitas}/{ETAPAS.length}</div>
         <div style={{ flex: 1, minWidth: 200 }}>
-          <b>{proxima ? `Próxima: ${proxima.titulo}` : "Dados da loja completos 🎉"}</b>
+          <b>{proxima ? `Próxima: ${proxima.titulo}` : "Dados da loja completos"}</b>
           <div className="barra mt" style={{ background: "rgba(255,255,255,.3)" }}><i style={{ width: `${(feitas / ETAPAS.length) * 100}%`, background: "#fff" }} /></div>
         </div>
         {proxima && <Link className="btn b" href={`/personalizacao/etapa?n=${proxima.numero}`}>Continuar →</Link>}

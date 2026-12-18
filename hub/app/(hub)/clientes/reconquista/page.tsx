@@ -90,7 +90,7 @@ export default function Reconquista() {
       </div>
       <input type="text" className="mb" placeholder="Buscar pelo nome" value={busca} onChange={(e) => { setBusca(e.target.value); setMostrar(PASSO); }} />
 
-      {!lista.length && <div className="card"><p className="mudo" style={{ margin: 0 }}>{filtro === "falta" ? "Todas decididas por aqui. 🎉" : "Nenhuma cliente com esse filtro."}</p></div>}
+      {!lista.length && <div className="card"><p className="mudo" style={{ margin: 0 }}>{filtro === "falta" ? "Todas decididas por aqui." : "Nenhuma cliente com esse filtro."}</p></div>}
       {lista.slice(0, mostrar).map((c) => <Cliente key={c.id} c={c} time={dados.time} ajustar={ajustar} />)}
       {lista.length > mostrar && <button className="btn s" onClick={() => setMostrar(mostrar + PASSO)}>Mostrar mais ({lista.length - mostrar})</button>}
     </>

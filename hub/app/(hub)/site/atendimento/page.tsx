@@ -66,7 +66,7 @@ export default function AtendimentoSite() {
         </div>
       )}
       <div className="card">
-        {!lista.length && <p className="mudo" style={{ margin: 0 }}>{ver === "aberto" ? "Nenhum atendimento em aberto. 🎉" : "Nenhum resolvido nos últimos 60 dias."}</p>}
+        {!lista.length && <p className="mudo" style={{ margin: 0 }}>{ver === "aberto" ? "Nenhum atendimento em aberto." : "Nenhum resolvido nos últimos 60 dias."}</p>}
         {lista.map((a) => (
           <div key={a.id} style={{ borderTop: "1px solid var(--line)", padding: "8px 0" }}>
             <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>

@@ -39,7 +39,7 @@ function MensagemDaCampanha({ m }: { m: MensagemDoDia }) {
         : <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: 14.5, marginTop: 8, whiteSpace: "pre-wrap" }}>{texto}</div>}
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn p peq" onClick={copiar}>{copiada ? "Copiada ✓" : "Copiar a mensagem"}</button>
-        <button type="button" className="btn s peq" onClick={() => setEditando(!editando)}>{editando ? "Pronto" : "✏️ Personalizar"}</button>
+        <button type="button" className="btn s peq" onClick={() => setEditando(!editando)}>{editando ? "Pronto" : "Personalizar"}</button>
       </div>
     </div>
   );
@@ -90,7 +90,7 @@ function ListaChamar({ titulo, ajuda, lista, marcar, hoje = 0 }: { titulo: strin
                 {editando === c.id
                   ? <textarea value={msg(c)} onChange={(e) => editar(c.id, e.target.value)} rows={5} style={{ width: "100%", marginTop: 6, fontSize: 16, fontFamily: "inherit" }} />
                   : <div style={{ background: "var(--soft)", borderRadius: 12, padding: "10px 12px", fontSize: 14.5, marginTop: 6, whiteSpace: "pre-wrap" }}>{msg(c)}</div>}
-                <button type="button" className="link-loja" style={{ fontSize: 13.5, marginTop: 4 }} onClick={() => setEditando(editando === c.id ? "" : c.id)}>{editando === c.id ? "Pronto" : "✏️ Personalizar a mensagem"}</button>
+                <button type="button" className="link-loja" style={{ fontSize: 13.5, marginTop: 4 }} onClick={() => setEditando(editando === c.id ? "" : c.id)}>{editando === c.id ? "Pronto" : "Personalizar a mensagem"}</button>
                 {!c.whatsapp && <p className="ajuda" style={{ margin: "6px 0 0" }}>Sem número na ficha. Procure o nome no seu WhatsApp e salve o contato.</p>}
               </>
             )}

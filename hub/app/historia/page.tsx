@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -56,7 +57,7 @@ function Formulario() {
   if (pronto) {
     return (
       <div className="card" style={{ textAlign: "center", padding: 32 }}>
-        <div style={{ fontSize: 40 }}>💛</div>
+        <div style={{ color: "var(--red)" }}><Icone nome="heart" tamanho={40} /></div>
         <h2 style={{ margin: "8px 0" }}>Obrigada{r.nome.trim() ? `, ${r.nome.trim().split(" ")[0]}` : ""}!</h2>
         <p className="mudo" style={{ margin: 0 }}>A história da {r.loja || "sua loja"} chegou para a Camilla. Se lembrar de mais alguma coisa ou quiser trocar uma foto, é só abrir este mesmo link de novo neste celular.</p>
       </div>
@@ -150,7 +151,7 @@ function Formulario() {
             <div key={f.caminho} className="linha mb" style={{ gap: 10, alignItems: "flex-start", borderTop: "1px solid var(--line)", paddingTop: 10 }}>
               {previas[f.caminho]
                 ? <img src={previas[f.caminho]} alt="" style={{ width: 72, height: 72, objectFit: "cover", borderRadius: 10, flexShrink: 0 }} />
-                : <div style={{ width: 72, height: 72, borderRadius: 10, background: "var(--soft)", display: "grid", placeItems: "center", flexShrink: 0 }}>📷</div>}
+                : <div style={{ width: 72, height: 72, borderRadius: 10, background: "var(--soft)", display: "grid", placeItems: "center", flexShrink: 0, color: "var(--muted)" }}><Icone nome="insta" tamanho={26} /></div>}
               <div style={{ flex: 1, minWidth: 0 }}>
                 <input type="text" inputMode="numeric" placeholder="Ano (ex.: 2012)" value={f.ano} onChange={(e) => mudarFoto(f.caminho, { ano: e.target.value.slice(0, 10) })} style={{ marginTop: 0 }} />
                 <input type="text" placeholder="Uma frase sobre a foto" value={f.legenda} onChange={(e) => mudarFoto(f.caminho, { legenda: e.target.value.slice(0, 200) })} />

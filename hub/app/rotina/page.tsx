@@ -29,7 +29,7 @@ function Formulario() {
   if (pronto) {
     return (
       <div className="card" style={{ maxWidth: 560, margin: "40px auto", textAlign: "center" }}>
-        <h2>Recebido! 🎉</h2>
+        <h2>Recebido!</h2>
         <p>Obrigada{primeiro ? `, ${primeiro}` : ""}. Com as suas respostas a Camilla monta o Planner de gestão da {a.loja}.</p>
       </div>
     );

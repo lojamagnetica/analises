@@ -94,7 +94,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
 
   useEffect(() => {
     const s = extras?.pontos.saldo; if (s === undefined) return;
-    if (saldoAnt.current !== null && s > saldoAnt.current) { setToast(`+${s - saldoAnt.current} pontos! 🎉`); const t = setTimeout(() => setToast(null), 2800); saldoAnt.current = s; return () => clearTimeout(t); }
+    if (saldoAnt.current !== null && s > saldoAnt.current) { setToast(`+${s - saldoAnt.current} pontos!`); const t = setTimeout(() => setToast(null), 2800); saldoAnt.current = s; return () => clearTimeout(t); }
     saldoAnt.current = s;
   }, [extras?.pontos.saldo]);
 
@@ -137,8 +137,8 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
     setIndicou(null); setFechando(null); setMotivos([]); setOutro(""); setCliente(""); setObs("");
   };
   const motivoMsg = md
-    ? md.batida ? "Meta do mês batida! 🎉 Agora cada venda é a mais."
-      : md.ritmo === null || md.ritmo >= 1 ? (d.daLoja ? "A loja está no ritmo da meta. Falta pouco! 💪" : "Você está no ritmo da meta. Segue assim! 💪")
+    ? md.batida ? "Meta do mês batida! Agora cada venda é a mais."
+      : md.ritmo === null || md.ritmo >= 1 ? (d.daLoja ? "A loja está no ritmo da meta. Falta pouco!" : "Você está no ritmo da meta. Segue assim!")
       : `Faltam ${brl(Math.max(0, md.esperado - d.real))} para voltar ao ritmo. Hoje dá!`
     : "";
 
@@ -205,7 +205,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
             <p style={{ margin: "4px 0 0" }}>com <b>P.A. {n1(p.mural.pa)}</b>{p.mural.tkm ? <> e <b>ticket médio {brl(p.mural.tkm)}</b></> : null}.</p>
           </>
         ) : md ? (
-          <div style={{ fontSize: 24, fontWeight: 800 }}>Meta do mês batida! 🎉</div>
+          <div style={{ fontSize: 24, fontWeight: 800 }}>Meta do mês batida!</div>
         ) : d.semMeta ? (
           <p style={{ margin: "4px 0 0" }}>Cada venda sua ajuda a loja a bater a meta. O objetivo é <b>P.A. {n1(p.mural.pa)}</b>{p.mural.tkm ? <> e <b>ticket médio {brl(p.mural.tkm)}</b></> : null}.</p>
         ) : (
@@ -221,7 +221,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
                 <span style={{ flex: 1, textDecoration: m.feito ? "line-through" : undefined, opacity: m.feito ? 0.6 : 1 }}><TextoComLinks texto={m.texto} />{!m.feito && gamificacao && <span className="vez-tag">+10 pontos</span>}</span>
               </label>
             ))}
-            {p.missoes.every((m) => m.feito) && <p style={{ margin: "10px 0 0" }}>Missão cumprida! 👏{gamificacao ? " +1 estrela ⭐" : ""}</p>}
+            {p.missoes.every((m) => m.feito) && <p style={{ margin: "10px 0 0" }}>Missão cumprida!{gamificacao ? " +1 estrela" : ""}</p>}
           </div>
         )}
       </div>
@@ -235,7 +235,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
         {eu?.status === "fila" && (
           <div className="mt">
             {minha === 1
-              ? <div style={{ background: `${COR.verde}22`, border: `2px solid ${COR.verde}`, borderRadius: 14, padding: 12, textAlign: "center", fontWeight: 800, fontSize: 20 }}>É a sua vez! 🙌</div>
+              ? <div style={{ background: `${COR.verde}22`, border: `2px solid ${COR.verde}`, borderRadius: 14, padding: 12, textAlign: "center", fontWeight: 800, fontSize: 20 }}>É a sua vez!</div>
               : <div style={{ textAlign: "center", fontSize: 17 }}>Você é a <b>{minha}ª</b> da fila. Falta{minha - 1 === 1 ? "" : "m"} {minha - 1} na sua frente.</div>}
             <button type="button" className={`vez-btn mt ${minha === 1 ? "verde" : "cinza"}`} disabled={ocupado}
               onClick={async () => { if (minha === 1 || (await confirmar("Ainda não é a sua vez. Atender mesmo assim?"))) agir(() => vezAtender(token)); }}>
@@ -253,7 +253,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
             <div style={{ textAlign: "center", fontSize: 17 }}>Atendendo há <b>{minutos} min</b>. No fim do atendimento, conta como foi:</div>
             {!fechando ? (
               <div className="linha" style={{ gap: 10, marginTop: 10 }}>
-                <button type="button" className="vez-btn verde" style={{ flex: 1 }} onClick={() => setFechando("vendeu")}>Vendeu 🛍️</button>
+                <button type="button" className="vez-btn verde" style={{ flex: 1 }} onClick={() => setFechando("vendeu")}>Vendeu</button>
                 <button type="button" className="vez-btn cinza" style={{ flex: 1 }} onClick={() => setFechando("nao_vendeu")}>Não vendeu</button>
               </div>
             ) : (
@@ -319,7 +319,7 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
             {[...d.meus].reverse().map((a) => (
               <div key={a.id} style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
                 <div className="linha entre" style={{ gap: 8 }}>
-                  <span>{horaMin(a.inicio_em)} · {a.resultado === "vendeu" ? "✅ Vendeu" : a.resultado === "nao_vendeu" ? `❌ Não vendeu${a.motivo ? `: ${a.motivo}` : ""}` : "em atendimento"}{a.cliente ? ` · ${a.cliente}` : ""}{a.obs ? ` · “${a.obs}”` : ""}</span>
+                  <span>{horaMin(a.inicio_em)} · {a.resultado === "vendeu" ? "Vendeu" : a.resultado === "nao_vendeu" ? `Não vendeu${a.motivo ? `: ${a.motivo}` : ""}` : "em atendimento"}{a.cliente ? ` · ${a.cliente}` : ""}{a.obs ? ` · “${a.obs}”` : ""}</span>
                   {a.resultado && <button type="button" className="btn s peq" onClick={() => setCorrigir(corrigir === a.id ? null : a.id)}>Corrigir</button>}
                 </div>
                 {corrigir === a.id && (

@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Simbolo } from "@/components/Simbolo";
@@ -17,7 +18,7 @@ function Formulario() {
   if (pronto) {
     return (
       <div className="card" style={{ textAlign: "center", padding: 32 }}>
-        <div style={{ fontSize: 40 }}>✅</div>
+        <div style={{ color: "var(--green)" }}><Icone nome="check" tamanho={40} /></div>
         <h2 style={{ margin: "8px 0" }}>Recebemos, {(r.nome ?? "").split(" ")[0]}!</h2>
         <p className="mudo" style={{ margin: 0 }}>O meu time vai te chamar no WhatsApp para marcar o melhor horário da sua Sessão Estratégica. Fica de olho nas mensagens.</p>
       </div>

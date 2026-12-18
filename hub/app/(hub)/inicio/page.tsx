@@ -291,7 +291,7 @@ export default function Inicio() {
 
       {esperandoDiag && ent && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--green)" }}>
-          <h3 style={{ marginTop: 0 }}>Recebemos tudo! 🎉</h3>
+          <h3 style={{ marginTop: 0 }}>Recebemos tudo!</h3>
           <p className="mudo" style={{ margin: 0 }}>
             Seu Diagnóstico fica pronto na quarta-feira depois de 5 dias úteis do envio{ent.dadosEm ? <>: <b>{dataCurta(prazoDiagnostico(ent.dadosEm))}</b></> : ""}.
             Assim que ele sair, o Plano de Ação e as outras áreas abrem para você.
@@ -302,7 +302,7 @@ export default function Inicio() {
 
       {diagnosticoNovo && (
         <div className="card card-borda mt" style={{ ["--c" as string]: "var(--green)" }}>
-          <h3 style={{ marginTop: 0 }}>Seu Diagnóstico está pronto! 🎉</h3>
+          <h3 style={{ marginTop: 0 }}>Seu Diagnóstico está pronto!</h3>
           <p className="mudo" style={{ margin: 0 }}>Veja como a sua loja está hoje: estoque, compras, linhas, fornecedores e a análise do seu Instagram. O seu Plano de Ação e as ferramentas da mentoria também já abriram.</p>
           <Link className="btn p peq mt" href="/painel">Ver o meu Diagnóstico →</Link>
         </div>

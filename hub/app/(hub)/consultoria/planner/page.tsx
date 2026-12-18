@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
 import { SITE_HUB } from "@/lib/config";
 import { useState } from "react";
@@ -37,7 +38,7 @@ function QuemFaz({ b, mudar }: { b: Bloco; mudar: (b: Bloco) => void }) {
   const [v, setV] = useState(b.quem);
   return (
     <label style={{ display: "flex", alignItems: "center", gap: 6, marginTop: 8, fontSize: 13 }}>
-      👤
+      <Icone nome="users" tamanho={16} />
       <input type="text" placeholder="Quem faz?" value={v} onChange={(e) => setV(e.target.value)}
         onBlur={() => { if (v.trim() !== b.quem) mudar({ ...b, quem: v.trim() }); }}
         style={{ margin: 0, padding: "6px 8px", fontSize: 13, borderColor: b.quem ? undefined : "var(--red)" }} />
@@ -196,7 +197,7 @@ export default function PlannerGestao() {
                 <label key={b.id} className="marcar" style={{ gap: 10 }}>
                   <input type="checkbox" checked={ok} onChange={(e) => marcar(b.id, e.target.checked)} />
                   <span style={ok ? { textDecoration: "line-through", opacity: 0.6 } : undefined}>
-                    <b>{b.titulo}</b>{b.quem ? <small> · 👤 {b.quem}</small> : ""}
+                    <b>{b.titulo}</b>{b.quem ? <small> · quem faz: {b.quem}</small> : ""}
                   </span>
                 </label>
               );

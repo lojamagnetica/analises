@@ -15,7 +15,6 @@ import { ConfirmarReuniao } from "@/components/ConfirmarReuniao";
 import { suportaDitado, useDitado } from "@/lib/ditado";
 import { ativarAvisos, situacaoAvisos, type SituacaoAvisos } from "@/lib/novidades";
 import { Icone } from "@/components/Icone";
-import { arquivarAnexo } from "@/lib/arquivar-anexo";
 import { converterMensagem, demandasDasMensagens, donoPadrao, nasceConvertida, nomeDono, nomeTipo, palpiteTipo, prazoPadrao, vencida, type Demanda } from "@/lib/demandas";
 import { dataCurta } from "@/lib/formato";
 
@@ -51,7 +50,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
   const [urgente, setUrgente] = useState(false);
   const [acoes, setAcoes] = useState<string | null>(null);
   const [novas, setNovas] = useState(0);
-  const [falado, setFalado] = useState(false);
+  const [, setFalado] = useState(false);
   const [anexos, setAnexos] = useState<File[]>([]);
   const [enviando, setEnviando] = useState(false);
   const [erroEnvio, setErroEnvio] = useState("");
@@ -79,7 +78,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
   };
   useEffect(() => { carregar(); const t = setInterval(carregar, 15000); return () => clearInterval(t); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [loja, userId, vendo]);
   // Conversa aberta na tela = conversa vista.
-  useEffect(() => { if (aberto && vendo === "chat") { marcarVisto(loja); fim.current?.scrollIntoView({ block: "end" }); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [aberto, vendo, loja, msgs.length]);
+  useEffect(() => { if (aberto && vendo === "chat") { marcarVisto(loja); const alvo = window.location.hash.startsWith("#m-") ? document.getElementById(window.location.hash.slice(1)) : null; if (alvo) alvo.scrollIntoView({ block: "center" }); else fim.current?.scrollIntoView({ block: "end" }); } /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [aberto, vendo, loja, msgs.length]);
 
   // A lista, como no WhatsApp: quem tem mensagem nova sobe; depois, a conversa mais recente.
   const itens = [{ id: "geral", loja: "Conversa geral" }, ...lojas].map((l) => {
@@ -117,13 +116,10 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
       const subidos = await Promise.all(anexos.map((f) => subirAnexo(f, userId)));
       const portal = loja === "geral" ? null : loja;
       const por = { id: userId, nome: nome.split(" ")[0] };
-      const id = await enviarMensagem(portal, urgente ? "Urgente" : "Alinhamento", texto.trim() ? (falado ? "🎙 " : "") + texto : "", por, null, subidos);
+      const id = await enviarMensagem(portal, urgente ? "Urgente" : "Alinhamento", texto.trim(), por, null, subidos);
       const avisos: string[] = [];
       if (portal) {
-        // Arquivo não morre no chat: cada anexo vai para os arquivos da loja, com pendência de processamento.
-        for (let i = 0; i < subidos.length; i++) {
-          try { await arquivarAnexo({ id, portal_id: portal }, subidos[i], por, anexos[i]); } catch (e) { avisos.push((e as Error).message); }
-        }
+        // Arquivo não morre no chat: o banco arquiva cada anexo na loja no envio (migração 0284), sem clique.
         // Pedido que se repete (acesso, suporte) ou urgente já nasce como solicitação, com dono e prazo.
         if (texto.trim() && nasceConvertida(texto, urgente)) {
           const t = palpiteTipo(texto);
@@ -207,7 +203,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
           const rotulo = diaRotulo(m.created_at);
           const mostrarDia = rotulo !== diaAnterior; diaAnterior = rotulo;
           return (
-            <div key={m.id}>
+            <div key={m.id} id={`m-${m.id}`}>
               {mostrarDia && <div style={{ textAlign: "center", fontSize: 11, color: "var(--muted)", margin: "10px 0 6px", textTransform: "capitalize" }}>{rotulo}</div>}
               <div style={{ display: "flex", justifyContent: minha ? "flex-end" : "flex-start", margin: "4px 0" }}>
                 <div onClick={() => setAcoes(acoes === m.id ? null : m.id)} style={{ maxWidth: "85%", background: minha ? "var(--orange-soft)" : "var(--card)", border: m.tipo === "Urgente" ? "1px solid var(--red)" : "1px solid var(--line)", borderRadius: 12, padding: "6px 10px", cursor: "pointer", opacity: m.status === "concluida" ? 0.6 : 1 }}>

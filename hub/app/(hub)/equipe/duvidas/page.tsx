@@ -72,7 +72,7 @@ export default function CaixaAssistente() {
                   <span className="ini">{c.loja.slice(0, 1).toUpperCase()}</span>
                   <span style={{ minWidth: 0 }}>
                     <b>{c.loja}</b>{c.urgente && <span className="selo alerta" style={{ marginLeft: 6 }}>urgente</span>}
-                    <small>{ultimaMsg ? (ultimaMsg.da_loja ? "" : "Você: ") + (ultimaMsg.texto || (ultimaMsg.audio ? "🎤 Áudio" : "")) : ""}</small>
+                    <small>{ultimaMsg ? (ultimaMsg.da_loja ? "" : "Você: ") + (ultimaMsg.texto || (ultimaMsg.audio ? "Áudio" : "")) : ""}</small>
                   </span>
                   {c.abertas > 0 && <span className="num">{c.abertas}</span>}
                 </button>
@@ -128,7 +128,7 @@ export default function CaixaAssistente() {
               />
             }
           />
-        ) : <div className="aviso ok">Nada esperando resposta. 🎉</div>}
+        ) : <div className="aviso ok">Nada esperando resposta.</div>}
       </div>
     </>
   );

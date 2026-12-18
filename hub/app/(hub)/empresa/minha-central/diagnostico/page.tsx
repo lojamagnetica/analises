@@ -30,7 +30,7 @@ function Rodar({ p, parada, rotulo, ocupado, pode, aoPedir }: { p: Preparo | nul
         </label>
       )}
       <button type="button" className="btn p peq" disabled={ocupado || !pode} onClick={() => aoPedir(feito ? ajuste : "")}>
-        {ocupado ? "O agente está trabalhando…" : feito ? `Refazer: ${rotulo}` : `✨ ${rotulo}`}
+        {ocupado ? "O agente está trabalhando…" : feito ? `Refazer: ${rotulo}` : `${rotulo}`}
       </button>
     </div>
   );
@@ -86,7 +86,7 @@ function Preparar({ portalId }: { portalId: string }) {
       <Titulo titulo={`Preparar o diagnóstico · ${dados.loja}`} sub={`O agente prepara, você estuda, revisa e decide em cada parada. Nada daqui vai para ${dados.responsavel || "a loja"} sem você liberar.`} />
       {ag?.estado && (
         <div className={`aviso mb${ag.estado === "pronto" ? " ok" : ""}`}>
-          {ag.estado === "trabalhando" && !caiu && <>⏳ O agente está fazendo <b>{NOMES[ag.parada ?? "raiox"]}</b> (começou {dataHora(ag.inicio)}). Costuma levar de 5 a 20 minutos (com muito material, pode passar disso). Pode fechar a tela: ele continua, e a resposta fica guardada aqui.</>}
+          {ag.estado === "trabalhando" && !caiu && <>O agente está fazendo <b>{NOMES[ag.parada ?? "raiox"]}</b> (começou {dataHora(ag.inicio)}). Costuma levar de 5 a 20 minutos (com muito material, pode passar disso). Pode fechar a tela: ele continua, e a resposta fica guardada aqui.</>}
           {caiu && <>{NOMES[ag.parada ?? "raiox"]} parou no meio. Peça de novo no botão da parada.</>}
           {ag.estado === "pronto" && <>✓ <b>{NOMES[ag.parada ?? "raiox"]}</b> pronto em {dataHora(ag.fim)}.</>}
           {ag.estado === "erro" && <>{NOMES[ag.parada ?? "raiox"]}: {ag.msg}</>}

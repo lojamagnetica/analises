@@ -72,7 +72,7 @@ export const ROTULO_ESTADO: Record<Estado, { texto: string; classe: string }> = 
   "ja-funciona": { texto: "já funciona", classe: "feito" },
   atual: { texto: "você está aqui", classe: "andamento" },
   liberado: { texto: "liberado", classe: "espera" },
-  bloqueado: { texto: "🔒 depois da prova anterior", classe: "espera" },
+  bloqueado: { texto: "depois da prova anterior", classe: "espera" },
 };
 
 export function embedVideo(url: string) {

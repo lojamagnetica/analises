@@ -44,7 +44,7 @@ function primeirosPassos(e: Entrada | null, persFaltam: number): PassoGuia[] {
 
 const SELO: Record<Estado, { rotulo: string; classe: string }> = {
   feito: { rotulo: "feito", classe: "feito" },
-  aberto: { rotulo: "🔓 aberto agora", classe: "andamento" },
+  aberto: { rotulo: "aberto agora", classe: "andamento" },
   fechado: { rotulo: "abre depois", classe: "espera" },
 };
 
@@ -60,7 +60,7 @@ export default function Guia() {
       // O que está estacionado também sai do guia.
       .map((g) => ({ ...g, itens: g.itens.filter((i) => !estacionado(i, g)) }))
       .filter((g) => g.itens.length > 0),
-    { id: "mais", rotulo: "Indicação", icone: "gift", itens: [{ href: "/indique", rotulo: "Indique uma loja 🎁", icone: "gift" }] },
+    { id: "mais", rotulo: "Indicação", icone: "gift", itens: [{ href: "/indique", rotulo: "Indique uma loja", icone: "gift" }] },
   ];
 
   const quando = (href: string) => {

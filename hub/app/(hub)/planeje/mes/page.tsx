@@ -290,7 +290,7 @@ function Plano({ mes }: { mes: string }) {
           const temTexto = d.semanas.some((s) => s.foco.trim() || s.conteudo.trim() || s.exposicao.trim());
           if (temTexto && !(await confirmar("Trocar o que já está escrito nas semanas pela sugestão do Hub?"))) return;
           muda({ semanas: sugerirSemanas(mes, d) });
-        }}>✨ Sugerir as semanas pelo que você respondeu</button>
+        }}>Sugerir as semanas pelo que você respondeu</button>
         <div className="grade g2">
           {semanas.map((s, i) => {
             const sem = d.semanas[i];

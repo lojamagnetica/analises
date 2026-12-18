@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -12,10 +13,10 @@ import { analiseMarcarVista, buscarExtras, caracteresBio, carregarConteudo, comp
 
 const idYoutube = (url: string) => url.match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/)?.[1] ?? null;
 
-function Cabecalho({ emoji, titulo, sub }: { emoji: string; titulo: string; sub?: string }) {
+function Cabecalho({ icone, titulo, sub }: { icone: string; titulo: string; sub?: string }) {
   return (
     <div className="linha" style={{ gap: 12, margin: "28px 0 12px", flexWrap: "nowrap", alignItems: "flex-start" }}>
-      <div style={{ fontSize: 22, width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center", background: "var(--accent-soft)", flex: "none" }}>{emoji}</div>
+      <div style={{ width: 40, height: 40, borderRadius: 12, display: "grid", placeItems: "center", background: "var(--accent-soft)", color: "var(--accent)", flex: "none" }}><Icone nome={icone} tamanho={20} /></div>
       <div><h2 style={{ margin: 0 }}>{titulo}</h2>{sub && <p className="mudo" style={{ margin: "2px 0 0" }}>{sub}</p>}</div>
     </div>
   );
@@ -116,7 +117,7 @@ function Analise() {
         <p style={{ margin: "6px 0 0" }}>{correcoesFeitas < a.correcoes.length ? "Comece pelas correções do perfil: elas são a porta da loja no Instagram." : "Perfil arrumado. Agora é constância:"} <Link href="/conteudo/semana">montar a semana de posts →</Link></p>
       </div>
 
-      <Cabecalho emoji="🛠️" titulo="Correções imediatas do perfil" sub="A bio e o link são a porta da loja no Instagram. Marque o que já fez." />
+      <Cabecalho icone="gear" titulo="Correções imediatas do perfil" sub="A bio e o link são a porta da loja no Instagram. Marque o que já fez." />
       <div className="grade g2">
         {a.correcoes.map((c, i) => (
           <label key={i} className="card" style={{ cursor: "pointer", opacity: feitas.includes(`${px}c${i}`) ? 0.65 : 1 }}>
@@ -154,7 +155,7 @@ function Analise() {
 
       {(a.reels.length > 0 || a.conclusao) && (
         <>
-          <Cabecalho emoji="📊" titulo="O que os números dizem" sub={a.reels.length ? "Os últimos reels em dois grupos: com você no vídeo e só com produto ou loja" : "O que os posts mais recentes mostram"} />
+          <Cabecalho icone="chart" titulo="O que os números dizem" sub={a.reels.length ? "Os últimos reels em dois grupos: com você no vídeo e só com produto ou loja" : "O que os posts mais recentes mostram"} />
           <div className="card">
             {a.reels.map((r, i) => (
               <div key={i} style={{ margin: "0 0 8px" }}>
@@ -173,7 +174,7 @@ function Analise() {
 
       {a.posts.length > 0 && (
         <>
-          <Cabecalho emoji="🔁" titulo="Antes vs Depois: seus conteúdos analisados" sub="O que travou cada post e como ele ficaria corrigido" />
+          <Cabecalho icone="refresh" titulo="Antes vs Depois: seus conteúdos analisados" sub="O que travou cada post e como ele ficaria corrigido" />
           <div className="grade g2">
             {a.posts.map((p, i) => (
               <div key={i} className="card" style={{ padding: 0, overflow: "hidden" }}>
@@ -186,19 +187,19 @@ function Analise() {
         </>
       )}
 
-      <Cabecalho emoji="⚖️" titulo="Certo vs Errado" sub="Referência rápida do que parar e do que começar a fazer" />
+      <Cabecalho icone="check" titulo="Certo vs Errado" sub="Referência rápida do que parar e do que começar a fazer" />
       <div className="grade g2">
         <div className="card"><b style={{ color: "var(--red)" }}>✕ Pare de fazer</b><ul style={{ paddingLeft: 18 }}>{a.pare.map((x) => <li key={x}>{x}</li>)}</ul></div>
         <div className="card"><b style={{ color: "var(--green)" }}>✓ Comece a fazer</b><ul style={{ paddingLeft: 18 }}>{a.comece.map((x) => <li key={x}>{x}</li>)}</ul></div>
       </div>
 
-      <Cabecalho emoji="🧭" titulo="Estratégia de conteúdo" sub="As regras de ouro para cada post daqui pra frente" />
+      <Cabecalho icone="compass" titulo="Estratégia de conteúdo" sub="As regras de ouro para cada post daqui pra frente" />
       <div className="grade g3">{a.estrategia.map((r) => <div key={r.titulo} className="card"><div style={{ fontSize: 26 }}>{r.emoji}</div><b>{r.titulo}</b><p style={{ margin: "4px 0 0" }}>{r.texto}</p></div>)}</div>
 
-      <Cabecalho emoji="📈" titulo="O que o algoritmo precisa ver" sub="Valem para todo post, sem exceção" />
+      <Cabecalho icone="chart" titulo="O que o algoritmo precisa ver" sub="Valem para todo post, sem exceção" />
       <div className="grade g3">{m.algoritmo.map((r) => <div key={r.titulo} className="card"><div style={{ fontSize: 26 }}>{r.emoji}</div><b>{r.titulo}</b><p style={{ margin: "4px 0 0" }}>{r.texto}</p></div>)}</div>
 
-      <Cabecalho emoji="📋" titulo="Roteiros-modelo prontos" sub="Use como base para os seus vídeos · até 30 segundos" />
+      <Cabecalho icone="note" titulo="Roteiros-modelo prontos" sub="Use como base para os seus vídeos · até 30 segundos" />
       <div className="grade g3">
         {a.roteiros.map((r) => (
           <div key={r.id} className="card">
@@ -208,16 +209,16 @@ function Analise() {
         ))}
       </div>
 
-      <Cabecalho emoji="🔄" titulo="Workflow de produção semanal" sub="Da peça ao post publicado" />
+      <Cabecalho icone="refresh" titulo="Workflow de produção semanal" sub="Da peça ao post publicado" />
       <div className="grade g3">{a.workflow.map((p, i) => <div key={p.titulo} className="card"><span className="selo andamento">{i + 1}</span><b style={{ display: "block", marginTop: 6 }}>{p.titulo}</b><p style={{ margin: "4px 0 0" }}>{p.texto}</p></div>)}</div>
 
-      <Cabecalho emoji="🪝" titulo="Fórmulas de gancho prontas" sub="Feitas para prender nos 3 primeiros segundos" />
+      <Cabecalho icone="bolt" titulo="Fórmulas de gancho prontas" sub="Feitas para prender nos 3 primeiros segundos" />
       <div className="card"><ol style={{ paddingLeft: 20, margin: 0 }}>{a.ganchos.map((g) => <li key={g} style={{ marginBottom: 6 }}>{g}</li>)}</ol></div>
 
-      <Cabecalho emoji="💡" titulo="Banco de ideias" sub="Formatos e temas prontos para gravar na próxima semana" />
+      <Cabecalho icone="spark" titulo="Banco de ideias" sub="Formatos e temas prontos para gravar na próxima semana" />
       <div className="grade g3">{a.ideias.map((x) => <div key={x.titulo} className="card"><span className="selo espera">{x.formato}</span><b style={{ display: "block", marginTop: 6 }}>{x.titulo}</b><p style={{ margin: "4px 0 0" }}>{x.texto}</p></div>)}</div>
 
-      <Cabecalho emoji="📣" titulo="Guia de CTAs por situação" sub="O que falar no final de cada tipo de post" />
+      <Cabecalho icone="chat" titulo="Guia de CTAs por situação" sub="O que falar no final de cada tipo de post" />
       <div className="grade g3">{a.ctas.map((c, i) => <div key={i} className="card"><small className="mudo">{c.situacao}</small><blockquote style={{ margin: "6px 0", fontWeight: 700 }}>“{c.fala}”</blockquote><p style={{ margin: 0, fontSize: 13.5 }}>{c.porque}</p></div>)}</div>
 
       <div className="card mt card-borda" style={{ ["--c" as string]: "var(--accent)" }}>
@@ -226,7 +227,7 @@ function Analise() {
       </div>
 
       {!a.sem_checklist && (<>
-      <Cabecalho emoji="✅" titulo="Checklist antes de publicar" sub="Passe por cada item antes de soltar o post" />
+      <Cabecalho icone="check" titulo="Checklist antes de publicar" sub="Passe por cada item antes de soltar o post" />
       <div className="card">
         {m.checklist.map((c, i) => (
           <label key={c} className="marcar"><input type="checkbox" checked={checklist.includes(i)} onChange={() => setChecklist(checklist.includes(i) ? checklist.filter((x) => x !== i) : [...checklist, i])} /><span>{c}</span></label>
@@ -236,12 +237,12 @@ function Analise() {
 
       {a.ferramentas.length > 0 && (
         <>
-          <Cabecalho emoji="🧰" titulo="Ferramentas recomendadas" />
+          <Cabecalho icone="box" titulo="Ferramentas recomendadas" />
           <div className="chips">{a.ferramentas.map((f) => <span key={f} className="chip">{f}</span>)}</div>
         </>
       )}
 
-      <Cabecalho emoji="🗓️" titulo="Cronograma de execução" sub="Passo a passo para implementar tudo sem se perder" />
+      <Cabecalho icone="cal" titulo="Cronograma de execução" sub="Passo a passo para implementar tudo sem se perder" />
       <div className="grade g2">
         {a.cronograma.map((c, i) => (
           <label key={i} className="card" style={{ cursor: "pointer", opacity: feitas.includes(`${px}t${i}`) ? 0.65 : 1 }}>

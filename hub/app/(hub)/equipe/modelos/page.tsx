@@ -11,7 +11,7 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { comoModelo, type Design } from "@/lib/modelos-design";
 import {
-  converterCanva, converterPrints, decidirModelo, listarParaRevisar, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, PASTAS, SITUACOES,
+  converterCanva, converterPrints, decidirModelo, reconverterModelo, listarParaRevisar, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, PASTAS, SITUACOES,
   type Conversao, type Objetivo,
 } from "@/lib/biblioteca";
 
@@ -77,6 +77,17 @@ function Subir({ feito }: { feito: (aba: "prontos" | "nao") => void }) {
   );
 }
 
+/** Reconverter: o agente lê de novo o mesmo original e a conversão nova substitui esta (que fica guardada, fora da fila). */
+function BotaoReconverter({ d, fazer }: { d: Design; fazer: (fn: () => Promise<void>) => Promise<void> }) {
+  const [ocupado, setOcupado] = useState(false);
+  return (
+    <button type="button" className="btn s peq" disabled={ocupado || !d.original} title={d.original ? undefined : "Este modelo não guardou o original"}
+      onClick={async () => { setOcupado(true); await fazer(async () => { await reconverterModelo(d); }); setOcupado(false); }}>
+      <Icone nome="refresh" /> {ocupado ? "Reconvertendo… (leva 1 a 2 minutos)" : "Reconverter"}
+    </button>
+  );
+}
+
 function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
   const { nome } = useEquipe();
   const [devolver, setDevolver] = useState(false);
@@ -101,6 +112,7 @@ function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
       {erro && <div className="aviso mt" style={{ color: "var(--red)" }}>{erro}</div>}
       {d.situacao !== "devolvido" && (
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
+          {nao && <BotaoReconverter d={d} fazer={fazer} />}
           {confirma ? (
             <><small>Aprovar e liberar na biblioteca das lojas?</small>
               <button type="button" className="btn p peq" onClick={() => fazer(() => decidirModelo(d.id, "aprovado", por))}>Sim, aprovar</button>
@@ -109,6 +121,7 @@ function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
           {!devolver && <button type="button" className="btn s peq" onClick={() => setDevolver(true)}>Devolver</button>}
         </div>
       )}
+      {d.situacao === "devolvido" && <div className="linha mt" style={{ gap: 8 }}><BotaoReconverter d={d} fazer={fazer} /></div>}
       {devolver && (
         <div className="mt">
           <label className="rotulo">O que não ficou fiel? (fica no modelo)</label>

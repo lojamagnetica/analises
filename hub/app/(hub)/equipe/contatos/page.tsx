@@ -1,6 +1,7 @@
 "use client";
 
 // Contatos das lojas: onde a CS registra a conversa do dia com cada loja (sem precisar de alerta) e vê a linha do tempo da loja.
+import { Icone } from "@/components/Icone";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
@@ -84,8 +85,8 @@ function Contatos() {
         <label className="rotulo">O que a loja disse e o que ficou combinado</label>
         <div className="linha" style={{ gap: 6, alignItems: "flex-start" }}>
           <textarea rows={3} value={resumo} onChange={(e) => setResumo(e.target.value)} placeholder={ditado.gravando ? "Ouvindo… fale agora" : "Com as palavras dela: o que fez, o que travou, o que vai fazer"} style={{ flex: 1 }} />
-          <button type="button" onClick={() => (ditado.gravando ? ditado.parar() : ditado.iniciar(resumo))} aria-label={ditado.gravando ? "Parar de gravar" : "Falar o contato"} title={suportaDitado() ? "Falar: vira texto" : "Use o microfone do teclado"} className="btn s peq">{ditado.gravando ? "■" : "🎙"}</button>
-          <button type="button" onClick={() => seletor.current?.click()} aria-label="Anexar print ou arquivo" title="Anexar print ou arquivo" className="btn s peq">📎</button>
+          <button type="button" onClick={() => (ditado.gravando ? ditado.parar() : ditado.iniciar(resumo))} aria-label={ditado.gravando ? "Parar de gravar" : "Falar o contato"} title={suportaDitado() ? "Falar: vira texto" : "Use o microfone do teclado"} className="btn s peq">{ditado.gravando ? <Icone nome="stop" tamanho={16} /> : <Icone nome="mic" tamanho={16} />}</button>
+          <button type="button" onClick={() => seletor.current?.click()} aria-label="Anexar print ou arquivo" title="Anexar print ou arquivo" className="btn s peq"><Icone nome="clip" tamanho={16} /></button>
         </div>
         {ditado.erro && <div className="aviso mt">{ditado.erro}</div>}
         <input ref={seletor} type="file" multiple hidden onChange={(e) => { setAnexos((l) => [...l, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />

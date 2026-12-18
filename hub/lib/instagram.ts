@@ -350,7 +350,7 @@ export function agendaIcs(posts: Post[], loja: string) {
   };
   const eventos = posts.map((p) => [
     "BEGIN:VEVENT", `UID:${p.id}@hub.lojamagnetica`, `DTSTAMP:${quando(p)}`, `DTSTART:${quando(p)}`, `DTEND:${quando(p, 30)}`,
-    `SUMMARY:${esc(`📲 ${p.formato}: ${p.gancho || p.tema}`)}`,
+    `SUMMARY:${esc(`${p.formato}: ${p.gancho || p.tema}`)}`,
     `DESCRIPTION:${esc(`${p.tema}\n\n${p.roteiro}\n\nCTA: ${p.cta}${p.legenda ? `\n\nLEGENDA:\n${p.legenda}` : ""}`)}`,
     "BEGIN:VALARM", "TRIGGER:-PT30M", "ACTION:DISPLAY", `DESCRIPTION:${esc("Hora de postar")}`, "END:VALARM", "END:VEVENT",
   ].join("\r\n"));

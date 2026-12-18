@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
@@ -87,7 +88,7 @@ function PaginaCandidato() {
             <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 10 }}>
               {res!.map((r) => (
                 <div key={r.id} style={{ background: "var(--soft)", borderRadius: 12, padding: 10 }}>
-                  <div className="linha entre"><b style={{ fontSize: 14 }}>{r.icone} {r.nome}</b><span className={`selo ${NIVEL[r.nivel].classe}`}>{NIVEL[r.nivel].txt}</span></div>
+                  <div className="linha entre"><b style={{ fontSize: 14, display: "inline-flex", alignItems: "center", gap: 6 }}><Icone nome={r.icone} tamanho={16} />{r.nome}</b><span className={`selo ${NIVEL[r.nivel].classe}`}>{NIVEL[r.nivel].txt}</span></div>
                   {r.nivel === "atencao" && <p style={{ margin: "6px 0 0", fontSize: 13 }}>{r.perguntar}</p>}
                 </div>
               ))}

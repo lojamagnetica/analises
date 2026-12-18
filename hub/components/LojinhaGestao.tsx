@@ -1,5 +1,6 @@
 "use client";
 
+import { Icone } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
 import { useRef, useState } from "react";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -81,7 +82,7 @@ export function LojinhaGestao() {
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 10 }} className="mb">
         {dados.premios.map((p) => (
           <div key={p.id} className="card" style={{ padding: 10, opacity: p.ativo ? 1 : 0.55 }}>
-            {fotoDoPremio(p.foto) ? <img src={fotoDoPremio(p.foto)!} alt={p.nome} style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", borderRadius: 10 }} /> : <div style={{ aspectRatio: "1 / 1", background: "var(--soft)", borderRadius: 10, display: "grid", placeItems: "center", fontSize: 30 }}>🎁</div>}
+            {fotoDoPremio(p.foto) ? <img src={fotoDoPremio(p.foto)!} alt={p.nome} style={{ width: "100%", aspectRatio: "1 / 1", objectFit: "cover", borderRadius: 10 }} /> : <div style={{ aspectRatio: "1 / 1", background: "var(--soft)", borderRadius: 10, display: "grid", placeItems: "center", color: "var(--muted)" }}><Icone nome="gift" tamanho={30} /></div>}
             <b style={{ display: "block", marginTop: 6, fontSize: 14 }}>{p.nome}</b>
             <div style={{ color: "var(--orange)", fontWeight: 800 }}>{p.pontos} pontos{p.ativo ? "" : " · escondido"}</div>
             <div className="linha" style={{ gap: 6, marginTop: 6 }}>

@@ -17,7 +17,7 @@ import {
 
 const SEGMENTOS = [...PASTAS.map((p) => p.nome), "Todos os nichos"];
 
-function Subir({ feito }: { feito: () => void }) {
+function Subir({ feito }: { feito: (aba: "prontos" | "nao") => void }) {
   const [modo, setModo] = useState<"print" | "canva">("print");
   const [arquivos, setArquivos] = useState<File[]>([]);
   const [link, setLink] = useState("");
@@ -34,7 +34,7 @@ function Subir({ feito }: { feito: () => void }) {
     try {
       setAndamento(modo === "canva" ? "Abrindo o link do Canva e convertendo página por página…" : "Subindo…");
       const r = modo === "canva" ? await converterCanva(link, o) : await converterPrints(arquivos, o, setAndamento);
-      setResultado(r); setArquivos([]); setLink(""); feito();
+      setResultado(r); setArquivos([]); setLink(""); feito(r.some((x) => x.situacao === "revisar") ? "prontos" : "nao");
     } catch (e) { setErro((e as Error).message); }
     setAndamento("");
   };
@@ -69,7 +69,7 @@ function Subir({ feito }: { feito: () => void }) {
       {erro && <div className="aviso mt" style={{ color: "var(--red)" }}>{erro}</div>}
       {resultado && (
         <div className="aviso ok mt">
-          {resultado.length} {resultado.length === 1 ? "design convertido" : "designs convertidos"}: {resultado.length - nao.length} para revisar{nao.length ? `, ${nao.length} não reproduzíve${nao.length === 1 ? "l" : "is"}` : ""}.
+          {resultado.length} {resultado.length === 1 ? "design convertido" : "designs convertidos"}: {resultado.length - nao.length} {resultado.length - nao.length === 1 ? "pronto" : "prontos"} para revisar · {nao.length} não reproduzíve{nao.length === 1 ? "l" : "is"} aguardando a sua decisão.
           {nao.map((r) => <div key={r.id ?? r.nome}><b>{r.nome}:</b> {r.motivo}</div>)}
         </div>
       )}
@@ -97,7 +97,7 @@ function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
         <figure><figcaption>Original enviado</figcaption>{d.capa ? <img src={d.capa} alt={`Original: ${d.nome}`} /> : <div className="mudo">Sem imagem</div>}</figure>
         <figure><figcaption>Modelo montado com uma marca de exemplo</figcaption><PreviaModelo modelo={comoModelo(d)} marca={MARCA_EXEMPLO} largura={300} /></figure>
       </div>
-      <small className="mudo">{d.campos.filter((c) => c.tipo !== "foto").length} textos editáveis (já com o texto do design como sugestão) · {d.campos.filter((c) => c.tipo === "foto").length} fotos.</small>
+      <small className="mudo">{d.campos.filter((c) => c.tipo !== "foto").length} textos editáveis (já com o texto do design como sugestão) · {d.campos.filter((c) => c.tipo === "foto").length} fotos{(d.zonas ?? []).some((z) => z.tipo === "logo") ? " · lugar da logo (sobre a foto, sai junto com ela quando a loja troca)" : ""}.</small>
       {erro && <div className="aviso mt" style={{ color: "var(--red)" }}>{erro}</div>}
       {d.situacao !== "devolvido" && (
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -127,23 +127,26 @@ export default function ModelosParaRevisar() {
   const { aprova } = useEquipe();
   useEffect(() => { document.title = "Modelos para revisar · magnética.hub"; }, []);
   const { dados, recarregar } = useDados(listarParaRevisar, []);
-  const [ver, setVer] = useState<"fila" | "devolvidos">("fila");
+  const [ver, setVer] = useState<"prontos" | "nao" | "devolvidos">("prontos");
   if (!dados) return <Carregando />;
-  const fila = dados.filter((d) => d.situacao !== "devolvido");
+  // Três grupos, contados à parte para ninguém ler errado: prontos para revisar, não reproduzíveis (decisão da Camilla) e devolvidos.
+  const prontos = dados.filter((d) => d.situacao === "revisar");
+  const nao = dados.filter((d) => d.situacao === "nao_reproduzivel");
   const devolvidos = dados.filter((d) => d.situacao === "devolvido");
-  const lista = ver === "fila" ? fila : devolvidos;
+  const lista = ver === "prontos" ? prontos : ver === "nao" ? nao : devolvidos;
   return (
     <>
       <Titulo titulo="Modelos para revisar" sub="Designs validados que viraram modelo. Compare o original com o modelo montado: aprovado, entra na biblioteca das lojas na pasta do segmento e com o objetivo escolhido." />
-      <Subir feito={recarregar} />
+      <Subir feito={(aba) => { recarregar(); setVer(aba); }} />
       <div className="chips mb">
-        <button type="button" className={`chip${ver === "fila" ? " escolhido" : ""}`} onClick={() => setVer("fila")}>Para revisar · {fila.length}</button>
+        <button type="button" className={`chip${ver === "prontos" ? " escolhido" : ""}`} onClick={() => setVer("prontos")}>Prontos para revisar · {prontos.length}</button>
+        <button type="button" className={`chip${ver === "nao" ? " escolhido" : ""}`} onClick={() => setVer("nao")}>Não reproduzíveis, aguardando decisão · {nao.length}</button>
         <button type="button" className={`chip${ver === "devolvidos" ? " escolhido" : ""}`} onClick={() => setVer("devolvidos")}>Devolvidos · {devolvidos.length}</button>
       </div>
       {!lista.length && (
         <div className="card mudo" style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <span className="quadrado-vazio"><Icone nome="check" /></span>
-          {ver === "fila" ? "Nenhum modelo esperando revisão. Suba um print ou um link do Canva acima: ele aparece aqui, ao lado do original." : "Nenhum modelo devolvido."}
+          {ver === "prontos" ? "Nenhum modelo pronto para revisar. Suba um print ou um link do Canva acima: ele aparece aqui, ao lado do original." : ver === "nao" ? "Nenhum modelo não reproduzível esperando decisão." : "Nenhum modelo devolvido."}
         </div>
       )}
       {!aprova && lista.length > 0 && <p className="ajuda">Quem aprova é a Camilla. Você pode conferir e devolver com a nota.</p>}

@@ -16,6 +16,8 @@ export type Design = {
   /** Biblioteca: objetivo (vender, desejo, prova, novidade), capa (imagem do design original), origem (canva ou print),
    *  situação (revisar, aprovado, devolvido, nao_reproduzivel), motivo e o original enviado pela equipe. */
   objetivo?: string | null; capa?: string | null; origem?: string; situacao?: string; motivo?: string | null; original?: string | null;
+  /** O mapa do agente (tipo de cada ponto trocável), para a revisão. */
+  zonas?: { tipo: string }[] | null;
 };
 const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original";
 

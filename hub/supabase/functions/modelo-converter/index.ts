@@ -58,11 +58,15 @@ Você NÃO redesenha nada. O design original continua sendo a base, idêntico. S
   papel = qual cor da marca da loja substitui a cor do texto: "texto" (texto comum), "destaque" (palavra ou bloco de destaque) ou "original" (manter).
 - "foto": cada foto de produto/pessoa/ambiente que a loja troca pela dela. x, y, w, h = a moldura exata da foto. Os outros campos: valores neutros.
 - "logo": onde está a logo da marca do design (a loja põe a dela no mesmo lugar). fundo_liso e cor_fundo = o fundo atrás da logo.
+  Logo carimbada SOBRE uma foto (comum nos packs, ex.: "SUA LOJA" em cima da foto) é normal e NÃO impede o modelo: marque a logo
+  com a caixa dela e fundo_liso = false. Ela fica presa à foto: quando a loja troca a foto, a logo de exemplo sai junto e a da loja entra no mesmo lugar.
 - "cor": só retângulos ou faixas de COR LISA que são cor de marca (ex.: faixa, botão, moldura) e que podem virar a cor da loja; papel = destaque, apoio ou fundo.
 Use nome curto em português para cada elemento (ex.: "Título", "Preço", "Chamada", "Foto principal").
-FIDELIDADE: se algum texto estiver sobre foto, degradê ou textura (fundo_liso = false), ou se houver efeito que o Hub não reproduz
-(texto curvo, contorno, sombra forte, texto recortado na foto, elemento 3D, colagem com recorte irregular), marque reproduzivel = false
-e escreva em motivo QUAL elemento e POR QUÊ, em português simples. Nunca aproxime. Se estiver tudo certo, motivo = "".`;
+FIDELIDADE: se algum TEXTO estiver sobre foto, degradê ou textura (fundo_liso = false), ou se houver efeito que o Hub não reproduz
+nos pontos trocáveis (texto curvo, contorno, texto recortado na foto, elemento 3D, foto em recorte irregular/silhueta), marque reproduzivel = false
+e escreva em motivo QUAL elemento e POR QUÊ, em português simples. Nunca aproxime. Se estiver tudo certo, motivo = "".
+NÃO são motivo para reprovar: a logo sobre a foto (ver acima) e efeitos que ficam no fundo e não são trocados (sombra suave de cartão,
+moldura, textura do fundo atrás das fotos): o original continua como base, idêntico.`;
 
 const hex = (c: string, padrao = "#000000") => (/^#[0-9a-f]{3,8}$/i.test((c ?? "").trim()) ? c.trim() : padrao);
 const pct = (n: number) => Math.max(0, Math.min(100, Number(n) || 0));
@@ -80,6 +84,17 @@ function montarHtml(url: string, W: number, H: number, nome: string, colecao: st
     const z = els.find((c) => c.tipo === "cor" && c.papel !== "original" && c.papel !== "texto" && cx >= pct(c.x) && cx <= pct(c.x) + pct(c.w) && cy >= pct(c.y) && cy <= pct(c.y) + pct(c.h));
     return z ? `var(--${z.papel}, ${hex(z.cor_fundo || z.cor)})` : hex(e.cor_fundo, "#ffffff");
   };
+  // Logo carimbada sobre uma foto: fica DENTRO do slot da foto (posição e tamanho relativos a ela). A foto nova cobre a de
+  // exemplo com a logo de exemplo junto, e a logo da loja aparece por cima, no mesmo lugar. Nada a cobrir.
+  const fotoDaLogo = (l: Elemento) => {
+    const cx = pct(l.x) + pct(l.w) / 2, cy = pct(l.y) + pct(l.h) / 2;
+    return els.find((f) => f.tipo === "foto" && cx >= pct(f.x) && cx <= pct(f.x) + pct(f.w) && cy >= pct(f.y) && cy <= pct(f.y) + pct(f.h)) ?? null;
+  };
+  const relativa = (l: Elemento, f: Elemento) => {
+    const r = (v: number) => Math.round(v * 100) / 100;
+    return `left:${r(((pct(l.x) - pct(f.x)) / Math.max(1, pct(f.w))) * 100)}%;top:${r(((pct(l.y) - pct(f.y)) / Math.max(1, pct(f.h))) * 100)}%;width:${r((pct(l.w) / Math.max(1, pct(f.w))) * 100)}%;height:${r((pct(l.h) / Math.max(1, pct(f.h))) * 100)}%`;
+  };
+  const logosNaFoto = els.filter((e) => e.tipo === "logo" && fotoDaLogo(e));
   // As faixas de cor vêm antes, para os textos ficarem por cima delas.
   const ordenados = [...els.filter((e) => e.tipo === "cor"), ...els.filter((e) => e.tipo !== "cor")];
   for (const e of ordenados) {
@@ -93,9 +108,10 @@ function montarHtml(url: string, W: number, H: number, nome: string, colecao: st
       campos.push({ chave, rotulo: e.nome || `Texto ${nt}`, tipo: "texto", valor: e.texto ?? "" });
     } else if (e.tipo === "foto") {
       const chave = `f${++nf}`;
-      partes.push(`<div class="foto" data-campo="${chave}" style="${caixa(e)}"></div>`);
+      const logos = logosNaFoto.filter((l) => fotoDaLogo(l) === e).map((l) => `<img class="logo logo-na-foto" data-logo alt="" style="${relativa(l, e)}">`).join("");
+      partes.push(`<div class="foto" data-campo="${chave}" style="${caixa(e)}">${logos}</div>`);
       campos.push({ chave, rotulo: e.nome || `Foto ${nf}`, tipo: "foto", valor: "" });
-    } else if (e.tipo === "logo") {
+    } else if (e.tipo === "logo" && !fotoDaLogo(e)) {
       partes.push(`<div class="tampa tampa-logo" style="${caixa(e)};background:${hex(e.cor_fundo, "transparent")}"></div>`);
       partes.push(`<img class="logo" data-logo alt="" style="${caixa(e)}">`);
     } else if (e.tipo === "cor" && e.papel !== "original" && e.papel !== "texto") {
@@ -108,7 +124,8 @@ function montarHtml(url: string, W: number, H: number, nome: string, colecao: st
 .base{position:absolute;left:0;top:0;width:100%;height:100%}.tampa,.campo,.foto,.logo,.cor{position:absolute;box-sizing:border-box}
 .campo{display:flex;flex-direction:column;justify-content:center;line-height:1.18;white-space:pre-wrap;overflow-wrap:anywhere}
 .foto{background-size:cover;background-position:center}.logo{object-fit:contain}
-body.sem-logo .logo{display:none}</style>
+body.sem-logo .logo{display:none}.logo-na-foto{display:none}.foto[style*="background-image"] .logo-na-foto{display:block}
+body.sem-logo .foto .logo-na-foto{display:none}</style>
 <script type="application/json" id="modelo">${JSON.stringify(def)}</script></head>
 <body class="sem-logo"><img class="base" src="${esc(url)}" alt="">${partes.join("")}</body></html>`;
   return { html, campos };

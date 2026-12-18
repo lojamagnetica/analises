@@ -12,13 +12,13 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta, dataHora, hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import {
-  atualizarDemanda, criarDemanda, DONOS, donoPadrao, escalar, listarDemandas, marcarPasso, nomeDono, nomeTipo, NOME_STATUS, prazoPadrao,
+  atualizarDemanda, criarDemanda, encerrarLote, manterDemanda, sugeridoEncerrar, DONOS, donoPadrao, escalar, listarDemandas, marcarPasso, nomeDono, nomeTipo, NOME_STATUS, prazoPadrao,
   roteiro, TIPOS, vencida, type Demanda, type Dono, type TipoDemanda,
 } from "@/lib/demandas";
 
-type Visao = "minhas" | "camilla" | "a_definir" | "sistema" | "todas" | "feitas";
+type Visao = "minhas" | "camilla" | "a_definir" | "sugerido" | "sistema" | "todas" | "feitas";
 const VISOES: { id: Visao; nome: string }[] = [
-  { id: "minhas", nome: "Da Claudia" }, { id: "camilla", nome: "Decisões da Camilla" }, { id: "a_definir", nome: "A definir (triagem)" },
+  { id: "minhas", nome: "Da Claudia" }, { id: "camilla", nome: "Decisões da Camilla" }, { id: "a_definir", nome: "A definir (triagem)" }, { id: "sugerido", nome: "Sugerido encerrar" },
   { id: "sistema", nome: "Do sistema" }, { id: "todas", nome: "Todas abertas" }, { id: "feitas", nome: "Feitas" },
 ];
 const iconeTipo = (t: string) => TIPOS.find((x) => x.id === t)?.icone ?? "note";
@@ -28,12 +28,49 @@ function Triagem({ d, salvar, ocupado, compacto }: { d: Demanda; salvar: (m: { t
   const [tipo, setTipo] = useState<TipoDemanda>(d.tipo);
   const [dono, setDono] = useState<Dono>(d.dono === "a_definir" ? donoPadrao(d.tipo) : d.dono);
   const [prazo, setPrazo] = useState(d.prazo ?? prazoPadrao(d.tipo));
+  // A triagem automática já deixa a sugestão preenchida: confirmar é um toque.
+  const s = d.dono === "a_definir" ? d.sugestao : null;
+  useEffect(() => { if (s?.tipo) setTipo(s.tipo); if (s?.dono && s.dono !== "a_definir") setDono(s.dono); if (s?.prazo) setPrazo(s.prazo); }, [s?.tipo, s?.dono, s?.prazo]);
+  const igual = !!s && tipo === s.tipo && dono === s.dono && prazo === s.prazo;
   return (
     <div className={`triagem${compacto ? " compacta" : ""}`}>
+      {s?.motivo && <p className="ajuda" style={{ flex: "1 1 100%", margin: 0 }}>Sugestão da triagem: {nomeTipo(s.tipo ?? tipo)} · {nomeDono(s.dono ?? dono)}{s.prazo ? ` · até ${dataCurta(s.prazo)}` : ""}. {s.motivo}.</p>}
       <label>Tipo<select value={tipo} onChange={(e) => { const t = e.target.value as TipoDemanda; setTipo(t); if (t === "decisao") setDono("camilla"); else if (dono === "camilla") setDono("claudia"); }}>{TIPOS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</select></label>
       <label>Dono<select value={dono} onChange={(e) => setDono(e.target.value as Dono)}>{DONOS.filter((x) => x.id !== "a_definir").map((x) => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></label>
       <label>Prazo<input type="date" value={prazo} onChange={(e) => setPrazo(e.target.value)} /></label>
-      <button type="button" className="btn p peq" disabled={ocupado || !prazo} onClick={() => salvar({ tipo, dono, prazo })}>Salvar</button>
+      <button type="button" className="btn p peq" disabled={ocupado || !prazo} onClick={() => salvar({ tipo, dono, prazo })}>{igual ? "Confirmar a sugestão" : "Salvar"}</button>
+    </div>
+  );
+}
+
+// Lote "sugerido encerrar": loja, assunto e motivo numa leitura só. A Claudia confirma em bloco (com confirmação na tela)
+// ou mantém um item aberto. Nada se encerra sozinho e o motivo fica no histórico de cada item.
+function LoteEncerrar({ lista, feito, manter }: { lista: Demanda[]; feito: (n: Demanda[]) => void; manter: (n: Demanda) => void }) {
+  const { userId, nome } = useEquipe();
+  const por = { id: userId ?? "", nome: nome?.split(" ")[0] ?? "Equipe" };
+  const [confirmar, setConfirmar] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [erro, setErro] = useState("");
+  const fazer = async (fn: () => Promise<void>) => { setErro(""); setOcupado(true); try { await fn(); } catch (e) { setErro((e as Error).message); } setOcupado(false); };
+  return (
+    <div className="card card-borda mb" style={{ ["--c" as string]: "var(--orange)" }}>
+      <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+        <span><b>{lista.length} {lista.length === 1 ? "pedido perdeu" : "pedidos perderam"} o sentido</b><small className="mudo" style={{ display: "block" }}>A triagem não encerra sozinha: confira os motivos e confirme em bloco, ou mantenha o que ainda vale.</small></span>
+        {confirmar ? (
+          <span className="linha" style={{ gap: 6 }}><small>Encerrar os {lista.length}?</small>
+            <button type="button" className="btn p peq" disabled={ocupado} onClick={() => fazer(async () => { feito(await encerrarLote(lista, por)); setConfirmar(false); })}>{ocupado ? "Encerrando…" : `Sim, encerrar os ${lista.length}`}</button>
+            <button type="button" className="btn s peq" onClick={() => setConfirmar(false)}>Cancelar</button></span>
+        ) : <button type="button" className="btn p peq" onClick={() => setConfirmar(true)}>Encerrar todos</button>}
+      </div>
+      {erro && <small style={{ color: "var(--red)" }}>{erro}</small>}
+      {lista.map((d) => (
+        <div key={d.id} className="lote-linha">
+          <span className="rotulo-pequeno">{d.loja ?? "Geral"}</span>
+          <span className="lote-assunto">{d.titulo}</span>
+          <small className="mudo">{d.sugestao?.motivo}</small>
+          <button type="button" className="btn s peq" disabled={ocupado} onClick={() => fazer(async () => manter(await manterDemanda(d, por)))}>Manter</button>
+        </div>
+      ))}
     </div>
   );
 }
@@ -211,7 +248,7 @@ export default function Solicitacoes() {
   const lista = useMemo(() => {
     if (!dados) return [];
     const base = visao === "feitas" ? dados.feitas : dados.abertas;
-    return base.filter((d) => (visao === "minhas" ? d.dono === "claudia" : visao === "camilla" ? d.dono === "camilla" : visao === "a_definir" ? d.dono === "a_definir" : visao === "sistema" ? d.dono === "sistema" : true)
+    return base.filter((d) => (visao === "sugerido" ? sugeridoEncerrar(d) : visao !== "todas" && visao !== "feitas" && sugeridoEncerrar(d) ? false : visao === "minhas" ? d.dono === "claudia" : visao === "camilla" ? d.dono === "camilla" : visao === "a_definir" ? d.dono === "a_definir" : visao === "sistema" ? d.dono === "sistema" : true)
       && (!tipo || tipo.split(",").includes(d.tipo)) && (!loja || d.portal_id === loja));
   }, [dados, visao, tipo, loja]);
   if (!dados) return <Carregando />;
@@ -226,7 +263,7 @@ export default function Solicitacoes() {
       <Titulo titulo="Solicitações" sub="Todo pedido da operação com tipo, loja, dono e prazo. Acesso, suporte, informação e conteúdo a Claudia resolve; só decisão vai para a Camilla." />
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
         <div className="chips">{VISOES.map((v) => {
-          const n = v.id === "feitas" ? null : v.id === "todas" ? dados.abertas.length : conta((d) => d.dono === (v.id === "minhas" ? "claudia" : v.id));
+          const n = v.id === "feitas" ? null : v.id === "todas" ? dados.abertas.length : v.id === "sugerido" ? conta(sugeridoEncerrar) : conta((d) => !sugeridoEncerrar(d) && d.dono === (v.id === "minhas" ? "claudia" : v.id));
           return <button key={v.id} type="button" className={`chip${visao === v.id ? " escolhido" : ""}`} onClick={() => setVisao(v.id)}>{v.nome}{n !== null ? ` · ${n}` : ""}</button>;
         })}</div>
         <button type="button" className="btn p peq" style={{ marginLeft: "auto" }} onClick={() => setNova(!nova)}><Icone nome="plus" /> Nova solicitação</button>
@@ -237,9 +274,10 @@ export default function Solicitacoes() {
         <select value={loja} onChange={(e) => setLoja(e.target.value)} aria-label="Loja"><option value="">Todas as lojas</option>{dados.lojas.map((l) => <option key={l.id} value={l.id}>{l.loja}</option>)}</select>
         {visao !== "feitas" && <small className={vencidas.length ? "" : "mudo"} style={vencidas.length ? { color: "var(--red)", fontWeight: 600 } : undefined}>{vencidas.length ? `${vencidas.length} vencida${vencidas.length > 1 ? "s" : ""} nesta lista` : lista.length ? "Nenhuma vencida nesta lista" : ""}</small>}
       </div>
-      {visao === "a_definir" && lista.length > 0 && <div className="aviso mb">Estes pedidos vieram das conversas, dos lembretes e do Fale com a Camilla, sem dono e sem prazo. Abra cada um e escolha o tipo, o dono e o prazo, ou marque &quot;Já está resolvida&quot;. Nada foi apagado: a conversa e o lembrete continuam onde estavam.</div>}
-      {!lista.length && <div className="card mudo">{visao === "feitas" ? "Nenhuma solicitação feita ainda." : "Nada em aberto nesta lista."}</div>}
-      {grupos.map((g) => (
+      {visao === "a_definir" && lista.length > 0 && <div className="aviso mb">A triagem automática não classificou estes com segurança. Cada um já vem com a sugestão de tipo, dono e prazo e o motivo: abra e toque em &quot;Confirmar a sugestão&quot; ou corrija.</div>}
+      {visao === "sugerido" && lista.length > 0 && <LoteEncerrar lista={lista} feito={(n) => setDados({ ...dados, abertas: dados.abertas.filter((x) => !n.some((y) => y.id === x.id)), feitas: [...n, ...dados.feitas] })} manter={trocar} />}
+      {!lista.length && <div className="card mudo">{visao === "feitas" ? "Nenhuma solicitação feita ainda." : visao === "sugerido" ? "Nada sugerido para encerrar. Quando um pedido perder o sentido (data passou, assunto resolvido por outro caminho), ele aparece aqui com o motivo." : visao === "a_definir" ? "Nada sem dono: toda solicitação nova já nasce classificada pelo tipo." : "Nada em aberto nesta lista."}</div>}
+      {visao !== "sugerido" && grupos.map((g) => (
         <section key={g.dono.id} className="mb">
           {visao === "todas" && <h2 className="titulo-serif" style={{ margin: "18px 0 8px" }}>{g.dono.nome}</h2>}
           {g.tipos.map((t) => (

@@ -977,3 +977,8 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .fila-camilla.ativa .quadrado { background: var(--red); color: var(--sobre-red); }
 @media (max-width: 560px) { .filas-camilla { grid-template-columns: 1fr; } }
 .para-reuniao h3 svg { width: 20px; height: 20px; flex: none; color: var(--red); }
+
+/* Lote "sugerido encerrar": loja · assunto · motivo · Manter, numa leitura só. */
+.lote-linha { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+.lote-assunto { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+@media (max-width: 720px) { .lote-linha { grid-template-columns: 1fr auto; } .lote-linha .lote-assunto, .lote-linha small { grid-column: 1 / -1; } }

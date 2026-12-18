@@ -8,7 +8,7 @@ import { useState } from "react";
 import { Icone } from "@/components/Icone";
 import { useDados } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
-import { feitasRecentes, listarDemandas, nomeDono, nomeTipo, vencida, type Demanda } from "@/lib/demandas";
+import { feitasRecentes, listarDemandas, nomeDono, nomeTipo, sugeridoEncerrar, vencida, type Demanda } from "@/lib/demandas";
 import type { LojaCs } from "@/lib/cs";
 
 type Linha = { texto: string; quando?: string | null; atraso?: boolean; link?: string };
@@ -21,7 +21,7 @@ function montar(lojas: LojaCs[], abertas: Demanda[], feitas: Demanda[]): Bloco[]
   const ids = new Set([...abertas.map((d) => d.portal_id), ...lojas.filter((l) => l.alertas.length).map((l) => l.id)].filter(Boolean) as string[]);
   return [...ids].map((id) => {
     const l = lojas.find((x) => x.id === id);
-    const minhas = abertas.filter((d) => d.portal_id === id && d.dono !== "camilla");
+    const minhas = abertas.filter((d) => d.portal_id === id && d.dono !== "camilla" && !sugeridoEncerrar(d));
     const daCamilla = abertas.filter((d) => d.portal_id === id && d.dono === "camilla");
     const combLoja = (l?.combinados ?? []).filter((c) => c.quem === "loja");
     const combEquipe = (l?.combinados ?? []).filter((c) => c.quem !== "loja");
@@ -79,10 +79,12 @@ export function SolicitacoesDaCs({ lojas }: { lojas: LojaCs[] }) {
   const [todas, setTodas] = useState(false);
   if (!dados) return <div className="card mudo mb">Carregando as solicitações…</div>;
   const { abertas, feitas } = dados;
-  const minhas = abertas.filter((d) => d.dono === "claudia");
+  // "Sugerido encerrar" é contado à parte: não pesa como pendência, mas nunca fica invisível.
+  const sugeridas = abertas.filter(sugeridoEncerrar);
+  const minhas = abertas.filter((d) => d.dono === "claudia" && !sugeridoEncerrar(d));
   const triagem = abertas.filter((d) => d.dono === "a_definir");
   const camilla = abertas.filter((d) => d.dono === "camilla");
-  const vencidas = abertas.filter(vencida);
+  const vencidas = abertas.filter((d) => vencida(d) && !sugeridoEncerrar(d));
   const blocos = montar(lojas, abertas, feitas);
   const mostrar = todas ? blocos : blocos.slice(0, 8);
   return (
@@ -93,10 +95,11 @@ export function SolicitacoesDaCs({ lojas }: { lojas: LojaCs[] }) {
           <div className="titulo-serif" style={{ color: "var(--sobre-red)", fontSize: 26 }}>
             {minhas.length} {minhas.length === 1 ? "é sua" : "são suas"}{vencidas.length ? ` · ${vencidas.length} vencida${vencidas.length > 1 ? "s" : ""}` : ""}
           </div>
-          <small style={{ color: "rgba(251,245,236,.85)" }}>{triagem.length ? `${triagem.length} a definir (triagem) · ` : ""}{camilla.length} com a Camilla (decisão){feitas.length ? ` · ${feitas.length} feitas nos últimos 14 dias` : ""}</small>
+          <small style={{ color: "rgba(251,245,236,.85)" }}>{triagem.length ? `${triagem.length} a definir, com sugestão · ` : ""}{sugeridas.length ? `${sugeridas.length} sugeridas para encerrar · ` : ""}{camilla.length} com a Camilla (decisão){feitas.length ? ` · ${feitas.length} feitas nos últimos 14 dias` : ""}</small>
         </div>
         <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
-          {triagem.length > 0 && <Link className="btn s peq" href="/empresa/solicitacoes?ver=a_definir">Fazer a triagem</Link>}
+          {triagem.length > 0 && <Link className="btn s peq" href="/empresa/solicitacoes?ver=a_definir">Confirmar a triagem</Link>}
+          {sugeridas.length > 0 && <Link className="btn s peq" href="/empresa/solicitacoes?ver=sugerido">Revisar o lote</Link>}
           <Link className="btn p peq" href="/empresa/solicitacoes">Abrir as solicitações</Link>
         </div>
       </div>

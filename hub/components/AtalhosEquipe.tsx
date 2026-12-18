@@ -16,12 +16,13 @@ async function contar() {
   const sb = supabaseBrowser();
   const conta = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
   const [dem, conversas, lojas, comb] = await Promise.all([
-    sb.from("demandas").select("dono, tipo, prazo, status").neq("status", "feita").limit(3000),
+    sb.from("demandas").select("dono, tipo, prazo, status, sugestao").neq("status", "feita").limit(3000),
     conta(sb.from("equipe_conversas").select("id", { count: "exact", head: true }).eq("status", "aberta")),
     conta(sb.from("portais").select("id", { count: "exact", head: true }).eq("ativo", true).eq("cs_acompanha", true)),
     sb.from("loja_combinados").select("quem, prazo").eq("status", "aberto").limit(3000),
   ]);
-  const d = (dem.data ?? []) as { dono: string; tipo: string; prazo: string | null }[];
+  // O lote "sugerido encerrar" não conta como pendência (fica na lista dele, contado à parte).
+  const d = ((dem.data ?? []) as { dono: string; tipo: string; prazo: string | null; sugestao: { encerrar?: boolean } | null }[]).filter((x) => !x.sugestao?.encerrar);
   const c = (comb.data ?? []) as { quem: string; prazo: string | null }[];
   const venc = (x: { prazo: string | null }) => !!x.prazo && x.prazo < hoje();
   return {

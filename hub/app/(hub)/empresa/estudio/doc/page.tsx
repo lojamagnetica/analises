@@ -125,7 +125,7 @@ function Doc() {
   const d = dados?.doc;
   useEffect(() => { if (d) document.title = `${d.titulo} · Meu estúdio`; }, [d]);
   if (!dados) return <Carregando />;
-  if (!d) return <p className="mudo">Documento não encontrado. <Link href="/empresa/estudio">Voltar ao estúdio</Link></p>;
+  if (!d) return <p className="mudo">Documento não encontrado. <Link href="/empresa/estudio">Voltar ao Meu conteúdo e marca</Link></p>;
 
   const proximo = STATUS_ESTUDIO[STATUS_ESTUDIO.indexOf(d.status) + 1];
   const soFalas = falas(d.conteudo);
@@ -134,7 +134,7 @@ function Doc() {
 
   return (
     <>
-      <Link className="voltar" href="/empresa/estudio">← Meu estúdio · {d.projeto}</Link>
+      <Link className="voltar" href="/empresa/estudio">← Meu conteúdo e marca · Estúdio · {d.projeto}</Link>
       <Titulo titulo={`${d.ref ? `${d.ref} · ` : ""}${d.titulo}`} sub={`${d.tipo} · atualizado em ${dataCurta(d.atualizado_em)}`} />
 
       <div className="card mb">

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
+import { MinhaArea } from "@/components/MinhaArea";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { PROJETOS_BASE, STATUS_ESTUDIO, TIPOS_ESTUDIO, classeStatus, criarDoc, listarDocs } from "@/lib/estudio";
@@ -34,7 +35,8 @@ export default function Estudio() {
 
   return (
     <>
-      <Titulo titulo="Meu estúdio" sub="Seu espaço particular de criação: roteiros de gravação, produtos e ideias. Só você vê o que está aqui." />
+      <MinhaArea aba="estudio" />
+      <p className="ajuda mb">Estúdio: roteiros de gravação, produtos e ideias.</p>
 
       <div className="grade g4 mb">
         {STATUS_ESTUDIO.map((s) => (

@@ -34,7 +34,7 @@ $$;
 
 drop function if exists public.vez_criar_senha(uuid, text);
 create or replace function public.vez_criar_senha(p_link uuid, p_senha text, p_palavra text default null) returns uuid
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare v_id uuid; v_chave uuid; pal text := lower(btrim(coalesce(p_palavra, '')));
 begin
   select e.id into v_id from public.loja_equipe e where p_link is not null and e.vez_token = p_link and coalesce(e.ativo, true);
@@ -53,7 +53,7 @@ grant execute on function public.vez_criar_senha(uuid, text, text) to anon, auth
 
 -- Esqueceu a senha: a própria vendedora cria outra com a palavra de recuperação. Os outros celulares saem.
 create or replace function public.vez_recuperar_senha(p_link uuid, p_palavra text, p_nova text) returns uuid
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare v_id uuid; s record; v_chave uuid;
 begin
   select e.id into v_id from public.loja_equipe e where p_link is not null and e.vez_token = p_link and coalesce(e.ativo, true);
@@ -76,7 +76,7 @@ grant execute on function public.vez_recuperar_senha(uuid, text, text) to anon, 
 
 -- Quem já tinha senha antes da palavra: cria a palavra pelo painel (com a chave do celular dela).
 create or replace function public.vez_palavra(p_token uuid, p_palavra text default null) returns boolean
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 declare q record; pal text := lower(btrim(coalesce(p_palavra, '')));
 begin
   select * into q from public.vez_quem(p_token);
@@ -94,7 +94,7 @@ grant execute on function public.vez_palavra(uuid, text) to anon, authenticated;
 
 -- Zerar continua com a gestora (exceção): tira senha e palavra.
 create or replace function public.vez_zerar_senha(p_pessoa uuid) returns void
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, extensions as $$
 begin
   if not exists (select 1 from public.loja_equipe e where e.id = p_pessoa and (public.pode_caixa(e.portal_id) or public.is_equipe())) then raise exception 'Sem permissão.'; end if;
   update public.loja_vez_sessoes set revogada = true where pessoa_id = p_pessoa and perfil_id is null;
@@ -281,7 +281,7 @@ language sql stable security definer set search_path = public as $$
   select replace(replace(replace(
     coalesce((select texto from loja_mensagens where portal_id = p_portal and tipo = p_tipo), public.mensagem_padrao(p_tipo)),
     '{nome}', initcap(split_part(btrim(coalesce(p_cliente, '')), ' ', 1))),
-    '{consultora}', split_part(btrim(coalesce(p_consultora, '')), ' ', 1)),
+    '{consultora}', initcap(split_part(btrim(coalesce(p_consultora, '')), ' ', 1))),
     '{loja}', coalesce(nullif(p_loja, ''), (select loja from portais where id = p_portal), ''))
 $$;
 revoke all on function public.mensagem_da_loja(uuid, text, text, text, text) from public, anon;

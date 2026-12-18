@@ -44,7 +44,8 @@ export function carteira(v: LeituraVendedora) {
   for (const k of Object.keys(NOME_MENSAGEM) as TipoMensagem[]) {
     const m = v.mensagens?.[k];
     if (!m) continue;
-    t.para_chamar += m.para_chamar; t.chamadas += m.chamadas; t.compras += m.compras;
+    // Chamada no período de lista que nasceu antes dele também conta como "para chamar" (nunca passa de 100%).
+    t.para_chamar += Math.max(m.para_chamar, m.chamadas); t.chamadas += m.chamadas; t.compras += m.compras;
   }
   return t;
 }

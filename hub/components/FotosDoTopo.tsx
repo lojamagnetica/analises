@@ -53,7 +53,7 @@ export function FotosDoTopo() {
                   {ocupado === s.id ? "Subindo…" : fotos[s.id] ? "Trocar a foto" : "Pôr a foto"}
                 </button>
                 {fotos[s.id] && <button type="button" className="btn s peq" disabled={!!ocupado} onClick={() => setTirar(s.id)}>Tirar</button>}
-                {!fotos[s.id] && <span className="mudo" style={{ fontSize: 12.5 }}>{["feminino", "masculino", "infantil", "calcados"].includes(s.id) ? "foto padrão do Hub" : "sem foto: seda bordô"}</span>}
+                {!fotos[s.id] && <span className="mudo" style={{ fontSize: 12.5 }}>foto padrão do Hub</span>}
               </div>
             )}
           </div>

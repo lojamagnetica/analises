@@ -75,8 +75,8 @@ function Editor({ loja, aoPublicar }: { loja: Loja; aoPublicar: () => void }) {
           <div className="kpi"><small>Meta do mês</small><b>{n.meta ? moeda(n.meta) : "—"}</b>{n.meta ? <small className="mudo">{Math.round((n.noMes / n.meta) * 100)}% · o ritmo pede {ritmo}%</small> : null}</div>
         </div>
       )}
-      {n?.informados?.obs && <div className="aviso mb">💬 <b>A loja contou:</b> {n.informados.obs}</div>}
-      {dados.rascunho?.rascunho?.para_camilla && <div className="aviso mb">🔎 <b>Para você conferir (do Hub):</b> {dados.rascunho.rascunho.para_camilla}</div>}
+      {n?.informados?.obs && <div className="aviso mb"><b>A loja contou:</b> {n.informados.obs}</div>}
+      {dados.rascunho?.rascunho?.para_camilla && <div className="aviso mb"><b>Para você conferir (do Hub):</b> {dados.rascunho.rascunho.para_camilla}</div>}
       <label className="rotulo">A sua visão e orientação</label>
       <textarea rows={tx.length > 600 ? 14 : 6} value={tx} onChange={(e) => setTexto(e.target.value)} placeholder="Como a loja foi na semana e o que ela precisa fazer agora." />
       <label className="rotulo">Ações da semana (até 5; a vazia não entra)</label>

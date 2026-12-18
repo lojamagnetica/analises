@@ -148,7 +148,7 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
       <small className="mudo">{p.tema}</small>
       {(p.imagens?.length ?? 0) > 0 && (faltaNoPost(p)
         ? <div className="mt"><span className="selo andamento" style={{ fontSize: 11 }}>Falta: {faltaNoPost(p)}</span></div>
-        : <div className="mt"><span className="selo feito" style={{ fontSize: 11 }}>✅ Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
+        : <div className="mt"><span className="selo feito" style={{ fontSize: 11 }}>Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
       {temPassoDaLoja(p) && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: 11 }}>Tem um passo para você</span></div>}
       <div className="linha mt" style={{ gap: 6 }}>
         <Link className="btn p peq" href={`/conteudo/post?id=${p.id}`}>Abrir</Link>
@@ -269,8 +269,8 @@ export default function Semana() {
               if (!novos.length) { setAviso("A semana já está montada. Apague um post para o Hub sugerir outro no lugar."); return; }
               await postsCriar(novos); setAviso(`${novos.length} posts na semana. Abra cada um, ajuste com as suas peças e siga o checklist antes de postar.`); recarregar();
             }}>✨ Montar a minha semana</button>
-            <button type="button" className="btn s" disabled={!daSemana.length} onClick={() => baixar(`posts-${segunda}.ics`, agendaIcs(daSemana, portal.loja))}>📅 Colocar na agenda</button>
-            <button type="button" className="btn s" disabled={!reels.length} onClick={() => setGravacao(!gravacao)}>🎬 Lista de gravação</button>
+            <button type="button" className="btn s" disabled={!daSemana.length} onClick={() => baixar(`posts-${segunda}.ics`, agendaIcs(daSemana, portal.loja))}>Colocar na agenda</button>
+            <button type="button" className="btn s" disabled={!reels.length} onClick={() => setGravacao(!gravacao)}>Lista de gravação</button>
           </div>
         </div>
         <div className="linha mt" style={{ gap: 6 }}>
@@ -301,8 +301,8 @@ export default function Semana() {
 
       {(proximas.length > 0 || lancamentos.length > 0) && (
         <div className="aviso mb">
-          {lancamentos.map((l) => <div key={l.titulo}>🚀 {l.titulo} começa a vender em {dia(l.data)}: o Hub coloca stories de espera 3 dias e 1 dia antes.</div>)}
-          {proximas.map((d) => <div key={d.titulo + d.data}>📆 {d.titulo} em {dia(d.data)}: {m.textos.data_antes}</div>)}
+          {lancamentos.map((l) => <div key={l.titulo}>{l.titulo} começa a vender em {dia(l.data)}: o Hub coloca stories de espera 3 dias e 1 dia antes.</div>)}
+          {proximas.map((d) => <div key={d.titulo + d.data}>{d.titulo} em {dia(d.data)}: {m.textos.data_antes}</div>)}
         </div>
       )}
 

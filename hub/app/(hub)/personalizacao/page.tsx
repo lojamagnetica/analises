@@ -48,7 +48,7 @@ function Personalizacao() {
               <h3>{e.titulo}</h3>
               <p>{e.descricao}</p>
               {fechada
-                ? <span className="ajuda">🔒 Abre quando você concluir a etapa anterior</span>
+                ? <span className="ajuda"><Icone nome="lock" className="tranca" /> Abre quando você concluir a etapa anterior</span>
                 : <Link className="btn-contorno" href={`/personalizacao/etapa?n=${e.numero}`}>{feita ? "Ver minhas respostas" : comeco ? "Conferir e completar" : "Responder"}</Link>}
             </div>
           );

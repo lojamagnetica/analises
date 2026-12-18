@@ -89,7 +89,7 @@ function Contatos() {
         </div>
         {ditado.erro && <div className="aviso mt">{ditado.erro}</div>}
         <input ref={seletor} type="file" multiple hidden onChange={(e) => { setAnexos((l) => [...l, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />
-        {anexos.length > 0 && <div className="chips mt">{anexos.map((f, i) => <span key={i} className="chip">📎 {f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>✕</button></span>)}</div>}
+        {anexos.length > 0 && <div className="chips mt">{anexos.map((f, i) => <span key={i} className="chip">{f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>✕</button></span>)}</div>}
         <label className="marcar mt"><input type="checkbox" checked={ajuda} onChange={(e) => setAjuda(e.target.checked)} /><span>Tem uma dificuldade em que precisamos ajudar</span></label>
         <div className="grade g2" style={{ gap: 10 }}>
           <div><label className="rotulo">Próximo passo (vira lembrete seu)</label><input type="text" value={passo} onChange={(e) => setPasso(e.target.value)} placeholder="Ex.: perguntar se lançou o caixa" /></div>

@@ -438,7 +438,7 @@ function Apresentacao() {
       </div>
       {roteiro && (
         <div className="aviso mb" style={{ fontSize: 14.5 }}>
-          🎙 <b>Roteiro desta tela</b> <small className="mudo">(esconda antes de compartilhar a tela)</small>
+          <b>Roteiro desta tela</b> <small className="mudo">(esconda antes de compartilhar a tela)</small>
           <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>{tela.roteiro.map((r) => <li key={r}>{r}</li>)}</ul>
         </div>
       )}

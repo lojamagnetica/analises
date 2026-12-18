@@ -89,7 +89,7 @@ function PaginaVaga() {
             <textarea rows={2} value={nec[q.id] ?? ""} onChange={(e) => setNec({ ...nec, [q.id]: e.target.value })} />
           </label>
         ))}
-        <div className="aviso mb">⚠️ {ALERTA_NECESSIDADE}</div>
+        <div className="aviso mb">{ALERTA_NECESSIDADE}</div>
         <button type="button" className="btn p peq" onClick={() => salvar({ necessidade: nec }, "Etapa 1 salva.")}>Salvar</button>
       </Etapa>
 
@@ -136,7 +136,7 @@ function PaginaVaga() {
                       <td><b>{c.nome}</b></td>
                       <td><span className={`selo ${et.classe}`}>{et.nome}</span></td>
                       <td>{nota ? `${nota} de ${PONTOS_ENTREVISTA.length * 5}` : "—"}</td>
-                      <td>{c.teste ? (atencao ? `🔴 ${atencao} em atenção` : "🟢 respondido") : "—"}</td>
+                      <td>{c.teste ? (atencao ? `${atencao} em atenção` : "respondido") : "—"}</td>
                       <td><Link href={`/pessoas/contratacao/candidato?id=${c.id}`}>Abrir →</Link></td>
                     </tr>
                   );

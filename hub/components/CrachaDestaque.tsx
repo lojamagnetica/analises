@@ -44,7 +44,7 @@ export function CrachaDestaque({ mes, nome, loja, estrelas, foto, anterior }: { 
           <div style={{ textAlign: "center", fontSize: 40, marginTop: 8 }} aria-hidden>🏆</div>
         </div>
         <div style={{ marginTop: 12, fontSize: 15, fontWeight: 700, color: FERRUGEM }}>{aberto ? "Some estrelas e entre na disputa." : "Ou pode ser você: some estrelas e dispute."}</div>
-        {anterior && <div style={{ marginTop: 14, fontSize: 14, color: "#5C534D" }}>🏆 Destaque de {nomeDoMes(`${anterior.mes.slice(5, 7)}`)}: <b>{anterior.nome}</b></div>}
+        {anterior && <div style={{ marginTop: 14, fontSize: 14, color: "#5C534D" }}>Destaque de {nomeDoMes(`${anterior.mes.slice(5, 7)}`)}: <b>{anterior.nome}</b></div>}
       </div>
     </div>
   );

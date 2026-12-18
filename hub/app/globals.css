@@ -910,3 +910,5 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .aviso-foto svg { width: 16px; height: 16px; }
 .aviso-previa canvas { display: block; width: 100%; max-width: 460px; height: auto; border-radius: 16px; box-shadow: var(--sombra); }
 @media (max-width: 760px) { .aviso-editor { grid-template-columns: 1fr; } .aviso-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+/* Cadeado (ou sinal) grande nas telas trancadas, no lugar do emoji. */
+.tranca-grande { width: 40px; height: 40px; color: var(--red); }

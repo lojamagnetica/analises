@@ -88,7 +88,7 @@ export function AgenteAnalise({ portalId, instagram, agenteInicial, temAnalise, 
           )}
           {agente.roteiro_video && (
             <div className="linha mt" style={{ gap: 8 }}>
-              <button type="button" className="btn s peq" onClick={() => setTele(true)}>🎬 Abrir o teleprompter do vídeo</button>
+              <button type="button" className="btn s peq" onClick={() => setTele(true)}>Abrir o teleprompter do vídeo</button>
               <Copiar texto={agente.roteiro_video} rotulo="Copiar roteiro do vídeo" />
             </div>
           )}

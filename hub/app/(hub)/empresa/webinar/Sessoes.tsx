@@ -72,7 +72,7 @@ export function Sessoes({ setMsg }: { setMsg: (s: string) => void }) {
               <button type="button" className="link-loja" onClick={() => { const o = prompt("Anotação do time:", s.obs); if (o != null) fazer(() => salvarSessao(s.id, { obs: o.trim() }), "Anotação salva ✓"); }}>{s.obs ? "Editar a anotação" : "Anotar"}</button>
               <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={() => { if (confirm(`Excluir o pedido de ${s.nome}?`)) fazer(() => excluirSessao(s.id), "Pedido excluído."); }}>Excluir</button>
             </div>
-            {s.obs && <p className="ajuda" style={{ margin: "8px 0 0" }}>📝 {s.obs}</p>}
+            {s.obs && <p className="ajuda" style={{ margin: "8px 0 0" }}>{s.obs}</p>}
             {aberto === s.id && (
               <table className="tabela mt">
                 <tbody>

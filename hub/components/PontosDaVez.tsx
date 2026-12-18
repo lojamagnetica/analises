@@ -2,6 +2,7 @@
 
 import type { PontosDaPessoa } from "@/lib/vez";
 
+import { Icone } from "@/components/Icone";
 /** As regras dos pontos, as mesmas para a equipe (link pessoal) e para a gestora. */
 export function RegrasDosPontos() {
   return (
@@ -34,7 +35,7 @@ export function PontosDaVez({ p, vibrar = false }: { p: PontosDaPessoa; vibrar?:
     <div className="card mb">
       <div className="linha entre" style={{ alignItems: "baseline" }}>
         <b style={{ fontSize: 18 }}>Meus pontos</b>
-        <span title="Estrelas" style={{ fontSize: 16, fontWeight: 700 }}>⭐ {p.estrelas}{p.estrela_hoje ? " · hoje ✓" : ""}</span>
+        <span title="Estrelas" style={{ fontSize: 16, fontWeight: 700 }}><Icone nome="star" className="tranca" /> {p.estrelas}{p.estrela_hoje ? " · hoje ✓" : ""}</span>
       </div>
       <div style={{ display: "flex", alignItems: "baseline", gap: 8, marginTop: 6 }}>
         <span className={vibrar ? "vez-vibra" : undefined} style={{ fontSize: 34, fontWeight: 800, lineHeight: 1 }}>{p.saldo}</span><span className="mudo">pontos</span>

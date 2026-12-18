@@ -288,7 +288,7 @@ function Preparar({ portalId }: { portalId: string }) {
         <Rodar p={p} parada="mercado" rotulo="Pesquisar concorrentes e mercado" ocupado={ocupado || conc !== null} pode aoPedir={pedir("mercado")} />
       </div>
 
-      <div className="card card-borda mb" style={{ ["--c" as string]: p?.perguntas_liberadas ? "var(--green)" : pergs.length ? "var(--orange)" : "var(--line)", opacity: p?.escolha ? 1 : 0.6 }}>
+      <div className="card card-borda mb" style={{ ["--c" as string]: p?.respostas ? "var(--green)" : pergs.length ? "var(--orange)" : "var(--line)", opacity: p?.escolha ? 1 : 0.6 }}>
         <h2 style={{ marginTop: 0 }}>2 · Perguntas do gargalo</h2>
         {!p?.escolha && <p className="mudo">Primeiro escolha o gargalo e a alavanca no Raio-X.</p>}
         {pergs.map((q, i) => (
@@ -301,13 +301,9 @@ function Preparar({ portalId }: { portalId: string }) {
           <button type="button" className="btn s peq" onClick={() => setPerg([...pergs, ""])}>+ Pergunta</button>
           {perg && <button type="button" className="btn p peq" onClick={async () => { await salvar({ perguntas: perg.filter((x) => x.trim()) }); setPerg(null); }}>Salvar as perguntas</button>}
           <Copiar texto={pergs.map((q, i) => `${i + 1}. ${q}`).join("\n")} rotulo="Copiar" />
-          {p?.perguntas_liberadas
-            ? <button type="button" className="link-loja" onClick={() => salvar({ perguntas_liberadas: false })}>Tirar da Claudia</button>
-            : !aprova ? <small className="mudo">A Camilla confere e libera as perguntas para mandar.</small>
-            : <button type="button" className="btn p peq" disabled={!!perg} onClick={async () => { if ((await confirmar("Liberar as perguntas para a Claudia mandar para a loja?"))) salvar({ perguntas_liberadas: true }, "Liberado ✓ A Claudia vê as perguntas na ficha da loja, na Jornada das clientes."); }}>Liberar para a Claudia mandar</button>}
         </div>}
-        {p?.perguntas_liberadas && <p className="ajuda">A Claudia vê as perguntas na ficha da loja (Jornada das clientes) e cola aqui as respostas quando a loja mandar.</p>}
-        {pergs.length > 0 && <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>Respostas da loja</b> (a Claudia cola, ou você)
+        {pergs.length > 0 && <p className="ajuda">As perguntas são para você fazer ao vivo na reunião, depois que a loja vê o Raio-X. Nada vai para a loja antes. Elas também saem no guia (seção 8).</p>}
+        {pergs.length > 0 && <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>Respostas da reunião</b> (o que a loja respondeu ao vivo; ao salvar, saem a solução e o guia)
           <textarea rows={6} value={resp ?? p?.respostas ?? ""} onChange={(x) => setResp(x.target.value)} />
         </label>}
         {resp !== null && <button type="button" className="btn p peq" onClick={async () => { await salvar({ respostas: resp }); setResp(null); }}>Salvar as respostas</button>}

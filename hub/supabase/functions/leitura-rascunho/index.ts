@@ -327,16 +327,26 @@ function conferirRegras(out: Saida, nums: Nums, agente: boolean): Divergencia[] 
   }
   // Tempo de casa: só para quem tem menos de 3 meses, e com o número certo.
   const pessoas = nums.equipe_tempo_de_casa as { nome: string; novata: boolean; meses_de_casa?: number }[];
+  // A pessoa do tempo de casa é a que aparece logo antes da expressão (não todo nome da mesma frase).
+  const TEMPO = /(\d+(?:,\d)?\s*(?:mês|meses|semanas?)\s*de casa|de casa|na loja há|está há \d+|entrou (?:há|em)|há \d+ (?:mês|meses|semanas?)|recém-chegad[ao]|acabou de chegar|\(nova\)|\(novo\))/gi;
+  const vistosTempo = new Set<string>();
   for (const f of frases(tudo)) {
-    if (!/(de casa|na loja há|está há \d+|entrou (?:há|em)|há \d+ (?:mês|meses|semana)|recém-chegada|acabou de chegar)/i.test(f)) continue;
-    for (const p of pessoas) {
-      const primeiro = p.nome.split(" ")[0];
-      if (primeiro.length < 3 || !new RegExp(`\\b${primeiro}\\b`, "i").test(f)) continue;
-      if (!p.novata) d.push({ tipo: "tempo_de_casa", trecho: f.slice(0, 200), motivo: `Tempo de casa citado para ${p.nome}, que tem mais de 3 meses de loja (ou sem data cadastrada).` });
-      else {
-        const m = f.match(/(\d+(?:,\d)?)\s*(mês|meses)/i);
-        if (m && p.meses_de_casa !== undefined && Math.abs(valorBR(m[1]) - p.meses_de_casa) > 1) d.push({ tipo: "tempo_de_casa", trecho: f.slice(0, 200), motivo: `${p.nome} tem ${String(p.meses_de_casa).replace(".", ",")} meses de casa, não ${m[1]}.` });
+    for (const m of f.matchAll(TEMPO)) {
+      const ini = m.index ?? 0, janela = f.slice(Math.max(0, ini - 60), ini);
+      let quem: { p: (typeof pessoas)[number]; pos: number } | null = null;
+      for (const p of pessoas) {
+        const primeiro = p.nome.split(" ")[0];
+        if (primeiro.length < 3) continue;
+        const re = new RegExp(`\\b${primeiro}\\b`, "gi");
+        let pos = -1; for (const x of janela.matchAll(re)) pos = x.index ?? pos;
+        if (pos >= 0 && (!quem || pos > quem.pos)) quem = { p, pos };
       }
+      if (!quem) continue;
+      const p = quem.p, trecho = f.slice(Math.max(0, ini - 60), ini + m[0].length + 20).trim();
+      if (vistosTempo.has(p.nome)) continue;
+      if (!p.novata) { vistosTempo.add(p.nome); d.push({ tipo: "tempo_de_casa", trecho, motivo: `Tempo de casa citado para ${p.nome}, que ${(p as { sem_data_de_entrada?: boolean }).sem_data_de_entrada ? "está sem data de entrada no cadastro" : "tem mais de 3 meses de loja"}.` }); continue; }
+      const n = m[0].match(/(\d+(?:,\d)?)\s*(mês|meses)/i);
+      if (n && p.meses_de_casa !== undefined && Math.abs(valorBR(n[1]) - p.meses_de_casa) > 1) { vistosTempo.add(p.nome); d.push({ tipo: "tempo_de_casa", trecho, motivo: `${p.nome} tem ${String(p.meses_de_casa).replace(".", ",")} meses de casa, não ${n[1]}.` }); }
     }
   }
   return d;

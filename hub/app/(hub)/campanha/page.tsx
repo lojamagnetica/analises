@@ -48,7 +48,7 @@ export default function SuaCampanha() {
     return (
       <>
         <Titulo titulo="Sua campanha" voltar={voltar} />
-        <div className="card"><p className="mudo" style={{ margin: 0 }}>Nenhuma campanha valendo agora. Quando a Camilla aprovar a próxima, ela aparece aqui e no topo do seu Início.</p></div>
+        <div className="card"><p className="mudo" style={{ margin: 0 }}>Nenhuma campanha valendo agora. Quando a Camilla aprovar a próxima, ela aparece aqui e no atalho do seu Início.</p></div>
       </>
     );
   }

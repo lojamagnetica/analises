@@ -493,6 +493,29 @@ async function conferirLinha(admin: SupabaseClient, id: string) {
   return { ok: conf.ok };
 }
 
+type LinhaTime = { nome: string; funil: { atendimentos: number; vendas: number; conversao: number | null; motivo: string | null };
+  mensagens: Record<string, { para_chamar: number; chamadas: number; compras: number }>; missao: { enviadas: number; respostas: number; vendas: number } | null };
+/** O time na Área da equipe (Lista da vez, mensagem × compra em 7 dias, carteira): o bloco de equipe da leitura usa estes números.
+ *  Quem ficou zerada na carteira é citada pelo nome (Parte C da especificação de 18/12/2026). */
+async function timeNaLista(admin: SupabaseClient, portalId: string, de: string, ate: string) {
+  const { data, error } = await admin.rpc("equipe_leitura", { p_portal: portalId, p_de: de, p_ate: ate, p_loja: null });
+  if (error || !Array.isArray(data) || !data.length) return "";
+  const l = data as LinhaTime[];
+  const soma3 = (v: LinhaTime, k: "para_chamar" | "chamadas" | "compras") => Object.values(v.mensagens ?? {}).reduce((a, m) => a + (Number(m[k]) || 0), 0);
+  const linhas = l.map((v) => {
+    const f = v.funil, pc = soma3(v, "para_chamar"), ch = soma3(v, "chamadas"), co = soma3(v, "compras");
+    return `${v.nome}: lista da vez ${f.atendimentos} atendimentos → ${f.vendas} vendas${f.conversao != null ? ` (${f.conversao}%)` : ""}${f.motivo ? `, motivo que mais aparece: ${f.motivo}` : ""}; `
+      + `carteira ${pc} para chamar × ${ch} chamadas × ${co} compras em até 7 dias`
+      + `${v.mensagens?.aniversario?.para_chamar ? `; aniversariantes ${v.mensagens.aniversario.chamadas}/${v.mensagens.aniversario.para_chamar}` : ""}`
+      + `${v.mensagens?.resgate?.para_chamar ? `; sumidas acionadas ${v.mensagens.resgate.chamadas}/${v.mensagens.resgate.para_chamar}` : ""}`
+      + `${v.missao ? `; missão da semana ${v.missao.enviadas} enviadas, ${v.missao.respostas} respostas, ${v.missao.vendas} vendas` : ""}`;
+  });
+  const zeradas = l.filter((v) => soma3(v, "para_chamar") > 0 && soma3(v, "chamadas") === 0).map((v) => v.nome);
+  return `TIME NA ÁREA DA EQUIPE (${dm(de)} a ${dm(ate)}; compras = cliente chamada que comprou em até 7 dias):\n${linhas.join("\n")}`
+    + `${zeradas.length ? `\nCarteira zerada (tinha cliente para chamar e não chamou ninguém): ${zeradas.join(", ")}. Cite pelo nome no bloco de equipe.` : ""}`
+    + `\nNo bloco de equipe, use estes números (funil, mensagem × compra, carteira) junto com as vendas de cada uma.`;
+}
+
 /** Quem a loja é, além dos números: time (ou a falta dele), foco do Diagnóstico, plano da semana, reuniões e combinados abertos.
  *  Sem isso o agente manda "reúna o time" para quem vende sozinha (MILA, 14/12/2026). */
 async function contextoDaLoja(admin: SupabaseClient, portalId: string, h = hoje()) {
@@ -511,6 +534,7 @@ async function contextoDaLoja(admin: SupabaseClient, portalId: string, h = hoje(
   partes.push(semTime
     ? `TIME: a loja NÃO tem time de vendas. Quem vende é a própria dona (${p?.responsavel ?? "a lojista"}). Pessoas cadastradas: ${pessoas.map((x) => `${x.nome} (${x.funcao ?? "sem função"})`).join(", ") || "nenhuma"}. Nunca sugira reunião com o time, conversa com vendedora, escala, missão do time ou comparação entre vendedoras. Escreva as ações para ela fazer, no tempo de quem atende, compra e posta sozinha. Quem só cuida de conteúdo ou marketing entra só nas ações de conteúdo.`
     : `TIME: ${pessoas.map((x) => `${x.nome} (${x.funcao ?? "sem função"})`).join(", ")}. Use só essas pessoas, com essas funções.`);
+  if (!semTime) { const t = await timeNaLista(admin, portalId, soma(h, -6), h).catch(() => ""); if (t) partes.push(t); }
   if (ficha?.foco_curto || ficha?.resultado_n1) partes.push(`FOCO DO DIAGNÓSTICO (o contrato da loja; a leitura sempre puxa para ele): ${[ficha.foco_curto, ficha.resultado_n1, ficha.indicador ? `indicador ${ficha.indicador}` : "", (ficha.fundamentos_trabalhando ?? []).length ? `fundamentos que estamos trabalhando: ${(ficha.fundamentos_trabalhando as string[]).join(", ")}` : ""].filter(Boolean).join(" · ")}`);
   if (ficha?.condicao_especial) partes.push(`Condição especial da loja: ${ficha.condicao_especial}`);
   const d = (plano?.dados ?? {}) as { obs?: string; campanha?: string; semanas?: { foco?: string; conteudo?: string; exposicao?: string }[] };

@@ -126,7 +126,7 @@ export type FrenteDia = { id: "estoque" | "pessoas" | "clientes" | "conteudo"; n
 
 export type EntradaFrentes = {
   estoque: { semFonte: boolean; naoSeAplica: boolean; valor: number | null; meses: number | null; parados: { n: number; soma: number } | null; ativar: string };
-  pessoas: { solo: boolean; vendedoras: { nome: string; problema: string; faltaRitmo: number | null; vendas: number }[] };
+  pessoas: { solo: boolean; vendedoras: { nome: string; problema: string; faltaRitmo: number | null; vendas: number }[]; carteira?: string | null };
   clientes: { crediario: { semFonte: boolean; naoSeAplica: boolean; vencido: number | null; aReceber: number | null; emAtraso: number | null } ; chamar: number; ativar: string };
   conteudo: { planejados: number; publicados: number; campanha: string | null };
 };
@@ -157,7 +157,7 @@ function frentePessoas(x: EntradaFrentes["pessoas"]): FrenteDia {
   const motivo = (v: (typeof atencao)[number]) => v.problema === "pa" ? "está vendendo uma peça só" : v.problema === "pm" ? "está vendendo as peças mais baratas" : v.faltaRitmo ? `está ${brl(v.faltaRitmo)} abaixo do ritmo` : "está abaixo do ritmo";
   const frase = !atencao.length ? `${plural(comVenda.length, "vendedora", "vendedoras")} no ritmo da meta. Reconheça o time na direção de hoje.`
     : `${ok} de ${comVenda.length} no ritmo da meta. ${atencao[0].nome} ${motivo(atencao[0])}${atencao.length > 1 ? ` (e mais ${atencao.length - 1})` : ""}: o feedback está pronto.`;
-  return { ...base, cor, frase };
+  return { ...base, cor, frase: x.carteira ? `${frase} ${x.carteira}.` : frase };
 }
 
 function frenteClientes(x: EntradaFrentes["clientes"]): FrenteDia {

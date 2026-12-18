@@ -9,7 +9,7 @@ import {
   RELATORIOS_MES, RELATORIOS_SEMANA, abrirEnvio, excluirEnvio, lerResposta, listarEnvios, responderEnvio, semanaAtual, subirEnvio,
   type Envio, type SlotRelatorio,
 } from "@/lib/rotina";
-import { buscarFontes, esperaRelatorio, frentesManuais } from "@/lib/fontes";
+import { NOME_DIA, buscarFontes, diaDoRelatorio, esperaRelatorio, frentesManuais } from "@/lib/fontes";
 import { NumeroManual } from "@/components/NumeroManual";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
@@ -38,6 +38,8 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
   const semSlots = RELATORIOS_SEMANA.filter((s) => esperaRelatorio(dados.fontes, s.chave));
   const mesSlots = RELATORIOS_MES.filter((s) => esperaRelatorio(dados.fontes, s.chave));
   const manuais = frentesManuais(dados.fontes);
+  const diasSem = [...new Set(semSlots.map((s) => diaDoRelatorio(dados.fontes, s.chave)))];
+  const venceSemana = diasSem.length === 1 ? `${diasSem[0] >= 6 ? "no" : "na"} ${NOME_DIA[diasSem[0]]}` : "no dia marcado em cada um";
 
   const faltam = (l: string) => {
     const d = dados.porLoja[l] ?? { sem: [], mes: [] };
@@ -125,7 +127,7 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
           {nomes.map((l) => <button key={l} type="button" className={`chip ${l === lojaSel ? "escolhido" : ""}`} onClick={() => setLojaSel(l)}>{l}{faltam(l) ? ` · ${faltam(l)}` : ""}</button>)}
         </div>
       )}
-      {Grupo({ titulo: "Da semana", sub: "Vence no sábado. Sem eles, a análise da semana só vem na semana seguinte", slots: semSlots, envios: atual.sem, periodo: semana })}
+      {Grupo({ titulo: "Da semana", sub: `Vence ${venceSemana}. Sem eles, a análise da semana só vem na semana seguinte`, slots: semSlots, envios: atual.sem, periodo: semana })}
       {!soEnviar && manuais.map((f) => <NumeroManual key={f.id} portalId={portalId} frente={f.id} rotulo={f.manual} />)}
       {Grupo({ titulo: `Do mês que fechou · ${nomeMes(mesFechado)}`, sub: "Vence no dia 5", slots: mesSlots, envios: atual.mes, periodo: mesFechado })}
       {erro && <div className="aviso mt">{erro}</div>}

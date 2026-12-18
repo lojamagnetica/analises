@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { CaixaDaSemana } from "@/components/LeituraDaSemana";
+import { ListaDeObrigacoes } from "@/components/ListaDeObrigacoes";
 import { RelatoriosGestao } from "@/components/RelatoriosGestao";
 import { RankingVendedoras } from "@/components/RankingVendedoras";
 import { ArquivosDaSemana } from "@/components/ArquivosDoCaixa";
@@ -90,7 +91,7 @@ function Quadro({ titulo, lista }: { titulo: string; lista: Awaited<ReturnType<t
 /** O que a loja manda e confere: o caixa do dia, os números e os relatórios da semana, e os do mês que fechou.
  *  É a página de quem recebeu o acesso só caixa (em geral o ADM) e também serve à dona e à equipe. */
 export default function Envios() {
-  const { portal, lojaTravada, vendedora } = usePortal();
+  const { portal, lojaTravada, vendedora, soCaixa } = usePortal();
   const lojas = lojaTravada ? [lojaTravada] : portal.lojas ?? [];
   const [lojaSel, setLoja] = useState(lojaTravada);
   // Acesso travado numa loja (vendedora): sempre a loja dela, mesmo se a trava chegou depois de a página abrir.
@@ -110,7 +111,7 @@ export default function Envios() {
     <>
       <Titulo titulo="Envios da loja" sub="O que a loja manda para a Camilla: o caixa de todo dia, os números e relatórios da semana e os do mês que fechou. Confira se o que você mandou bate com o sistema." />
 
-      <CaixaDaSemana />
+      {vendedora && <CaixaDaSemana />}
 
       {lojas.length > 1 && (
         <div className="linha mt" style={{ gap: 8 }} role="group" aria-label="Ver por loja">
@@ -122,6 +123,8 @@ export default function Envios() {
           ))}
         </div>
       )}
+
+      {!vendedora && <ListaDeObrigacoes portalId={portal.id} loja={lojas.length > 1 ? loja || lojas[0] : ""} modo={soCaixa ? "fazer" : "status"} />}
 
       <div className="card mt">
         <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -149,7 +152,7 @@ export default function Envios() {
       </div>
 
       {portal.sem_relatorios && <p className="aviso ok mt">A sua loja não tem relatórios do sistema: o caixa da semana já basta para a sua análise. Se tiver algum relatório, pode subir abaixo.</p>}
-      <div className="mt"><RelatoriosGestao portalId={portal.id} lojas={lojas} soEnviar={vendedora} /></div>
+      <div className="mt" id="relatorios"><RelatoriosGestao portalId={portal.id} lojas={lojas} soEnviar={vendedora} /></div>
 
       <div className="card mb">
         <h3 style={{ margin: 0 }}>O mês que fechou · {nomeMes(mesFechado)}</h3>

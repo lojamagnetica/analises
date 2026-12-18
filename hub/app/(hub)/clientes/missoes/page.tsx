@@ -12,6 +12,7 @@ import { preencher } from "@/lib/clientes";
 import { buscarPessoas, quemVende, type Pessoa } from "@/lib/pessoas";
 import { buscarMeuDia, placar } from "@/lib/meu-dia";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { buscarMensagens } from "@/lib/area-equipe";
 import { FOCOS, buscarMissoes, excluirMissao, focoSugerido, mensagemGrupo, salvarMissao, semanaAtual, tirarPessoa, type Missao, type MissaoPessoa } from "@/lib/missoes";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -60,6 +61,8 @@ function BlocoMissao({ loja, dados: tudo, recarregar }: { loja: string; dados: D
   const daSemana = dados.missoes.find((m) => m.semana === semana) ?? null;
   // O foco não é automático: a missão só abre em branco, e a ideia do Hub aparece como sugestão para a gestora decidir.
   const sugestao = focoSugerido(dados.abaixo);
+  // A mensagem da missão que a loja ajustou na Área da equipe (Mensagens prontas), se houver.
+  const { dados: msgLoja } = useDados(() => buscarMensagens(portal.id).then((l) => l.find((x) => x.tipo === "missao_semana")?.texto ?? null), [portal.id]);
   const linhas = (m: Missao) => dados.pessoas.filter((p) => p.missao_id === m.id);
 
   return (
@@ -72,6 +75,7 @@ function BlocoMissao({ loja, dados: tudo, recarregar }: { loja: string; dados: D
             : <p className="ajuda" style={{ marginTop: 0 }}>Ideia do Hub, só uma sugestão (quem decide é você): <b>{FOCOS.find((f) => f.id === sugestao.foco)?.nome}</b>. {sugestao.porque}</p>}
           <div className="chips mb">
             {FOCOS.map((f) => <button key={f.id} type="button" className={`chip${ed.foco === f.id ? " escolhido" : ""}`} onClick={() => setEd({ ...ed, foco: f.id, criterio: f.criterio, mensagem: f.mensagem })}>{f.nome}</button>)}
+            {msgLoja && <button type="button" className="chip" onClick={() => setEd({ ...ed, mensagem: msgLoja.replace(/\{loja\}/g, loja || exibirLoja(portal.loja)) })}>Usar a mensagem da loja</button>}
           </div>
           {ed.mensagem.includes("{presente}") && <label className="ajuda" style={{ display: "block" }}>Qual é o presente do aniversário (vale o mês inteiro)<input type="text" value={ed.presente ?? ""} placeholder="Ex.: 15% de desconto em uma compra / um brinde" onChange={(e) => setEd({ ...ed, presente: e.target.value })} /></label>}
           {ed.mensagem.includes("{produto}") && <label className="ajuda" style={{ display: "block" }}>Qual coleção, linha ou produto<input type="text" value={ed.produto} placeholder="Ex.: a coleção de verão / os vestidos de festa" onChange={(e) => setEd({ ...ed, produto: e.target.value })} /></label>}

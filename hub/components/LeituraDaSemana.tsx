@@ -38,7 +38,7 @@ function NumerosDaSemana() {
   return (
     <div className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
       <b>Os números da semana de {dia(semana)}</b>
-      <p className="ajuda" style={{ margin: "2px 0 8px" }}>Na segunda, a Camilla analisa a semana das lojas com o caixa 100% lançado e já personaliza o que você precisa fazer. Pegue no seu sistema e mande aqui: leva 1 minuto.</p>
+      <p className="ajuda" style={{ margin: "2px 0 8px" }}>Na segunda, a Camilla analisa a semana das lojas que mandaram os números até sábado e já personaliza o que você precisa fazer. Pegue no seu sistema e mande aqui: leva 1 minuto.</p>
       <div className="grade g3" style={{ gap: "0 10px" }}>
         <label className="ajuda" style={{ display: "block" }}>Quanto vendeu (R$)<input type="text" inputMode="decimal" value={f.faturamento} onChange={(e) => setR({ ...f, faturamento: e.target.value })} /></label>
         <label className="ajuda" style={{ display: "block" }}>Quantas vendas<input type="text" inputMode="numeric" value={f.vendas} onChange={(e) => setR({ ...f, vendas: e.target.value })} /></label>
@@ -130,13 +130,13 @@ export function CaixaDaSemana() {
         </div>
       )}
       <div className="linha" style={{ gap: 8, flexWrap: "wrap", marginTop: 10, alignItems: "center" }}>
-        <small className="mudo">Relatórios da semana:</small>
+        <small className="mudo">Relatórios da semana (deixam a análise mais completa):</small>
         {relSemana.map((r) => (
-          <span key={r.chave} className={`selo ${tudo.slots.has(r.chave) ? "feito" : "espera"}`}>{tudo.slots.has(r.chave) ? "✓" : "falta"} {r.titulo}</span>
+          <span key={r.chave} className={`selo ${tudo.slots.has(r.chave) ? "feito" : "espera"}`}>{tudo.slots.has(r.chave) ? "✓" : "opcional ·"} {r.titulo}</span>
         ))}
         {relFaltam.length > 0 && <Link className="btn s peq" href="/envios">Enviar os relatórios</Link>}
       </div>
-      <p className="ajuda" style={{ margin: "8px 0 0" }}>Na segunda, a Camilla analisa a semana das lojas que fecharam o caixa 100% e mandaram os relatórios até sábado, e já personaliza o que você precisa fazer e como melhorar ainda mais o resultado. Caixa incompleto na segunda: a análise vem só na segunda seguinte.{portal.sem_equipe || soCaixa ? "" : " Quer passar isso para alguém da equipe, como o administrativo? Peça à Camilla um acesso só de envios."}</p>
+      <p className="ajuda" style={{ margin: "8px 0 0" }}>Na segunda, a Camilla analisa a semana das lojas que lançaram o caixa até sábado (pode faltar no máximo 1 dia) e já personaliza o que você precisa fazer e como melhorar ainda mais o resultado. Os relatórios de estoque e crediário não são obrigatórios: se tiver, mande, que a análise fica mais completa. Faltando 2 dias ou mais de caixa, a análise vem só na segunda seguinte.{portal.sem_equipe || soCaixa ? "" : " Quer passar isso para alguém da equipe, como o administrativo? Peça à Camilla um acesso só de envios."}</p>
     </div>
   );
 }

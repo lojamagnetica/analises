@@ -205,10 +205,10 @@ function EditarPortal() {
         <label className="marcar">
           <input type="checkbox" checked={!!p.sem_relatorios} onChange={async (e) => {
             const { error } = await supabaseBrowser().from("portais").update({ sem_relatorios: e.target.checked }).eq("id", p.id);
-            setAviso(error ? { erro: error.message } : { ok: e.target.checked ? "Pronto: o caixa já basta para a análise da semana desta loja." : "A loja volta a mandar o estoque e o crediário toda semana." });
+            setAviso(error ? { erro: error.message } : { ok: e.target.checked ? "Pronto: o Hub não convida mais esta loja a mandar estoque e crediário." : "O Hub volta a convidar a loja a mandar o estoque e o crediário (sem travar a análise)." });
             recarregar();
           }} />
-          <span>Loja sem relatórios do sistema: o caixa da semana basta para a análise (o Hub não cobra estoque nem crediário)</span>
+          <span>Loja sem relatórios do sistema: o Hub não convida a mandar estoque e crediário (a análise de todas as lojas já sai só com o caixa)</span>
         </label>
         <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>Quem ajuda no conteúdo</b> (aparece no menu Conteúdo)
           <input key={p.apoio_conteudo ?? ""} defaultValue={p.apoio_conteudo ?? ""} placeholder="Ex.: as filhas, uma social media" style={{ display: "block", marginTop: 4, maxWidth: 360 }} onBlur={async (e) => {

@@ -27,6 +27,8 @@ await page.waitForTimeout(800);
 ok(!/O que já foi feito/.test(await page.locator("main").innerText()), "o quadro nasce fechado");
 await page.screenshot({ path: process.env.PRINT_FECHADO ?? "/tmp/quadro-mes-fechado.png", fullPage: false });
 await page.locator("#mes button[aria-expanded]").click();
+// O Início agora carrega a direção do dia junto: espera os combinados do quadro chegarem.
+await page.locator("#mes").getByText("Combinado novo do mês").first().waitFor({ timeout: 10000 }).catch(() => undefined);
 const t = await page.locator("main").innerText();
 ok(/O que já foi feito/.test(t) && /O que acelerar/.test(t), "o quadro mostra o feito e o que acelerar");
 ok(!/Seus combinados com a Camilla/.test(t), "o bloco separado dos combinados sai do Início");

@@ -23,12 +23,16 @@ const browser = await chromium.launch();
   }, rpc: { combinado_marcar: () => null } });
   await page.addInitScript((id) => { try { localStorage.setItem("lm_portal", id); } catch {} }, l.portal);
   await page.goto(`${BASE}/inicio/`);
-  await page.getByText("Seus combinados com a Camilla").first().waitFor({ timeout: 15000 });
+  // Com a direção do dia, os combinados da loja ficam na "Sua semana" (com o prazo e o Feito).
+  const semana = page.locator("section[aria-label='Sua semana']");
+  await semana.waitFor({ timeout: 20000 });
+  if (await semana.getByRole("button", { name: /Ver todas/ }).count()) await semana.getByRole("button", { name: /Ver todas/ }).click();
+  await semana.getByText("Lançar o caixa todos os dias").first().waitFor({ timeout: 5000 });
   const t = await page.locator("main").innerText();
   ok(/Lançar o caixa todos os dias/.test(t), "a loja vê o combinado dela");
   ok(!/Combinado da Claudia com a Camilla/.test(t), "não mostra o que é da equipe");
   ok(!/acompanha você de perto/.test(t), "não mostra o cartão da CS");
-  await page.getByRole("checkbox").first().click();
+  await semana.locator("li", { hasText: "Lançar o caixa todos os dias" }).getByRole("button", { name: /Feito/ }).click();
   await page.waitForTimeout(500);
   ok(banco.chamadas.some((c) => c.rpc === "combinado_marcar" && c.args.p_feito === true && c.args.p_id === "c1"), "marcar o combinado chama o banco");
   await page.close();

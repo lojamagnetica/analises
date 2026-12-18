@@ -999,10 +999,10 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .livre-volta { background: none; border: 0; padding: 0; font: inherit; font-size: 12.5px; text-decoration: underline; cursor: pointer; color: var(--muted); }
 
 /* Modelos para revisar: original × modelo montado, lado a lado. */
-.lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+.lado-a-lado { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; align-items: start; }
 .lado-a-lado figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
 .lado-a-lado figcaption { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
-.lado-a-lado img { width: 300px; max-width: 100%; border-radius: 14px; box-shadow: var(--sombra); }
+.lado-a-lado img { width: 260px; max-width: 100%; border-radius: 14px; box-shadow: var(--sombra); }
 .quadrado-vazio { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--soft); display: inline-flex; align-items: center; justify-content: center; color: var(--red); }
 .quadrado-vazio svg { width: 18px; height: 18px; }
 

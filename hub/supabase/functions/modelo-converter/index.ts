@@ -60,7 +60,10 @@ Você NÃO redesenha nada. O design original continua sendo a base, idêntico. S
 - "logo": onde está a logo da marca do design (a loja põe a dela no mesmo lugar). fundo_liso e cor_fundo = o fundo atrás da logo.
   Logo carimbada SOBRE uma foto (comum nos packs, ex.: "SUA LOJA" em cima da foto) é normal e NÃO impede o modelo: marque a logo
   com a caixa dela e fundo_liso = false. Ela fica presa à foto: quando a loja troca a foto, a logo de exemplo sai junto e a da loja entra no mesmo lugar.
-- "cor": só retângulos ou faixas de COR LISA que são cor de marca (ex.: faixa, botão, moldura) e que podem virar a cor da loja; papel = destaque, apoio ou fundo.
+- "cor": retângulos ou faixas de COR LISA (ex.: faixa, botão, moldura) que podem virar a cor da loja; papel = destaque, apoio ou fundo.
+  OBRIGATÓRIO: todo cartão, painel ou faixa de cor lisa que fica POR CIMA de uma foto (ex.: um cartão claro sobre a foto de fundo,
+  com textos e fotos menores dentro) é um elemento "cor" com a caixa exata do cartão inteiro (papel = fundo, cor_fundo = a cor dele).
+  Sem isso, quando a loja troca a foto de fundo, o cartão some. Nunca deixe texto de fundo liso sobre uma foto sem o "cor" do cartão por baixo.
 Use nome curto em português para cada elemento (ex.: "Título", "Preço", "Chamada", "Foto principal").
 FIDELIDADE: se algum TEXTO estiver sobre foto, degradê ou textura (fundo_liso = false), ou se houver efeito que o Hub não reproduz
 nos pontos trocáveis (texto curvo, contorno, texto recortado na foto, elemento 3D, foto em recorte irregular/silhueta), marque reproduzivel = false
@@ -205,7 +208,14 @@ async function converterUm(admin: SupabaseClient, p: { caminho: string; url: str
   const textosNaoLisos = leitura.elementos.filter((e) => e.tipo === "texto" && !e.fundo_liso);
   let motivo = leitura.motivo?.trim() ?? "";
   if (textosNaoLisos.length && !motivo) motivo = `Texto sobre foto, degradê ou textura: ${textosNaoLisos.map((e) => `"${e.nome}"`).join(", ")}. O Hub não consegue trocar esse texto sem refazer o fundo.`;
-  const reproduzivel = leitura.reproduzivel && !textosNaoLisos.length && leitura.elementos.length > 0;
+  // Trava: texto de fundo liso dentro de uma foto de fundo, sem o cartão ("cor") marcado por baixo. A loja troca a foto e o cartão some.
+  const dentroDe = (o: Elemento, f: Elemento) => { const cx = pct(o.x) + pct(o.w) / 2, cy = pct(o.y) + pct(o.h) / 2; return cx >= pct(f.x) && cx <= pct(f.x) + pct(f.w) && cy >= pct(f.y) && cy <= pct(f.y) + pct(f.h); };
+  const fotos = leitura.elementos.filter((e) => e.tipo === "foto");
+  const semCartao = leitura.elementos.filter((t) => t.tipo === "texto" && t.fundo_liso
+    && fotos.some((f) => dentroDe(t, f) && pct(f.w) * pct(f.h) > pct(t.w) * pct(t.h) * 4)
+    && !leitura.elementos.some((c) => c.tipo === "cor" && dentroDe(t, c)));
+  if (semCartao.length && !motivo) motivo = `O cartão atrás de ${semCartao.map((e) => `"${e.nome}"`).join(", ")} fica sobre a foto de fundo e não foi marcado. Quando a loja trocar a foto, o cartão sumiria. Use "Reconverter".`;
+  const reproduzivel = leitura.reproduzivel && !textosNaoLisos.length && !semCartao.length && leitura.elementos.length > 0;
   if (!leitura.elementos.length && !motivo) motivo = "O agente não achou nenhum ponto trocável (texto, foto ou logo) neste design.";
   const { html, campos } = montarHtml(p.url, p.largura, p.altura, p.nome, o.colecao, p.ordem, leitura.elementos);
   const { data, error } = await admin.from("modelos_design").insert({

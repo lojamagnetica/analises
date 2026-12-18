@@ -177,6 +177,8 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       areaCampanhas ? it("/campanhas", "Campanhas", "gift", "vendas") : it("/acoes", "Campanhas", "gift", "vendas"),
       it("/conteudo", "Análise do Instagram", "insta", "conteudo"),
       it("/conteudo/montador", "Modelos e montador de carrossel", "pencil", "conteudo"),
+      // Gaveta de posts utilitários (horário, contratação, datas, avisos): fora da pauta e do calendário.
+      it("/conteudo/avisos", "Avisos e datas", "note", "conteudo"),
       it("/campanha/calendario", "Calendário de postagens", "cal", "vendas"),
       it("/campanha/planejar", "Planejador de campanha", "bolt", "vendas"),
       it("/conteudo/bio", "Link da Bio", "link", "conteudo"),

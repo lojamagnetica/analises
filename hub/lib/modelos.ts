@@ -29,6 +29,8 @@ export async function lerModelo(id: string): Promise<Modelo | null> {
 }
 
 const cacheHtml = new Map<string, string>();
+/** Guarda um HTML já pronto (ex.: o design vestido com o Kit da marca em Avisos e datas) para o editor abrir por este arquivo. */
+export const guardarHtml = (arquivo: string, html: string) => { cacheHtml.set(arquivo, html); };
 export async function htmlDoModelo(m: Modelo): Promise<string> {
   const c = cacheHtml.get(m.arquivo); if (c) return c;
   // Designs da biblioteca (kits do Canva): o HTML mora na linha de modelos_design.

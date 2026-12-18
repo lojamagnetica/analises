@@ -464,11 +464,11 @@ function FechamentoCaixa() {
           </div>
         )}
         {valor.vendas > 0 && <div className="ajuda mt">Este dia: <Indicadores {...valor} faturamento={valor.faturamento || somaPag} /></div>}
-        {erro && <div className="aviso mt" role="alert" style={{ fontWeight: 700, fontSize: 15.5 }}>⚠️ {erro}</div>}
+        {erro && <div className="aviso mt" role="alert" style={{ fontWeight: 700, fontSize: 15.5 }}>{erro}</div>}
         {aviso && (
           <div className="aviso ok mt linha entre" role="status">
             <span>{aviso}</span>
-            {enviar && <a className="btn p peq" href={enviar} target="_blank" rel="noopener">📲 Enviar no WhatsApp</a>}
+            {enviar && <a className="btn p peq" href={enviar} target="_blank" rel="noopener">Enviar no WhatsApp</a>}
           </div>
         )}
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>

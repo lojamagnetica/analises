@@ -149,7 +149,7 @@ export default function InicioCs() {
         <p className="mb linha" style={{ marginTop: 0, gap: 8, flexWrap: "wrap" }}>
           {/* A Minha central saiu do menu: abre por aqui. */}
           {aprova && !comoCs && <Link className="btn s peq" href="/empresa/minha-central">Minha central</Link>}
-          {podeVerComoCs && !comoCs && <button type="button" className="btn s peq" onClick={() => verComoCs(true)}>👁 Ver como a Claudia</button>}
+          {podeVerComoCs && !comoCs && <button type="button" className="btn s peq" onClick={() => verComoCs(true)}>Ver como a Claudia</button>}
         </p>
       )}
       {aprova && (

@@ -85,7 +85,7 @@ function Fundamento() {
         <Titulo voltar={voltar} titulo={`${f.codigo} · ${f.titulo}`} />
         <div className="mb-hero" style={{ gridTemplateColumns: "1fr" }}>
           <div className="mb-hero-txt">
-            <span className="mb-olho">🔒 Ainda fechado</span>
+            <span className="mb-olho"><Icone nome="lock" className="tranca" /> Ainda fechado</span>
             <h1>Este fundamento abre <b>depois da prova anterior</b></h1>
             <p>Regra de ouro do curso: só avança quando entrega a prova.{atual ? ` Agora o seu foco é ${atual.codigo} · ${atual.titulo}.` : ""}</p>
             {atual && <div className="mb-hero-acoes"><Link className="btn-play" href={`/cursos/fundamento?c=${atual.codigo}`}><Icone nome="play" /> Ir para {atual.codigo}</Link></div>}

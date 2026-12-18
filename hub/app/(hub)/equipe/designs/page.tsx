@@ -7,7 +7,8 @@ import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
-import { comoModelo, excluirDesign, liberarColecao, liberarDesign, listarDesigns, mudarNicho, subirDesigns, TODOS_NICHOS, type Design } from "@/lib/modelos-design";
+import { comoModelo, excluirDesign, liberarColecao, liberarDesign, listarDesigns, mudarCategoria, mudarNicho, subirDesigns, TODOS_NICHOS, type Design } from "@/lib/modelos-design";
+import { CATEGORIAS } from "@/lib/avisos";
 
 export default function DesignsDoCanva() {
   const { aprova } = useEquipe();
@@ -47,6 +48,11 @@ export default function DesignsDoCanva() {
                 <select value={nicho} onChange={(e) => tentar(() => mudarNicho(c, e.target.value), `${c}: nicho trocado.`)} aria-label="Nicho">
                   {nichos.map((n) => <option key={n} value={n}>{n}</option>)}
                 </select>
+                {/* Avisos e datas: a coleção sai do Montador e vai para a gaveta da loja, na categoria escolhida. */}
+                <select value={lista[0].categoria ?? ""} onChange={(e) => tentar(() => mudarCategoria(c, e.target.value || null), e.target.value ? `${c}: agora em Avisos e datas.` : `${c}: voltou para o Montador.`)} aria-label="Onde aparece">
+                  <option value="">No Montador (Designs prontos)</option>
+                  {CATEGORIAS.map((k) => <option key={k.id} value={k.id}>Avisos e datas · {k.nome}</option>)}
+                </select>
                 <span className={`selo ${todos ? "feito" : "espera"}`}>{todos ? "Liberado para as lojas" : lista.some((d) => d.liberado) ? "Parte liberada" : "Rascunho"}</span>
                 {aprova && <button type="button" className="btn s peq" onClick={() => tentar(() => liberarColecao(c, !todos), todos ? `${c}: voltou para rascunho.` : `${c}: liberado para as lojas.`)}>{todos ? "Voltar para rascunho" : "Liberar todos"}</button>}
               </span>
@@ -73,6 +79,7 @@ export default function DesignsDoCanva() {
         );
       })}
       <p className="ajuda">Para trocar um design, suba de novo o .html com o mesmo nome: ele é atualizado no lugar. A foto de exemplo vem dentro do arquivo.</p>
+      <p className="ajuda"><b>Avisos e datas</b> (horários, contratação, datas, avisos): escolha a categoria na coleção ou ponha &quot;categoria&quot; dentro do arquivo. Liberado, toda loja com Conteúdo vê na gaveta. Para a arte vestir o Kit da marca da loja, use no CSS var(--fundo), var(--apoio), var(--destaque), var(--texto) e var(--fonte-apoio), e a logo numa &lt;img data-logo&gt;. Nos textos, {"{loja}"}, {"{cidade}"}, {"{horarios}"}, {"{whatsapp}"}, {"{ano}"} e {"{dia:Dia das Mães}"} entram preenchidos com os dados da loja. Os modelos que vieram com o Hub ficam em hub/supabase/modelos-avisos.</p>
     </>
   );
 }

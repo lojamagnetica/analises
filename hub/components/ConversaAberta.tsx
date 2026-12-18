@@ -205,7 +205,7 @@ export function ConversaAberta({ cheia = false }: { cheia?: boolean }) {
       {ditado.erro && <div className="aviso" style={{ margin: 0, borderRadius: 0 }}>{ditado.erro}</div>}
       {anexos.length > 0 && (
         <div style={{ padding: "6px 8px", borderTop: "1px solid var(--line)", display: "flex", gap: 6, flexWrap: "wrap" }}>
-          {anexos.map((f, i) => <span key={i} className="chip" style={{ fontSize: 12 }}>📎 {f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>✕</button></span>)}
+          {anexos.map((f, i) => <span key={i} className="chip" style={{ fontSize: 12 }}>{f.name} <button type="button" aria-label={`Tirar ${f.name}`} onClick={() => setAnexos((l) => l.filter((_, j) => j !== i))} style={{ border: 0, background: "transparent", cursor: "pointer" }}>✕</button></span>)}
         </div>
       )}
       <input ref={seletor} type="file" multiple hidden onChange={(e) => { setAnexos((l) => [...l, ...Array.from(e.target.files ?? [])]); e.target.value = ""; }} />

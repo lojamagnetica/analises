@@ -395,7 +395,7 @@ function DiaDoConhecimento({ portalId, loja, varias, d, guardar }: { portalId: s
             <button type="button" className="btn p peq" disabled={!listaTemas.length || !time?.length} onClick={async () => {
               if (Object.values(atual.semanas).some((x) => x.tema || x.pessoa) && !(await confirmar("Sortear de novo? O tema e o responsável de cada semana serão trocados."))) return;
               mudar({ temas: listaTemas, semanas: sortear(semanas, listaTemas, time ?? []) });
-            }}>🎲 Sortear (1ª reunião do mês)</button>
+            }}>Sortear (1ª reunião do mês)</button>
             <small className="mudo">{time?.length ? `${time.length} pessoas no sorteio · ${semanas.length} semanas no mês` : "Cadastre o time em Minha equipe para sortear."}</small>
           </div>
           <div className="mt">
@@ -489,7 +489,7 @@ function EscalaDoMes({ portalId, varias, d, guardar }: { portalId: string; loja:
           <button type="button" className="btn p peq" onClick={() => imprimir("escala", false)}>Imprimir esta folha</button>
         </span>
       </div>
-      <div className="aviso mb">⚖️ {avisoDoMes(mes)}</div>
+      <div className="aviso mb">{avisoDoMes(mes)}</div>
       {editar && (
         <div className="card mb" style={{ background: "var(--fundo, #faf7f3)" }}>
           <b>Dias em que a loja fica fechada</b>

@@ -442,7 +442,7 @@ function ModelosDaCampanha({ portalId, equipe }: { portalId: string; equipe: boo
 function DesignsProntos({ segmento, equipe }: { segmento: string | null; equipe: boolean }) {
   const [lista, setLista] = useState<Design[] | null>(null);
   const [aberto, setAberto] = useState<Design | null>(null);
-  useEffect(() => { listarDesigns(!equipe).then((l) => setLista(doNicho(l, segmento))).catch(() => setLista([])); }, [segmento, equipe]);
+  useEffect(() => { listarDesigns(!equipe).then((l) => setLista(doNicho(l.filter((d) => !d.categoria), segmento))).catch(() => setLista([])); }, [segmento, equipe]);
   if (!lista?.length) return null;
   const colecoes = Array.from(new Set(lista.map((d) => d.colecao)));
   return (

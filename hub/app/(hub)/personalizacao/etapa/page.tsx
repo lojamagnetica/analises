@@ -18,6 +18,7 @@ import Link from "next/link";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { emOnboarding } from "@/lib/entrada";
 
+import { Icone } from "@/components/Icone";
 /** Etapa de estoque: um lugar para cada relatório do sistema e a mensagem pronta para pedir ao suporte. */
 function Relatorios({ portalId, nome, loja, aoMudar }: { portalId: string; nome: string; loja: string; aoMudar: (n: number) => void }) {
   const { dados, recarregar } = useDados(async () => {
@@ -45,7 +46,7 @@ function Relatorios({ portalId, nome, loja, aoMudar }: { portalId: string; nome:
     <>
       {(dados ?? []).filter((a) => a.tipo === tipo).map((a) => (
         <div key={a.caminho} className="linha entre" style={{ padding: "4px 0" }}>
-          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>📎 {a.nome} <small className="mudo">· {tamanhoLegivel(a.tamanho)} · {dataCurta(a.em)}</small></span>
+          <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{a.nome} <small className="mudo">· {tamanhoLegivel(a.tamanho)} · {dataCurta(a.em)}</small></span>
           <span className="linha" style={{ gap: 10 }}>
             <button type="button" className="link-loja" onClick={() => abrirRelatorio(a.caminho)}>Abrir</button>
             <Excluir pergunta={`Excluir o arquivo ${a.nome}?`} fazer={() => excluirRelatorio(a.caminho)} aoFim={recarregar} />
@@ -71,7 +72,7 @@ function Relatorios({ portalId, nome, loja, aoMudar }: { portalId: string; nome:
                 <div className="ajuda" style={{ margin: "2px 0 8px" }}>Precisa ter: {r.oque}</div>
                 <Lista tipo={r.chave} />
                 <label className="btn s peq" style={{ cursor: enviando ? "wait" : "pointer", marginTop: 6 }}>
-                  📎 {tem ? "Subir outro arquivo" : "Subir arquivo"}
+                  {tem ? "Subir outro arquivo" : "Subir arquivo"}
                   <input type="file" hidden accept=".xlsx,.xls,.csv,.ods,.pdf,image/*" multiple disabled={!!enviando} onChange={(e) => { subir(r.chave, e.target.files); e.target.value = ""; }} />
                 </label>
                 {enviando === r.chave && <p className="ajuda">Enviando…</p>}
@@ -85,7 +86,7 @@ function Relatorios({ portalId, nome, loja, aoMudar }: { portalId: string; nome:
         <div className="ajuda" style={{ margin: "2px 0 8px" }}>Vendas por vendedora, ticket médio ou o que mais achar útil.</div>
         <Lista tipo="outros" />
         <label className="btn s peq" style={{ cursor: enviando ? "wait" : "pointer", marginTop: 6 }}>
-          📎 Subir arquivo
+          Subir arquivo
           <input type="file" hidden accept=".xlsx,.xls,.csv,.ods,.pdf,image/*" multiple disabled={!!enviando} onChange={(e) => { subir("outros", e.target.files); e.target.value = ""; }} />
         </label>
       </div>
@@ -97,7 +98,7 @@ function Relatorios({ portalId, nome, loja, aoMudar }: { portalId: string; nome:
           <p className="ajuda" style={{ margin: "2px 0 6px" }}>Estão com a equipe e já entram nas análises. Não precisa subir de novo.</p>
           {dados.drive.map((r) => (
             <div key={r.id} className="linha entre marcar" style={{ cursor: "default" }}>
-              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>📄 {r.nome} <small className="mudo">· {r.tipo}{r.periodo ? ` · ${r.periodo}` : ""}</small></span>
+              <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{r.nome} <small className="mudo">· {r.tipo}{r.periodo ? ` · ${r.periodo}` : ""}</small></span>
               <a className="btn s peq" href={r.url} target="_blank" rel="noopener">Abrir</a>
             </div>
           ))}
@@ -151,7 +152,7 @@ function ArquivosDaEtapa({ portalId, etapa }: { portalId: string; etapa: number 
             <div className="ajuda" style={{ margin: "2px 0 8px" }}>{l.oque}</div>
             {meus.map((a) => (
               <div key={a.caminho} className="linha entre" style={{ padding: "4px 0" }}>
-                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>📎 {a.nome} <small className="mudo">· {tamanhoLegivel(a.tamanho)} · {dataCurta(a.em)}</small></span>
+                <span style={{ minWidth: 0, overflowWrap: "anywhere" }}>{a.nome} <small className="mudo">· {tamanhoLegivel(a.tamanho)} · {dataCurta(a.em)}</small></span>
                 <span className="linha" style={{ gap: 10 }}>
                   <button type="button" className="link-loja" onClick={() => abrirRelatorio(a.caminho)}>Abrir</button>
                   <Excluir pergunta={`Excluir o arquivo ${a.nome}?`} fazer={() => excluirRelatorio(a.caminho)} aoFim={recarregar} />
@@ -159,7 +160,7 @@ function ArquivosDaEtapa({ portalId, etapa }: { portalId: string; etapa: number 
               </div>
             ))}
             <label className="btn s peq" style={{ cursor: enviando ? "wait" : "pointer", marginTop: 6 }}>
-              📎 {meus.length ? "Subir outro arquivo" : l.video ? "Subir o vídeo" : "Subir arquivo"}
+              {meus.length ? "Subir outro arquivo" : l.video ? "Subir o vídeo" : "Subir arquivo"}
               <input type="file" hidden accept={l.aceita} multiple={!l.video} disabled={!!enviando} onChange={(e) => { subir(l.chave, l.titulo, e.target.files); e.target.value = ""; }} />
             </label>
             {enviando === l.chave && <p className="ajuda">Enviando… {l.video ? "(vídeo pode levar alguns minutos, não feche a página)" : ""}</p>}
@@ -194,7 +195,7 @@ function Etapa() {
       <>
         <Titulo voltar={{ href: "/personalizacao", rotulo: "Dados da loja" }} titulo={`${posicao}. ${etapa.titulo}`} />
         <div className="card card-borda" style={{ ["--c" as string]: "var(--red)", maxWidth: 640 }}>
-          <div style={{ fontSize: 30 }}>🔒</div>
+          <div><Icone nome="lock" className="tranca-grande" /></div>
           <h3 style={{ margin: "6px 0" }}>Esta etapa abre quando você concluir a anterior.</h3>
           <p className="mudo">Os Dados da loja seguem em ordem: o que você conta em uma etapa ajuda na próxima.</p>
           <Link className="btn p" href={`/personalizacao/etapa?n=${pendente.numero}`}>Ir para a etapa {pos}: {pendente.titulo} →</Link>

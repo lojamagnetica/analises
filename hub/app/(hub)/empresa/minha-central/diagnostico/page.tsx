@@ -87,9 +87,9 @@ function Preparar({ portalId }: { portalId: string }) {
       {ag?.estado && (
         <div className={`aviso mb${ag.estado === "pronto" ? " ok" : ""}`}>
           {ag.estado === "trabalhando" && !caiu && <>⏳ O agente está fazendo <b>{NOMES[ag.parada ?? "raiox"]}</b> (começou {dataHora(ag.inicio)}). Costuma levar de 5 a 20 minutos (com muito material, pode passar disso). Pode fechar a tela: ele continua, e a resposta fica guardada aqui.</>}
-          {caiu && <>⚠️ {NOMES[ag.parada ?? "raiox"]} parou no meio. Peça de novo no botão da parada.</>}
+          {caiu && <>{NOMES[ag.parada ?? "raiox"]} parou no meio. Peça de novo no botão da parada.</>}
           {ag.estado === "pronto" && <>✓ <b>{NOMES[ag.parada ?? "raiox"]}</b> pronto em {dataHora(ag.fim)}.</>}
-          {ag.estado === "erro" && <>⚠️ {NOMES[ag.parada ?? "raiox"]}: {ag.msg}</>}
+          {ag.estado === "erro" && <>{NOMES[ag.parada ?? "raiox"]}: {ag.msg}</>}
           {(ag.avisos ?? []).length > 0 && <div style={{ marginTop: 4 }}><small>Arquivos: {ag.avisos!.join(" · ")}</small></div>}
         </div>
       )}

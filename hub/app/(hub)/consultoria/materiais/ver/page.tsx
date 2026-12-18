@@ -130,7 +130,7 @@ function Ver() {
       {mat.arquivo && /\.html?$/i.test(mat.arquivo) && <PaginaDoMaterial caminho={mat.arquivo} />}
       {mat.arquivo && !/\.html?$/i.test(mat.arquivo) && (
         <div className="card mb linha entre" style={{ gap: 8 }}>
-          <span>📎 {nomeDoAnexo(mat.arquivo)}</span>
+          <span>{nomeDoAnexo(mat.arquivo)}</span>
           <button type="button" className="btn s peq" onClick={() => abrirAnexo(mat.arquivo!)}>Abrir o arquivo</button>
         </div>
       )}

@@ -27,7 +27,7 @@ function NumerosDaSemana() {
   if (dados && !r) {
     return (
       <div className="card mt linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
-        <span>📈 <b>Números da semana de {dia(semana)} enviados</b> <span className="mudo">· {moeda(Number(dados.faturamento))} em {dados.vendas} vendas</span></span>
+        <span><b>Números da semana de {dia(semana)} enviados</b> <span className="mudo">· {moeda(Number(dados.faturamento))} em {dados.vendas} vendas</span></span>
         <button type="button" className="link-loja" onClick={() => setR({ faturamento: String(dados.faturamento), vendas: String(dados.vendas), pecas: String(dados.pecas), obs: dados.obs })}>Editar</button>
       </div>
     );
@@ -89,12 +89,12 @@ export function CaixaDaSemana() {
     <div className={`card mt card-borda`} style={{ ["--c" as string]: faltam || fecha || comErro.length ? "var(--red)" : "var(--feito)" }}>
       {liberada ? (
         <p className="linha entre" style={{ margin: "0 0 10px", fontWeight: 700, gap: 8, flexWrap: "wrap" }}>
-          <span>✅ A Camilla liberou a sua análise da semana.</span>
+          <span>A Camilla liberou a sua análise da semana.</span>
           <Link className="btn p peq" href="/leitura">Ver a análise</Link>
         </p>
       ) : enviado ? (
         <p style={{ margin: "0 0 10px", fontWeight: 700 }}>
-          🎉 Parabéns, você mandou o caixa da semana{fimDeSemana ? "" : " passada"}! Em breve a sua análise será feita e liberada pela Camilla.
+          Parabéns, você mandou o caixa da semana{fimDeSemana ? "" : " passada"}! Em breve a sua análise será feita e liberada pela Camilla.
         </p>
       ) : fecha && (
         <p style={{ margin: "0 0 10px", fontWeight: 700 }}>
@@ -119,7 +119,7 @@ export function CaixaDaSemana() {
       </div>
       {comErro.length > 0 && (
         <div className="aviso mt" role="alert" style={{ fontWeight: 600 }}>
-          ⚠️ Caixa com número para corrigir:
+          Caixa com número para corrigir:
           <ul style={{ margin: "4px 0 6px", paddingLeft: 18, fontWeight: 400 }}>
             {comErro.map((d) => <li key={d.dia}><b>{dia(d.dia)}</b>: {d.problemas.join("; ")}</li>)}
           </ul>
@@ -217,8 +217,8 @@ export function LeituraDaSemana() {
             <div className="kpi"><small>Meta do mês</small><b>{n.meta ? moeda(n.meta) : "—"}</b></div>
           </div>
         )}
-        {n?.informados?.obs && <div className="aviso mb">💬 <b>A loja contou:</b> {n.informados.obs}</div>}
-        {r?.rascunho?.para_camilla && <div className="aviso mb">🔎 <b>Para você conferir:</b> {r.rascunho.para_camilla}</div>}
+        {n?.informados?.obs && <div className="aviso mb"><b>A loja contou:</b> {n.informados.obs}</div>}
+        {r?.rascunho?.para_camilla && <div className="aviso mb"><b>Para você conferir:</b> {r.rascunho.para_camilla}</div>}
         <label className="ajuda" style={{ display: "block" }}><b style={{ color: "var(--ink)" }}>A análise da semana (resumo, equipe, produtos, estoque x giro e canais)</b>
           <textarea rows={tx.length > 600 ? 16 : 4} value={tx} onChange={(e) => setTexto(e.target.value)} placeholder="Ex.: A semana fechou 18% abaixo do ritmo da meta. O ticket subiu, mas entraram menos clientes: o foco é trazer gente para a loja." />
         </label>
@@ -252,7 +252,7 @@ export function LeituraDaSemana() {
   if (!l) {
     return (
       <div className="card mt linha entre" style={{ gap: 10, flexWrap: "wrap" }}>
-        <span>💬 <b>Dúvida, travou em algo?</b> <span className="mudo">Fale com a Camilla: a equipe responde em até 12 horas úteis.</span></span>
+        <span><b>Dúvida, travou em algo?</b> <span className="mudo">Fale com a Camilla: a equipe responde em até 12 horas úteis.</span></span>
         <Link className="btn s peq" href="/assistente">Fale com a Camilla</Link>
       </div>
     );

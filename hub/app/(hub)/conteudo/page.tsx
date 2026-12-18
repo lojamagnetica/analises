@@ -75,7 +75,7 @@ function Analise() {
       <div className="card mb" style={{ overflow: "hidden", padding: 0 }}>
         <div style={{ height: 6, background: "var(--grad)" }} />
         <div style={{ padding: "22px 22px 18px" }}>
-          <span className="selo andamento">★ Método Loja Magnética · Diagnóstico de Perfil</span>
+          <span className="selo andamento">Método Loja Magnética · Diagnóstico de Perfil</span>
           <h1 style={{ margin: "12px 0 4px", fontSize: 30 }}>Análise do Perfil</h1>
           <div style={{ fontSize: 18, fontWeight: 700 }}>{portal.loja}{a.cidade ? ` · ${a.cidade}` : ""}</div>
           {a.lede && <p style={{ marginBottom: 0 }}>{a.lede}</p>}

@@ -890,3 +890,28 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
   var(--foto-loja, var(--seda));
   background-size: cover; background-position: center 78%; }
 .heroi.compacto .meet.foco { background: rgba(36, 12, 14, .42); }
+
+/* Avisos e datas (Conteúdo): abas com ícone de linha, capas dos modelos e o editor da data. */
+.aviso-abas { display: flex; gap: 8px; flex-wrap: wrap; }
+.aviso-aba { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.aviso-aba svg { width: 18px; height: 18px; }
+.aviso-aba small { font-weight: 500; color: var(--muted); }
+.aviso-aba.ativa { background: var(--red); border-color: var(--red); color: var(--sobre-red); }
+.aviso-aba.ativa small { color: rgba(251, 245, 236, .75); }
+.aviso-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+.aviso-modelo { display: flex; flex-direction: column; gap: 10px; padding: 10px; border-radius: 22px; border: 1px solid var(--line); background: var(--card); cursor: pointer; text-align: left; font: inherit; color: var(--text); box-shadow: var(--sombra); transition: transform .15s, border-color .15s; }
+.aviso-modelo:hover { transform: translateY(-2px); border-color: var(--red); }
+.aviso-modelo.escolhido { border-color: var(--red); box-shadow: 0 0 0 2px var(--red); }
+.aviso-capa { position: relative; width: 100%; overflow: hidden; border-radius: 14px; background: var(--soft); }
+.aviso-capa iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; pointer-events: none; }
+.aviso-capa canvas { display: block; width: 100%; height: auto; }
+.aviso-nome { font-weight: 600; font-size: 14.5px; padding: 0 4px 4px; }
+.aviso-editor { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 22px; align-items: start; }
+.aviso-editor label:not(.aviso-foto) { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+.aviso-editor input:not([type=file]), .aviso-editor textarea { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; font: inherit; font-size: 15px; color: var(--text); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; }
+.aviso-foto { display: flex; align-items: center; gap: 8px; padding: 12px 14px; margin-bottom: 8px; border: 1px dashed var(--line); border-radius: 14px; background: var(--soft); cursor: pointer; font-size: 14px; }
+.aviso-foto svg { width: 16px; height: 16px; }
+.aviso-previa canvas { display: block; width: 100%; max-width: 460px; height: auto; border-radius: 16px; box-shadow: var(--sombra); }
+@media (max-width: 760px) { .aviso-editor { grid-template-columns: 1fr; } .aviso-grade { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+/* Cadeado (ou sinal) grande nas telas trancadas, no lugar do emoji. */
+.tranca-grande { width: 40px; height: 40px; color: var(--red); }

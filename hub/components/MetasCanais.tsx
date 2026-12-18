@@ -93,7 +93,7 @@ export function MetasCanaisResumo({ canais, bonus, vendido }: { canais: MetaCana
         </tbody>
       </table></div>
       {bonus && bonus.valores.some(Boolean) && (
-        <p style={{ margin: "8px 0 0" }}>🏆 <b>{bonus.quem || "Bônus geral"}:</b> todos os canais na Meta 1 = {moeda(bonus.valores[0] ?? 0)} · na Meta 2 = {moeda(bonus.valores[1] ?? 0)} · na Meta 3 = {moeda(bonus.valores[2] ?? 0)}</p>
+        <p style={{ margin: "8px 0 0" }}><b>{bonus.quem || "Bônus geral"}:</b> todos os canais na Meta 1 = {moeda(bonus.valores[0] ?? 0)} · na Meta 2 = {moeda(bonus.valores[1] ?? 0)} · na Meta 3 = {moeda(bonus.valores[2] ?? 0)}</p>
       )}
     </div>
   );

@@ -206,7 +206,7 @@ export default function Historias() {
     <>
       <Titulo titulo="Histórias das lojas" sub="As lojas contam a própria história pelo link do grupo. Ligue cada uma ao portal, revise e libere: a loja vê em Nossa história." />
       <div className="card mb linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-        <span style={{ wordBreak: "break-all" }}>🔗 {LINK}</span>
+        <span style={{ wordBreak: "break-all" }}>{LINK}</span>
         <button type="button" className="btn s peq" onClick={() => navigator.clipboard.writeText(LINK).then(() => setCopiado(true))}>{copiado ? "Copiado ✓" : "Copiar link"}</button>
       </div>
       {!dados.historias.length && <div className="card mudo">Nenhuma história chegou ainda.</div>}

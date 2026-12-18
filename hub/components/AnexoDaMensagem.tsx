@@ -13,7 +13,7 @@ export function AnexoDaMensagem({ a }: { a: Anexo }) {
   return (
     <div style={{ margin: "4px 0" }}>
       {imagem && url && <a href={url} target="_blank" rel="noopener"><img src={url} alt={a.nome} style={{ maxWidth: "100%", maxHeight: 220, borderRadius: 8, display: "block" }} /></a>}
-      <a href={url ?? "#"} target="_blank" rel="noopener" onClick={(e) => { if (!url) e.preventDefault(); }} style={{ fontSize: 13, wordBreak: "break-all" }}>📎 {a.nome} <span className="mudo">· {tamanho(a.tamanho)}</span></a>
+      <a href={url ?? "#"} target="_blank" rel="noopener" onClick={(e) => { if (!url) e.preventDefault(); }} style={{ fontSize: 13, wordBreak: "break-all" }}>{a.nome} <span className="mudo">· {tamanho(a.tamanho)}</span></a>
     </div>
   );
 }

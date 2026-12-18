@@ -11,6 +11,7 @@ import { Copiar } from "@/components/Copiar";
 import { CampanhaVitrine } from "@/components/CampanhaVitrine";
 import { antesFeitos, buscarCampanha, buscarCampanhaAtiva, buscarCampanhas, urlMaterial, buscarPostsDaCampanha, itensDoDia, marcarCampanha, semanaDaCampanha, semanasDaCampanha, type Aba, type Campanha, type MaterialCampanha } from "@/lib/campanha";
 
+import { Icone } from "@/components/Icone";
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "antes", rotulo: "1 · Antes" },
   { id: "semanas", rotulo: "2 · Semanas" },
@@ -48,7 +49,7 @@ export default function SuaCampanha() {
     return (
       <>
         <Titulo titulo="Sua campanha" voltar={voltar} />
-        <div className="card"><p className="mudo" style={{ margin: 0 }}>Nenhuma campanha valendo agora. Quando a Camilla aprovar a próxima, ela aparece aqui e no topo do seu Início.</p></div>
+        <div className="card"><p className="mudo" style={{ margin: 0 }}>Nenhuma campanha valendo agora. Quando a Camilla aprovar a próxima, ela aparece aqui e no atalho do seu Início.</p></div>
       </>
     );
   }
@@ -78,14 +79,14 @@ export default function SuaCampanha() {
       <div className="abas-campanha">
         {ABAS.map((a) => (
           <button key={a.id} className={`aba-c${aba === a.id ? " on" : ""}`} onClick={() => setAba(a.id)}>
-            {a.rotulo}{aberta(a.id) ? "" : " 🔒"}
+            {a.rotulo}{aberta(a.id) ? null : <> <Icone nome="lock" className="tranca" /></>}
           </button>
         ))}
       </div>
 
       {!aberta(aba) ? (
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>Essa parte abre em breve 🔒</h3>
+          <h3 style={{ marginTop: 0 }}>Essa parte abre em breve</h3>
           <p className="mudo" style={{ margin: 0 }}>
             Primeiro, deixe pronto o que está em <b>Antes</b>. A Camilla libera {aba === "semanas" ? "o passo a passo de cada semana" : "o resultado da campanha"} logo depois.
           </p>
@@ -161,7 +162,7 @@ function Semanas({ c, marcar, volta }: { c: Campanha; marcar: (chave: string, fe
         if (fechada(s.ini) && !equipe) {
           return (
             <div key={s.n} className="card card-borda mb" style={{ ["--c" as string]: "var(--line)", opacity: 0.75 }}>
-              <div className="linha entre"><b>Semana {s.n} · {dataCurta(s.ini).slice(0, 5)} a {dataCurta(s.fim).slice(0, 5)}</b><span className="selo espera">🔒 em preparo</span></div>
+              <div className="linha entre"><b>Semana {s.n} · {dataCurta(s.ini).slice(0, 5)} a {dataCurta(s.fim).slice(0, 5)}</b><span className="selo espera"><Icone nome="lock" className="tranca" /> em preparo</span></div>
               <p className="mudo" style={{ margin: "6px 0 0", fontSize: 13.5 }}>A Camilla abre esta semana com tudo pronto antes de ela começar.</p>
             </div>
           );
@@ -175,7 +176,7 @@ function Semanas({ c, marcar, volta }: { c: Campanha; marcar: (chave: string, fe
               <b>{s.n ? `Semana ${s.n}` : "Preparo"} · {dataCurta(s.ini).slice(0, 5)} a {dataCurta(s.fim).slice(0, 5)}</b>
               <span className="linha" style={{ gap: 8 }}>
                 {agora && <span className="selo andamento">esta semana</span>}
-                {fechada(s.ini) && equipe && <span className="selo espera">🔒 fechada para a loja</span>}
+                {fechada(s.ini) && equipe && <span className="selo espera"><Icone nome="lock" className="tranca" /> fechada para a loja</span>}
                 {itens.length > 0 && <small className="mudo">{feitos} de {itens.length}</small>}
                 <span aria-hidden>{aberto ? "▾" : "▸"}</span>
               </span>

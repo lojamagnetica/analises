@@ -161,7 +161,7 @@ export default function AvisosEDatas() {
 
       {!kit && (
         <p className="ajuda mb" style={{ marginTop: -6 }}>
-          As artes estão nas cores neutras do Hub. <Link className="link-loja" href="/conteudo/kit">Complete o seu Kit da marca</Link> e elas passam a sair com a sua logo e as suas cores.
+          As artes estão nas cores neutras do Hub. <Link className="link-loja" href="/marca">Complete a sua Marca</Link> e elas passam a sair com a sua logo e as suas cores.
         </p>
       )}
 

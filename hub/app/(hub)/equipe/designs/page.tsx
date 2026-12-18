@@ -7,12 +7,14 @@ import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
+import { mudarObjetivo, mudarObjetivoColecao, nomeObjetivo, OBJETIVOS, type Objetivo } from "@/lib/biblioteca";
 import { comoModelo, excluirDesign, liberarColecao, liberarDesign, listarDesigns, mudarCategoria, mudarNicho, subirDesigns, TODOS_NICHOS, type Design } from "@/lib/modelos-design";
 import { CATEGORIAS } from "@/lib/avisos";
 
 export default function DesignsDoCanva() {
   const { aprova } = useEquipe();
-  const { dados, recarregar } = useDados(() => listarDesigns(), []);
+  // Os que ainda esperam revisão (vindos de print ou do Canva) ficam em "Modelos para revisar", não aqui.
+  const { dados, recarregar } = useDados(() => listarDesigns().then((l) => l.filter((d) => (d.situacao ?? "aprovado") === "aprovado")), []);
   const [aberto, setAberto] = useState<Design | null>(null);
   const [msg, setMsg] = useState("");
   if (!dados) return <Carregando />;
@@ -53,6 +55,11 @@ export default function DesignsDoCanva() {
                   <option value="">No Montador (Designs prontos)</option>
                   {CATEGORIAS.map((k) => <option key={k.id} value={k.id}>Avisos e datas · {k.nome}</option>)}
                 </select>
+                {/* Objetivo do post: a loja escolhe a capa na biblioteca por ele. Aplica na coleção inteira (dá para trocar um a um abaixo). */}
+                <select value="" onChange={(e) => e.target.value && tentar(() => mudarObjetivoColecao(c, e.target.value as Objetivo), `${c}: objetivo aplicado em todos.`)} aria-label="Objetivo da coleção">
+                  <option value="">Objetivo de todos…</option>
+                  {OBJETIVOS.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
+                </select>
                 <span className={`selo ${todos ? "feito" : "espera"}`}>{todos ? "Liberado para as lojas" : lista.some((d) => d.liberado) ? "Parte liberada" : "Rascunho"}</span>
                 {aprova && <button type="button" className="btn s peq" onClick={() => tentar(() => liberarColecao(c, !todos), todos ? `${c}: voltou para rascunho.` : `${c}: liberado para as lojas.`)}>{todos ? "Voltar para rascunho" : "Liberar todos"}</button>}
               </span>
@@ -61,7 +68,7 @@ export default function DesignsDoCanva() {
               {lista.map((d) => (
                 <span key={d.id} className="linha" style={{ gap: 4 }}>
                   <button type="button" className={`chip${aberto?.id === d.id ? " escolhido" : ""}`} onClick={() => setAberto(aberto?.id === d.id ? null : d)}>
-                    {d.ordem}. {d.nome}{d.liberado ? "" : " · rascunho"}
+                    {d.ordem}. {d.nome} · {nomeObjetivo(d.objetivo)}{d.liberado ? "" : " · rascunho"}
                   </button>
                 </span>
               ))}
@@ -70,6 +77,10 @@ export default function DesignsDoCanva() {
               <div className="mt">
                 <div className="linha" style={{ gap: 12, flexWrap: "wrap", marginBottom: 8 }}>
                   {aprova && <button type="button" className="link-loja" onClick={() => tentar(() => liberarDesign(aberto.id, !aberto.liberado)).then(() => setAberto({ ...aberto, liberado: !aberto.liberado }))}>{aberto.liberado ? "Voltar este para rascunho" : "Liberar este"}</button>}
+                  <label className="linha" style={{ gap: 6 }}><small className="mudo">Objetivo</small>
+                    <select value={aberto.objetivo ?? ""} style={{ width: "auto" }} onChange={(e) => { const o = e.target.value as Objetivo; tentar(() => mudarObjetivo(aberto.id, o), "Objetivo trocado.").then(() => setAberto({ ...aberto, objetivo: o })); }}>
+                      {OBJETIVOS.map((o) => <option key={o.id} value={o.id}>{o.nome}</option>)}
+                    </select></label>
                   <button type="button" className="link-loja" style={{ color: "var(--red)" }} onClick={async () => { if ((await confirmar(`Excluir o design "${aberto.nome}"? As lojas deixam de ver.`))) tentar(() => excluirDesign(aberto.id), "Design excluído.").then(() => setAberto(null)); }}>Excluir</button>
                 </div>
                 <ModeloEditor key={aberto.id} modelo={comoModelo(aberto)} aoFechar={() => setAberto(null)} />

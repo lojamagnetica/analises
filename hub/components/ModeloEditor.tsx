@@ -4,7 +4,7 @@
 // A arte (cores, logo, letras) não muda; só os textos e a foto.
 import { confirmar } from "@/components/Confirmar";
 import { useEffect, useRef, useState } from "react";
-import { POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
+import { LIVRE0, chaveLivre, gravarLivre, lerLivre, type Livre, POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
 
 type Props = {
   modelo: Modelo;
@@ -35,7 +35,7 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
   useEffect(() => {
     if (!html || !frame.current) return;
     montado.current = false;
-    montarNoFrame(frame.current, trocarCores(html, lerCores(v)), modelo, v).then((d) => { montado.current = true; setTemLogo(logosDoCard(d).length > 0); });
+    montarNoFrame(frame.current, trocarCores(html, lerCores(v)), modelo, v).then((d) => { montado.current = true; setTemLogo(logosDoCard(d).length > 0); arrastar(d); });
   }, [html, v.__cores]); // eslint-disable-line react-hooks/exhaustive-deps
   const cores = html ? coresDoHtml(html) : [];
   const trocadas = lerCores(v);
@@ -51,6 +51,46 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
   }, [modelo.largura]);
 
   const mudar = (k: string, val: string) => setV((x) => ({ ...x, [k]: val }));
+  // Liberdade real: letra maior/menor, elemento maior/menor e arrastar na prévia (o arraste vale na imagem baixada).
+  const vRef = useRef(v); vRef.current = v;
+  const livre = (campo: string, parte: Partial<Livre>) => setV((x) => {
+    const l = { ...lerLivre(x, campo), ...parte };
+    const y = { ...x };
+    if (l.dx === 0 && l.dy === 0 && l.s === 1 && l.fs === 1) delete y[chaveLivre(campo)]; else y[chaveLivre(campo)] = gravarLivre(l);
+    return y;
+  });
+  const arrastar = (d: Document) => {
+    if ((d as Document & { _arrasta?: boolean })._arrasta) return;
+    (d as Document & { _arrasta?: boolean })._arrasta = true;
+    const st = d.createElement("style"); st.textContent = "[data-campo]{cursor:move;touch-action:none}[data-campo].arrastando{outline:3px dashed rgba(110,16,32,.7);outline-offset:4px}"; d.head.appendChild(st);
+    let ativo: { el: HTMLElement; campo: string; x: number; y: number; l: Livre } | null = null;
+    d.addEventListener("pointerdown", (e) => {
+      const el = (e.target as HTMLElement).closest<HTMLElement>("[data-campo]");
+      if (!el) return;
+      e.preventDefault();
+      const campo = el.dataset.campo!;
+      ativo = { el, campo, x: e.clientX, y: e.clientY, l: lerLivre(vRef.current, campo) };
+      el.classList.add("arrastando");
+      el.setPointerCapture?.(e.pointerId);
+    });
+    d.addEventListener("pointermove", (e) => {
+      if (!ativo) return;
+      livre(ativo.campo, { dx: ativo.l.dx + (e.clientX - ativo.x), dy: ativo.l.dy + (e.clientY - ativo.y) });
+    });
+    const soltar = () => { ativo?.el.classList.remove("arrastando"); ativo = null; };
+    d.addEventListener("pointerup", soltar); d.addEventListener("pointercancel", soltar);
+  };
+  const Livres = ({ campo, texto }: { campo: string; texto: boolean }) => {
+    const l = lerLivre(v, campo);
+    const mexeu = l.dx !== 0 || l.dy !== 0 || l.s !== 1 || l.fs !== 1;
+    return (
+      <div className="livres">
+        {texto && <span className="livre-par"><small>Letra</small><button type="button" aria-label="Letra menor" onClick={() => livre(campo, { fs: Math.max(0.4, l.fs - 0.08) })}>A−</button><button type="button" aria-label="Letra maior" onClick={() => livre(campo, { fs: Math.min(2.5, l.fs + 0.08) })}>A+</button></span>}
+        <span className="livre-par"><small>Tamanho</small><button type="button" aria-label="Reduzir o elemento" onClick={() => livre(campo, { s: Math.max(0.4, l.s - 0.08) })}>−</button><button type="button" aria-label="Ampliar o elemento" onClick={() => livre(campo, { s: Math.min(2.5, l.s + 0.08) })}>+</button></span>
+        {mexeu && <button type="button" className="livre-volta" onClick={() => livre(campo, LIVRE0)}>Voltar ao lugar</button>}
+      </div>
+    );
+  };
   // Ajustar a foto: mexer para os lados, para cima e para baixo e dar zoom, a partir de onde a arte já deixava.
   const ajuste = (campo: string) => {
     const a = lerAjuste(v, campo);
@@ -128,6 +168,7 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
               <textarea value={v[c.chave] ?? ""} rows={c.tipo === "linhas" ? 4 : Math.min(4, Math.max(1, (v[c.chave] ?? "").split("\n").length))}
                 onChange={(e) => mudar(c.chave, e.target.value)} style={{ width: "100%", font: "inherit", fontSize: 15, padding: 10, borderRadius: 10, border: "1px solid var(--linha, #e5e0d8)", resize: "vertical" }} />
             )}
+            {v[c.chave] !== SEM && <Livres campo={c.chave} texto={c.tipo !== "foto"} />}
             {c.tipo === "linhas" && <small className="mudo">Um item por linha.</small>}
             {c.tipo === "texto" && !(v[c.chave] ?? "").trim() && <small className="mudo">Vazio: sai do card (com o traço, se tiver).</small>}
           </div>
@@ -156,11 +197,11 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
             <small className="mudo">Toque numa cor e escolha a da sua marca. As fotos não mudam de cor.</small>
           </div>
         )}
-        <small className="mudo">A logo e as letras ficam iguais às do modelo. Para destacar uma palavra em itálico, escreva entre asteriscos: *você*.</small>
+        <small className="mudo">Arraste textos e fotos na prévia para mudar de lugar. Para destacar uma palavra em itálico, escreva entre asteriscos: *você*.</small>
       </div>
       <div ref={caixa} style={{ display: "grid", gap: 10, justifyItems: "center" }}>
         <div style={{ width: modelo.largura * escala, height: modelo.altura * escala, overflow: "hidden", borderRadius: 4, boxShadow: "0 10px 28px rgba(20,18,16,.16)", background: "#eee" }}>
-          <iframe ref={frame} title={`Prévia: ${modelo.nome}`} style={{ width: modelo.largura, height: modelo.altura, border: 0, transform: `scale(${escala})`, transformOrigin: "0 0", pointerEvents: "none" }} />
+          <iframe ref={frame} title={`Prévia: ${modelo.nome}`} style={{ width: modelo.largura, height: modelo.altura, border: 0, transform: `scale(${escala})`, transformOrigin: "0 0" }} />
         </div>
         {msg && <div className="aviso" style={{ width: "100%" }}>{msg}</div>}
         <div className="linha" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>

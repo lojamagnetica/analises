@@ -146,6 +146,9 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
     quando: c.prazo ?? c.created_at, href: `/equipe/loja?id=${c.portal_id}`, acao: "Feito",
     liberar: async () => { const { data, error } = await sb.from("loja_combinados").update({ status: "feito", feito_em: new Date().toISOString() }).eq("id", c.id).select("id"); if (error) throw new Error(error.message); if (!data?.length) throw new Error("Não salvou: nada mudou no banco."); },
   }));
+  // Modelos do Montador convertidos pelo agente: esperam a revisão lado a lado (original × modelo montado).
+  const { count: nModelos } = await sb.from("modelos_design").select("id", { count: "exact", head: true }).in("situacao", ["revisar", "nao_reproduzivel"]);
+  if (nModelos) itens.push({ chave: "modelos-revisar", portal: null, tipo: "Modelos para revisar", titulo: `${nModelos} ${nModelos === 1 ? "modelo do Montador" : "modelos do Montador"} para comparar com o original e aprovar`, quando: null, href: "/equipe/modelos", acao: undefined });
   // O que a CS passou para a Camilla ("Passar para a Camilla" no Meu dia).
   const { data: eu } = await sb.auth.getUser();
   if (eu.user) {

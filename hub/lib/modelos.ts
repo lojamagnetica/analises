@@ -85,6 +85,29 @@ export function lerAjuste(v: Valores, campo: string): { x: number; y: number; z:
   const n = (v[chaveAjuste(campo)] ?? "").split(",").map(Number);
   return n.length === 3 && n.every((x) => Number.isFinite(x)) ? { x: n[0], y: n[1], z: n[2] } : null;
 }
+/** Liberdade no editor: mover (dx, dy em px do design), ampliar/reduzir o elemento (s) e a letra (fs).
+ *  Guardado em "<campo>__livre" como "dx,dy,s,fs". Vale na prévia e na imagem baixada (mesmo aplicar). */
+export const chaveLivre = (campo: string) => `${campo}__livre`;
+export type Livre = { dx: number; dy: number; s: number; fs: number };
+export const LIVRE0: Livre = { dx: 0, dy: 0, s: 1, fs: 1 };
+export function lerLivre(v: Valores, campo: string): Livre {
+  const n = (v[chaveLivre(campo)] ?? "").split(",").map(Number);
+  return n.length === 4 && n.every((x) => Number.isFinite(x)) ? { dx: n[0], dy: n[1], s: n[2], fs: n[3] } : LIVRE0;
+}
+export const gravarLivre = (l: Livre) => `${Math.round(l.dx)},${Math.round(l.dy)},${+l.s.toFixed(2)},${+l.fs.toFixed(2)}`;
+function aplicarLivre(el: HTMLElement, l: Livre, texto: boolean) {
+  // Guarda o estilo que o design já trazia (tamanho da letra e transform do próprio design): nada do original se perde.
+  el.dataset.fsi ??= el.style.fontSize;
+  el.dataset.tri ??= el.style.transform;
+  el.dataset.toi ??= el.style.transformOrigin;
+  if (texto) {
+    el.dataset.fs0 ??= getComputedStyle(el).fontSize;
+    el.style.fontSize = l.fs === 1 ? el.dataset.fsi : `${parseFloat(el.dataset.fs0) * l.fs}px`;
+  }
+  const mexe = l.dx || l.dy || l.s !== 1;
+  el.style.transform = mexe ? `translate(${l.dx}px, ${l.dy}px) scale(${l.s}) ${el.dataset.tri}`.trim() : el.dataset.tri;
+  el.style.transformOrigin = mexe ? "center" : el.dataset.toi;
+}
 /** Posição original da foto no modelo (em %), para o ajuste começar de onde a arte já estava. */
 export function posicaoDoModelo(doc: Document, campo: string): { x: number; y: number } {
   const el = doc.querySelector<HTMLElement>(`[data-campo="${campo}"]`);
@@ -195,6 +218,7 @@ export function aplicar(doc: Document, m: Modelo, v: Valores): Promise<void> {
       const some = sem || (c.tipo !== "foto" && !val.trim());
       el.style.display = sem ? "none" : "";
       acompanhantes(doc, el, c.chave).forEach((a) => { a.style.display = some ? "none" : ""; });
+      aplicarLivre(el, lerLivre(v, c.chave), c.tipo !== "foto");
       if (c.tipo === "foto") {
         if (el.tagName === "IMG") { if (val) (el as HTMLImageElement).src = val; return; }
         // Sem foto (ou foto tirada): volta ao fundo do próprio modelo.

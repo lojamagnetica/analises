@@ -1,7 +1,8 @@
 "use client";
 
-// Kit da marca: a loja cadastra as cores, a logo e as fotos, e o Montador de carrossel passa a sair com a cara dela.
-// Fica em loja_montadores com a coleção "Kit da marca". A montagem de uma campanha (feita pela equipe) vem antes do kit.
+// Marca da loja (fonte única do Hub): logo, cores por papel, letra e perfil ficam em loja_marca_kit.identidade,
+// junto da paleta, das fontes e dos arquivos da página Marca. O Montador, as campanhas e as peças leem daqui.
+// As linhas antigas de loja_montadores (coleção "Kit da marca") ficaram só como histórico: o Hub não lê nem grava mais nelas.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Identidade, Montador } from "@/lib/montador";
 
@@ -18,19 +19,20 @@ export const PALETAS: Paleta[] = [
   { nome: "Terracota", cores: { fundo: "#FAF3EE", apoio: "#EED9CB", destaque: "#BC4914", texto: "#3B1D0F" } },
 ];
 
-export async function buscarKit(portalId: string) {
-  const { data } = await supabaseBrowser().from("loja_montadores").select("id, portal_id, colecao, liberado, identidade")
-    .eq("portal_id", portalId).eq("colecao", KIT).eq("ativo", true).limit(1);
-  return (data?.[0] as Montador | undefined) ?? null;
+/** A marca da loja no formato do Montador (id = portal_id). null: a loja ainda não salvou a marca. */
+export async function buscarKit(portalId: string): Promise<Montador | null> {
+  const { data } = await supabaseBrowser().from("loja_marca_kit").select("portal_id, identidade").eq("portal_id", portalId).maybeSingle();
+  const d = data as { portal_id: string; identidade: Identidade | null } | null;
+  return d?.identidade ? { id: d.portal_id, portal_id: d.portal_id, colecao: KIT, liberado: true, identidade: d.identidade } : null;
 }
 
-export async function salvarKit(portalId: string, id: string | null, identidade: Identidade) {
-  const sb = supabaseBrowser();
-  const r = id
-    ? await sb.from("loja_montadores").update({ identidade, updated_at: new Date().toISOString() }).eq("id", id).select("id").single()
-    : await sb.from("loja_montadores").insert({ portal_id: portalId, colecao: KIT, ativo: true, liberado: true, identidade }).select("id").single();
-  if (r.error) throw new Error(r.error.message);
-  return r.data.id as string;
+/** Salva a marca na fonte única (vale para o Hub inteiro). Confere a gravação: sem linha, é erro. */
+export async function salvarKit(portalId: string, _id: string | null, identidade: Identidade) {
+  const { data, error } = await supabaseBrowser().from("loja_marca_kit")
+    .upsert({ portal_id: portalId, identidade, updated_at: new Date().toISOString() }, { onConflict: "portal_id" }).select("portal_id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
+  return portalId;
 }
 
 /** Reduz a logo para no máximo 600 px e guarda como imagem PNG (mantém o fundo transparente). */

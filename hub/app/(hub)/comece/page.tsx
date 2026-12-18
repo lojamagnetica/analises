@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Titulo } from "@/components/Titulo";
+import { MinhaMarca } from "@/components/MinhaMarca";
+import { buscarKit } from "@/lib/kit";
 import { Carregando, primeiroNome, useDados, usePortal } from "@/lib/hub";
 import { BASE } from "@/lib/config";
 import { buscarVideo, idYoutube, marcarVideoVisto, salvarVideo, type VideoBoasVindas } from "@/lib/entrada";
@@ -18,6 +20,8 @@ const PASSOS = [
   { n: 1, titulo: "Assistir a este vídeo", abre: "Dados da loja e Minha equipe" },
   { n: 2, titulo: "Preencher os Dados da loja", abre: "Diagnóstico da loja, Gestão estratégica e Vendas" },
   { n: 3, titulo: "Cadastrar a sua equipe", abre: "Gestão de pessoas" },
+  // A marca não tem cadeado: identidade básica é liberada desde o primeiro dia (vale para o Montador e as peças).
+  { n: 4, titulo: "Cadastrar a sua marca", abre: "O Montador de carrossel já com a sua logo, cores e letra" },
 ];
 
 /** Vídeo de boas-vindas que vem junto com o Hub. A equipe pode trocar pelo link de outro vídeo. */
@@ -111,6 +115,8 @@ export default function Comece() {
   const [terminou, setTerminou] = useState(false);
   const [indo, setIndo] = useState(false);
   const { dados, recarregar } = useDados(async () => ({ v: await buscarVideo() }), []);
+  const { dados: kit, recarregar: recarregarKit } = useDados(() => buscarKit(portal.id), [portal.id]);
+  const [marcaAberta, setMarcaAberta] = useState(false);
   if (!dados) return <Carregando />;
   const v = dados.v ?? VIDEO_PADRAO;
   const visto = !!entrada?.video;
@@ -140,9 +146,9 @@ export default function Comece() {
           </button>
         </div>
         <div className="card">
-          <h3 style={{ marginTop: 0 }}>A sua entrada, em 3 passos</h3>
+          <h3 style={{ marginTop: 0 }}>A sua entrada, em 4 passos</h3>
           {PASSOS.map((p) => {
-            const feito = p.n === 1 ? visto : p.n === 2 ? !!entrada?.loja : !!entrada?.equipe;
+            const feito = p.n === 1 ? visto : p.n === 2 ? !!entrada?.loja : p.n === 3 ? !!entrada?.equipe : !!kit;
             return (
               <div key={p.n} className="marcar" style={{ cursor: "default", alignItems: "flex-start", gap: 12 }}>
                 <span className={`selo ${feito ? "feito" : "espera"}`}>{feito ? "✓" : p.n}</span>
@@ -150,7 +156,13 @@ export default function Comece() {
               </div>
             );
           })}
-          <p className="ajuda">Sempre abertos: Início, Como usar o Hub, Reuniões, Cursos e o Fale com a Camilla.</p>
+          {/* Passo 4 aqui mesmo, no fluxo da entrada: logo, cores, letra e foto da loja. Sem cadeado. */}
+          <div className="mt">
+            {!marcaAberta
+              ? <button type="button" className={`btn ${kit ? "s" : "p"} peq`} onClick={() => setMarcaAberta(true)}>{kit ? "Ver ou mudar a sua marca" : "Cadastrar a minha marca agora"}</button>
+              : <div className="card mt" style={{ background: "var(--bg)" }}><MinhaMarca portalId={portal.id} loja={portal.loja} compacto aoSalvar={() => { recarregarKit(); setMarcaAberta(false); }} /></div>}
+          </div>
+          <p className="ajuda">Sempre abertos: Início, Como usar o Hub, Reuniões, Cursos, a sua Marca e o Fale com a Camilla.</p>
           <div className="linha">
             {visto && <Link className="btn s peq" href="/inicio">Ir para o Início</Link>}
             <Link className="btn s peq" href="/guia">Como usar o Hub →</Link>

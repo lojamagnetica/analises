@@ -1081,7 +1081,9 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .side { background: radial-gradient(90% 40% at 0% 100%, rgba(255, 90, 31, .28), rgba(90, 15, 15, .25) 45%, transparent 75%), var(--side) !important; border-right: 1px solid rgba(255, 100, 40, .2); }
 :root[data-theme="dark"] .card, :root[data-theme="dark"] .atalho { border-color: #2A201D; background: linear-gradient(180deg, #121010, #0C0A0A); }
 :root[data-theme="dark"] .atalho.novo { background: linear-gradient(180deg, #1A0F0C, #0F0A09) !important; }
-:root[data-theme="dark"] body { background: radial-gradient(60% 45% at 100% 0%, rgba(255, 90, 31, .13), rgba(90, 15, 15, .10) 45%, transparent 70%) fixed, #070707; }
+/* Fundo das telas com degradê leve (laranja no canto de cima, vinho no de baixo) */
+html, body { background: radial-gradient(70% 55% at 100% 0%, rgba(255, 106, 26, .10), transparent 65%), radial-gradient(60% 50% at 0% 100%, rgba(154, 30, 20, .06), transparent 70%), linear-gradient(180deg, #FCFAF8 0%, #F8F4F1 100%) fixed; }
+:root[data-theme="dark"], :root[data-theme="dark"] body { background: radial-gradient(65% 50% at 100% 0%, rgba(255, 90, 31, .20), rgba(154, 30, 20, .10) 45%, transparent 70%), radial-gradient(55% 45% at 0% 100%, rgba(120, 20, 14, .22), transparent 70%), linear-gradient(180deg, #0A0808 0%, #060505 100%) fixed; }
 :root[data-theme="dark"] .atalho .quadrado, :root[data-theme="dark"] .quadrado { background: radial-gradient(120% 120% at 30% 20%, #5A200E 0%, #34100A 55%, #1A0807 100%) !important; border: 1px solid rgba(255, 110, 40, .45) !important; color: #FF7A3A !important; box-shadow: inset 0 1px 0 rgba(255, 170, 120, .18), 0 0 14px rgba(255, 90, 31, .4) !important; }
 :root[data-theme="dark"] .atalho.novo .quadrado { background: linear-gradient(135deg, #FF7A2A, #D8381A 55%, #6A1410) !important; color: #fff !important; }
 .side .logo svg { filter: drop-shadow(0 0 6px rgba(255, 90, 31, .65)) drop-shadow(0 0 14px rgba(255, 90, 31, .35)); }

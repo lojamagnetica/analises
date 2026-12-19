@@ -1,6 +1,6 @@
 // Recebimento do Respondi (webhook nativo, sem Zapier).
 // Endereço: .../functions/v1/respondi?f=<funil>&k=<chave>. O Respondi manda um POST com JSON (form + respondent + answers).
-// O Respondi não assina o envio, então a chave vai no próprio endereço (hub_config 'respondi_webhook_chave').
+// O Respondi não assina o envio, então a chave vai no próprio endereço (tabela respondi_chave, só a equipe lê).
 // Toda a regra (lead na etapa certa, sem duplicar pelo WhatsApp, tarefa do dono, temperatura) fica no banco: respondi_receber().
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -12,8 +12,8 @@ Deno.serve(async (req) => {
   if (req.method === "GET") return json({ ok: true, mensagem: "Endereço do Respondi no Hub. O formulário manda as respostas por POST." });
   if (req.method !== "POST") return json({ ok: false }, 405);
 
-  const { data: cfg } = await sb.from("hub_config").select("valor").eq("chave", "respondi_webhook_chave").maybeSingle();
-  const chave = typeof cfg?.valor === "string" ? cfg.valor : "";
+  const { data: cfg } = await sb.from("respondi_chave").select("chave").eq("id", 1).maybeSingle();
+  const chave = cfg?.chave ?? "";
   if (!chave || u.searchParams.get("k") !== chave) return json({ ok: false, erro: "chave inválida" }, 401);
 
   const funil = (u.searchParams.get("f") ?? "").trim();

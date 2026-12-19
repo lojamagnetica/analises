@@ -216,9 +216,9 @@ export async function buscarRecebimento() {
   const sb = supabaseBrowser();
   const [{ data: funis }, { data: cfg }] = await Promise.all([
     sb.from("respondi_funis").select("funil, rotulo, dono, revisa, ativo, form_nome, ultima_em, recebidas").order("rotulo"),
-    sb.from("hub_config").select("valor").eq("chave", "respondi_webhook_chave").maybeSingle(),
+    sb.from("respondi_chave").select("chave").eq("id", 1).maybeSingle(),
   ]);
-  const chave = typeof cfg?.valor === "string" ? cfg.valor : "";
+  const chave = (cfg?.chave as string | undefined) ?? "";
   return { funis: (funis ?? []) as Funil[], chave };
 }
 

@@ -1,7 +1,8 @@
 -- Recebimento do Respondi (webhook nativo, sem Zapier): cada resposta vira lead na etapa Novo,
 -- com o funil de origem, sem duplicar quem já é lead (conferência pelo WhatsApp) e com a tarefa de contato
 -- criada para quem é dono do produto. Estrutura comercial: só Camilla e Claudia (sócias).
--- O endereço é a função "respondi" (sem login) com ?f=<funil>&k=<chave>. A chave fica em hub_config.
+-- O endereço é a função "respondi" (sem login) com ?f=<funil>&k=<chave>. A chave fica em respondi_chave (só a equipe lê;
+-- hub_config é aberto para leitura, por isso a chave não fica lá).
 -- Cada funil só cria lead e tarefa quando está ligado (respondi_funis.ativo). Desligado, a resposta fica guardada
 -- nas iscas, sem lead nem tarefa, para não perder nada.
 set lock_timeout = '8s';
@@ -19,7 +20,6 @@ create table if not exists public.respondi_funis (
   recebidas  int not null default 0
 );
 alter table public.respondi_funis enable row level security;
-drop policy if exists respondi_funis_equipe on public.respondi_funis;
 create policy respondi_funis_equipe on public.respondi_funis for all using (public.is_equipe()) with check (public.is_equipe());
 grant select, insert, update, delete on public.respondi_funis to authenticated;
 
@@ -60,14 +60,18 @@ create table if not exists public.formacao_inscritos (
 );
 create unique index if not exists formacao_inscritos_unico on public.formacao_inscritos (evento, lead_id);
 alter table public.formacao_inscritos enable row level security;
-drop policy if exists formacao_inscritos_equipe on public.formacao_inscritos;
 create policy formacao_inscritos_equipe on public.formacao_inscritos for all using (public.is_equipe()) with check (public.is_equipe());
 grant select, insert, update, delete on public.formacao_inscritos to authenticated;
 
--- 4) Chave do endereço (gerada uma vez)
-insert into public.hub_config (chave, valor)
-values ('respondi_webhook_chave', to_jsonb(encode(extensions.gen_random_bytes(18), 'hex')))
-on conflict (chave) do nothing;
+-- 4) Chave do endereço (gerada uma vez; só a equipe lê, anon não)
+create table if not exists public.respondi_chave (id int primary key default 1 check (id = 1), chave text not null);
+alter table public.respondi_chave enable row level security;
+create policy respondi_chave_equipe on public.respondi_chave for select using (public.is_equipe());
+grant select on public.respondi_chave to authenticated;
+revoke all on public.respondi_chave from anon;
+insert into public.respondi_chave (id, chave) values (1, encode(extensions.gen_random_bytes(18), 'hex')) on conflict (id) do nothing;
+-- (uma primeira versão gravou a chave em hub_config; foi sobrescrita)
+update public.hub_config set valor = to_jsonb('movida para respondi_chave'::text) where chave = 'respondi_webhook_chave';
 
 -- 5) Ajudantes
 create or replace function public.txt_simples(t text) returns text language sql immutable as $$
@@ -80,11 +84,21 @@ create or replace function public.zap_normal(t text) returns text language sql i
   from (select ltrim(regexp_replace(coalesce(t, ''), '\D', '', 'g'), '0') d) x
 $$;
 
-/** Mesma pessoa pelo WhatsApp: compara DDD + os 8 últimos dígitos (ignora o 9 a mais e o 55). */
+/** Mesma pessoa pelo WhatsApp: DDD + os 8 últimos dígitos (ignora o 55, o 0 do começo e o 9 a mais). */
 create or replace function public.zap_chave(t text) returns text language sql immutable as $$
-  select case when length(z) >= 10 then substr(z, length(z) - 9, 2) || right(z, 8) else null end
-  from (select regexp_replace(coalesce(t, ''), '\D', '', 'g') z) x
+  select case when length(y) in (10, 11) then left(y, 2) || right(y, 8) else null end
+  from (select case when length(z) >= 12 and z like '55%' then substr(z, 3) else z end y
+        from (select ltrim(regexp_replace(coalesce(t, ''), '\D', '', 'g'), '0') z) a) b
 $$;
+
+/** Data do Respondi: sem fuso no texto, vale o horário de Recife. */
+create or replace function public.respondi_data(t text) returns timestamptz language plpgsql stable as $$
+begin
+  if t is null or trim(t) = '' then return now(); end if;
+  if t ~ '(Z|[+-]\d{2}:?\d{2})$' then return t::timestamptz; end if;
+  return (t::timestamp) at time zone 'America/Recife';
+exception when others then return now();
+end $$;
 
 /** Faixa de faturamento da aplicação da consultoria → temperatura. */
 create or replace function public.temperatura_faixa(t text) returns text language plpgsql immutable as $$
@@ -105,11 +119,12 @@ end $$;
 -- 6) O recebimento
 create or replace function public.respondi_receber(p jsonb, p_funil text)
 returns jsonb language plpgsql security definer set search_path = public, extensions as $$
+#variable_conflict use_column
 declare
   f public.respondi_funis%rowtype;
   resp jsonb := coalesce(p->'respondent', '{}'::jsonb);
-  form_id text := coalesce(p#>>'{form,form_id}', p#>>'{form,id}');
-  form_nome text := coalesce(p#>>'{form,form_name}', p#>>'{form,name}', 'Respondi');
+  v_form_id text := coalesce(p#>>'{form,form_id}', p#>>'{form,id}');
+  v_form_nome text := coalesce(p#>>'{form,form_name}', p#>>'{form,name}', 'Respondi');
   rid text := coalesce(resp->>'respondent_id', resp->>'id');
   quando timestamptz;
   pares jsonb := '[]'::jsonb;   -- [{q, a}]
@@ -123,8 +138,7 @@ begin
   select * into f from public.respondi_funis where funil = p_funil;
   if not found then return jsonb_build_object('ok', false, 'erro', 'funil desconhecido'); end if;
 
-  begin quando := (resp->>'date')::timestamptz; exception when others then quando := now(); end;
-  if quando is null then quando := now(); end if;
+  quando := public.respondi_data(resp->>'date');
 
   -- Respostas: raw_answers (título + resposta) ou answers (pergunta: resposta), onde vier.
   if jsonb_typeof(coalesce(resp->'raw_answers', p->'raw_answers')) = 'array' then
@@ -169,13 +183,13 @@ begin
 
   -- Guarda a resposta (aparece nas Iscas). A mesma resposta reenviada pelo Respondi não entra duas vezes.
   insert into public.iscas_respostas (isca, chave, respondido_em, nome, whatsapp, instagram, funcionarios, faturamento, desafio, motivo, extras, bruto, funil, via)
-  values (form_nome, 'respondi:' || coalesce(rid, md5(p::text)), quando, nome, zap, nullif(insta, ''), func, fat, desafio, motivo, extras, bruto, p_funil, 'webhook')
+  values (v_form_nome, 'respondi:' || coalesce(rid, md5(p::text)), quando, nome, zap, nullif(insta, ''), func, fat, desafio, motivo, extras, bruto, p_funil, 'webhook')
   on conflict (isca, chave) do nothing
   returning id into resposta_id;
   if resposta_id is null then return jsonb_build_object('ok', true, 'resultado', 'já recebida'); end if;
 
   update public.respondi_funis set recebidas = recebidas + 1, ultima_em = now(),
-    form_id = coalesce(respondi_funis.form_id, respondi_receber.form_id), form_nome = respondi_receber.form_nome
+    form_id = coalesce(form_id, v_form_id), form_nome = v_form_nome
   where funil = p_funil;
 
   if not f.ativo then
@@ -202,7 +216,7 @@ begin
     insert into public.leads (nome, loja, whatsapp, instagram, origem, etapa, responsavel, proximo_contato, obs, criado_por, funil, temperatura, prioridade, revisar_por, resposta_id)
     values (coalesce(nome, 'Sem nome (Respondi)'), loja, zap, nullif(insta, ''), f.rotulo, 'Novo', dono_nome,
       case when temp = 'frio' then null else hoje end,
-      concat_ws(E'\n', 'Respondeu "' || form_nome || '" em ' || to_char(quando at time zone 'America/Recife', 'DD/MM HH24:MI') || '.',
+      concat_ws(E'\n', 'Respondeu "' || v_form_nome || '" em ' || to_char(quando at time zone 'America/Recife', 'DD/MM HH24:MI') || '.',
         case when fat is not null then 'Faturamento: ' || fat end, case when investe is not null then 'Consigo investir: ' || investe end,
         case when desafio is not null then 'Desafio: ' || desafio end),
       'Respondi', p_funil, temp, prio, revisor_nome, resposta_id)
@@ -210,7 +224,7 @@ begin
     novo := true;
   else
     update public.leads set
-      obs = concat_ws(E'\n', obs, 'Respondeu "' || form_nome || '" em ' || to_char(quando at time zone 'America/Recife', 'DD/MM HH24:MI') || '.'
+      obs = concat_ws(E'\n', obs, 'Respondeu "' || v_form_nome || '" em ' || to_char(quando at time zone 'America/Recife', 'DD/MM HH24:MI') || '.'
         || case when fat is not null then ' Faturamento: ' || fat || '.' else '' end || case when investe is not null then ' Consigo investir: ' || investe || '.' else '' end),
       funil = coalesce(funil, p_funil),
       temperatura = case when temp is null then temperatura when temperatura = 'quente' or (temperatura = 'morno' and temp = 'frio') then temperatura else temp end,
@@ -242,8 +256,9 @@ begin
                                       when 'morno' then 'Consultoria morna: chamar ' || lead.nome || ' (' || coalesce(fat, '') || ')' end
     when 'palestras' then 'Palestra/workshop para marca: primeiro contato com ' || lead.nome || coalesce(' (' || loja || ')', '') || '. A proposta final passa pela Camilla'
     when 'direct' then 'Palavra-chave do direct: chamar ' || lead.nome
-    else 'Isca "' || form_nome || '": chamar ' || lead.nome end;
-  if tarefa is not null and dono is not null then
+    else 'Isca "' || v_form_nome || '": chamar ' || lead.nome end;
+  -- Já tem tarefa aberta para esse lead com a mesma dona: não cria outra.
+  if tarefa is not null and dono is not null and not exists (select 1 from public.equipe_lembretes el where el.link = ('/equipe/comercial/leads?lead=' || lead.id) and el.responsavel = dono and not el.feito) then
     insert into public.equipe_lembretes (texto, quando, responsavel, criado_por, link) values (tarefa, hoje, dono, 'Respondi', link);
   end if;
 
@@ -257,3 +272,5 @@ begin
   return jsonb_build_object('ok', true, 'resultado', resultado, 'lead_id', lead.id, 'temperatura', temp, 'prioridade', prio);
 end $$;
 revoke all on function public.respondi_receber(jsonb, text) from public, anon, authenticated;
+grant execute on function public.respondi_receber(jsonb, text) to service_role;
+grant select on public.respondi_chave to service_role;

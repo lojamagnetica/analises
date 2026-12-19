@@ -20,6 +20,7 @@ import { marcarVisto } from "@/lib/atalho-novo";
 import { gravarAtalhoVisto } from "@/lib/atalho-visto";
 import { exibirLoja } from "@/lib/nome-loja";
 import { usePlanoMensal } from "@/lib/plano-mensal";
+import { buscarEstadosDaLoja, fechadaPorEstado, paginaDoPasso, PASSO_DA_AREA, type AreaEstado } from "@/lib/liberacoes";
 
 /** Páginas que abrem mesmo antes do vídeo de boas-vindas. */
 const ANTES_DO_VIDEO = ["/comece", "/guia", "/conta", "/sem-portal"];
@@ -38,7 +39,17 @@ function Casca({ children }: { children: React.ReactNode }) {
   const entReal = !equipe && hub.portal && !hub.soCaixa ? hub.entrada : null;
   // Demonstração do onboarding: o vídeo de boas-vindas não trava as telas (a Claudia mostra cada etapa).
   const demo = emDemonstracao();
-  const ent = entReal && demo ? { ...entReal, video: true } : entReal;
+  // Estado por área (liberações, dez/2026): a loja que tem os estados gravados deixa de usar o "Liberar tudo" e a trava
+  // do Diagnóstico; cada área abre pelo seu estado. Sem estados gravados, tudo segue como antes.
+  const [estados, setEstados] = useState<AreaEstado[] | null>(null);
+  const idLoja = !equipe && !hub.soCaixa ? hub.portal?.id : undefined;
+  useEffect(() => {
+    if (!idLoja) { setEstados(null); return; }
+    buscarEstadosDaLoja(idLoja).then(setEstados).catch(() => setEstados(null));
+  }, [idLoja]);
+  const porEstado = estados?.length ? new Map(estados.map((e) => [e.area, e])) : null;
+  const entBase = entReal && demo ? { ...entReal, video: true } : entReal;
+  const ent = entBase && porEstado ? { ...entBase, livre: true } : entBase;
   // Fora do onboarding a página fechada mostra o caminho até o Diagnóstico.
   const req = requisito(caminho) ?? (ent && !podeAbrir(caminho, ent) ? "diagnostico" : null);
   const semVideo = !!ent && !ent.video && !ent.livre && !ANTES_DO_VIDEO.some((b) => caminho.startsWith(b));
@@ -82,6 +93,16 @@ function Casca({ children }: { children: React.ReactNode }) {
     // Cadeado de um item só (a área aberta, menos este item): menu_trancado guarda o caminho da página.
     : !equipe && hub.portal?.menu_trancado?.includes(caminho.replace(/\/$/, "")) ? { rotulo: "Esta página" } : null;
 
+  // A área desta página pelo estado: falta da loja = cartão com o passo; falta da equipe ou "não se aplica" = a loja não vê.
+  const areaAqui = porEstado && hub.portal && requisito(caminho) !== null && !paginaDoPasso(caminho)
+    ? areaDaPagina(grupos(false, true, hub.persFaltam, hub.portal.tipo === "Consultoria", hub.estudio, hub.portal.tipo === "Curso", hub.portal.canais ?? [], false, false, false, false,
+        { extras: hub.portal.menu_extra ?? [], areaCampanhas: !!hub.portal.area_campanhas, vendaDiaria: !!hub.portal.venda_diaria }), caminho)
+    : undefined;
+  const estadoAqui = areaAqui ? porEstado?.get(areaAqui.id) : undefined;
+  const fechadaAqui = fechadaPorEstado(estadoAqui);
+  useEffect(() => { if (fechadaAqui === "some") router.replace("/inicio"); }, [fechadaAqui, router]);
+  const ocultosPorEstado = porEstado ? [...porEstado.values()].filter((e) => fechadaPorEstado(e) === "some").map((e) => e.area) : [];
+
   const trava = (href: string) => {
     if (!equipe && hub.portal && areaFechada(href)) return true;
     if (!ent) return false;
@@ -124,7 +145,7 @@ function Casca({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app">
-      <Menu canais={hub.portal?.canais ?? []} trancados={equipe ? [] : hub.portal?.menu_trancado ?? []} cursoFechado={cursoFechado && hub.portal?.tipo !== "Curso"} ocultos={[...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"])]} equipe={equipe} temPortal={!!hub.portal} consultoria={hub.portal?.tipo === "Consultoria"} estudio={hub.estudio} aprova={hub.aprova} monta={hub.monta} conversas={hub.conversas} calendario={!!hub.perfilConteudo} soCurso={hub.portal?.tipo === "Curso"} persFaltam={hub.persFaltam} trava={trava} semComece={completa && !!ent} soEnvio={onboarding} semEquipe={!!hub.portal?.sem_equipe} apoioConteudo={hub.portal?.apoio_conteudo} vendaDiaria={!!hub.portal?.venda_diaria} extras={hub.portal?.menu_extra ?? []} areaCampanhas={!!hub.portal?.area_campanhas} planoMensal={planoMensal}
+      <Menu canais={hub.portal?.canais ?? []} trancados={equipe ? [] : hub.portal?.menu_trancado ?? []} cursoFechado={cursoFechado && hub.portal?.tipo !== "Curso"} ocultos={[...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"]), ...ocultosPorEstado]} equipe={equipe} temPortal={!!hub.portal} consultoria={hub.portal?.tipo === "Consultoria"} estudio={hub.estudio} aprova={hub.aprova} monta={hub.monta} conversas={hub.conversas} calendario={!!hub.perfilConteudo} soCurso={hub.portal?.tipo === "Curso"} persFaltam={hub.persFaltam} trava={trava} semComece={completa && !!ent} soEnvio={onboarding} semEquipe={!!hub.portal?.sem_equipe} apoioConteudo={hub.portal?.apoio_conteudo} vendaDiaria={!!hub.portal?.venda_diaria} extras={hub.portal?.menu_extra ?? []} areaCampanhas={!!hub.portal?.area_campanhas} planoMensal={planoMensal}
         nome={hub.apresentacao ? (hub.portal?.responsavel || exibirLoja(hub.portal?.loja) || "") : hub.nome} email={hub.apresentacao ? "" : hub.email} foto={hub.apresentacao ? null : hub.foto} />
       <div className="main">
         {hub.comoCs && (
@@ -170,7 +191,13 @@ function Casca({ children }: { children: React.ReactNode }) {
               ))}
             </div>
           )}
-          {destino || semVideo ? <Carregando /> : travado && ent && req ? <Bloqueado req={req} entrada={ent} faltamEtapas={hub.persFaltam} /> : areaTrancada ? (
+          {destino || semVideo || fechadaAqui === "some" ? <Carregando /> : fechadaAqui === "loja" && estadoAqui ? (
+            <div className="card card-borda" style={{ ["--c" as string]: "var(--acento)", marginTop: 24 }}>
+              <h2 style={{ marginTop: 0 }}>Para esta parte funcionar, falta um passo seu</h2>
+              <p style={{ margin: "0 0 12px" }}>{estadoAqui.passo_loja || estadoAqui.falta}</p>
+              {PASSO_DA_AREA[estadoAqui.area] && <Link className="btn p" href={PASSO_DA_AREA[estadoAqui.area].href}>{PASSO_DA_AREA[estadoAqui.area].botao}</Link>}
+            </div>
+          ) : travado && ent && req ? <Bloqueado req={req} entrada={ent} faltamEtapas={hub.persFaltam} /> : areaTrancada ? (
             <div className="card" style={{ textAlign: "center", padding: 40, marginTop: 24 }}>
               <div style={{ display: "grid", placeItems: "center", color: "var(--red)" }}><Icone nome="lock" tamanho={40} /></div>
               <h2 style={{ margin: "8px 0" }}>{areaTrancada.rotulo} abre em breve</h2>

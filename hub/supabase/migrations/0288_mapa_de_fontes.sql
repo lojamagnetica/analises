@@ -33,3 +33,8 @@ create table if not exists public.loja_manual_semana (
 );
 alter table public.loja_manual_semana enable row level security;
 create policy loja_manual_semana_portal on public.loja_manual_semana for all to authenticated using (public.pode_ver(portal_id)) with check (public.pode_ver(portal_id));
+
+-- 19/12/2026: medida do crediário do Contrato de Foco por loja (onde o Foco mede diferente do padrão, vale o Foco).
+-- hub_config 'crediario_medida_foco' = { portal_id: 'recebido_do_vendido' }; sem registro = regra de 5% do Fechamento.
+-- insert into hub_config (chave, valor) values ('crediario_medida_foco', '{"<portal_id>":"recebido_do_vendido"}')
+--   on conflict (chave) do update set valor = hub_config.valor || excluded.valor;

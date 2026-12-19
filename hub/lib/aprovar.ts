@@ -11,6 +11,7 @@ import { nomeMes } from "@/lib/plano-mes";
 import { semanaDe } from "@/lib/leitura";
 import { exibirLoja } from "@/lib/nome-loja";
 import { idade } from "@/lib/diagnostico-preparo";
+import { idadeUtil, naturezaDe, type Natureza } from "@/lib/liberacoes";
 
 const AREAS: Record<string, string> = { estoque: "Estoque", compras: "Compras", linhas: "Linhas", fornecedores: "Fornecedores" };
 
@@ -24,10 +25,18 @@ export type ItemAprovar = {
   /** "compromisso": tarefa que a Camilla mesma ficou de fazer (Meus compromissos). Sem isso: revisar e liberar. */
   fila?: "compromisso";
   atrasado?: boolean;
+  /** A natureza do item (lib/liberacoes): cada uma tem a sua tela e o seu contador, nunca somados. */
+  natureza?: Natureza;
+  /** Idade em dias úteis (assinatura): 3 = destaque, 5 = estouro de prazo. */
+  idadeN?: number; destaque?: boolean; estouro?: boolean;
 };
 
-/** As duas filas nunca somam num número só: revisar conteúdo (assinatura) é uma coisa, executar tarefa é outra. */
-export const paraRevisar = (itens: ItemAprovar[]) => itens.filter((i) => i.fila !== "compromisso");
+/** Revisar e liberar da Camilla: SÓ o que espera a assinatura dela (o operacional é da Claudia, a rotina se libera sozinha). */
+export const paraRevisar = (itens: ItemAprovar[]) => itens.filter((i) => i.natureza === "assinatura");
+/** Decisões que a Claudia passou para a Camilla. */
+export const decisoes = (itens: ItemAprovar[]) => itens.filter((i) => i.natureza === "decisao");
+/** Combinados em rascunho (fila do Caso 5, contada à parte). */
+export const combinadosParaRevisar = (itens: ItemAprovar[]) => itens.filter((i) => i.natureza === "combinado" && i.fila !== "compromisso");
 export const meusCompromissos = (itens: ItemAprovar[]) => itens.filter((i) => i.fila === "compromisso");
 
 export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativos: Map<string, string> }> {
@@ -169,5 +178,12 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
       liberar: async () => { const { error } = await sb.from("equipe_lembretes").update({ feito: true }).eq("id", p.id); if (error) throw new Error(error.message); },
     }));
   }
-  return { itens, ativos };
+  // Cada item ganha a natureza dele e, na assinatura, a idade (3 dias úteis = destaque; 5 = estouro, topo do Meu dia).
+  const comNatureza = itens.map((i) => {
+    const natureza: Natureza = i.fila === "compromisso" ? "combinado" : naturezaDe(i.tipo);
+    if (natureza !== "assinatura" || !i.quando) return { ...i, natureza };
+    const id = idadeUtil(i.quando);
+    return { ...i, natureza, idadeN: id.n, destaque: id.destaque, estouro: id.estouro || !!i.atrasado };
+  });
+  return { itens: comNatureza, ativos };
 }

@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
-import { CAMPOS, STATUS_INSCRITO, buscarInscritos, buscarRecebimento, enderecoWebhook, excluirInscrito, ligarFunil, mudarInscrito, buscarRespostas, importarRespostas, lerArquivo, lerCsv, montarRespostas, nomeDaIsca, ordemFaixa, paraCsv, sugerirMapa, type Campo, type Resposta } from "@/lib/iscas";
+import { CAMPOS, buscarRecebimento, enderecoWebhook, ligarFunil, buscarRespostas, importarRespostas, lerArquivo, lerCsv, montarRespostas, nomeDaIsca, ordemFaixa, paraCsv, sugerirMapa, type Campo, type Resposta } from "@/lib/iscas";
 import { PERIODOS, intervalo, type Periodo } from "@/lib/gestao-clientes";
 import { chaveDia } from "@/lib/agenda";
 import { normalizar } from "@/lib/agenda-regras";
@@ -149,38 +149,12 @@ function Recebimento() {
   );
 }
 
-/** Inscritos da Formação Gerencial Presencial (chegam do formulário de inscrição). */
+/** As inscritas da Formação Presencial ficam na área do evento (uma lista só). */
 function Inscritos() {
-  const { dados, recarregar } = useDados(buscarInscritos, []);
-  const [erro, setErro] = useState("");
-  if (!dados || dados.length === 0) return null;
-  const mudar = async (id: string, status: string) => { setErro(""); try { await mudarInscrito(id, { status }); recarregar(); } catch (e) { setErro((e as Error).message); } };
-  const excluir = async (id: string, nome: string) => {
-    if (!(await confirmar(`Excluir ${nome} da lista de inscritos?`))) return;
-    try { await excluirInscrito(id); recarregar(); } catch (e) { setErro((e as Error).message); }
-  };
-  const ativos = dados.filter((i) => i.status !== "Cancelada");
   return (
-    <div className="card mb tabela-wrap">
-      <h2>Inscritos da Formação Presencial (Recife)</h2>
-      <p className="ajuda" style={{ marginTop: 0 }}>{ativos.length} {ativos.length === 1 ? "inscrito" : "inscritos"} · {dados.filter((i) => i.status === "Pago").length} pagos. A Claudia confirma a vaga e o pagamento.</p>
-      {erro && <div className="aviso mb">{erro}</div>}
-      <table className="tabela">
-        <thead><tr><th>Data</th><th>Quem</th><th>Situação</th><th></th></tr></thead>
-        <tbody>
-          {dados.map((i) => (
-            <tr key={i.id}>
-              <td style={{ whiteSpace: "nowrap" }}>{dataCurta(i.created_at)}</td>
-              <td><b>{i.nome}</b><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{i.whatsapp ?? ""}</div></td>
-              <td><select aria-label={`Situação de ${i.nome}`} value={i.status} onChange={(e) => mudar(i.id, e.target.value)}>{STATUS_INSCRITO.map((s) => <option key={s}>{s}</option>)}</select></td>
-              <td style={{ whiteSpace: "nowrap" }}>
-                {i.lead_id && <Link className="btn s peq" href={`/equipe/comercial/leads?lead=${i.lead_id}`}>Ver lead</Link>}{" "}
-                <button type="button" className="btn s peq" onClick={() => excluir(i.id, i.nome)}>Excluir</button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="card mb linha entre">
+      <span><b>Inscritas da Formação Presencial (Recife)</b><br /><small className="mudo">A lista, os pagamentos e o planejamento ficam na área do evento.</small></span>
+      <Link className="btn s peq" href="/empresa/formacao">Abrir a Formação Presencial</Link>
     </div>
   );
 }

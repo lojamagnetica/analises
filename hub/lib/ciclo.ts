@@ -11,6 +11,12 @@ export type Missao = { semana: number; titulo: string; oque: string; link?: stri
 export type Ciclo = {
   portal_id: string; inicio: string; semanas: number; marcos: Marco[]; missoes: Missao[];
   ritual: Record<string, string[]>; liberado: boolean;
+  /** O número que se acompanha toda semana (checklist do Placar): nome, meta e o valor de cada semana (chave = início da semana). */
+  numero_semana?: { nome?: string; meta?: string; unidade?: string; valores?: Record<string, string> } | null;
+  /** Meta de cada vendedora no ciclo. */
+  metas_vendedora?: { pessoa: string; meta: string }[] | null;
+  /** Quem responde pelo Placar na loja. */
+  responsavel?: string | null;
 };
 
 /** Os passos do ritual de segunda (30 minutos), iguais para todas as lojas. */
@@ -58,8 +64,9 @@ export async function salvarRitual(portalId: string, segunda: string, itens: str
   if (error) throw new Error("Não deu para salvar. Confira a internet e tente de novo.");
 }
 
-/** Só a equipe da Camilla: grava o ciclo inteiro (marcos, missões, início e se a loja já vê). */
-export async function salvarCiclo(c: Omit<Ciclo, "ritual"> & { ritual?: Ciclo["ritual"] }) {
+/** Só a equipe: grava o ciclo (marcos, missões, início, número da semana, metas e responsável).
+ *  "A loja vê" não passa por aqui: é a liberação pelo checklist (lib/liberacoes). */
+export async function salvarCiclo(c: Omit<Ciclo, "ritual" | "liberado"> & { ritual?: Ciclo["ritual"] }) {
   const { error } = await sb().from("loja_ciclo").upsert({ ...c, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
 }
@@ -80,3 +87,11 @@ export const textoEmMissoes = (t: string): Missao[] =>
     const [semana, titulo, oque, link] = l.split("|").map((x) => x.trim());
     return { semana: Number(semana) || 1, titulo: titulo ?? "", oque: oque ?? "", ...(link ? { link } : {}) };
   });
+
+/** O início de cada semana do ciclo até hoje (a mesma conta do checklist no banco). */
+export function semanasPassadas(c: Pick<Ciclo, "inicio" | "semanas">, dia = hoje()) {
+  const n = Math.min(c.semanas, Math.max(0, Math.floor((Date.parse(`${dia}T12:00:00Z`) - Date.parse(`${c.inicio}T12:00:00Z`)) / (7 * 86400000))));
+  return Array.from({ length: n }, (_, i) => somarDias(c.inicio, i * 7));
+}
+export const metasEmTexto = (ms: { pessoa: string; meta: string }[]) => ms.map((m) => `${m.pessoa} | ${m.meta}`).join("\n");
+export const textoEmMetas = (t: string) => t.split("\n").map((l) => l.split("|").map((x) => x.trim())).filter(([p, m]) => p && m).map(([pessoa, meta]) => ({ pessoa, meta }));

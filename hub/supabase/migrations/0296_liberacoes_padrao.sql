@@ -173,3 +173,45 @@ end $$;
 grant execute on function public.checklist_operacional(text, text) to authenticated;
 grant execute on function public.liberar_operacional(text, text) to authenticated;
 grant execute on function public.recolher_liberacao(uuid, text) to authenticated;
+
+-- 8) Liberar uma área (trilha de montagem): só com a fonte da área fora de "sem fonte" no mapa registrado.
+--    A tela confere também a fonte deduzida (lib/fontes); o banco confere o que foi registrado. Fica no registro e a Camilla pode recolher.
+create or replace function public.liberar_area(p_portal uuid, p_area text)
+returns uuid language plpgsql security definer set search_path = public as $$
+declare reg uuid; nome text; frentes text[]; n int;
+begin
+  if not public.pode_montar() then raise exception 'Só a equipe que monta libera.'; end if;
+  frentes := case p_area when 'gestao' then array['vendas'] when 'estoque' then array['estoque'] when 'clientes' then array['clientes'] else array[]::text[] end;
+  if exists (select 1 from loja_fontes f where f.portal_id = p_portal and f.frente = any(frentes) and f.estado = 'sem_fonte') then
+    raise exception 'A fonte desta área está "sem fonte" no mapa da loja: ative a fonte antes de liberar.';
+  end if;
+  update loja_area_estado set estado = 'liberada', falta = null, falta_de = null, passo_loja = null, atualizado_por = auth.uid(), atualizado_em = now()
+    where portal_id = p_portal and area = p_area and estado in ('nao_montada', 'em_montagem');
+  get diagnostics n = row_count;
+  if n = 0 then raise exception 'Nada mudou: a área não está em montagem.'; end if;
+  select coalesce(nullif(p.nome, ''), p.email) into nome from perfis p where p.id = auth.uid();
+  insert into liberacoes_registro (natureza, tipo, item_id, portal_id, titulo, liberado_por_nome)
+    values ('operacional', 'area', p_area, p_portal, 'Área: ' || p_area, nome) returning id into reg;
+  return reg;
+end $$;
+grant execute on function public.liberar_area(uuid, text) to authenticated;
+
+-- Recolher uma área volta para "em montagem" (falta da equipe: a loja deixa de ver).
+create or replace function public.recolher_liberacao(p_registro uuid, p_motivo text default null)
+returns void language plpgsql security definer set search_path = public as $$
+declare l liberacoes_registro; n int;
+begin
+  if not public.pode_aprovar() then raise exception 'Só a Camilla recolhe.'; end if;
+  select * into l from liberacoes_registro where id = p_registro;
+  if not found then raise exception 'Liberação não encontrada.'; end if;
+  if l.recolhido_em is not null then raise exception 'Já foi recolhida.'; end if;
+  if l.tipo = 'placar' then update loja_ciclo set liberado = false, updated_at = now() where portal_id = l.item_id::uuid;
+  elsif l.tipo = 'campanha' then update loja_campanhas set status = 'rascunho', updated_at = now() where id = l.item_id::uuid;
+  elsif l.tipo = 'reuniao_gestao' then update loja_reunioes set dados = coalesce(dados, '{}'::jsonb) || '{"validado": false}'::jsonb where id = l.item_id::uuid;
+  elsif l.tipo = 'area' then update loja_area_estado set estado = 'em_montagem', falta = coalesce(p_motivo, 'Recolhida pela Camilla'), falta_de = 'equipe', atualizado_por = auth.uid(), atualizado_em = now()
+    where portal_id = l.portal_id and area = l.item_id;
+  end if;
+  get diagnostics n = row_count;
+  if n = 0 then raise exception 'Nada mudou no banco.'; end if;
+  update liberacoes_registro set recolhido_por = auth.uid(), recolhido_em = now(), motivo_recolher = p_motivo where id = p_registro;
+end $$;

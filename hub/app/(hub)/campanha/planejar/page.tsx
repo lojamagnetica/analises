@@ -2,6 +2,7 @@
 
 // Planejador de campanha (Vendas): Dia D, antecipação e janela da oferta. O Hub monta a régua e o quadro dos dias
 // e salva como campanha em rascunho; a Camilla revisa em "Para revisar" e libera, e ela vira a "Sua campanha".
+import { liberarOperacional } from "@/lib/liberacoes";
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -31,7 +32,7 @@ function Opcoes({ valor, opcoes, mudar, outro, min, max }: { valor: number; opco
 
 export default function Planejador() {
   const { portal, equipe } = usePortal();
-  const { aprova } = useEquipe();
+  const { monta } = useEquipe();
   const { dados: lista, recarregar } = useDados(() => buscarPlanejadas(portal.id), [portal.id]);
   const [id, setId] = useState<string | null>(null);
   const [p, setP] = useState<Plano | null>(null);
@@ -82,8 +83,8 @@ export default function Planejador() {
   };
   const liberar = async () => {
     if (!id || !(await confirmar(`Liberar "${p.nome}" para a loja? Ela passa a ver em Sua campanha.`))) return;
-    const { error } = await supabaseBrowser().from("loja_campanhas").update({ status: "liberada", aprovada_em: hoje() }).eq("id", id);
-    if (error) setErro(error.message); else { await recarregar(); setMsg("Liberada para a loja."); }
+    // Trilha de montagem: o Hub confere o checklist (datas, passos, nenhum [colchete] por preencher) e registra quem liberou.
+    try { await liberarOperacional("campanha", id); await recarregar(); setMsg("Liberada para a loja."); } catch (e) { setErro((e as Error).message); }
   };
 
   return (
@@ -188,7 +189,7 @@ export default function Planejador() {
       <div className="linha mt" style={{ gap: 10, flexWrap: "wrap" }}>
         {!travada && <button type="button" className="btn p" disabled={!p.nome.trim()} onClick={salvar}>{id ? "Salvar as mudanças" : "Salvar a campanha"}</button>}
         {id && atual?.status === "rascunho" && <button type="button" className="btn s" onClick={excluir}>Excluir</button>}
-        {equipe && aprova && id && atual?.status === "rascunho" && <button type="button" className="btn s" onClick={liberar}>Liberar para a loja</button>}
+        {equipe && monta && id && atual?.status === "rascunho" && <button type="button" className="btn s" onClick={liberar}>Liberar para a loja</button>}
       </div>
     </>
   );

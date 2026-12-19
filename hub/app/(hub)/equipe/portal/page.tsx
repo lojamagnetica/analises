@@ -130,10 +130,12 @@ function EditarPortal() {
       sb.from("loja_equipe").select("id", { count: "exact", head: true }).eq("portal_id", id).eq("ativo", true),
       sb.from("jornada_passos").select("numero, titulo").order("numero"),
     ]);
+    // Com o estado por área gravado (liberações, dez/2026), o "Liberar tudo" deixa de existir para esta loja.
+    const { count: nEstados } = await sb.from("loja_area_estado").select("area", { count: "exact", head: true }).eq("portal_id", id);
     return {
       portal: portal as Portal | null, pessoas: pessoas ?? [], plano: plano ?? [], reunioes: (reunioes ?? []) as Reuniao[], pers: pers ?? [],
       entrada: entrada as { video_visto_em: string | null; livre: boolean } | null, equipeLoja: equipeLoja ?? 0,
-      passos: (passos ?? []) as { numero: number; titulo: string }[],
+      passos: (passos ?? []) as { numero: number; titulo: string }[], porEstado: (nEstados ?? 0) > 0,
     };
   }, [id]);
   if (!dados) return <Carregando />;
@@ -170,17 +172,17 @@ function EditarPortal() {
           <div className="card mb">
             <div className="linha entre">
               <h2 style={{ margin: 0 }}>Entrada da loja</h2>
-              <label className="marcar" style={{ margin: 0 }}>
+              {!dados.porEstado && <label className="marcar" style={{ margin: 0 }}>
                 <input type="checkbox" checked={livre} onChange={async (e) => { await liberarTudo(p.id, e.target.checked); recarregar(); }} />
                 <span>Liberar tudo mesmo assim</span>
-              </label>
+              </label>}
             </div>
             <div className="grade g3 mt" style={{ gap: 10 }}>
               <div><span className={`selo ${dados.entrada?.video_visto_em ? "feito" : "espera"}`}>{dados.entrada?.video_visto_em ? "✓" : "1"}</span> Vídeo de boas-vindas<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.entrada?.video_visto_em ? `assistido ${dataHora(dados.entrada.video_visto_em)}` : "ainda não assistiu"}</div></div>
               <div><span className={`selo ${etapas === ETAPAS.length ? "feito" : "espera"}`}>{etapas === ETAPAS.length ? "✓" : "2"}</span> Dados da loja<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{etapas} de {ETAPAS.length} etapas</div></div>
               <div><span className={`selo ${dados.equipeLoja > 0 ? "feito" : "espera"}`}>{dados.equipeLoja > 0 ? "✓" : "3"}</span> Equipe cadastrada<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.equipeLoja} {dados.equipeLoja === 1 ? "pessoa" : "pessoas"}</div></div>
             </div>
-            <p className="ajuda">{livre ? "Todas as áreas estão abertas para esta loja, mesmo sem as etapas." : "As áreas abrem conforme a loja avança. Marque \"Liberar tudo\" para casos especiais."}</p>
+            <p className="ajuda">{dados.porEstado ? "Cada área desta loja abre pelo seu estado (veja Estado das áreas na visão da loja)." : livre ? "Todas as áreas estão abertas para esta loja, mesmo sem as etapas." : "As áreas abrem conforme a loja avança. Marque \"Liberar tudo\" para casos especiais."}</p>
           </div>
         );
       })()}

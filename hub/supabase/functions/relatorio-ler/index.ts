@@ -132,8 +132,15 @@ async function nomeDaLoja(admin: SupabaseClient, portal: string, pasta: string |
 /** Carteira viva: cada venda com nome de cliente atualiza a carteira (última compra, compras, total, vendedora). */
 async function atualizarCarteira(admin: SupabaseClient, portal: string, loja: string | null, vendas: Leitura["vendas"], diaPadrao: string, arquivo: string) {
   if (!vendas.length) return 0;
-  const { data } = await admin.from("loja_clientes").select("id, nome, whatsapp, ultima_compra, n_compras, total").eq("portal_id", portal);
-  const lista = (data ?? []) as { id: string; nome: string; whatsapp: string | null; ultima_compra: string | null; n_compras: number | null; total: number | null }[];
+  // A carteira inteira, de 1.000 em 1.000 (a API devolve no máximo 1.000 linhas por vez: sem isso, quem ficava de fora virava cliente nova repetida).
+  type Cli = { id: string; nome: string; whatsapp: string | null; ultima_compra: string | null; n_compras: number | null; total: number | null };
+  const lista: Cli[] = [];
+  for (let de = 0; ; de += 1000) {
+    const { data, error } = await admin.from("loja_clientes").select("id, nome, whatsapp, ultima_compra, n_compras, total").eq("portal_id", portal).order("id").range(de, de + 999);
+    if (error) throw new Error(`carteira: ${error.message}`);
+    lista.push(...((data ?? []) as Cli[]));
+    if (!data || data.length < 1000) break;
+  }
   const porZap = new Map(lista.filter((c) => digitos(c.whatsapp ?? "").length >= 10).map((c) => [digitos(c.whatsapp!), c]));
   const porNome = new Map(lista.map((c) => [sem(c.nome), c]));
   // Junta as vendas da mesma cliente no mesmo dia (uma compra).

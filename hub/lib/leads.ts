@@ -23,6 +23,7 @@ export type Lead = {
 export const FUNIS: Record<string, string> = {
   lista_fundadora: "Lista Fundadora", presencial: "Formação Presencial", consultoria: "Consultoria",
   palestras: "Palestras para marcas", direct: "Palavra-chave do direct", isca: "Isca",
+  evento_online: "Evento online", mentoria_turma: "Turma nova da Mentoria", historico: "Histórico do Respondi",
 };
 /** Estrutura comercial atual: só as sócias Camilla e Claudia atendem leads. */
 const SOCIAS = /^(camilla|claudia)\b/i;

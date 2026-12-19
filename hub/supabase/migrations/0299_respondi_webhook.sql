@@ -100,6 +100,16 @@ begin
 exception when others then return now();
 end $$;
 
+/** O Respondi manda múltipla escolha como texto '["opção"]': vira só "opção". */
+create or replace function public.respondi_valor(t text) returns text language plpgsql immutable as $$
+begin
+  if t ~ '^\s*\[.*\]\s*$' then
+    return (select string_agg(x, ', ') from jsonb_array_elements_text(t::jsonb) x);
+  end if;
+  return t;
+exception when others then return t;
+end $$;
+
 /** Faixa de faturamento da aplicação da consultoria → temperatura. */
 create or replace function public.temperatura_faixa(t text) returns text language plpgsql immutable as $$
 declare s text := public.txt_simples(t); n numeric;
@@ -155,7 +165,7 @@ begin
     tq := item->>'q';
     v := item->'a';
     ta := case jsonb_typeof(v)
-      when 'string' then v #>> '{}'
+      when 'string' then public.respondi_valor(v #>> '{}')
       when 'array' then (select string_agg(coalesce(x #>> '{}', ''), ', ') from jsonb_array_elements(v) x)
       when 'object' then (select string_agg(x.value #>> '{}', ' ') from jsonb_each(v) x where jsonb_typeof(x.value) in ('string', 'number'))
       when 'null' then null
@@ -256,6 +266,8 @@ begin
                                       when 'morno' then 'Consultoria morna: chamar ' || lead.nome || ' (' || coalesce(fat, '') || ')' end
     when 'palestras' then 'Palestra/workshop para marca: primeiro contato com ' || lead.nome || coalesce(' (' || loja || ')', '') || '. A proposta final passa pela Camilla'
     when 'direct' then 'Palavra-chave do direct: chamar ' || lead.nome
+    when 'evento_online' then 'Evento online: confirmar a presença de ' || lead.nome
+    when 'mentoria_turma' then 'Turma nova da Mentoria: chamar ' || lead.nome || coalesce(' (' || fat || ')', '')
     else 'Isca "' || v_form_nome || '": chamar ' || lead.nome end;
   -- Já tem tarefa aberta para esse lead com a mesma dona: não cria outra.
   if tarefa is not null and dono is not null and not exists (select 1 from public.equipe_lembretes el where el.link = ('/equipe/comercial/leads?lead=' || lead.id) and el.responsavel = dono and not el.feito) then
@@ -274,3 +286,19 @@ end $$;
 revoke all on function public.respondi_receber(jsonb, text) from public, anon, authenticated;
 grant execute on function public.respondi_receber(jsonb, text) to service_role;
 grant select on public.respondi_chave to service_role;
+
+-- 7) Histórico: as respostas antigas do Respondi entram como funil 'historico' (guardadas, sem lead nem tarefa).
+--    Importadas em 19/12/2026 (693 respostas) e limpas com respondi_valor().
+insert into public.respondi_funis (funil, rotulo, dono, ativo) values ('historico', 'Histórico importado do Respondi (sem lead)', 'Claudia', false) on conflict do nothing;
+update public.iscas_respostas set
+  faturamento = public.respondi_valor(faturamento), funcionarios = public.respondi_valor(funcionarios), desafio = public.respondi_valor(desafio),
+  motivo = public.respondi_valor(motivo), nome = public.respondi_valor(nome),
+  extras = (select coalesce(jsonb_object_agg(k, public.respondi_valor(v)), '{}'::jsonb) from jsonb_each_text(extras) e(k, v)),
+  bruto = (select coalesce(jsonb_object_agg(k, public.respondi_valor(v)), '{}'::jsonb) from jsonb_each_text(bruto) e(k, v))
+where funil = 'historico';
+
+-- 8) Funis de janeiro (desligados até a Mila ligar): evento online e turma nova da mentoria.
+insert into public.respondi_funis (funil, rotulo, dono, revisa, ativo) values
+  ('evento_online', 'Evento online (janeiro)', 'Claudia', null, false),
+  ('mentoria_turma', 'Turma nova da Mentoria (janeiro)', 'Claudia', 'Camilla', false)
+on conflict do nothing;

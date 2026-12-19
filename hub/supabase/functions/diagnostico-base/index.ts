@@ -208,6 +208,22 @@ async function painel(admin: SupabaseClient, portalId: string) {
     admin.from("loja_fontes").select("frente, estado").eq("portal_id", portalId),
     admin.from("diagnostico_base").select("insumo, estado, acao, alternativa, pedido, nota").eq("portal_id", portalId),
   ]);
+  // Qualquer via de entrada conta, desde que o conteúdo tenha sido conferido: relatórios lidos pelo leitor de relatórios
+  // (upload no portal, rotina da semana, Drive registrado pela equipe) e a Carteira importada no Hub.
+  const [{ data: lidos }, { count: nClientes }, { count: nClientesBase }] = await Promise.all([
+    admin.from("loja_relatorios_lidos").select("arquivo, tipo, legivel, motivo").eq("portal_id", portalId).in("tipo", ["estoque", "crediario", "clientes"]),
+    admin.from("loja_clientes").select("id", { count: "exact", head: true }).eq("portal_id", portalId),
+    admin.from("loja_clientes").select("id", { count: "exact", head: true }).eq("portal_id", portalId).or("total.gt.0,ultima_compra.not.is.null"),
+  ]);
+  const conhecidos = new Set((arqs ?? []).map((a) => a.arquivo as string));
+  const outrasVias: ArquivoLido[] = (lidos ?? []).filter((l) => !conhecidos.has(l.arquivo as string)).map((l) => ({
+    arquivo: l.arquivo as string, insumo: l.tipo as string, meses: null, tem_produto: null, campos_ok: l.legivel === false ? null : true,
+    legivel: l.legivel as boolean | null, cortado: false, motivo: (l.motivo as string | null) ?? null, duplicado_de: null, estado: "lido",
+  }));
+  if ((nClientesBase ?? 0) > 0 && ![...(arqs ?? []), ...outrasVias].some((a) => a.insumo === "clientes")) {
+    outrasVias.push({ arquivo: `carteira/Carteira de clientes no Hub (${nClientes} clientes)`, insumo: "clientes", meses: null, tem_produto: null,
+      campos_ok: true, legivel: true, cortado: false, motivo: null, duplicado_de: null, estado: "lido" });
+  }
   const feitas = new Set((pers ?? []).filter((p) => p.concluida).map((p) => p.etapa as number));
   const resp = (etapa: number) => ((pers ?? []).find((p) => p.etapa === etapa)?.respostas ?? {}) as Record<string, unknown>;
   const tr = (prep?.transcricoes ?? {}) as Record<string, string>;
@@ -218,7 +234,7 @@ async function painel(admin: SupabaseClient, portalId: string) {
   const enviado = entrada?.dados_enviados_em ? String(entrada.dados_enviados_em).slice(0, 10) : null;
   const p = montarPainel({
     ate: mesFechado(enviado ?? hoje),
-    arquivos: (arqs ?? []) as ArquivoLido[],
+    arquivos: [...((arqs ?? []) as ArquivoLido[]), ...outrasVias],
     formulario: { faltam: Object.entries(ETAPAS).filter(([n]) => !feitas.has(Number(n))).map(([, t]) => t), enviado: !!enviado },
     transcricoes: { comercial: !!tr.comercial?.trim(), onboarding: !!tr.onboarding?.trim(), outras: !!tr.outras?.trim() },
     instagram: !!insta,

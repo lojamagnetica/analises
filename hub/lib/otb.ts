@@ -5,6 +5,7 @@
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Respostas } from "@/lib/conteudo";
 import { mesDeHoje, numeroDe } from "@/lib/caixa";
+import { numeroBR } from "@/lib/numero-br";
 import { mesesComVenda, somarMes, type PlanoOtb } from "@/lib/otb-conta";
 
 /** Meses de venda que o estoque final deve cobrir, no padrão do método. */
@@ -16,8 +17,10 @@ const ler = (r: Respostas | undefined, k: string) => (r?.[`${k}__st`] === "nao_t
 /** O plano salvo; sem plano, um novo com os números do Hub. */
 export async function buscarOtb(portalId: string, loja: string, pers: Map<number, { respostas: Respostas }>) {
   const { data } = await sb().from("loja_otb").select("id, dados, updated_at, updated_by").eq("portal_id", portalId).eq("loja", loja).maybeSingle();
-  if (data) return { salvo: true, id: data.id as string, plano: completar(data.dados as Partial<PlanoOtb>), atualizado: data.updated_at as string, por: data.updated_by as string | null };
-  return { salvo: false, id: null, plano: await planoInicial(portalId, loja, pers), atualizado: null, por: null };
+  if (data) return { salvo: true, id: data.id as string, plano: completar(data.dados as Partial<PlanoOtb>), atualizado: data.updated_at as string, por: data.updated_by as string | null, fonteEstoque: null as FonteEstoque | null };
+  const markup = ler(pers.get(4)?.respostas, "markup") || 2;
+  const fonte = await estoqueACusto(portalId, loja, pers, markup);
+  return { salvo: false, id: null, plano: await planoInicial(portalId, loja, pers, fonte), atualizado: null, por: null, fonteEstoque: fonte };
 }
 
 const completar = (d: Partial<PlanoOtb>): PlanoOtb => ({
@@ -25,10 +28,26 @@ const completar = (d: Partial<PlanoOtb>): PlanoOtb => ({
   cobertura: Number(d.cobertura) || COBERTURA_PADRAO, vendas: d.vendas ?? {}, pedidos: d.pedidos ?? [],
 });
 
+/** Estoque a custo de hoje: a última foto do relatório de estoque (a mesma do Diagnóstico de estoque e do Início).
+ *  Sem relatório, o valor dos Dados da loja (a preço de venda) ÷ markup. */
+export type FonteEstoque = { valor: number; fonte: "relatorio" | "declarado" | null; data: string | null };
+export async function estoqueACusto(portalId: string, loja: string, pers: Map<number, { respostas: Respostas }>, markup: number): Promise<FonteEstoque> {
+  let q = sb().from("loja_estoque_foto").select("data, valor_custo, valor_venda").eq("portal_id", portalId).order("data", { ascending: false }).limit(1);
+  if (loja) q = q.in("loja", [loja, ""]);
+  const { data } = await q;
+  const f = data?.[0] as { data: string; valor_custo: number | null; valor_venda: number | null } | undefined;
+  if (f?.valor_custo != null) return { valor: Number(f.valor_custo), fonte: "relatorio", data: f.data };
+  if (f?.valor_venda != null) return { valor: Math.round(Number(f.valor_venda) / markup), fonte: "relatorio", data: f.data };
+  const r8 = pers.get(8)?.respostas;
+  // Declarado à mão: só no formato brasileiro (ambíguo não entra como número).
+  const dec = r8?.valor_estoque__st === "nao_tenho" ? null : numeroBR(r8?.valor_estoque);
+  return { valor: Math.round((dec ?? 0) / markup), fonte: dec ? "declarado" : null, data: null };
+}
+
 /** Venda planejada: o mesmo mês do ano passado no Fechamento de caixa; sem ele, o faturamento médio dos Dados da loja. */
-export async function planoInicial(portalId: string, loja: string, pers: Map<number, { respostas: Respostas }>): Promise<PlanoOtb> {
+export async function planoInicial(portalId: string, loja: string, pers: Map<number, { respostas: Respostas }>, fonte?: FonteEstoque): Promise<PlanoOtb> {
   const markup = ler(pers.get(4)?.respostas, "markup") || 2;
-  const estoqueVenda = ler(pers.get(8)?.respostas, "valor_estoque") ?? 0;
+  const estoqueCusto = (fonte ?? (await estoqueACusto(portalId, loja, pers, markup))).valor;
   const media = ler(pers.get(1)?.respostas, "faturamento_medio") ?? 0;
   const inicio = mesDeHoje();
   const meses = mesesComVenda({ inicio, cobertura: COBERTURA_PADRAO });
@@ -40,7 +59,7 @@ export async function planoInicial(portalId: string, loja: string, pers: Map<num
   (data ?? []).forEach((c) => { const m = somarMes(String(c.dia).slice(0, 7), 12); porMes[m] = (porMes[m] ?? 0) + (Number(c.faturamento) || 0); });
   return {
     inicio, markup, cobertura: COBERTURA_PADRAO, pedidos: [],
-    estoque_inicial: Math.round(estoqueVenda / markup),
+    estoque_inicial: estoqueCusto,
     vendas: Object.fromEntries(meses.map((m) => [m, Math.round(porMes[m] || media)])),
   };
 }

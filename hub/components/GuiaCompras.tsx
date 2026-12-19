@@ -63,7 +63,7 @@ export function GuiaCompras() {
       </div>
 
       <div className="grade g3 mb">
-        <div className={`card card-borda kpi`} style={{ ["--c" as string]: r.excesso > 0 ? "var(--red)" : "var(--green)" }}><small>Estoque hoje a custo</small><b>{moeda(r.estoque)}</b><small>Ideal: {moeda(r.alvo)}</small></div>
+        <div className={`card card-borda kpi`} style={{ ["--c" as string]: r.excesso > 0 ? "var(--red)" : "var(--green)" }}><small>Estoque hoje a custo</small><b>{moeda(r.estoque)}</b>{dados.fonteEstoque?.fonte === "relatorio" ? <small className="selo feito" style={{ alignSelf: "flex-start" }}>relatório de {dados.fonteEstoque.data?.split("-").reverse().join("/")}</small> : dados.fonteEstoque?.fonte === "declarado" ? <small className="selo espera" style={{ alignSelf: "flex-start" }}>declarado pela loja</small> : null}<small>Ideal: {moeda(r.alvo)}</small></div>
         <div className="card card-borda kpi" style={{ ["--c" as string]: r.coberturaHoje != null && r.coberturaHoje > n + 0.5 ? "var(--red)" : "var(--green)" }}><small>Cobertura</small><b>{r.coberturaHoje != null ? `${um(r.coberturaHoje)} meses` : "—"}</b><small>Ideal: {n} meses</small></div>
         <div className="card card-borda kpi" style={{ ["--c" as string]: r.excesso > 0 ? "var(--orange)" : "var(--green)" }}><small>Excesso a girar</small><b>{moeda(r.excesso)}</b><small className="mudo">{r.excesso > 0 ? "vira plano de giro" : "sem excesso"}</small></div>
         <div className="card kpi"><small>Já comprado a chegar</small><b>{moeda(r.jaComprado)}</b></div>
@@ -79,7 +79,7 @@ export function GuiaCompras() {
           <div><label className="rotulo" htmlFor="otb-markup">Markup (venda ÷ custo)</label><input id="otb-markup" type="number" step="0.01" min="1" value={p.markup} onChange={(e) => mudar({ markup: Number(e.target.value) || 1 })} /></div>
           <div><label className="rotulo" htmlFor="otb-cob">Meses de cobertura</label><input id="otb-cob" type="number" min="1" max="6" value={p.cobertura} onChange={(e) => mudar({ cobertura: Math.min(6, Math.max(1, Number(e.target.value) || COBERTURA_PADRAO)) })} /></div>
         </div>
-        <p className="ajuda">O estoque a custo é o valor do estoque a preço de venda dividido pelo markup. Os números começam com o que está nos Dados da loja e no Fechamento de caixa; ajuste com o relatório do seu sistema.</p>
+        <p className="ajuda">O estoque a custo vem do último relatório de estoque, o mesmo do Diagnóstico de estoque; sem relatório, é o valor a preço de venda dos Dados da loja dividido pelo markup. A venda planejada vem do Fechamento de caixa (ou do faturamento médio dos Dados da loja); ajuste se precisar.</p>
       </div>
 
       <div className="secao">O teto de compra mês a mês (a custo)</div>

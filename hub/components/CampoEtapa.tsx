@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { SITUACOES, chaveSituacao, type Campo, type Respostas, type Situacao } from "@/lib/conteudo";
+import { escreverBR, formatoBR, leituraProvavel } from "@/lib/numero-br";
 
 /** Um campo da etapa. Os dados (números, relatório) têm as 3 opções: tenho, estimativa, ainda não tenho. */
 export function CampoEtapa({ c, r, padrao }: { c: Campo; r: Respostas; padrao: string }) {
@@ -27,7 +28,7 @@ export function CampoEtapa({ c, r, padrao }: { c: Campo; r: Respostas; padrao: s
           </label>
         ))
       ) : (
-        <input id={c.id} name={c.id} type={c.tipo === "numero" ? "number" : "text"} step="any" defaultValue={valor} disabled={fora} />
+        c.tipo === "numero" ? <CampoNumero id={c.id} valor={valor} fora={fora} /> : <input id={c.id} name={c.id} type="text" defaultValue={valor} disabled={fora} />
       )}
       {c.ajuda && <div className="ajuda">{c.ajuda}</div>}
       {c.dado && (
@@ -46,3 +47,29 @@ export function CampoEtapa({ c, r, padrao }: { c: Campo; r: Respostas; padrao: s
   );
 }
 
+
+/** Número no formato brasileiro (ponto no milhar, vírgula nos centavos). Fora do formato, a tela pede confirmação:
+ *  o Hub não adivinha se "416.59494" é 416 mil ou 416 reais. */
+function CampoNumero({ id, valor, fora }: { id: string; valor: string; fora: boolean }) {
+  const [v, setV] = useState(valor);
+  const [conferir, setConferir] = useState(!formatoBR(valor));
+  const lido = leituraProvavel(v);
+  return (
+    <>
+      <input id={id} name={id} type="text" inputMode="decimal" value={v} disabled={fora} placeholder="Ex.: 392.566,94"
+        onChange={(e) => { setV(e.target.value); if (formatoBR(e.target.value)) setConferir(false); }}
+        onBlur={() => setConferir(!formatoBR(v))} aria-invalid={conferir || undefined} />
+      {conferir && !fora && (
+        <div className="aviso" role="alert" style={{ marginTop: 6 }}>
+          Não deu para ler <b>{v}</b> com certeza. Escreva com ponto no milhar e vírgula nos centavos (ex.: 416.594,94).
+          {lido != null && (
+            <div className="linha" style={{ gap: 6, marginTop: 6 }}>
+              <button type="button" className="btn s peq" onClick={() => { setV(escreverBR(lido)); setConferir(false); }}>Está certo: {escreverBR(lido)}</button>
+              <button type="button" className="btn s peq" onClick={() => document.getElementById(id)?.focus()}>Vou corrigir</button>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}

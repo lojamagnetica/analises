@@ -130,7 +130,7 @@ async function nomeDaLoja(admin: SupabaseClient, portal: string, pasta: string |
 }
 
 /** Carteira viva: cada venda com nome de cliente atualiza a carteira (última compra, compras, total, vendedora). */
-async function atualizarCarteira(admin: SupabaseClient, portal: string, loja: string | null, vendas: Leitura["vendas"], diaPadrao: string) {
+async function atualizarCarteira(admin: SupabaseClient, portal: string, loja: string | null, vendas: Leitura["vendas"], diaPadrao: string, arquivo: string) {
   if (!vendas.length) return 0;
   const { data } = await admin.from("loja_clientes").select("id, nome, whatsapp, ultima_compra, n_compras, total").eq("portal_id", portal);
   const lista = (data ?? []) as { id: string; nome: string; whatsapp: string | null; ultima_compra: string | null; n_compras: number | null; total: number | null }[];
@@ -149,14 +149,31 @@ async function atualizarCarteira(admin: SupabaseClient, portal: string, loja: st
   for (const c of compras.values()) {
     const achada = (digitos(c.whatsapp).length >= 10 ? porZap.get(digitos(c.whatsapp)) : undefined) ?? porNome.get(sem(c.cliente));
     if (achada) {
+      // Compra única (cliente + dia, migração 0304): se outro relatório já trouxe esta compra, não soma de novo;
+      // só acerta o total quando este traz um valor maior (ex.: relatório da manhã × caixa do dia inteiro).
+      const { data: antes } = await admin.from("loja_clientes_compras").select("valor").eq("cliente_id", achada.id).eq("dia", c.dia).maybeSingle();
+      if (antes) {
+        const dif = c.valor - Number(antes.valor ?? 0);
+        if (dif > 0.009) {
+          await admin.from("loja_clientes_compras").update({ valor: c.valor, arquivo }).eq("cliente_id", achada.id).eq("dia", c.dia);
+          await admin.from("loja_clientes").update({ total: Number(achada.total ?? 0) + dif }).eq("id", achada.id);
+          achada.total = Number(achada.total ?? 0) + dif;
+        }
+        continue;
+      }
+      await admin.from("loja_clientes_compras").insert({ cliente_id: achada.id, dia: c.dia, portal_id: portal, valor: c.valor, arquivo });
       const nova = !achada.ultima_compra || c.dia > achada.ultima_compra;
+      achada.n_compras = (achada.n_compras ?? 0) + 1; achada.total = Number(achada.total ?? 0) + c.valor; if (nova) achada.ultima_compra = c.dia;
       await admin.from("loja_clientes").update({
-        ultima_compra: nova ? c.dia : achada.ultima_compra, n_compras: (achada.n_compras ?? 0) + 1, total: Number(achada.total ?? 0) + c.valor,
+        ultima_compra: achada.ultima_compra, n_compras: achada.n_compras, total: achada.total,
         ...(c.vendedora ? { vendedora: c.vendedora } : {}), ...(!achada.whatsapp && c.whatsapp ? { whatsapp: c.whatsapp } : {}),
       }).eq("id", achada.id);
     } else {
       const { data: criada } = await admin.from("loja_clientes").insert({ portal_id: portal, loja, nome: c.cliente, whatsapp: c.whatsapp || null, ultima_compra: c.dia, n_compras: 1, total: c.valor, vendedora: c.vendedora || null }).select("id, nome, whatsapp, ultima_compra, n_compras, total").single();
-      if (criada) { porNome.set(sem(criada.nome), criada); if (c.whatsapp) porZap.set(digitos(c.whatsapp), criada); }
+      if (criada) {
+        porNome.set(sem(criada.nome), criada); if (c.whatsapp) porZap.set(digitos(c.whatsapp), criada);
+        await admin.from("loja_clientes_compras").insert({ cliente_id: criada.id, dia: c.dia, portal_id: portal, valor: c.valor, arquivo });
+      }
     }
     n++;
   }
@@ -213,7 +230,7 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean)
       linhas = c.atrasados.length || 1;
     }
     // Carteira viva: só na primeira leitura do arquivo (reler não conta a compra duas vezes).
-    if (!ja && l.vendas.length) linhas += await atualizarCarteira(admin, cx.portal, loja, l.vendas, cx.dia ?? hoje());
+    if (!ja && l.vendas.length) linhas += await atualizarCarteira(admin, cx.portal, loja, l.vendas, cx.dia ?? hoje(), caminho);
   }
   // O que não deu para ler (ou o que a loja mandou como estoque/crediário e não era) vira pendência da Claudia.
   const naoServe = !l.legivel || (cx.esperado && cx.esperado !== l.tipo && !(cx.esperado === "clientes" && l.vendas.length));

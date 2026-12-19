@@ -140,11 +140,12 @@ function PlanoMensal() {
 }
 
 function Fechamento(p: { itens: ItemMes[]; meta: number | null; vendido: number | null; fechado: boolean; passado: boolean; equipe: boolean; aoFechar: () => void }) {
-  const r = resumoFechamento(p.itens, p.meta, p.vendido);
+  // Mês ainda aberto: as decisões pendentes que chegaram nele (do plano 2026) não contam como "não feito" do mês.
+  const r = resumoFechamento(p.fechado ? p.itens : p.itens.filter((i) => i.status !== "decidir"), p.meta, p.vendido);
   return (
     <div className="card card-borda" style={{ ["--c" as string]: "var(--green)" }}>
       <small className="mudo">{p.fechado ? "FECHAMENTO DO MÊS" : "ANDAMENTO DO MÊS"}</small>
-      <div style={NUM}><b>{r.feitos}</b> feitos · <b>{r.naoFeitos}</b> não feitos{r.encerrados ? ` · ${r.encerrados} encerrados` : ""}</div>
+      <div style={NUM}><b>{r.feitos}</b> {r.feitos === 1 ? "feito" : "feitos"} · <b>{r.naoFeitos}</b> {r.naoFeitos === 1 ? "não feito" : "não feitos"}{r.encerrados ? ` · ${r.encerrados} ${r.encerrados === 1 ? "encerrado" : "encerrados"}` : ""}</div>
       {r.pct != null && <small className="mudo" style={NUM}>Resultado: {r.pct}% da meta</small>}
       {p.passado && !p.fechado && p.equipe && <div className="mt"><button className="btn s peq" type="button" onClick={p.aoFechar}>Fechar o mês</button></div>}
     </div>

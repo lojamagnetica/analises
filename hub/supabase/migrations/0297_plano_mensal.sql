@@ -82,8 +82,8 @@ $$;
 create or replace function public.plano_mensal_frente(t text) returns text language sql immutable as $$
   select case
     when t ~* '(estoque|compra|giro|queima|liquida|vitrine|exposi|pe[cç]as paradas|curva|fornecedor|marca[s]? )' then 'estoque'
+    when t ~* '(cliente|carteira|crm|p[oó]s-venda|credi[aá]rio|aniversari|vip|cobran|lista de transmiss|resgate)' then 'clientes'
     when t ~* '(equipe|time|vendedor|feedback|reuni[aã]o|papel|fun[cç][aã]o|contrat|treina|checklist|norma|premia|meta de cada|escala)' then 'pessoas'
-    when t ~* '(cliente|carteira|crm|p[oó]s-venda|credi[aá]rio|aniversari|vip|cobran|lista de transmiss|resgate|whats)' then 'clientes'
     when t ~* '(instagram|post|conte[uú]do|stories|reels|perfil|feed|bio|destaque|campanha|carrossel|grava)' then 'conteudo'
     else null end;
 $$;
@@ -212,6 +212,12 @@ language sql stable security definer set search_path = public as $$
   from b where public.is_equipe() or auth.uid() is null order by b.loja;
 $$;
 
+-- Duas tarefas parecidas: o mesmo começo de texto (sem datas e números), com pelo menos 20 letras em comum.
+create or replace function public.plano_mensal_parecidos(a text, b text) returns boolean language sql immutable as $$
+  with n as (select left(trim(regexp_replace(lower(a), '[0-9/]+', '', 'g')), 60) x, left(trim(regexp_replace(lower(b), '[0-9/]+', '', 'g')), 60) y)
+  select least(length(x), length(y)) >= 20 and (starts_with(x, left(y, least(length(x), length(y)))) ) from n;
+$$;
+
 -- Aplica a migração de uma loja (só depois da aprovação da Camilla). Idempotente: cada tarefa vem uma vez só.
 -- Bloco em andamento: tarefas abertas chegam como tarefa ("vindo do plano anterior"), com o título do mês como marco.
 -- Abertas de blocos anteriores (e de plano já terminado ou sem data): chegam como decisão pendente.
@@ -237,8 +243,7 @@ begin
     select p_portal, mes_v, plano_mensal_frente(i.texto), 'tarefa', i.texto, i.ordem,
       case when i.mes = m then 'aberto' else 'decidir' end, 'plano_2026', true, i.id, i.mes,
       case when i.mes is distinct from m and exists (select 1 from plano_itens a where a.portal_id = p_portal and a.mes = m and not a.feito
-        and left(regexp_replace(lower(a.texto), '[0-9/]+', '', 'g'), 50) = left(regexp_replace(lower(i.texto), '[0-9/]+', '', 'g'), 50))
-        then 'Parece repetir uma tarefa que já veio para este mês' end,
+        and plano_mensal_parecidos(a.texto, i.texto)) then 'Parece repetir uma tarefa que já veio para este mês' end,
       'migração'
     from plano_itens i where i.portal_id = p_portal and not i.feito
       and not exists (select 1 from plano_mensal_itens x where x.ref_plano_item = i.id)

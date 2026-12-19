@@ -9,6 +9,7 @@ import { NomeHub } from "@/components/NomeHub";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { DE_TIME } from "@/lib/hub";
 import { LOJA_NA_MAO } from "@/lib/entrada";
+import { contarMeusLeadsNovos } from "@/lib/leads-novos";
 
 const NA_MAO: Item[] = [
   { href: "/gestao/vendas", rotulo: "Vendas do dia", icone: "bag" },
@@ -17,7 +18,7 @@ const NA_MAO: Item[] = [
   { href: "/gestao/estoque-loja", rotulo: "Estoque", icone: "tag" },
 ];
 
-type Item = { href: string; rotulo: string; icone: string; emBreve?: boolean; ponto?: boolean; soMentora?: boolean;
+type Item = { href: string; rotulo: string; icone: string; emBreve?: boolean; ponto?: boolean; contador?: number; soMentora?: boolean;
   /** Área de onde o item vem (cadeado e esconder por loja). */ area?: string;
   /** Linha de título antes do item (ex.: "Aprofundamento"). */ separador?: string;
   /** Só aparece na loja em que a equipe ativou (portais.menu_extra). */ soAtivada?: string };
@@ -288,8 +289,19 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
   const [aberta, setAberta] = useState(false);
   const [busca, setBusca] = useState<string | null>(null);
   const oculto = (i: Item, g: Grupo) => estacionado(i, g) || !!props.ocultos?.some((o) => o === g.id || o === i.area || o === i.href || o === i.href.split(/[?#]/)[0]);
+  // Leads novos sem primeiro contato: contador no Meu dia (relê a cada minuto e quando um contato é marcado).
+  const [leadsNovos, setLeadsNovos] = useState(0);
+  useEffect(() => {
+    if (!props.equipe) return;
+    const ler = () => { contarMeusLeadsNovos().then(setLeadsNovos).catch(() => {}); };
+    ler();
+    const t = setInterval(ler, 60000);
+    window.addEventListener("leads-novos", ler);
+    return () => { clearInterval(t); window.removeEventListener("leads-novos", ler); };
+  }, [props.equipe]);
   const lista = grupos(props.equipe, props.temPortal, props.persFaltam, props.consultoria, props.estudio, props.soCurso, props.canais, props.aprova, props.monta, props.conversas, props.calendario,
     { extras: props.extras, areaCampanhas: props.areaCampanhas, vendaDiaria: props.vendaDiaria })
+    .map((g) => ({ ...g, itens: g.itens.map((i) => (i.href === "/empresa/cs" && leadsNovos ? { ...i, contador: leadsNovos } : i)) }))
     // A equipe esconde da loja uma área (o id da área) ou uma página só (o endereço dela, ex.: "/gestao/canais").
     .map((g) => ({ ...g, itens: g.itens.filter((i) => !oculto(i, g)) }))
     // Loja sem equipe: sai o que é de time; o Conteúdo mostra quem ajuda.
@@ -433,6 +445,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
                 onClick={() => setAbertos((a) => ({ ...a, [g.id]: !a[g.id] }))}
               >
                 <Icone nome={g.icone} /> {g.rotulo}{grupoTrancado(g) ? <Icone nome="lock" className="tranca" /> : null}
+                {g.itens.some((i) => i.contador) && !abertos[g.id] ? <span className="contador-nav">{g.itens.reduce((n, i) => n + (i.contador ?? 0), 0)}</span> : null}
                 <Icone nome="chevron" className="seta" />
               </button>
               {abertos[g.id] && (
@@ -445,6 +458,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
                         {itemTrancado(i, g) ? <span title="Abre em outra etapa" style={{ marginLeft: "auto", display: "inline-flex" }}><Icone nome="lock" className="tranca" /></span>
                           : i.emBreve ? <span className="em-breve">EM BREVE</span> : null}
                         {i.ponto && <span className="ponto" />}
+                        {!!i.contador && <span className="contador-nav" title="Leads novos sem primeiro contato">{i.contador}</span>}
                       </Link>
                     </div>
                   ))}

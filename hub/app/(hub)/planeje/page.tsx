@@ -1,5 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { usePlanoMensal } from "@/lib/plano-mensal";
+
 import Link from "next/link";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -11,6 +15,10 @@ const CORES = ["var(--red)", "var(--purple)", "var(--green)", "var(--blue)"];
 
 export default function Planeje() {
   const { portal } = usePortal();
+  // Com o Plano Mensal ligado nesta loja, esta página vira /plano-mensal.
+  const planoMensal = usePlanoMensal(portal.id);
+  const router = useRouter();
+  useEffect(() => { if (planoMensal) router.replace("/plano-mensal"); }, [planoMensal, router]);
   const { dados } = useDados(async () => {
     const [planos, { data: datas }] = await Promise.all([
       buscarPlanos(portal.id),

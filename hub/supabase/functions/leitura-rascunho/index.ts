@@ -528,6 +528,9 @@ async function contextoDaLoja(admin: SupabaseClient, portalId: string, h = hoje(
     admin.from("reunioes_gravadas").select("data, titulo, resumo_loja, interno").eq("portal_id", portalId).eq("status", "aprovada").gte("data", desde).order("data", { ascending: false }).limit(3),
     admin.from("loja_combinados").select("texto, quem, prazo").eq("portal_id", portalId).eq("status", "aberto").order("prazo", { ascending: true, nullsFirst: false }).limit(15),
   ]);
+  // Plano Mensal: marcos e tarefas do mês pelas 4 frentes são a régua da leitura.
+  const { data: itensMes } = await admin.from("plano_mensal_itens").select("frente, tipo, texto, responsavel, prazo, status")
+    .eq("portal_id", portalId).eq("mes", h.slice(0, 7)).in("status", ["aberto", "feito"]).order("prazo", { ascending: true, nullsFirst: false }).limit(40);
   const pessoas = ((equipe ?? []) as { nome: string; funcao: string | null }[]);
   const semTime = !!p?.sem_equipe;
   const partes: string[] = [];
@@ -541,6 +544,8 @@ async function contextoDaLoja(admin: SupabaseClient, portalId: string, h = hoje(
   const semanaDoMes = Math.min(4, Math.floor((Number(h.slice(8)) - 1) / 7));
   const sem = d.semanas?.[semanaDoMes];
   if (plano) partes.push(`PLANO DO MÊS (${plano.status === "ok" ? "aprovado" : "ainda em rascunho"}): ${[d.campanha ? `campanha: ${d.campanha}` : "", d.obs ? `por que o plano é assim: ${d.obs}` : "", sem ? `esta semana: ${[sem.foco, sem.conteudo ? `conteúdo: ${sem.conteudo}` : "", sem.exposicao ? `exposição: ${sem.exposicao}` : ""].filter(Boolean).join(" | ")}` : ""].filter(Boolean).join("\n")}. As ações da leitura seguem este plano: não invente campanha nem ação que contradiga o plano.`);
+  const its = (itensMes ?? []) as { frente: string | null; tipo: string; texto: string; responsavel: string | null; prazo: string | null; status: string }[];
+  if (its.length) partes.push(`PLANO MENSAL (marcos e tarefas do mês, pelas 4 frentes; é a régua da leitura: diga o que andou e o que está atrasado em relação a ele, e não crie ação que contradiga ou repita o plano):\n${its.map((i) => `${i.frente ?? "sem frente"} · ${i.tipo} · ${i.status === "feito" ? "FEITO" : `aberto${i.prazo ? `, prazo ${i.prazo}${i.prazo < h ? " (ATRASADO)" : ""}` : ""}`}${i.responsavel ? ` · ${i.responsavel}` : ""} · ${i.texto}`).join("\n")}`);
   const rs = (reunioes ?? []) as { data: string; titulo: string; resumo_loja: string | null; interno: string | null }[];
   if (rs.length) partes.push(`REUNIÕES RECENTES (o que já foi dito à loja; não repita como novidade, cobre o que ficou combinado):\n${rs.map((r) => `${r.data} · ${r.titulo}\n${(r.resumo_loja ?? "").slice(0, 1500)}${r.interno ? `\nSó para a equipe (use para entender a loja, nunca cite no texto): ${r.interno.slice(0, 600)}` : ""}`).join("\n\n")}`);
   const cs = (combinados ?? []) as { texto: string; quem: string; prazo: string | null }[];

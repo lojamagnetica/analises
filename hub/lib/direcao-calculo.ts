@@ -9,7 +9,7 @@ const meses = (m: number) => m.toLocaleString("pt-BR", { maximumFractionDigits: 
 
 // ───── Lista única da semana ─────
 
-export type TipoPend = "caixa" | "numeros" | "foco" | "relatorio" | "combinado" | "plano" | "planeje" | "dados";
+export type TipoPend = "caixa" | "numeros" | "foco" | "relatorio" | "combinado" | "plano" | "plano_mes" | "planeje" | "dados";
 export type Pend = {
   chave: string; tipo: TipoPend; texto: string;
   /** "AAAA-MM-DD"; sem prazo vai para o fim da lista. */
@@ -45,6 +45,8 @@ export type EstadoDia = {
   chamar: { pendentes: number; vencendo: number; prazo: string | null };
   /** Posts da semana com data que já passou e ainda não marcados como publicados. */
   conteudoAtrasado: number;
+  /** Plano Mensal: tarefas e marcos abertos do mês com prazo até hoje (o que vence primeiro vem antes). */
+  planoMes?: { texto: string; prazo: string; responsavel?: string | null }[];
 };
 
 export type Acao = { chave: string; titulo: string; porque: string; href: string; botao: string; urgente: boolean };
@@ -82,6 +84,17 @@ export function filaDoDia(e: EstadoDia): Acao[] {
       titulo: `Enviar ${rel.titulo.toLowerCase()}${resto ? ` (e mais ${resto})` : ""}`,
       porque: `${rel.prazo < e.hoje ? `Venceu em ${ddmm(rel.prazo)}` : rel.prazo === e.hoje ? "Vence hoje" : `Vence ${ddmm(rel.prazo)}`}: ${rel.mensal ? "é com ele que a Camilla fecha a análise do mês que passou." : "é com ele que o Hub mostra o seu estoque e o seu crediário de verdade."}`,
       href: "/envios", botao: "Enviar agora",
+    });
+  }
+  // 3b) Plano Mensal: a tarefa do plano do mês que venceu (ou vence hoje).
+  const tp = [...(e.planoMes ?? [])].sort((a, b) => a.prazo.localeCompare(b.prazo))[0];
+  if (tp) {
+    const resto = (e.planoMes?.length ?? 1) - 1;
+    fila.push({
+      chave: "plano_mes", urgente: tp.prazo < e.hoje,
+      titulo: `${tp.texto}${resto ? ` (e mais ${resto} do plano)` : ""}`,
+      porque: `${tp.prazo < e.hoje ? `Era para ${ddmm(tp.prazo)}` : "Vence hoje"}${tp.responsavel ? `, com ${tp.responsavel}` : ""}: é um passo do seu Plano Mensal.`,
+      href: "/plano-mensal", botao: "Abrir o Plano Mensal",
     });
   }
   // 4) Meta de hoje em risco pelo ritmo (ontem abaixo da meta ou ritmo 10% abaixo do que precisa).

@@ -282,7 +282,7 @@ export const NOME_AREA: Record<string, string> = {
   vendas: "Esta parte", clientes: "Clientes", conteudo: "Conteúdo", jornada: "Minha mentoria", consultoria: "Minha consultoria",
 };
 
-export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocultos?: string[]; equipe: boolean; temPortal: boolean; consultoria: boolean; persFaltam: number; trava?: (href: string) => boolean; nome: string; email: string; foto: string | null; estudio?: boolean; soCurso?: boolean; canais?: string[]; aprova?: boolean; monta?: boolean; conversas?: boolean; calendario?: boolean; semComece?: boolean; soEnvio?: boolean; semEquipe?: boolean; apoioConteudo?: string | null; vendaDiaria?: boolean; extras?: string[]; areaCampanhas?: boolean }) {
+export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocultos?: string[]; equipe: boolean; temPortal: boolean; consultoria: boolean; persFaltam: number; trava?: (href: string) => boolean; nome: string; email: string; foto: string | null; estudio?: boolean; soCurso?: boolean; canais?: string[]; aprova?: boolean; monta?: boolean; conversas?: boolean; calendario?: boolean; semComece?: boolean; soEnvio?: boolean; semEquipe?: boolean; apoioConteudo?: string | null; vendaDiaria?: boolean; extras?: string[]; areaCampanhas?: boolean; planoMensal?: boolean }) {
   const caminho = usePathname().replace(/(.)\/$/, "$1");
   const [aberta, setAberta] = useState(false);
   const [busca, setBusca] = useState<string | null>(null);
@@ -297,6 +297,8 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
     .map((g) => (g.id === "conteudo-frente" && props.apoioConteudo ? { ...g, rotulo: `Conteúdo · ${props.apoioConteudo}` } : g))
     // Onboarding: só onde a loja manda os arquivos e as informações.
     .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || LOJA_NA_MAO.includes(i.href)) } : g))
+    // Plano Mensal ligado nesta loja: o Plano de ação vira o histórico de 2026 (somente leitura).
+    .map((g) => (props.planoMensal ? { ...g, itens: g.itens.map((i) => (i.href === "/plano" ? { ...i, href: "/plano-mensal/historico", rotulo: "Plano 2026 (histórico)" } : i)) } : g))
     .filter((g) => g.itens.length > 0);
   // Cadeado: a área do item (ou do grupo) trancada nesta loja, a etapa da jornada ou o curso fechado.
   const itemTrancado = (i: Item, g: Grupo) => !!props.trancados?.includes(i.area ?? g.id) || !!props.trancados?.includes(i.href.split(/[?#]/)[0]) || !!props.trava?.(i.href.split(/[?#]/)[0]) || (i.href === "/cursos" && !!props.cursoFechado);
@@ -361,7 +363,14 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
           )}
 
           {/* Frente 1 · Início: o Início e o plano do ano (PLANEJE AQUI). */}
-          {props.temPortal && !props.soCurso && !props.soEnvio && !props.ocultos?.includes("/planeje") && (
+          {props.temPortal && !props.soCurso && !props.soEnvio && props.planoMensal && (
+            <div className="nav-linha">
+              <Link href="/plano-mensal" className={`nav-item ${ativo("/plano-mensal") ? "ativo" : ""}`}>
+                <Icone nome="kanban" /> PLANO MENSAL
+              </Link>
+            </div>
+          )}
+          {props.temPortal && !props.soCurso && !props.soEnvio && !props.planoMensal && !props.ocultos?.includes("/planeje") && (
             <div className="nav-linha">
               <Link href="/planeje" className={`nav-item ${ativo("/planeje") ? "ativo" : ""}`}>
                 <Icone nome="kanban" /> MEU PLANO 2026

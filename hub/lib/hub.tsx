@@ -389,7 +389,7 @@ export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { 
   // Acesso só do caixa (o ADM que cuida dos envios): Envios, Fechamento de caixa, mural e Fale com a Camilla. O resto leva aos Envios.
   if (hub.soCaixa && !hub.equipe) return [...ACESSO_ENVIOS, ...(hub.veConteudo ? ["/conteudo"] : [])].some((p) => caminho === p || caminho.startsWith(p + "/")) ? null : "/envios";
   // Quem monta (Camilla e CS): preparar diagnóstico, planos, ações, gincanas e agentes. Liberar fica com a Camilla.
-  if (hub.equipe && !hub.monta && ["/equipe/aprovar", "/equipe/planos", "/equipe/acoes", "/equipe/acao", "/equipe/gincanas", "/empresa/minha-central/diagnostico", "/empresa/agentes", "/empresa/caixa-do-dia"].some((p) => caminho.startsWith(p))) return "/equipe/central";
+  if (hub.equipe && !hub.monta && ["/equipe/aprovar", "/equipe/liberar", "/equipe/liberado", "/equipe/planos", "/equipe/acoes", "/equipe/acao", "/equipe/gincanas", "/empresa/minha-central/diagnostico", "/empresa/agentes", "/empresa/caixa-do-dia"].some((p) => caminho.startsWith(p))) return "/equipe/central";
   // Conversas da equipe: só a Camilla e a CS.
   if (caminho.startsWith("/equipe/conversas") && !hub.conversas) return hub.equipe ? "/equipe/central" : "/inicio";
   // Só da Camilla: conteúdo (estúdio, conteúdo da casa, análises do Instagram) e a central dela.

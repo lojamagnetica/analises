@@ -1,6 +1,6 @@
 // A equipe lança um relatório de uma loja que chegou por fora (WhatsApp, e-mail, Drive):
 // guarda o arquivo na pasta do dia, igual a loja faria no Fechamento, para o pipeline ler
-// (caixa_N → porteiro arquivo-recebido; estoque_linha, lista_vendas, crediario_semana, mais_vendidos → relatorio-ler).
+// (caixa_N → porteiro arquivo-recebido; estoque_linha, lista_vendas, crediario_semana, mais_vendidos, vendas_cliente → relatorio-ler).
 // Só pelo banco (chave x-aviso). Corpo: { caminho: "<portal>/gestao/<pasta-da-loja>/<dia>/<slot>__<nome>", e
 //   base64 + tipo  (o arquivo vem junto), ou
 //   drive_id       (o Hub baixa do Drive com a conta de serviço, só leitura; o arquivo tem de estar na pasta interna
@@ -10,7 +10,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { "Content-Type": "application/json" } });
 // Pasta do dia (AAAA-MM-DD) para tudo; pasta do mês (AAAA-MM) só para relatório de vendas por produto do mês inteiro.
-const CAMINHO = /^([0-9a-f-]{36})\/gestao\/[a-z0-9-]+\/(?:\d{4}-\d{2}-\d{2}\/(?:caixa_\d|estoque_linha|lista_vendas|crediario_semana|mais_vendidos)|\d{4}-\d{2}\/mais_vendidos)__[\w.\-]+$/;
+const CAMINHO = /^([0-9a-f-]{36})\/gestao\/[a-z0-9-]+\/(?:\d{4}-\d{2}-\d{2}\/(?:caixa_\d|estoque_linha|lista_vendas|crediario_semana|mais_vendidos|vendas_cliente)|\d{4}-\d{2}\/mais_vendidos)__[\w.\-]+$/;
 const MAX = 20 * 1024 * 1024;
 
 const b64url = (x: string | ArrayBuffer) => {

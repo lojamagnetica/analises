@@ -13,10 +13,22 @@ export type Lead = {
   motivo_perda: string | null; portal_id: string | null; created_at: string; etapa_em: string;
   /** Loja que indicou (Indique uma loja). */
   indicado_por: string | null;
+  /** Formulário/funil de onde veio (Respondi): lista_fundadora, presencial, consultoria, palestras, direct, isca. */
+  funil: string | null; temperatura: "quente" | "morno" | "frio" | null; prioridade: "alta" | "normal" | null;
+  /** Quem precisa revisar (aplicação da consultoria, proposta de palestra): Camilla. */
+  revisar_por: string | null; revisado_em: string | null;
 };
 
+/** Funis que chegam pelo Respondi (mesmos nomes de respondi_funis). */
+export const FUNIS: Record<string, string> = {
+  lista_fundadora: "Lista Fundadora", presencial: "Formação Presencial", consultoria: "Consultoria",
+  palestras: "Palestras para marcas", direct: "Palavra-chave do direct", isca: "Isca",
+};
+/** Estrutura comercial atual: só as sócias Camilla e Claudia atendem leads. */
+const SOCIAS = /^(camilla|claudia)\b/i;
+
 const sb = () => supabaseBrowser();
-const COLUNAS = "id, nome, loja, whatsapp, instagram, origem, etapa, valor_estimado, responsavel, proximo_contato, obs, motivo_perda, portal_id, created_at, etapa_em, indicado_por";
+const COLUNAS = "id, nome, loja, whatsapp, instagram, origem, etapa, valor_estimado, responsavel, proximo_contato, obs, motivo_perda, portal_id, created_at, etapa_em, indicado_por, funil, temperatura, prioridade, revisar_por, revisado_em";
 const txt = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max) || null;
 const num = (v: string | null) => { if (!v) return null; const n = Number(v.replace(/\./g, "").replace(",", ".")); return Number.isNaN(n) ? null : n; };
 
@@ -30,7 +42,8 @@ export async function buscarLeads() {
   const ids = [...new Set(lista.map((l) => l.indicado_por).filter(Boolean))] as string[];
   const { data: lojas } = ids.length ? await sb().from("portais").select("id, loja").in("id", ids) : { data: [] };
   const indicadoras = Object.fromEntries((lojas ?? []).map((p) => [p.id as string, p.loja as string]));
-  return { leads: lista, equipe: (equipe ?? []) as { id: string; nome: string | null }[], indicadoras };
+  const socias = ((equipe ?? []) as { id: string; nome: string | null }[]).filter((p) => SOCIAS.test((p.nome ?? "").trim()));
+  return { leads: lista, equipe: socias, indicadoras };
 }
 
 export async function buscarLead(id: string) {
@@ -49,6 +62,13 @@ export async function salvarLead(id: string | null, f: FormData, porNome: string
   };
   const { error } = id ? await sb().from("leads").update(dados).eq("id", id) : await sb().from("leads").insert({ ...dados, criado_por: porNome });
   if (error) throw new Error(error.message);
+}
+
+/** A Camilla marca a aplicação/proposta como revisada. */
+export async function marcarRevisado(id: string, revisado: boolean) {
+  const { data, error } = await sb().from("leads").update({ revisado_em: revisado ? new Date().toISOString() : null, updated_at: new Date().toISOString() }).eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui marcar. Recarregue a página e tente de novo.");
 }
 
 export async function moverLead(id: string, etapa: EtapaLead, motivo?: string) {

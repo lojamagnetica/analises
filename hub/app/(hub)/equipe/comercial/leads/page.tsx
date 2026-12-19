@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
-import { ETAPAS_LEAD, atrasado, buscarLeads, funil, linkWhatsapp, moverLead, salvarLead, type EtapaLead, type Lead } from "@/lib/leads";
+import { ETAPAS_LEAD, FUNIS, atrasado, buscarLeads, funil, linkWhatsapp, marcarRevisado, moverLead, salvarLead, type EtapaLead, type Lead } from "@/lib/leads";
 import { PERIODOS, type Periodo } from "@/lib/gestao-clientes";
 import { dataCurta, moeda } from "@/lib/formato";
 import { normalizar } from "@/lib/agenda-regras";
@@ -26,8 +27,10 @@ function CamposLead({ l, responsaveis }: { l?: Lead; responsaveis: string[] }) {
         <div><label className="rotulo">Valor estimado (R$)</label><input name="valor_estimado" inputMode="decimal" defaultValue={l?.valor_estimado ?? ""} /></div>
         <div>
           <label className="rotulo">Quem atende</label>
-          <input name="responsavel" list="responsaveis" defaultValue={l?.responsavel ?? ""} />
-          <datalist id="responsaveis">{responsaveis.map((r) => <option key={r} value={r} />)}</datalist>
+          <select name="responsavel" defaultValue={l?.responsavel && responsaveis.includes(l.responsavel) ? l.responsavel : ""}>
+            <option value="">Ninguém ainda</option>
+            {responsaveis.map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
         </div>
         <div><label className="rotulo">Próximo contato</label><input name="proximo_contato" type="date" defaultValue={l?.proximo_contato ?? ""} /></div>
       </div>
@@ -37,7 +40,11 @@ function CamposLead({ l, responsaveis }: { l?: Lead; responsaveis: string[] }) {
   );
 }
 
-export default function LeadsEPipeline() {
+export default function Pagina() {
+  return <Suspense fallback={<Carregando />}><LeadsEPipeline /></Suspense>;
+}
+
+function LeadsEPipeline() {
   const { nome } = useEquipe();
   const { dados, recarregar } = useDados(buscarLeads, []);
   const [aba, setAba] = useState<Aba>("quadro");
@@ -49,12 +56,25 @@ export default function LeadsEPipeline() {
   const [novo, setNovo] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState("");
+  const [funilFiltro, setFunilFiltro] = useState("");
+  const [soRevisar, setSoRevisar] = useState(false);
+  const destaque = useSearchParams().get("lead");
+  // O que chega do Respondi aparece sozinho: relê a cada 30 segundos com a página aberta.
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") recarregar(); }, 30000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (destaque && dados) document.getElementById(`lead-${destaque}`)?.scrollIntoView({ block: "center" }); }, [destaque, !!dados]);
   if (!dados) return <Carregando />;
 
-  const responsaveis = [...new Set([...dados.equipe.map((p) => p.nome ?? ""), ...dados.leads.map((l) => l.responsavel ?? "")].filter(Boolean))].sort();
+  // Só as sócias (Camilla e Claudia) atendem leads.
+  const responsaveis = [...new Set(dados.equipe.map((p) => p.nome ?? "").filter(Boolean))].sort();
+  const paraRevisar = dados.leads.filter((l) => l.revisar_por && !l.revisado_em && l.etapa !== "Perdido");
   const q = normalizar(busca);
   const visiveis = dados.leads.filter((l) =>
     (!responsavel || l.responsavel === responsavel) && (!soAtrasados || atrasado(l)) &&
+    (!funilFiltro || l.funil === funilFiltro) && (!soRevisar || (!!l.revisar_por && !l.revisado_em)) &&
     (!q || normalizar(`${l.nome} ${l.loja ?? ""} ${l.origem ?? ""}`).includes(q)));
   const f = funil(dados.leads, periodo);
   const mover = async (l: Lead, etapa: EtapaLead) => { setErro(""); try { await moverLead(l.id, etapa); recarregar(); } catch (e) { setErro((e as Error).message); } };
@@ -64,13 +84,19 @@ export default function LeadsEPipeline() {
     const zap = linkWhatsapp(l.whatsapp);
     const edicao = aberto?.id === l.id ? aberto.modo : null;
     return (
-      <div className="card" style={{ padding: 12, marginBottom: 10 }}>
+      <div id={`lead-${l.id}`} className="card" style={{ padding: 12, marginBottom: 10, ...(destaque === l.id ? { outline: "2px solid var(--laranja, #D9481A)" } : {}) }}>
         <div><b>{l.nome}</b>{l.loja && <span className="mudo"> · {exibirLoja(l.loja)}</span>}</div>
         <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>
           {zap ? <a href={zap} target="_blank" rel="noopener noreferrer">{l.whatsapp}</a> : (l.whatsapp ?? "")}
           {l.origem && <> · {l.origem}</>}{l.valor_estimado ? <> · {moeda(Number(l.valor_estimado))}</> : null}
         </div>
         <div className="linha" style={{ flexWrap: "wrap", gap: 6, margin: "6px 0" }}>
+          {l.prioridade === "alta" && <span className="selo erro">🔥 prioridade alta</span>}
+          {l.temperatura && <span className={`selo ${l.temperatura === "quente" ? "erro" : l.temperatura === "morno" ? "alerta" : "espera"}`}>{l.temperatura}</span>}
+          {l.funil && <span className="selo andamento">{FUNIS[l.funil] ?? l.funil}</span>}
+          {l.revisar_por && (l.revisado_em
+            ? <span className="selo feito">revisado por {l.revisar_por.split(" ")[0]}</span>
+            : <button type="button" className="selo alerta" style={{ cursor: "pointer", border: 0 }} title="Marcar como revisado" onClick={async () => { try { await marcarRevisado(l.id, true); recarregar(); } catch (e) { setErro((e as Error).message); } }}>{l.revisar_por.split(" ")[0]} revisa · marcar revisado</button>)}
           {l.indicado_por && <span className="selo feito">indicada por {dados.indicadoras[l.indicado_por] ?? "uma loja"}</span>}
           {l.responsavel && <span className="selo espera">{l.responsavel.split(" ")[0]}</span>}
           {l.proximo_contato && <span className={`selo ${atrasado(l) ? "erro" : "andamento"}`}>{atrasado(l) ? "atrasado" : "contato"} {dataCurta(l.proximo_contato)}</span>}
@@ -110,6 +136,13 @@ export default function LeadsEPipeline() {
       <Titulo voltar={{ href: "/equipe/comercial", rotulo: "Painel comercial" }} titulo="Leads e funil" sub="Quem está negociando com a equipe, em que etapa e quando é o próximo contato. Quando fecha, registre a venda e a cliente passa para a CS." />
       {erro && <div className="aviso mb">{erro}</div>}
       <ValoresNegociacao />
+      {paraRevisar.length > 0 && (
+        <div className="aviso mb">
+          {paraRevisar.length} {paraRevisar.length === 1 ? "aplicação ou proposta espera" : "aplicações ou propostas esperam"} a revisão da Camilla
+          {paraRevisar.some((l) => l.temperatura === "quente") && <> (<b>{paraRevisar.filter((l) => l.temperatura === "quente").length} quente</b>)</>}.{" "}
+          <button type="button" className="btn s peq" onClick={() => { setAba("quadro"); setSoRevisar(true); }}>Ver só essas</button>
+        </div>
+      )}
 
       <div className="linha entre mb" style={{ flexWrap: "wrap", gap: 8 }}>
         <div className="chips">
@@ -136,7 +169,12 @@ export default function LeadsEPipeline() {
                 <option value="">Todos que atendem</option>
                 {responsaveis.map((r) => <option key={r}>{r}</option>)}
               </select>
+              <select aria-label="Funil" value={funilFiltro} onChange={(e) => setFunilFiltro(e.target.value)} style={{ maxWidth: 220 }}>
+                <option value="">Todos os funis</option>
+                {Object.entries(FUNIS).map(([id, rotulo]) => <option key={id} value={id}>{rotulo}</option>)}
+              </select>
               <button type="button" className={`chip${soAtrasados ? " escolhido" : ""}`} onClick={() => setSoAtrasados(!soAtrasados)}>Só contatos atrasados</button>
+              <button type="button" className={`chip${soRevisar ? " escolhido" : ""}`} onClick={() => setSoRevisar(!soRevisar)}>Para a Camilla revisar</button>
             </div>
           </div>
           <div style={{ overflowX: "auto" }}>

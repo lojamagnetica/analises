@@ -90,12 +90,13 @@ export async function salvarManual(portalId: string, frente: Frente, semana: str
 
 /** Que frente cada relatório da rotina alimenta. */
 const SLOT_FRENTE: Record<string, Frente> = { estoque_linha: "estoque", estoque_marca: "estoque", crediario_semana: "crediario", contas_receber: "crediario", mais_vendidos: "produtos", lista_vendas: "clientes", vendas_cliente: "clientes" };
-/** O Hub espera e cobra só o relatório que o mapa de fontes diz que a loja tem (sem registro, espera todos, como antes). */
+/** O Hub deixa de cobrar o relatório só quando o mapa diz que a loja não terá: "manual mínimo" (ela dá um número por semana)
+ *  ou "não se aplica". "Sem fonte" continua pedindo o relatório: é o caminho de ativação da frente. Sem registro, espera todos. */
 export function esperaRelatorio(fontes: Record<Frente, Fonte> | null | undefined, slot: string) {
   const f = SLOT_FRENTE[slot];
   if (!f || !fontes) return true;
   const fo = fontes[f];
-  return !fo.registrado || fo.estado === "automatico" || fo.estado === "parcial";
+  return !fo.registrado || (fo.estado !== "manual" && fo.estado !== "nao_se_aplica");
 }
 /** A frente de cada relatório (para o dia e quem envia, na lista de obrigações). */
 export const frenteDoSlot = (slot: string): Frente | null => SLOT_FRENTE[slot] ?? null;

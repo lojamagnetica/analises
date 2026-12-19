@@ -5,7 +5,8 @@
 //   base64 + tipo  (o arquivo vem junto), ou
 //   drive_id       (o Hub baixa do Drive com a conta de serviço, só leitura; o arquivo tem de estar na pasta interna
 //                   da loja do caminho, e o documento "Acessos" é recusado), ou
-//   link: true     (devolve um link de envio de uso único para o caminho; o arquivo vai por PUT nesse link) }.
+//   link: true     (devolve um link de envio de uso único para o caminho; o arquivo vai por PUT nesse link), ou
+//   baixar: true   (devolve um link de leitura de 10 minutos de um arquivo já guardado em <portal>/gestao/) }.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { "Content-Type": "application/json" } });
@@ -76,8 +77,13 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: cfg } = await admin.rpc("push_config");
   if (!cfg?.aviso_chave || req.headers.get("x-aviso") !== cfg.aviso_chave) return json({ erro: "Só pelo banco." }, 403);
-  const { caminho, base64, tipo, drive_id, link } = await req.json().catch(() => ({}));
+  const { caminho, base64, tipo, drive_id, link, baixar } = await req.json().catch(() => ({}));
   const m = typeof caminho === "string" ? CAMINHO.exec(caminho) : null;
+  // baixar: link de leitura (10 minutos) de um arquivo já guardado na pasta da gestão, para a equipe conferir o que o Hub leu.
+  if (typeof caminho === "string" && /^[0-9a-f-]{36}\/gestao\//.test(caminho) && baixar === true) {
+    const { data, error } = await admin.storage.from("relatorios").createSignedUrl(caminho, 600);
+    return error ? json({ erro: error.message }, 404) : json({ ok: true, baixar_em: data.signedUrl });
+  }
   // link: devolve um link de envio de uso único (vale 2 horas) só para este caminho, para arquivo grande que não cabe no corpo.
   if (m && link === true) {
     const { data, error } = await admin.storage.from("relatorios").createSignedUploadUrl(caminho);

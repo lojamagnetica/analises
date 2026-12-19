@@ -140,17 +140,33 @@ function Resultado() {
     </>
   );
 
+  // Faturamento lançado sem o número de vendas (ex.: total do mês tirado de uma planilha): mostra o que entrou e o motivo,
+  // sem inventar PA nem ticket médio.
+  const totalMes = somar(lista);
+  const motivos = [...new Set(lista.map((c) => c.justificativa?.trim()).filter(Boolean))] as string[];
+
   if (!diag) {
     return (
       <>
         {cabecalho}
-        <div className="card">
-          <h3>Sem fechamento de caixa em {nomeMes(mes).toLowerCase()}{onde}</h3>
-          <p className="mudo" style={{ marginTop: 0 }}>
-            O resultado sai do fechamento de cada dia: faturamento, número de vendas e peças vendidas. Lance os dias e os números aparecem aqui.
-          </p>
-          <Link className="btn p" href={`/gestao/caixa?mes=${mes}`}>Lançar o fechamento de caixa</Link>
-        </div>
+        {totalMes.faturamento > 0 ? (
+          <div className="card">
+            <h3>{moeda(totalMes.faturamento)} lançados em {nomeMes(mes).toLowerCase()}{onde}{totalMes.pecas ? ` · ${totalMes.pecas} peças` : ""}</h3>
+            <p className="mudo" style={{ marginTop: 0 }}>
+              O PA, o ticket médio e o preço médio aparecem quando o fechamento traz o número de vendas de cada dia.
+            </p>
+            {motivos.map((m) => <p key={m} className="ajuda" style={{ marginTop: 0 }}>{m}</p>)}
+            <Link className="btn p" href={`/gestao/caixa?mes=${mes}`}>Lançar o fechamento de caixa</Link>
+          </div>
+        ) : (
+          <div className="card">
+            <h3>Sem fechamento de caixa em {nomeMes(mes).toLowerCase()}{onde}</h3>
+            <p className="mudo" style={{ marginTop: 0 }}>
+              O resultado sai do fechamento de cada dia: faturamento, número de vendas e peças vendidas. Lance os dias e os números aparecem aqui.
+            </p>
+            <Link className="btn p" href={`/gestao/caixa?mes=${mes}`}>Lançar o fechamento de caixa</Link>
+          </div>
+        )}
         {(ticketCadastro || paCadastro) && (
           <div className="card mt">
             <h3>Do seu cadastro</h3>

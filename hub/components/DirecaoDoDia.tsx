@@ -39,8 +39,8 @@ function CurvaDoMes({ curva }: { curva: Curva }) {
     <figure className="dd-curva" aria-label="Venda de cada dia do mês e o ritmo esperado">
       <svg viewBox={`0 0 ${fim * L} ${H}`} preserveAspectRatio="none" role="img">
         {curva.dias.map((d, i) => {
-          const rot = `${ddmm(d.dia)}: ${d.domingo && !d.valor ? "domingo" : moeda(d.valor)}${d.abaixo ? " · abaixo do ritmo" : ""}${d.hoje ? " · hoje, ainda aberto" : ""}`;
-          if (d.futuro || (d.hoje && !d.valor) || (d.domingo && !d.valor)) return <rect key={d.dia} className="dd-c-vazio" x={i * L + 2} y={H - 2} width={L - 4} height={2}><title>{rot}</title></rect>;
+          const rot = `${ddmm(d.dia)}: ${d.domingo && !d.valor ? "domingo" : d.semCaixa && !d.futuro && !d.hoje ? "sem caixa lançado" : moeda(d.valor)}${d.abaixo ? " · abaixo do ritmo" : ""}${d.hoje ? " · hoje, ainda aberto" : ""}`;
+          if (d.futuro || d.semCaixa || (d.hoje && !d.valor) || (d.domingo && !d.valor)) return <rect key={d.dia} className="dd-c-vazio" x={i * L + 2} y={H - 2} width={L - 4} height={2}><title>{rot}</title></rect>;
           const topo = Math.min(y(d.valor), H - 2);
           return (
             <g key={d.dia}>
@@ -56,7 +56,7 @@ function CurvaDoMes({ curva }: { curva: Curva }) {
       <figcaption>
         <span><i className="dd-leg-barra" />venda do dia</span>
         {curva.alvo ? <span><i className="dd-leg-ritmo" />ritmo da meta: {moeda(curva.alvo)} por dia</span> : null}
-        {curva.alvo && curva.diasFechados ? <span><i className="dd-leg-falta" />o que faltou: {curva.diasAbaixo} de {curva.diasFechados} dias abaixo do ritmo</span> : null}
+        {curva.alvo && curva.diasFechados ? <span><i className="dd-leg-falta" />o que faltou: {curva.diasAbaixo} de {curva.diasFechados} {curva.diasFechados === 1 ? "dia lançado" : "dias lançados"} abaixo do ritmo</span> : null}
       </figcaption>
     </figure>
   );

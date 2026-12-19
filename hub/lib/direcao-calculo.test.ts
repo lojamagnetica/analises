@@ -73,6 +73,12 @@ assert.equal(curva.dias[5].domingo, true); // 06/12/2026 é domingo
 assert.equal(curva.dias[10].futuro, true);
 assert.equal(curva.diasAbaixo, 1);
 assert.equal(curva.teto, 1700);
+// Dia sem caixa lançado não conta como abaixo do ritmo (ex.: o mês lançado de uma vez no dia 17).
+const soUm = curvaDoMes({ hoje: "2026-12-19", meta: 85000, caixa: [{ dia: "2026-12-17", faturamento: 32795.8 }] });
+assert.equal(soUm.diasAbaixo, 0);
+assert.equal(soUm.diasFechados, 1);
+assert.equal(soUm.dias[1].semCaixa, true);
+assert.equal(soUm.dias[1].abaixo, false);
 assert.equal(curvaDoMes({ hoje: "2026-12-03", meta: null, caixa: [] }).alvo, null);
 console.log("direcao-calculo: tudo certo");
 

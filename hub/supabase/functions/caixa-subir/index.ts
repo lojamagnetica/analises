@@ -4,7 +4,8 @@
 // Só pelo banco (chave x-aviso). Corpo: { caminho: "<portal>/gestao/<pasta-da-loja>/<dia>/<slot>__<nome>", e
 //   base64 + tipo  (o arquivo vem junto), ou
 //   drive_id       (o Hub baixa do Drive com a conta de serviço, só leitura; o arquivo tem de estar na pasta interna
-//                   da loja do caminho, e o documento "Acessos" é recusado) }.
+//                   da loja do caminho, e o documento "Acessos" é recusado), ou
+//   link: true     (devolve um link de envio de uso único para o caminho; o arquivo vai por PUT nesse link) }.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { "Content-Type": "application/json" } });
@@ -75,8 +76,13 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data: cfg } = await admin.rpc("push_config");
   if (!cfg?.aviso_chave || req.headers.get("x-aviso") !== cfg.aviso_chave) return json({ erro: "Só pelo banco." }, 403);
-  const { caminho, base64, tipo, drive_id } = await req.json().catch(() => ({}));
+  const { caminho, base64, tipo, drive_id, link } = await req.json().catch(() => ({}));
   const m = typeof caminho === "string" ? CAMINHO.exec(caminho) : null;
+  // link: devolve um link de envio de uso único (vale 2 horas) só para este caminho, para arquivo grande que não cabe no corpo.
+  if (m && link === true) {
+    const { data, error } = await admin.storage.from("relatorios").createSignedUploadUrl(caminho);
+    return error ? json({ erro: error.message }, 500) : json({ ok: true, caminho, enviar_em: data.signedUrl });
+  }
   if (!m || (typeof base64 !== "string" && typeof drive_id !== "string")) return json({ erro: "caminho ou arquivo inválido" }, 400);
   let bin: Uint8Array, contentType = tipo || "application/pdf";
   if (typeof base64 === "string") bin = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));

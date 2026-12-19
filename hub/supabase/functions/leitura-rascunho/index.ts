@@ -135,7 +135,10 @@ async function crediarioEConteudo(admin: SupabaseClient, portalId: string, de: s
     por_status: ps.reduce<Record<string, number>>((t, p) => { const k = String(p.status ?? "sem status"); t[k] = (t[k] ?? 0) + 1; return t; }, {}),
     posts: ps.map((p) => ({ dia: p.data, formato: p.formato, tema: p.tema, status: p.status, alcance: p.alcance ?? p.views ?? null, mensagens: p.mensagens ?? null, vendas: p.vendas ?? null })),
   } : null;
-  return { crediario, conteudo };
+  // Estoque vigente: a foto do relatório de estoque mais recente (qualquer via: portal, rotina, Drive), até o fim da semana.
+  // É a fonte única do número de estoque; o que a loja digitou nos Dados da loja nunca entra aqui.
+  const { data: fotoE } = await admin.from("loja_estoque_foto").select("data, pecas, produtos, valor_custo, valor_venda").eq("portal_id", portalId).lte("data", soma(ate, 1)).order("data", { ascending: false }).limit(1).maybeSingle();
+  return { crediario, conteudo, estoque: fotoE ?? null };
 }
 
 /** As regras do caixa que a loja respondeu (como cada forma de pagamento ou lançamento do sistema dela conta). */
@@ -581,6 +584,7 @@ async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; fina
         ? `Acima estão os relatórios da loja, cada um com a data em que ela mandou (${arquivos.nomes.join("; ")}). Leia todos: é deles que saem os produtos que mais venderam, as categorias, as marcas, os tamanhos, o estoque e o crediário. Use só o que está escrito neles e cite sempre a data ("pelo relatório de DD/MM…"). Relatório anterior à semana vale como base, sem urgência emprestada.`
         : "A loja não mandou nenhum relatório (vendas por produto, estoque ou crediário): nos blocos de produtos, estoque e crediário, diga em uma frase que ele não veio e o que dá para ler pelo caixa, sem nomear produto. Não coloque o pedido do relatório nas ações.",
       extras.crediario ? `CREDIÁRIO (foto do contas a receber, a mais recente primeiro; cite a data): ${JSON.stringify(extras.crediario)}` : "Sem foto do crediário no Hub: se nenhum relatório de crediário veio acima, o bloco crediario é uma frase dizendo que não veio (ou vazio, se a loja não vende a prazo).",
+      (extras as { estoque?: unknown }).estoque ? `ESTOQUE VIGENTE (foto do relatório de estoque mais recente; é a fonte do número de estoque; cite a data): ${JSON.stringify((extras as { estoque?: unknown }).estoque)}` : "",
       extras.conteudo ? `POSTS DA SEMANA (planejados no Hub e status; Publicado = foi ao ar; para quantos estão em cada status, use por_status, não conte à mão): ${JSON.stringify(extras.conteudo)}` : "Nenhum post planejado no Hub para a semana: no bloco conteudo, diga isso em uma frase e ligue com a sequência de conteúdo do foco.",
       (nums.leitura_anterior as { perguntas?: { p: string; r: string }[] } | null)?.perguntas?.some((x) => x.r?.trim())
         ? `RESPOSTAS DA LOJA às perguntas da Leitura anterior (abra o resumo por elas): ${JSON.stringify((nums.leitura_anterior as { perguntas: { p: string; r: string }[] }).perguntas.filter((x) => x.r?.trim()))}`

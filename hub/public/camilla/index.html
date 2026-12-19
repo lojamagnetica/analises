@@ -15,6 +15,13 @@
 .lk:active{transform:scale(.98)}.lk img{width:40px;flex:none;background:#F8F4ED;border-radius:8px;padding:3px}.lk span{flex:1}
 .lk b{display:block;font-family:PM;font-weight:400;font-size:16px}.lk small{display:block;font-family:PL;font-size:13px;color:#6E6355;margin-top:2px;line-height:17px}
 .lk .cta{display:inline-block;margin-top:8px;font-style:normal;font-family:PM;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:#380B09}.lk.pri .cta{color:#B5AB9B}
+.lk{border-color:rgba(56,11,9,.35);box-shadow:0 0 0 1px rgba(56,11,9,.10),0 0 14px rgba(56,11,9,.16);animation:brilho 3.2s ease-in-out infinite}
+.lk.pri{border-color:rgba(181,171,155,.55);box-shadow:0 0 0 1px rgba(181,171,155,.25),0 0 16px rgba(56,11,9,.45)}
+.lk:hover{box-shadow:0 0 0 1px rgba(56,11,9,.25),0 0 22px rgba(56,11,9,.28)}
+@keyframes brilho{0%,100%{box-shadow:0 0 0 1px rgba(56,11,9,.14),0 0 14px rgba(56,11,9,.20)}50%{box-shadow:0 0 0 1px rgba(56,11,9,.30),0 0 26px rgba(56,11,9,.36)}}
+.lk.pri{animation-name:brilhopri}
+@keyframes brilhopri{0%,100%{box-shadow:0 0 0 1px rgba(181,171,155,.25),0 0 14px rgba(56,11,9,.40)}50%{box-shadow:0 0 0 1px rgba(181,171,155,.45),0 0 24px rgba(120,30,22,.55)}}
+@media (prefers-reduced-motion:reduce){.lk{animation:none}}
 .com{display:block;text-align:center;text-decoration:none;margin-top:6px;padding:15px 16px;border:1px solid #380B09;border-radius:16px;font-family:PM;font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:#380B09;background:transparent}
 .com:active{transform:scale(.98)}
 .lk.pri{background:#030303;color:#F8F4ED;border-color:#030303}.lk.pri small{color:#B5AB9B}.lk.pri i{color:#F8F4ED}

@@ -71,13 +71,20 @@ export type Posicao = { produto: string; codigo: string | null; quantidade: numb
 export type ItemVendido = { produto: string; codigo: string | null; quantidade: number; valor: number; dia: string };
 const chave = (p: { produto: string; codigo: string | null }) => (p.codigo?.trim() || p.produto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim());
 /** Produtos parados: estão no estoque e não venderam nos últimos X dias (só com o detalhe de vendas cobrindo esse período). */
-export function parados(posicao: Posicao[], vendidos: ItemVendido[], hoje: string, dias = 60) {
+/** Parados (sem venda há X dias) entre os produtos da posição do estoque. A posição pode vir parcial (relatório longo: o Hub
+ *  guarda os produtos de maior valor parado primeiro); `cobertura` = peças da posição ÷ peças do relatório. Abaixo de 90%,
+ *  "parcial" = a lista vale só para os produtos lidos e nunca pode virar "nenhum parado". */
+export const COBERTURA_MINIMA = 0.9;
+export function parados(posicao: Posicao[], vendidos: ItemVendido[], hoje: string, dias = 60, pecasDoRelatorio: number | null = null) {
   const desde = dia(hoje, -dias);
   const venderam = new Set(vendidos.filter((v) => v.dia >= desde && v.quantidade > 0).map(chave));
   const lista = posicao.filter((p) => (p.quantidade ?? 0) > 0 && !venderam.has(chave(p)))
     .map((p) => ({ ...p, valor: (p.quantidade ?? 0) * (p.custo ?? p.venda ?? 0) }))
     .sort((a, b) => b.valor - a.valor);
-  return { lista, soma: lista.reduce((t, p) => t + p.valor, 0), base: posicao.some((p) => p.custo != null) ? "custo" as const : "venda" as const };
+  const pecasPos = posicao.reduce((t, p) => t + Math.max(0, Number(p.quantidade ?? 0)), 0);
+  const cobertura = pecasDoRelatorio && pecasDoRelatorio > 0 ? Math.min(1, pecasPos / Number(pecasDoRelatorio)) : 1;
+  return { lista, soma: lista.reduce((t, p) => t + p.valor, 0), base: posicao.some((p) => p.custo != null) ? "custo" as const : "venda" as const,
+    cobertura, parcial: cobertura < COBERTURA_MINIMA, produtosLidos: posicao.length };
 }
 /** Campeões: os mais vendidos (em valor) nos últimos X dias. */
 export function campeoes(vendidos: ItemVendido[], hoje: string, dias = 30, n = 10) {

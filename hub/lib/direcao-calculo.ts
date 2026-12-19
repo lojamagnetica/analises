@@ -217,9 +217,10 @@ export function fraseDoMes(p: { meta: number | null; vendido: number; projecao: 
 
 // ───── Curva do mês (Seu mês) ─────
 
-export type DiaCurva = { dia: string; valor: number; domingo: boolean; futuro: boolean; hoje: boolean; abaixo: boolean };
+export type DiaCurva = { dia: string; valor: number; domingo: boolean; futuro: boolean; hoje: boolean; abaixo: boolean; semCaixa: boolean };
 /** Venda de cada dia do mês × o ritmo esperado (a meta dividida pelos dias de loja aberta; domingo não conta).
- *  `abaixo` marca o dia de loja aberta, já fechado, que vendeu menos que o ritmo. */
+ *  `abaixo` marca o dia de loja aberta, já fechado e com caixa lançado, que vendeu menos que o ritmo.
+ *  Dia sem caixa lançado não conta como abaixo do ritmo (não se sabe quanto vendeu): fica `semCaixa`. */
 export function curvaDoMes(p: { hoje: string; caixa: { dia: string; faturamento: number }[]; meta: number | null }) {
   const mes = p.hoje.slice(0, 7);
   const [a, m] = mes.split("-").map(Number);
@@ -232,11 +233,11 @@ export function curvaDoMes(p: { hoje: string; caixa: { dia: string; faturamento:
     const dia = `${mes}-${String(i).padStart(2, "0")}`;
     const domingo = new Date(`${dia}T12:00:00Z`).getUTCDay() === 0;
     if (!domingo) abertos++;
-    dias.push({ dia, valor: Math.round(porDia.get(dia) ?? 0), domingo, futuro: dia > p.hoje, hoje: dia === p.hoje, abaixo: false });
+    dias.push({ dia, valor: Math.round(porDia.get(dia) ?? 0), domingo, futuro: dia > p.hoje, hoje: dia === p.hoje, abaixo: false, semCaixa: !porDia.has(dia) });
   }
   const alvo = p.meta && abertos ? Math.round(p.meta / abertos) : null;
-  if (alvo) for (const d of dias) d.abaixo = !d.domingo && d.dia < p.hoje && d.valor < alvo;
+  if (alvo) for (const d of dias) d.abaixo = !d.domingo && !d.semCaixa && d.dia < p.hoje && d.valor < alvo;
   const teto = Math.max(alvo ?? 0, ...dias.map((d) => d.valor), 1);
-  return { dias, alvo, teto, diasAbaixo: dias.filter((d) => d.abaixo).length, diasFechados: dias.filter((d) => !d.domingo && d.dia < p.hoje).length };
+  return { dias, alvo, teto, diasAbaixo: dias.filter((d) => d.abaixo).length, diasFechados: dias.filter((d) => !d.domingo && !d.semCaixa && d.dia < p.hoje).length };
 }
 export type Curva = ReturnType<typeof curvaDoMes>;

@@ -55,13 +55,16 @@ export function desenharPack(
   x: CanvasRenderingContext2D, formato: FormatoPack,
   d: { kic: string; tit: string; pre: string; f1: Foto; f2: Foto },
   perfil: Perfil, bolinha: (cx: number, cy: number, r: number) => void,
+  // Junta uma função de desenho num elemento só (camadas do editor). Sem ele, desenha direto.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  grupo: <G extends (...a: any[]) => any>(nome: string | ((...a: any[]) => string), fn: G) => G = (_n, fn) => fn,
 ) {
   const W = 1080, H = 1350;
-  x.save();
   x.textBaseline = "alphabetic";
+  const nomeT = (t: unknown) => { const s = String(t ?? "").replace(/[*|]/g, " ").replace(/\s+/g, " ").trim(); return s ? `Texto “${s.length > 18 ? s.slice(0, 17) + "…" : s}”` : "Texto"; };
 
   // Foto cobrindo a área; pb = preto e branco.
-  const foto = (f: Foto, X = 0, Y = 0, w = W, h = H, pb = false) => {
+  const foto = grupo("Foto", (f: Foto, X = 0, Y = 0, w = W, h = H, pb = false) => {
     x.save(); x.beginPath(); x.rect(X, Y, w, h); x.clip();
     x.fillStyle = "#cfc6bc"; x.fillRect(X, Y, w, h);
     if (f.img) {
@@ -74,22 +77,22 @@ export function desenharPack(
       x.fillStyle = "#8f8478"; x.font = F(MS, 28); x.textAlign = "center"; x.fillText("suba a foto", X + w / 2, Y + h / 2);
     }
     x.restore();
-  };
-  const veu = (a: number) => { x.fillStyle = `rgba(0,0,0,${a})`; x.fillRect(0, 0, W, H); };
-  const degrade = (y0: number, a0: number, y1: number, a1: number) => {
+  });
+  const veu = grupo("Véu", (a: number) => { x.fillStyle = `rgba(0,0,0,${a})`; x.fillRect(0, 0, W, H); });
+  const degrade = grupo("Degradê", (y0: number, a0: number, y1: number, a1: number) => {
     const g = x.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, `rgba(0,0,0,${a0})`); g.addColorStop(1, `rgba(0,0,0,${a1})`);
     x.fillStyle = g; x.fillRect(0, Math.min(y0, y1), W, Math.abs(y1 - y0));
-  };
+  });
   // Letras espaçadas (letter-spacing) numa linha.
-  const espacado = (t: string, X: number, Y: number, px: number, f: Fonte, cor: string, alinhar: "left" | "center" | "right" = "left", sp = 0.18) => {
+  const espacado = grupo(nomeT, (t: string, X: number, Y: number, px: number, f: Fonte, cor: string, alinhar: "left" | "center" | "right" = "left", sp = 0.18) => {
     x.font = F(f, px); x.fillStyle = cor; x.textAlign = "left";
     const ch = [...t], larg = ch.reduce((a, l) => a + x.measureText(l).width + px * sp, -px * sp);
     let p = alinhar === "center" ? X - larg / 2 : alinhar === "right" ? X - larg : X;
     ch.forEach((l) => { x.fillText(l, p, Y); p += x.measureText(l).width + px * sp; });
     return larg;
-  };
+  });
   /** Texto com *destaque* e | para quebrar a linha. Devolve a altura usada. */
-  const texto = (t: string, o: {
+  const texto = grupo(nomeT, (t: string, o: {
     X: number; Y: number; max: number; px: number; f?: Fonte; forte?: Fonte; cor: string; corForte?: string;
     alinhar?: "left" | "center" | "right"; lh?: number; pintar?: boolean; sp?: number; faixa?: string;
   }) => {
@@ -126,24 +129,24 @@ export function desenharPack(
       });
     });
     return linhas.length * o.px * lh;
-  };
+  });
   const sombra = (on: boolean, blur = 14) => { x.shadowColor = on ? "rgba(0,0,0,.35)" : "transparent"; x.shadowBlur = on ? blur : 0; x.shadowOffsetY = on ? 2 : 0; };
   const redondo = (X: number, Y: number, w: number, h: number, r: number) => { x.beginPath(); x.roundRect(X, Y, w, h, r); };
-  const pilula = (t: string, X: number, Y: number, cor: string, alinhar: "left" | "right" = "left") => {
+  const pilula = grupo(nomeT, (t: string, X: number, Y: number, cor: string, alinhar: "left" | "right" = "left") => {
     x.font = F(MS, 26); const w = x.measureText(t).width + 80;
     const X0 = alinhar === "right" ? X - w : X;
     x.strokeStyle = cor; x.lineWidth = 2; redondo(X0, Y, w, 56, 28); x.stroke();
     x.fillStyle = cor; x.textAlign = "center"; x.fillText(t, X0 + w / 2, Y + 37);
-  };
+  });
   const arroba = () => (perfil.arroba ? (perfil.arroba.startsWith("@") ? perfil.arroba : `@${perfil.arroba}`) : "@seuinstagram");
-  const avatar = (cx: number, cy: number, r: number) => {
+  const avatar = grupo("Logo", (cx: number, cy: number, r: number) => {
     x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fillStyle = "#fff"; x.fill(); x.restore();
     bolinha(cx, cy, r);
-  };
-  const palavraFundo = (t: string, cx: number, base: number, px: number, f: Fonte, cor: string) => {
+  });
+  const palavraFundo = grupo(nomeT, (t: string, cx: number, base: number, px: number, f: Fonte, cor: string) => {
     if (!t) return;
     x.font = F(f, px); x.fillStyle = cor; x.textAlign = "center"; x.fillText(t, cx, base);
-  };
+  });
 
   switch (formato) {
     case "pk_capa": {
@@ -394,5 +397,4 @@ export function desenharPack(
       break;
     }
   }
-  x.restore();
 }

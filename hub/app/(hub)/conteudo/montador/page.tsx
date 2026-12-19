@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { ModeloEditor } from "@/components/ModeloEditor";
+import { CamadasCanvas } from "@/components/CamadasCanvas";
+import type { Edicao, ElementoCanvas } from "@/lib/camadas-canvas";
 import { MinhaMarca } from "@/components/MinhaMarca";
 import { PreviaModelo } from "@/components/PreviaModelo";
 import { Icone } from "@/components/Icone";
@@ -37,7 +39,7 @@ const FORMATOS: { id: Formato; rotulo: string }[] = [
 ];
 const fotoVazia = (altura = 10): Foto => ({ img: null, zoom: 100, altura });
 // ex / ex2: a foto que está no slide ainda é a de exemplo do modelo (a loja precisa trocar pela dela).
-type Slide = SlideModelo & { foto: Foto; foto2: Foto; n?: number; cores?: Cores; ex?: boolean; ex2?: boolean; letra?: number };
+type Slide = SlideModelo & { foto: Foto; foto2: Foto; n?: number; cores?: Cores; ex?: boolean; ex2?: boolean; letra?: number; edicao?: Edicao };
 /** Põe as fotos de exemplo do modelo nos slides que ainda estão sem foto. */
 async function comExemplos<T extends Slide>(lista: T[]): Promise<T[]> {
   const fotos = await Promise.all(lista.map((s) => Promise.all([fotoDeExemplo(s.exemplo), fotoDeExemplo(s.exemplo2)])));
@@ -78,7 +80,7 @@ function Subir({ rotulo, foto, mudar, exemplo, dica }: { rotulo: string; foto: F
 function Miniatura({ slide, id, cta, fontes, tick, largura = 84 }: { slide: Slide; id: Identidade; cta: string; fontes: boolean; tick: number; largura?: number | string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
-    if (ref.current) desenhar(ref.current, slide.tipo, { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores, letra: slide.letra }, id);
+    if (ref.current) desenhar(ref.current, slide.tipo, { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores, letra: slide.letra, edicao: slide.edicao }, id);
   }, [slide, id, cta, fontes, tick]);
   return <canvas ref={ref} style={{ width: largura, height: "auto", display: "block", borderRadius: 4, boxShadow: "0 2px 6px rgba(20,18,16,.15)" }} />;
 }
@@ -152,6 +154,9 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
   // Cor trocada pela loja numa área do slide (toque na imagem): fundo, quadros, detalhes ou texto, só com as cores da marca.
   const [coresLivre, setCoresLivre] = useState<Cores>({});
   const [letraLivre, setLetraLivre] = useState(1);
+  // Elementos mexidos pela loja (mover, tamanho, camada, fora do card): só neste slide.
+  const [edicaoLivre, setEdicaoLivre] = useState<Edicao>({});
+  const elementos = useRef<ElementoCanvas[]>([]);
   const [papel, setPapel] = useState<Papel | null>(null);
   const paleta = coresDaMarca(id);
 
@@ -160,15 +165,13 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
   const slide = modelo ? slides[atual] : null;
   const formatoAtual: Formato = slide ? slide.tipo : formato;
   const dados: Dados = slide
-    ? { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores, letra: slide.letra }
-    : { kic, tit, pre, cta, f1, f2, cores: coresLivre, letra: letraLivre };
+    ? { kic: slide.kic, tit: slide.tit, pre: slide.pre, cta, f1: slide.foto, f2: slide.foto2, n: slide.n, cores: slide.cores, letra: slide.letra, edicao: slide.edicao }
+    : { kic, tit, pre, cta, f1, f2, cores: coresLivre, letra: letraLivre, edicao: edicaoLivre };
   // Letra maior ou menor no slide aberto (texto longo cabe sem travar).
   const letra = dados.letra ?? 1;
   const mudarLetra = (n: number) => { const l = Math.min(1.8, Math.max(0.5, +n.toFixed(2))); if (slide) setSlides(slides.map((s, i) => (i === atual ? { ...s, letra: l } : s))); else setLetraLivre(l); };
-  const tocar = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    const el = e.currentTarget, b = el.getBoundingClientRect();
-    setPapel(papelNoPonto(el, ((e.clientX - b.left) * el.width) / b.width, ((e.clientY - b.top) * el.height) / b.height, id, dados.cores));
-  };
+  const tocar = (x: number, y: number) => { if (cv.current) setPapel(papelNoPonto(cv.current, x, y, id, dados.cores)); };
+  const mudarEdicao = (e: Edicao) => { if (slide) setSlides((l) => l.map((s, i) => (i === atual ? { ...s, edicao: e } : s))); else setEdicaoLivre(e); };
   const mudarCor = (cor: string | null, todos = false) => {
     if (!papel) return;
     const troca = (c?: Cores) => { const n = { ...(c ?? {}) }; if (cor) n[papel] = cor; else delete n[papel]; return n; };
@@ -176,7 +179,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
     else setCoresLivre(troca(coresLivre));
   };
 
-  useEffect(() => { if (cv.current) desenhar(cv.current, formatoAtual, dados, id); });
+  useEffect(() => { if (cv.current) elementos.current = desenhar(cv.current, formatoAtual, dados, id); });
 
   // o modelo aberto por último: as fotos de exemplo que chegam depois só entram se ele ainda estiver aberto
   const aberto = useRef("");
@@ -207,8 +210,8 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
   // (mesmo formato, textos copiados, fotos em branco). As fichas do look seguem numeradas 1, 2, 3…
   const numerar = (l: Slide[]) => { let k = 0; return l.map((s) => ({ ...s, n: s.tipo === "ficha" ? ++k : s.n })); };
   const proximoSlide = () => {
-    const base: Slide = slide ?? { tipo: formato, kic, tit, pre, foto: f1, foto2: f2, cores: coresLivre };
-    const novo: Slide = { ...base, foto: fotoVazia(10), foto2: fotoVazia(10), ex: false, ex2: false };
+    const base: Slide = slide ?? { tipo: formato, kic, tit, pre, foto: f1, foto2: f2, cores: coresLivre, edicao: edicaoLivre };
+    const novo: Slide = { ...base, foto: fotoVazia(10), foto2: fotoVazia(10), ex: false, ex2: false, edicao: undefined };
     const lista = numerar(modelo ? [...slides.slice(0, atual + 1), novo, ...slides.slice(atual + 1)] : [base, novo]);
     if (!modelo) setModelo({ id: "livre", mes: "", segmento: "", ordem: 0, nome: "Seu carrossel", descricao: null, referencia_url: null, referencia_perfil: null, referencia_data: null, curtidas: null, comentarios: null, slides: [], liberado: true });
     setSlides(lista); setAtual(modelo ? atual + 1 : 1); setPapel(null);
@@ -219,7 +222,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
   };
   const mudarSlide = (n: Partial<Slide>) => setSlides(slides.map((s, i) => (i === atual ? { ...s, ...n } : s)));
   const escolherFormato = (f: Formato) => {
-    setModelo(null); setFormato(f);
+    setModelo(null); setFormato(f); setEdicaoLivre({});
     setKic(f === "dupla" ? id.linha_de_cima?.dupla ?? "" : f === "capa" ? id.linha_de_cima?.capa ?? id.linha_de_cima?.outros ?? "" : id.linha_de_cima?.outros ?? "");
     if (f === "citacao") { setKic(""); setTit(id.frases_sugeridas?.[0] ?? "Que a fé seja | *sempre maior* | que o medo."); setPre(""); return; }
     if (f === "tweet") { setKic(""); setTit(id.frase_estilo === "citacao" ? "Que a fé seja | *sempre maior* | que o medo." : "*Comece com a parte forte.* E termine a frase aqui."); setPre(id.perfil?.assinatura ?? ""); return; }
@@ -233,7 +236,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
     if (!cv.current || !modelo) return;
     for (let i = 0; i < slides.length; i++) {
       const s = slides[i];
-      desenhar(cv.current, s.tipo, { kic: s.kic, tit: s.tit, pre: s.pre, cta, f1: s.foto, f2: s.foto2, n: s.n, cores: s.cores, letra: s.letra }, id);
+      desenhar(cv.current, s.tipo, { kic: s.kic, tit: s.tit, pre: s.pre, cta, f1: s.foto, f2: s.foto2, n: s.n, cores: s.cores, letra: s.letra, edicao: s.edicao }, id);
       await baixarCanvas(cv.current, `montador-slide-${i + 1}.png`);
       await new Promise((r) => setTimeout(r, 400));
     }
@@ -241,7 +244,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
   };
 
   const usarFrase = (f: string) => {
-    setModelo(null); setFormato("tweet"); setKic(""); setTit(f); setPre(id.perfil?.assinatura ?? "");
+    setModelo(null); setFormato("tweet"); setEdicaoLivre({}); setKic(""); setTit(f); setPre(id.perfil?.assinatura ?? "");
     document.getElementById("montar")?.scrollIntoView({ behavior: "smooth" });
   };
 
@@ -287,7 +290,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
 
       <div id="montar" className="card mb">
         <div className="linha entre"><b>Montar</b><span className="selo andamento">{modelo ? `Carrossel · ${modelo.nome}` : FORMATOS.find((f) => f.id === formato)?.rotulo}</span></div>
-        <div className="grade g2 mt" style={{ alignItems: "start", gridTemplateColumns: "minmax(260px, 360px) 1fr" }}>
+        <div className="grade g2 mt montar-grade" style={{ alignItems: "start" }}>
           <div>
             <small className="mudo">Formato</small>
             <div className="chips" style={{ margin: "6px 0 12px" }}>
@@ -356,7 +359,9 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
             )}
             {!fontes && <small className="mudo">Carregando as letras…</small>}
             {temExemplo && <div className="aviso" style={{ width: "100%", maxWidth: 420, margin: 0 }}>Este modelo veio com fotos de exemplo, só para você ver como fica. Troque cada uma pela foto da sua loja antes de postar.</div>}
-            <canvas ref={cv} aria-label="Imagem montada" width={1080} height={1350} onClick={tocar} style={{ width: "100%", maxWidth: 420, height: "auto", boxShadow: "0 10px 28px rgba(20,18,16,.16)", borderRadius: 2, cursor: paleta.length ? "pointer" : undefined }} />
+            <CamadasCanvas canvas={cv} els={elementos} edicao={dados.edicao} mudar={mudarEdicao} aoTocar={paleta.length ? tocar : undefined}>
+              <canvas ref={cv} aria-label="Imagem montada" width={1080} height={1350} style={{ width: "100%", height: "auto", display: "block", boxShadow: "0 10px 28px rgba(20,18,16,.16)", borderRadius: 2 }} />
+            </CamadasCanvas>
             {paleta.length > 0 && (papel ? (
               <div className="card" style={{ width: "100%", maxWidth: 420, padding: 12 }}>
                 <div className="linha entre"><b style={{ fontSize: "var(--fs-texto-p)" }}>Cor {PAPEIS[papel]}</b><button type="button" className="link-loja" onClick={() => setPapel(null)}>fechar</button></div>

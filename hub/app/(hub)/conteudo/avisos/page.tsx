@@ -4,6 +4,8 @@
 // Fica fora do Conteúdo da semana, do calendário e das campanhas: não vira tarefa, pendência nem combinado.
 // A loja escolhe pela capa, o modelo abre vestido com o Kit da marca (ou na paleta neutra do Hub) e com
 // o que o Hub já sabe dela (horários da escala, nome, cidade, WhatsApp, data certa); ela confere e baixa.
+import { CamadasCanvas } from "@/components/CamadasCanvas";
+import type { Edicao, ElementoCanvas } from "@/lib/camadas-canvas";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Titulo } from "@/components/Titulo";
@@ -77,6 +79,9 @@ function EditorData({ m, id, fontes, fechar }: { m: ModeloData; id: Identidade; 
   const [f2, setF2] = useState<Foto>(fotoVazia(10));
   const [ex, setEx] = useState<[boolean, boolean]>([false, false]);
   const [msg, setMsg] = useState("");
+  // Elementos mexidos pela loja (mover, tamanho, camada, fora): só nesta arte, o modelo não muda.
+  const [edicao, setEdicao] = useState<Edicao>({});
+  const els = useRef<ElementoCanvas[]>([]);
   useEffect(() => {
     if (!s) return;
     Promise.all([fotoDeExemplo(s.exemplo), fotoDeExemplo(s.exemplo2)]).then(([a, b]) => {
@@ -84,7 +89,7 @@ function EditorData({ m, id, fontes, fechar }: { m: ModeloData; id: Identidade; 
       if (b) { setF2((f) => (f.img ? f : { ...f, img: b })); setEx((x) => [x[0], true]); }
     });
   }, [m.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (cv.current && s) desenhar(cv.current, s.tipo, { kic, tit, pre, cta: "", f1, f2 }, id); });
+  useEffect(() => { if (cv.current && s) els.current = desenhar(cv.current, s.tipo, { kic, tit, pre, cta: "", f1, f2, edicao }, id); });
   if (!s) return null;
   const info = ehPack(s.tipo) ? PACK[s.tipo] : null;
   const fotos = info?.fotos ?? 1;
@@ -110,7 +115,7 @@ function EditorData({ m, id, fontes, fechar }: { m: ModeloData; id: Identidade; 
           {msg && <small className="mudo">{msg}</small>}
         </div>
       </div>
-      <div className="aviso-previa"><canvas ref={cv} /></div>
+      <div className="aviso-previa"><CamadasCanvas canvas={cv} els={els} edicao={edicao} mudar={setEdicao} largura={460}><canvas ref={cv} style={{ display: "block", width: "100%", height: "auto" }} /></CamadasCanvas></div>
     </div>
   );
 }

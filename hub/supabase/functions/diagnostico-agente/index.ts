@@ -718,7 +718,30 @@ function lerJson(texto: string) {
   try { return JSON.parse(texto); } catch { /* segue */ }
   const i = texto.indexOf("{"), f = texto.lastIndexOf("}");
   if (i < 0 || f <= i) throw new Error("O Claude não devolveu o JSON pedido. Tente de novo.");
-  return JSON.parse(texto.slice(i, f + 1));
+  try { return JSON.parse(texto.slice(i, f + 1)); } catch (e) {
+    // Sobra depois do fim (texto, "}" a mais ou o JSON repetido): fica com o primeiro objeto completo.
+    const fim = fimDoObjeto(texto, i);
+    if (fim < 0) throw e;
+    return JSON.parse(texto.slice(i, fim + 1));
+  }
+}
+
+/** Posição da chave que fecha o objeto aberto em `i` (ignora chaves dentro de strings); -1 se não fecha. */
+function fimDoObjeto(texto: string, i: number) {
+  let nivel = 0, emString = false, escape = false;
+  for (let k = i; k < texto.length; k++) {
+    const c = texto[k];
+    if (emString) {
+      if (escape) escape = false;
+      else if (c === "\\") escape = true;
+      else if (c === '"') emString = false;
+      continue;
+    }
+    if (c === '"') emString = true;
+    else if (c === "{") nivel++;
+    else if (c === "}" && --nivel === 0) return k;
+  }
+  return -1;
 }
 
 async function entregar(parada: Parada, system: string, mensagens: Anthropic.MessageParam[]) {

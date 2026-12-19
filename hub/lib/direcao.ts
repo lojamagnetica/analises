@@ -5,7 +5,7 @@
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
-import { pmDoEstoque, somarMes } from "@/lib/caixa";
+import { buscarFotoEstoque, pmDoEstoque, somarMes } from "@/lib/caixa";
 import type { Respostas } from "@/lib/conteudo";
 import { buscarMeuDia, meuDiaDaLoja, placar, vendedoras, type Modo } from "@/lib/meu-dia";
 import { buscarContratoFoco } from "@/lib/foco";
@@ -66,11 +66,13 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     buscarEstoqueDetalhe(o.portalId).catch(() => null),
     buscarCrediario(o.portalId).catch(() => null),
   ]);
+  // Preço médio do estoque: o relatório mais recente manda; o digitado nos Dados da loja só vale sem relatório.
+  const fotoE = await buscarFotoEstoque(o.portalId, o.loja).catch(() => null);
 
   // ── Hoje: o placar do Meu dia (os mesmos números do Resultado) ──
   const d = meuDiaDaLoja(md, o.loja);
   const p = placar(d);
-  const vs = o.modo.solo ? [] : vendedoras(d, pmDoEstoque(o.estoque)?.valor ?? null);
+  const vs = o.modo.solo ? [] : vendedoras(d, pmDoEstoque(o.estoque, fotoE)?.valor ?? null);
 
   // ── Pendências da semana (o espelho do que a equipe cobra da loja) ──
   const lista: Pend[] = [];

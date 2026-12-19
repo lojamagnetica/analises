@@ -6,6 +6,7 @@ import { diaDeLoja } from "@/lib/feriados";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje, moeda } from "@/lib/formato";
 import { MESES, type Respostas } from "@/lib/conteudo";
+import { numeroBR } from "@/lib/numero-br";
 
 export const FORMAS = [
   { chave: "pix", nome: "Pix" },
@@ -254,19 +255,26 @@ export function indicadores(t: Totais): Indicadores {
 /** O lançamento entra no filtro? ("" = todas as lojas). */
 export const daLoja = (c: { loja: string | null }, filtro: string) => !filtro || c.loja === filtro;
 
-export type PmEstoque = { valor: number; estimado: boolean; calculado: boolean };
+/** fonte "relatorio": do relatório de estoque mais recente; "declarado": o que a loja digitou nos Dados da loja. */
+export type PmEstoque = { valor: number; estimado: boolean; calculado: boolean; fonte: "relatorio" | "declarado"; data?: string };
+/** A foto do relatório de estoque mais recente (loja_estoque_foto). */
+export type FotoEstoqueVigente = { data: string; valor_custo: number | null; valor_venda: number | null; pecas: number | null };
 
-/** Preço médio do estoque, da etapa 8 da Personalização: pm_estoque ou, sem ele, valor_estoque ÷ pecas_estoque. */
-export function pmDoEstoque(r: Respostas | undefined): PmEstoque | null {
+/** Preço médio do estoque. Com relatório de estoque, ele manda (venda ÷ peças da foto mais recente); o que a loja digitou
+ *  na etapa 8 dos Dados da loja (pm_estoque ou valor_estoque ÷ pecas_estoque) só vale sem relatório, como "declarado". */
+export function pmDoEstoque(r: Respostas | undefined, foto?: FotoEstoqueVigente | null): PmEstoque | null {
+  const venda = Number(foto?.valor_venda) || 0, pecasF = Number(foto?.pecas) || 0;
+  if (foto && venda > 0 && pecasF > 0) return { valor: venda / pecasF, estimado: false, calculado: true, fonte: "relatorio", data: foto.data };
   if (!r) return null;
   const st = (c: string) => r[`${c}__st`];
-  const ler = (c: string) => (st(c) === "nao_tenho" ? null : numeroDe(r[c]));
+  // Declarado à mão: só no formato brasileiro (ambíguo, como "416.59494", espera a loja confirmar nos Dados da loja).
+  const ler = (c: string) => (st(c) === "nao_tenho" ? null : numeroBR(r[c]));
   const pm = ler("pm_estoque");
-  if (pm != null && pm > 0) return { valor: pm, estimado: st("pm_estoque") === "estimado", calculado: false };
+  if (pm != null && pm > 0) return { valor: pm, estimado: st("pm_estoque") === "estimado", calculado: false, fonte: "declarado" };
   const valor = ler("valor_estoque");
   const pecas = ler("pecas_estoque");
   if (valor != null && pecas != null && valor > 0 && pecas > 0) {
-    return { valor: valor / pecas, estimado: st("valor_estoque") === "estimado" || st("pecas_estoque") === "estimado", calculado: true };
+    return { valor: valor / pecas, estimado: st("valor_estoque") === "estimado" || st("pecas_estoque") === "estimado", calculado: true, fonte: "declarado" };
   }
   return null;
 }
@@ -356,4 +364,12 @@ export async function lerArquivosDoCaixa(portalId: string, dia: string, loja: st
   // O agente não conseguiu ler (ex.: chave da IA inválida): avisa, para a loja digitar à mão em vez de ver "zerado".
   if (error) throw new Error("O Hub não conseguiu ler os arquivos agora. Digite os números à mão (os arquivos continuam guardados).");
   return (data?.lido ?? null) as LidoDoArquivo | null;
+}
+
+/** A foto do relatório de estoque mais recente da loja (a mesma do Diagnóstico de estoque, do Início e da OTB). */
+export async function buscarFotoEstoque(portalId: string, loja = ""): Promise<FotoEstoqueVigente | null> {
+  let q = sb().from("loja_estoque_foto").select("data, valor_custo, valor_venda, pecas").eq("portal_id", portalId).order("data", { ascending: false }).limit(1);
+  if (loja) q = q.in("loja", [loja, ""]);
+  const { data } = await q;
+  return (data?.[0] as FotoEstoqueVigente | undefined) ?? null;
 }

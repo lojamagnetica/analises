@@ -179,11 +179,11 @@ export function montarPainel(e: Entrada): Painel {
     const ruim = motivos(arqs);
     const semCampos = arqs.filter((a) => a.legivel !== false && !a.cortado && a.campos_ok === false).map((a) => `${nomeArquivo(a.arquivo)}: ${a.motivo || `sem ${campos}`}`);
     const estado: Estado = bons.length ? "recebido" : arqs.length || manual ? "parcial" : "nao_enviado";
-    const falta = bons.length ? "" : [...ruim, ...semCampos, !arqs.length && manual ? "só a resposta à mão, sem o relatório" : ""].filter(Boolean).join(" · ") || "nenhum relatório";
+    const falta = bons.length ? "" : [...ruim, ...semCampos, !arqs.length && manual ? "só o declarado pela loja, sem o relatório" : ""].filter(Boolean).join(" · ") || "nenhum relatório";
     linhas.push(linha(insumo, {
       estado, falta, pedido: bons.length ? "" : pedido,
       arquivos: arqs.length, duplicados: dupDe([insumo]),
-      base: bons.length ? `${bons.length === 1 ? nomeArquivo(bons[0].arquivo) : `${bons.length} relatórios`}` : manual ? `Resposta à mão: ${manual}` : "",
+      base: bons.length ? `${bons.length === 1 ? nomeArquivo(bons[0].arquivo) : `${bons.length} relatórios`}` : manual ? `Declarado pela loja: ${manual}` : "",
     }));
   };
   simples("estoque", "o relatório de estoque atual, com quantidade, custo e preço de venda de cada produto", "quantidade, custo ou preço", e.manual.estoque);

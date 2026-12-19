@@ -23,6 +23,8 @@ export default function MinhasClientes() {
   const [busca, setBusca] = useState("");
   const [loja, setLoja] = useLojaFoco();
   const [aniv, setAniv] = useState(false);
+  // As que mais compram (5 compras ou mais): vale mesmo sem a data da última compra.
+  const [fieis, setFieis] = useState(false);
   const [tipo, setTipo] = useState<TipoOuSem | "">("");
   const [editando, setEditando] = useState<Cliente | "nova" | null>(null);
   const [importando, setImportando] = useState(false);
@@ -39,11 +41,14 @@ export default function MinhasClientes() {
   // Aniversariantes do mês: o aniversário vem do cadastro do sistema da loja (coluna de nascimento na importação).
   const mesAtual = ref.slice(5, 7);
   const doMes = daLoja.filter((c) => c.aniversario && c.aniversario.slice(5, 7) === mesAtual);
+  const nFieis = daLoja.filter((c) => (c.n_compras ?? 0) >= 5).length;
   const lista = daLoja
     .filter((c) => !aniv || (c.aniversario && c.aniversario.slice(5, 7) === mesAtual))
+    .filter((c) => !fieis || (c.n_compras ?? 0) >= 5)
     .filter((c) => !tipo || leituras.get(c.id)?.tipo === tipo)
     .filter((c) => !termo || semAcento(c.nome).includes(termo))
-    .sort((a, b) => (aniv ? (a.aniversario ?? "").slice(8, 10).localeCompare((b.aniversario ?? "").slice(8, 10)) : 0));
+    .sort((a, b) => (aniv ? (a.aniversario ?? "").slice(8, 10).localeCompare((b.aniversario ?? "").slice(8, 10))
+      : fieis ? (b.n_compras ?? 0) - (a.n_compras ?? 0) || Number(b.total ?? 0) - Number(a.total ?? 0) : 0));
 
   return (
     <>
@@ -81,6 +86,12 @@ export default function MinhasClientes() {
           Aniversariantes de {MESES[Number(mesAtual) - 1].toLowerCase()} ({doMes.length})
         </button>
         {aniv && doMes.length === 0 && <span className="ajuda" style={{ margin: 0 }}>Nenhuma cliente com aniversário cadastrado neste mês.</span>}
+        {nFieis > 0 && (
+          <button type="button" className="chip" aria-pressed={fieis} onClick={() => { setFieis(!fieis); setMostrar(PASSO); }}
+            style={fieis ? { background: "var(--ink)", color: "var(--card)", borderColor: "var(--ink)" } : undefined}>
+            5 compras ou mais ({nFieis})
+          </button>
+        )}
       </div>
 
       <div className="secao">Seus tipos de cliente</div>

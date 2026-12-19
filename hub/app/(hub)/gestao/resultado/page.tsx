@@ -9,7 +9,7 @@ import { moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
 import {
   PA_IDEAL, arredondarGanho, buscarCaixa, daLoja, diagnosticar, fmtPa, fraseFoco, indicadores, mesDeHoje, mesValido, nomeMes, numeroDe,
-  pmDoEstoque, somar, somarMes, type Foco, type PmEstoque,
+  buscarFotoEstoque, pmDoEstoque, somar, somarMes, type Foco, type PmEstoque,
 } from "@/lib/caixa";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -54,8 +54,11 @@ function Barra({ valor, ideal }: { valor: number; ideal: number | null }) {
   return <div className="barra mt" aria-hidden><i style={{ width: `${pct}%`, background: pct >= 99.5 ? "var(--green)" : undefined }} /></div>;
 }
 
+/** De onde vem o preço médio: do relatório de estoque (com a data) ou declarado pela loja nos Dados da loja. */
 function Estimado({ pm }: { pm: PmEstoque }) {
-  return pm.estimado ? <span className="selo espera" style={{ marginLeft: 6, fontSize: "var(--fs-legenda)" }}>estimado</span> : null;
+  const s = { marginLeft: 6, fontSize: "var(--fs-legenda)" };
+  if (pm.fonte === "relatorio") return <span className="selo feito" style={s}>relatório de {pm.data?.split("-").reverse().join("/")}</span>;
+  return <span className="selo espera" style={s}>declarado pela loja{pm.estimado ? " · estimado" : ""}</span>;
 }
 
 function SemPmEstoque() {
@@ -80,11 +83,11 @@ function Resultado() {
   const [mes, setMes] = useState(() => { const m = params.get("mes"); return mesValido(m) && m <= mesDeHoje() ? m : mesDeHoje(); });
   // A loja em foco vale para o portal inteiro (seletor no topo).
   const [loja, setLoja] = useLojaFoco();
-  const { dados: tudo } = useDados(async () => ({ caixa: await buscarCaixa(portal.id, mes), plano: await buscarPlano(portal.id, mes).catch(() => null) }), [portal.id, mes]);
+  const { dados: tudo } = useDados(async () => ({ caixa: await buscarCaixa(portal.id, mes), plano: await buscarPlano(portal.id, mes).catch(() => null), foto: await buscarFotoEstoque(portal.id, loja).catch(() => null) }), [portal.id, mes, loja]);
   if (!tudo) return <Carregando />;
   const dados = tudo.caixa;
 
-  const pmEst = pmDoEstoque(pers.get(8)?.respostas);
+  const pmEst = pmDoEstoque(pers.get(8)?.respostas, tudo.foto);
   const lista = dados.filter((c) => daLoja(c, loja));
   const ind = indicadores(somar(lista));
   const diag = diagnosticar(ind, pmEst?.valor ?? null);

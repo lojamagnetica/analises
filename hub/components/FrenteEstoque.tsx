@@ -8,6 +8,9 @@ import { buscarEstoqueDetalhe } from "@/lib/frentes";
 import { FRENTES } from "@/lib/fontes";
 import { SeloFonte } from "@/components/QuatroFrentes";
 
+/** Valor com centavos (o número do relatório, sem arredondar). */
+const centavos = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
 export function FrenteEstoque({ portalId }: { portalId: string }) {
   const { dados: d } = useDados(() => buscarEstoqueDetalhe(portalId), [portalId]);
   if (!d) return <Carregando />;
@@ -24,6 +27,14 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
         <>
           <div className="frente-numero">{moeda(r.valor)}{r.meses != null && <small className="frente-sub"> = {meses(r.meses)} {r.meses >= 1.5 ? "meses" : "mês"} de venda</small>}</div>
           <p className="frente-frase">{r.base === "custo" ? "A preço de custo" : "A preço de venda"}, pela foto de {r.data?.split("-").reverse().join("/")}.{r.variacao != null ? ` ${r.variacao < 0 ? "Caiu" : "Subiu"} ${moeda(Math.abs(r.variacao))} desde a foto anterior.` : ""}</p>
+          {d.foto && (
+            <p className="frente-frase" style={{ marginTop: 4 }}>
+              Relatório de {d.foto.data.split("-").reverse().join("/")}:{" "}
+              {[d.foto.pecas != null ? `${Number(d.foto.pecas).toLocaleString("pt-BR")} peças` : "",
+                d.foto.valor_venda != null ? `${centavos(Number(d.foto.valor_venda))} a preço de venda` : "",
+                d.foto.valor_custo != null ? `${centavos(Number(d.foto.valor_custo))} a custo` : ""].filter(Boolean).join(" · ")}.
+            </p>
+          )}
         </>
       ) : d.manual ? (
         <div className="frente-numero">{moeda(Number(d.manual.valor))}<small className="frente-sub"> à mão, semana de {d.manual.semana.split("-").reverse().join("/")}</small></div>

@@ -587,6 +587,22 @@ async function juntar(admin: SupabaseClient, portalId: string) {
     admin.from("loja_equipe").select("nome, funcao, ativo, perfil, motor, entrada").eq("portal_id", portalId),
     admin.from("loja_analise_perfil").select("status, dados").eq("portal_id", portalId).maybeSingle(),
   ]);
+  // Relatórios vigentes (a fonte única do número): o mais recente conferido de estoque, crediário e clientes.
+  const [{ data: fotoE }, { data: fotoC }, { data: cliStats }, { data: arqsBase }] = await Promise.all([
+    admin.from("loja_estoque_foto").select("data, valor_custo, valor_venda, pecas, produtos, arquivo").eq("portal_id", portalId).order("data", { ascending: false }).limit(1).maybeSingle(),
+    admin.from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, arquivo").eq("portal_id", portalId).order("data", { ascending: false }).limit(1).maybeSingle(),
+    admin.from("loja_clientes").select("n_compras, total, ultima_compra").eq("portal_id", portalId).limit(5000),
+    admin.from("diagnostico_arquivos").select("arquivo, insumo, resumo, motivo").eq("portal_id", portalId).in("insumo", ["estoque", "crediario", "clientes"]).is("duplicado_de", null),
+  ]);
+  const cl = (cliStats ?? []) as { n_compras: number | null; total: number | null; ultima_compra: string | null }[];
+  const relatorios_vigentes = {
+    regra: "Estes números vêm dos relatórios conferidos e são a fonte única: valem sobre os números digitados nos Dados da loja (que são só o declarado pela loja). Onde houver relatório, use o relatório; o declarado só entra onde não há relatório, e sempre dito como \"declarado pela loja\".",
+    estoque: fotoE ? { data: fotoE.data, pecas: fotoE.pecas, produtos: fotoE.produtos, valor_custo: fotoE.valor_custo, valor_venda: fotoE.valor_venda, arquivo: fotoE.arquivo } : null,
+    crediario: fotoC ?? null,
+    clientes: cl.length ? { na_carteira: cl.length, total_comprado: Math.round(cl.reduce((t, c) => t + Number(c.total || 0), 0) * 100) / 100,
+      com_5_ou_mais_compras: cl.filter((c) => (c.n_compras ?? 0) >= 5).length, com_data_da_ultima_compra: cl.filter((c) => c.ultima_compra).length } : null,
+    arquivos_conferidos: arqsBase ?? [],
+  };
   // O caixa vai resumido por mês (e por vendedora), não dia a dia.
   const meses: Record<string, { faturamento: number; vendas: number; pecas: number; dias: number; vendedoras: Record<string, number> }> = {};
   for (const c of caixa ?? []) {
@@ -599,7 +615,7 @@ async function juntar(admin: SupabaseClient, portalId: string) {
   return {
     loja: portal?.loja ?? "", responsavel: portal?.responsavel ?? "",
     dados: {
-      loja: portal, ficha, contratos, passagem_do_comercial: passagem,
+      loja: portal, ficha, contratos, passagem_do_comercial: passagem, relatorios_vigentes,
       dados_da_loja: (pers ?? []).map((p) => ({ etapa: p.etapa, concluida: p.concluida, respostas: p.respostas })),
       caixa_por_mes: meses, numeros_da_semana: semanas ?? [], equipe: equipe ?? [],
       analise_do_instagram: insta ? { status: insta.status, nicho: d.nicho, numeros: d.numeros, estrategia: d.estrategia, conclusao: d.conclusao } : null,

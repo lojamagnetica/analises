@@ -151,7 +151,7 @@ export async function buscarEstoqueDetalhe(portalId: string) {
     const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").eq("foto_id", lista[0].id);
     par = parados((pos ?? []) as Posicao[], vendidos, hj, 60, lista[0].pecas ?? null);
   }
-  return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, manual: manual[0] ?? null, media: venda.media, parados: par, campeoes: vendidos.length ? campeoes(vendidos, hj, 30, 10) : [], temDetalhe: vendidos.length > 0 };
+  return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, foto: lista[0] ?? null, manual: manual[0] ?? null, media: venda.media, parados: par, campeoes: vendidos.length ? campeoes(vendidos, hj, 30, 10) : [], temDetalhe: vendidos.length > 0 };
 }
 
 /** Frente Crediário: a foto mais recente e quem está em atraso (para a página Clientes). */

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Carregando, useDados, useHub, useLojaFoco } from "@/lib/hub";
 import { dataCurta, moeda } from "@/lib/formato";
 import { Copiar } from "@/components/Copiar";
-import { fmtPa, pmDoEstoque } from "@/lib/caixa";
+import { buscarFotoEstoque, fmtPa, pmDoEstoque } from "@/lib/caixa";
 import type { Respostas } from "@/lib/conteudo";
 import { buscarMetodo } from "@/lib/pessoas";
 import { deHoje, frentesDa, salvarPlanner, type Planner } from "@/lib/planner";
@@ -41,7 +41,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
   const destino = (a: { href: string; botao: string }) => (ocultos.includes(a.href.split("?")[0]) ? { href: "/plano", botao: "Ver o plano de ação" } : a);
   // O planner é de cada loja: com as lojas juntas, ele não aparece aqui.
   const lojaPlanner = lojas.length > 1 ? (loja || null) : "";
-  const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner), m: await buscarMetodo().catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner]);
+  const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner), m: await buscarMetodo().catch(() => null), foto: await buscarFotoEstoque(portalId, loja).catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner]);
   const [rotina, setRotina] = useState<Rotina | null>(null);
   const [plannerMarcado, setPlanner] = useState<Planner | null | undefined>(undefined);
   const [erro, setErro] = useState("");
@@ -53,8 +53,8 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
   const ch = (k: string) => (loja ? `${loja}:${k}` : k);
   const p = placar(d);
   // Loja sem equipe: a dona não recebe feedback de vendedora sobre ela mesma.
-  const vs = modo.solo ? [] : vendedoras(d, pmDoEstoque(estoque)?.valor ?? null);
-  const padrao = modo.solo ? null : padraoPm(d, pmDoEstoque(estoque)?.valor ?? null);
+  const vs = modo.solo ? [] : vendedoras(d, pmDoEstoque(estoque, dados.foto)?.valor ?? null);
+  const padrao = modo.solo ? null : padraoPm(d, pmDoEstoque(estoque, dados.foto)?.valor ?? null);
   const lista = tarefas(d, p, vs);
   const feitosHoje = r.feitos[d.agora] ?? [];
   const at = atitudes(d, problemaDaLoja(vs, d.caixa), vs.filter((v) => v.vendas > 0).length);

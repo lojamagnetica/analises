@@ -19,12 +19,15 @@ import { AREAS_COM_NOVIDADE } from "@/lib/novidades-atalhos";
 import { marcarVisto } from "@/lib/atalho-novo";
 import { gravarAtalhoVisto } from "@/lib/atalho-visto";
 import { exibirLoja } from "@/lib/nome-loja";
+import { usePlanoMensal } from "@/lib/plano-mensal";
 
 /** Páginas que abrem mesmo antes do vídeo de boas-vindas. */
 const ANTES_DO_VIDEO = ["/comece", "/guia", "/conta", "/sem-portal"];
 
 function Casca({ children }: { children: React.ReactNode }) {
   const hub = useHub();
+  // Plano Mensal: só nas lojas em que a chave está ligada (antes da aprovação da migração, só a loja de teste).
+  const planoMensal = usePlanoMensal(hub.portal?.id);
   const router = useRouter();
   const caminho = usePathname().replace(/(.)\/$/, "$1");
   // Equipe que abre uma página da empresa sai sozinha do "Ver como a loja" e do modo apresentação.
@@ -121,7 +124,7 @@ function Casca({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="app">
-      <Menu canais={hub.portal?.canais ?? []} trancados={equipe ? [] : hub.portal?.menu_trancado ?? []} cursoFechado={cursoFechado && hub.portal?.tipo !== "Curso"} ocultos={[...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"])]} equipe={equipe} temPortal={!!hub.portal} consultoria={hub.portal?.tipo === "Consultoria"} estudio={hub.estudio} aprova={hub.aprova} monta={hub.monta} conversas={hub.conversas} calendario={!!hub.perfilConteudo} soCurso={hub.portal?.tipo === "Curso"} persFaltam={hub.persFaltam} trava={trava} semComece={completa && !!ent} soEnvio={onboarding} semEquipe={!!hub.portal?.sem_equipe} apoioConteudo={hub.portal?.apoio_conteudo} vendaDiaria={!!hub.portal?.venda_diaria} extras={hub.portal?.menu_extra ?? []} areaCampanhas={!!hub.portal?.area_campanhas}
+      <Menu canais={hub.portal?.canais ?? []} trancados={equipe ? [] : hub.portal?.menu_trancado ?? []} cursoFechado={cursoFechado && hub.portal?.tipo !== "Curso"} ocultos={[...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"])]} equipe={equipe} temPortal={!!hub.portal} consultoria={hub.portal?.tipo === "Consultoria"} estudio={hub.estudio} aprova={hub.aprova} monta={hub.monta} conversas={hub.conversas} calendario={!!hub.perfilConteudo} soCurso={hub.portal?.tipo === "Curso"} persFaltam={hub.persFaltam} trava={trava} semComece={completa && !!ent} soEnvio={onboarding} semEquipe={!!hub.portal?.sem_equipe} apoioConteudo={hub.portal?.apoio_conteudo} vendaDiaria={!!hub.portal?.venda_diaria} extras={hub.portal?.menu_extra ?? []} areaCampanhas={!!hub.portal?.area_campanhas} planoMensal={planoMensal}
         nome={hub.apresentacao ? (hub.portal?.responsavel || exibirLoja(hub.portal?.loja) || "") : hub.nome} email={hub.apresentacao ? "" : hub.email} foto={hub.apresentacao ? null : hub.foto} />
       <div className="main">
         {hub.comoCs && (

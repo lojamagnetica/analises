@@ -19,6 +19,7 @@ import { buscarVencidos } from "@/lib/vencidos";
 import { buscarPendencias, aberta } from "@/lib/pendencias";
 import { buscarAtalhosVistos } from "@/lib/atalho-visto";
 import { chaveDoAtalho, maisRecente, lerVisto, temNovidade } from "@/lib/atalho-novo";
+import { ativoPara, buscarAbertosDoMes, buscarConfig, itensDaSemana } from "@/lib/plano-mensal";
 import { curvaDoMes, filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type Pend } from "@/lib/direcao-calculo";
 
 const sb = () => supabaseBrowser();
@@ -40,6 +41,8 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   // Venda sem vendedora identificada (caixa sem a venda por vendedora, "Outras vendas", nome fora do time): pendência no mesmo dia.
   const semVendP = semGestao || o.modo.solo ? Promise.resolve([]) : buscarSemVendedora(o.portalId, semanaAtual(), hj).catch(() => []);
   // Lista da vez e carteira do time nos últimos 7 dias: entram na frase de Pessoas.
+  // Plano Mensal (só nas lojas em que está ligado): as tarefas do mês entram na lista da semana e na ação nº 1.
+  const planoMesP = buscarConfig().then((c) => (ativoPara(c, o.portalId) ? buscarAbertosDoMes(o.portalId, hj.slice(0, 7)) : null)).catch(() => null);
   const timeP = o.modo.solo ? Promise.resolve([]) : buscarLeituraTime(o.portalId, somarDias(hj, -6), hj, o.loja || undefined).catch(() => []);
   const [md, semana, numeros, foco, fontes, envios, combinados, vencidos, pendencias, chamar, posts, leitura, vistos, reuniao, est, cred] = await Promise.all([
     buscarMeuDia(o.portalId, o.modo, lojaPlanner),
@@ -99,8 +102,14 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     const link = (c as { link?: string | null }).link;
     lista.push({ chave: `comb_${c.id}`, tipo: "combinado", prazo: c.prazo, texto: c.texto, detalhe: "Combinado com a Camilla", href: link || "", botao: link ? "Resolver" : "", combinadoId: c.id });
   }
+  // Plano Mensal: marcos e tarefas abertos do mês com prazo até o fim da semana (ou vencidos). Com ele ligado,
+  // o Plano de ação antigo é histórico e não cobra mais nada.
+  const planoMes = await planoMesP;
+  const fimSemana = somarDias(semanaAtual(), 6);
+  const doPlano = planoMes ? itensDaSemana(planoMes, hj, fimSemana) : [];
+  for (const t of doPlano) lista.push({ chave: `pmes_${t.id}`, tipo: "plano_mes", prazo: t.prazo, texto: t.texto, detalhe: t.responsavel ? `Plano Mensal · ${t.responsavel}` : "Plano Mensal", href: "/plano-mensal", botao: "Abrir o plano" });
   // Tarefas do Plano de Ação que passaram do mês delas (as mesmas que a ficha da equipe mostra como vencidas).
-  if (!o.ocultos.includes("/plano")) for (const v of vencidos.filter((x) => x.tipo === "plano")) lista.push({ chave: `plano_${v.id}`, tipo: "plano", prazo: v.desde, texto: v.texto, detalhe: v.detalhe, href: "/plano", botao: "Abrir o plano" });
+  if (!planoMes && !o.ocultos.includes("/plano")) for (const v of vencidos.filter((x) => x.tipo === "plano")) lista.push({ chave: `plano_${v.id}`, tipo: "plano", prazo: v.desde, texto: v.texto, detalhe: v.detalhe, href: "/plano", botao: "Abrir o plano" });
   // Plano do próximo mês: a partir do dia 15, vence no dia 20 (mentoria).
   const prox = somarMes(hj.slice(0, 7), 1);
   if (o.mentoria && Number(hj.slice(8)) >= 15 && !o.ocultos.includes("/planeje") && !(md.planoProx && ["enviado", "ok"].includes(md.planoProx.status)))
@@ -137,6 +146,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     meta: p.meta ? { metaHoje: p.metaHoje ?? 0, ontem: p.ontem, metaOntem: p.metaOntem, abaixo: p.abaixo } : null,
     chamar: { pendentes: pendChamar.length, vencendo: vencendo.length, prazo: prazoChamar },
     conteudoAtrasado: conteudo.atrasados,
+    planoMes: doPlano.filter((t) => !!t.prazo && t.prazo <= hj).map((t) => ({ texto: t.texto, prazo: t.prazo!, responsavel: t.responsavel })),
   });
 
   // ── As 4 frentes ──

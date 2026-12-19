@@ -75,3 +75,8 @@ assert.equal(curva.diasAbaixo, 1);
 assert.equal(curva.teto, 1700);
 assert.equal(curvaDoMes({ hoje: "2026-12-03", meta: null, caixa: [] }).alvo, null);
 console.log("direcao-calculo: tudo certo");
+
+// Plano Mensal: a tarefa vencida entra depois do relatório e antes da meta.
+const comPlano: EstadoDia = { ...cheio, planoMes: [{ texto: "Feedback com a Ana", prazo: "2026-12-20", responsavel: "Isa" }, { texto: "Queima das peças paradas", prazo: "2026-12-15" }] };
+assert.deepEqual(filaDoDia(comPlano).map((a) => a.chave), ["caixa", "foco", "relatorio", "plano_mes", "meta", "chamar", "conteudo"]);
+assert.equal(filaDoDia(comPlano).find((a) => a.chave === "plano_mes")?.titulo, "Queima das peças paradas (e mais 1 do plano)");

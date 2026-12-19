@@ -1,5 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { usePlanoMensal } from "@/lib/plano-mensal";
+
 import { confirmar, avisar } from "@/components/Confirmar";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useHub, usePortal } from "@/lib/hub";
@@ -13,6 +17,10 @@ import { Checklist } from "./Checklist";
 
 export default function Plano() {
   const { portal } = usePortal();
+  // Com o Plano Mensal ligado nesta loja, esta página vira /plano-mensal/historico.
+  const planoMensal = usePlanoMensal(portal.id);
+  const router = useRouter();
+  useEffect(() => { if (planoMensal) router.replace("/plano-mensal/historico"); }, [planoMensal, router]);
   // A equipe (Camilla e CS) inclui e tira tarefas aqui mesmo; a loja só marca o que fez.
   const hub = useHub();
   const equipe = hub.equipe && !hub.comoLoja; // no "Ver como a loja" fica igual ao que a loja vê

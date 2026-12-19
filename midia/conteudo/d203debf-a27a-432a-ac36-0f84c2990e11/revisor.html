@@ -1,0 +1,39 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Revisor · Falou o preço? Agora cala a boca.</title>
+<style>
+body{margin:0;background:#E2D6C4;color:#352012;font-family:Helvetica,Arial,sans-serif}
+header{background:#121720;color:#E2D6C4;padding:22px 24px}
+header small{letter-spacing:.25em;color:#A89077;font-size:11px}
+header h1{font-family:Georgia,serif;font-weight:400;margin:6px 0 0;font-size:24px}
+.wrap{display:flex;gap:24px;padding:20px;flex-wrap:wrap}
+.vid{flex:0 0 330px}
+video{width:330px;border-radius:6px;background:#121720}
+.load{margin-top:10px;font-size:13px}
+.list{flex:1;min-width:300px}
+.row{background:#efe7da;border:1px solid #cdbfa9;border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.row .t{font-size:12px;color:#7a6650;cursor:pointer;text-decoration:underline}
+.row input,.row textarea{width:100%;box-sizing:border-box;border:1px solid #cdbfa9;border-radius:4px;padding:6px;font-size:14px;margin-top:5px;background:#fbf8f3;color:#352012}
+.row input.k{font-family:Georgia,serif;font-style:italic;font-size:16px}
+.row textarea{height:34px;font-size:13px}
+h2{font-family:Georgia,serif;font-weight:400;font-size:18px;margin:18px 0 8px}
+button{background:#461216;color:#E2D6C4;border:0;border-radius:6px;padding:12px 18px;font-size:15px;cursor:pointer;position:sticky;bottom:12px}
+#ok{margin-left:10px;font-size:13px}
+</style></head><body>
+<header><small>CASE MAGNÉTICO · Nº 2 · REVISOR</small><h1>Falou o preço? Agora cala a boca.</h1></header>
+<div class="wrap">
+<div class="vid"><video id="v" src="https://lojamagnetica.github.io/analises/midia/conteudo/d203debf-a27a-432a-ac36-0f84c2990e11/video.mp4" controls playsinline></video>
+<div class="load">Se o vídeo não aparecer: <input type="file" accept="video/*" id="f"></div>
+<h2>Notas gerais</h2><div class="row"><textarea id="geral" style="height:90px" placeholder="Ex.: trilha mais baixa, trocar a imagem do começo, capa..."></textarea></div>
+</div>
+<div class="list"><h2>Textos na tela</h2><div id="caps"></div>
+<h2>Cartela da série</h2><div class="row"><span class="t">aos 3s</span>
+<input id="card1" value="CASE MAGNÉTICO · Nº 2"><input id="card2" class="k" value="o que as grandes marcas ensinam pra tua loja"><textarea id="cardn" placeholder="Observação"></textarea></div>
+<button onclick="copiar()">Copiar correções</button><span id="ok"></span></div></div>
+<script>
+const CAPS=[{"t": 0, "l1": "falou o preço pro cliente?", "key": "você cala a boca"}, {"t": 2.46, "l1": "a justificativa vem", "key": "antes do preço"}, {"t": 4.92, "l1": "caimento, tecido,", "key": "quantas vezes ela vai usar"}, {"t": 8.22, "l1": "depois que fala o preço:", "key": "silêncio"}, {"t": 11.32, "l1": "eu sei,", "key": "isso é difícil"}, {"t": 12.53, "l1": "quem continua falando", "key": "fica se justificando"}, {"t": 16.03, "l1": "quem se justifica passa insegurança", "key": "e desvaloriza a peça"}, {"t": 18.89, "l1": "quem não aguenta o silêncio", "key": "preenche com desconto"}, {"t": 21.79, "l1": "e o desconto sai do lucro", "key": "ou da meta não batida"}, {"t": 24.46, "l1": "na tua loja, quem quebra o silêncio primeiro:", "key": "o vendedor ou o cliente?"}];
+const box=document.getElementById('caps');
+CAPS.forEach((c,i)=>{const d=document.createElement('div');d.className='row';
+d.innerHTML=`<span class="t" data-t="${c.t}">${c.t.toFixed(1)}s ▶</span><input class="l" value="${c.l1}" placeholder="linha de cima"><input class="k" value="${c.key}"><textarea placeholder="Observação (tempo, imagem, corte...)"></textarea>`;
+d.querySelector('.t').onclick=()=>{const v=document.getElementById('v');v.currentTime=c.t;v.play()};box.appendChild(d)});
+document.getElementById('f').onchange=e=>{const v=document.getElementById('v');v.src=URL.createObjectURL(e.target.files[0])};
+function copiar(){let out=['Correções · Reel do silêncio depois do preço</script></body></html>

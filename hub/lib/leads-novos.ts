@@ -1,0 +1,39 @@
+// Aviso de lead novo (dentro do Hub): a tarefa de contato que chega do Respondi nasce como "lead novo"
+// (equipe_lembretes.tipo = 'lead_novo') e fica em destaque no Meu dia da responsável até o primeiro contato.
+import { supabaseBrowser } from "@/lib/supabase/client";
+
+export type LeadNovo = {
+  id: string; texto: string; link: string | null; created_at: string; lead_id: string | null;
+  lead: { nome: string; loja: string | null; whatsapp: string | null; funil: string | null; origem: string | null; temperatura: string | null; etapa: string | null } | null;
+};
+const sb = () => supabaseBrowser();
+
+/** Leads novos ainda sem primeiro contato, de quem está vendo (ou de quem a Camilla está vendo como). */
+export async function buscarLeadsNovos(responsavel: string | null) {
+  if (!responsavel) return [] as LeadNovo[];
+  const { data } = await sb().from("equipe_lembretes")
+    .select("id, texto, link, created_at, lead_id, lead:leads(nome, loja, whatsapp, funil, origem, temperatura, etapa)")
+    .eq("tipo", "lead_novo").eq("feito", false).eq("responsavel", responsavel).order("created_at", { ascending: false });
+  return (data ?? []) as unknown as LeadNovo[];
+}
+
+/** O contador do menu: quantos leads novos esperam o primeiro contato de quem está logada. */
+export async function contarMeusLeadsNovos() {
+  const { data: u } = await sb().auth.getUser();
+  if (!u.user) return 0;
+  const { count } = await sb().from("equipe_lembretes").select("id", { count: "exact", head: true })
+    .eq("tipo", "lead_novo").eq("feito", false).eq("responsavel", u.user.id);
+  return count ?? 0;
+}
+
+/** Primeiro contato feito: o lead sai de Novo para Conversando (o banco fecha o aviso de todas) e o aviso fica feito. */
+export async function primeiroContato(l: LeadNovo) {
+  if (l.lead_id && (l.lead?.etapa ?? "Novo") === "Novo") {
+    const { error } = await sb().from("leads").update({ etapa: "Conversando", etapa_em: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", l.lead_id).select("id");
+    if (error) throw new Error(error.message);
+  }
+  const { data, error } = await sb().from("equipe_lembretes").update({ feito: true }).eq("id", l.id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length && !l.lead_id) throw new Error("Não consegui salvar. Recarregue a página e tente de novo.");
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("leads-novos"));
+}

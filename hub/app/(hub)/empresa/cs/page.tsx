@@ -2,7 +2,7 @@
 
 import { avisar } from "@/components/Confirmar";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { AtalhosEquipe } from "@/components/AtalhosEquipe";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -23,6 +23,8 @@ import { liberarDirecao, painelDia, registrarEmLote, type GrupoAlerta } from "@/
 import { SolicitacoesDaCs } from "@/components/SolicitacoesDaCs";
 import { lembretesNasSolicitacoes } from "@/lib/demandas";
 import { buscarLembretes, marcarLembrete, lembreteDepois } from "@/lib/conversas";
+import { buscarLeadsNovos, primeiroContato, type LeadNovo } from "@/lib/leads-novos";
+import { linkWhats } from "@/lib/clientes";
 import { hoje } from "@/lib/formato";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -112,6 +114,45 @@ function CartaoAssunto({ g, nome, recarregar, aprov }: { g: GrupoAlerta; nome: s
   );
 }
 
+/** Leads novos (Respondi) em destaque: ficam aqui, com contador, até o primeiro contato. */
+function LeadsNovos({ responsavel }: { responsavel: string | null }) {
+  const { dados, recarregar } = useDados(() => buscarLeadsNovos(responsavel), [responsavel]);
+  const [erro, setErro] = useState("");
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") recarregar(); }, 60000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!dados || dados.length === 0) return null;
+  const feito = async (l: LeadNovo) => { setErro(""); try { await primeiroContato(l); recarregar(); } catch (e) { setErro((e as Error).message); } };
+  return (
+    <div className="card mb card-borda" style={{ "--c": "var(--acento)", boxShadow: "0 0 18px color-mix(in srgb, var(--acento) 28%, transparent)" } as React.CSSProperties}>
+      <div className="linha entre">
+        <h2 style={{ margin: 0 }}>Lead novo <span className="contador-nav" style={{ marginLeft: 6, verticalAlign: "middle" }}>{dados.length}</span></h2>
+        <small className="mudo">{dados.length === 1 ? "esperando" : "esperando"} o primeiro contato</small>
+      </div>
+      {erro && <div className="aviso mt">{erro}</div>}
+      {dados.map((l) => {
+        const zap = linkWhats(l.lead?.whatsapp, "");
+        return (
+          <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "10px 0", borderTop: "1px solid var(--line)" }}>
+            <span style={{ flex: "1 1 260px" }}>
+              <b>{l.lead?.nome ?? "Lead"}</b>{l.lead?.loja ? <span className="mudo"> · {l.lead.loja}</span> : null}
+              {l.lead?.temperatura === "quente" && <span className="selo erro" style={{ marginLeft: 6 }}>quente</span>}
+              <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{l.texto} · chegou {dataHora(l.created_at)}</div>
+            </span>
+            <span className="linha" style={{ gap: 6 }}>
+              {zap && <a className="btn s peq" href={zap.replace(/\?text=$/, "")} target="_blank" rel="noreferrer">WhatsApp</a>}
+              {l.link && <Link className="btn s peq" href={l.link}>Abrir o lead</Link>}
+              <button type="button" className="btn p peq" onClick={() => feito(l)}>Primeiro contato feito</button>
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 /** Faça agora da CS: uma loja, um cartão, os mais urgentes primeiro. Cada alerta some sozinho quando o dado entra ou a conversa é registrada. */
 export default function InicioCs() {
   const { nome, abrirPortal, idDaVisao, conversas, aprova, podeVerComoCs, comoCs, verComoCs } = useEquipe();
@@ -124,7 +165,7 @@ export default function InicioCs() {
   const { dados: lembretes, recarregar: recarregarLembretes } = useDados(async () => {
     if (!conversas) return [];
     const [lista, migrados] = await Promise.all([buscarLembretes(null), lembretesNasSolicitacoes()]);
-    return lista.filter((l) => !migrados.has(l.id) && (!l.responsavel || l.responsavel === idDaVisao) && (!l.quando || l.quando <= hoje()));
+    return lista.filter((l) => l.tipo !== "lead_novo" && !migrados.has(l.id) && (!l.responsavel || l.responsavel === idDaVisao) && (!l.quando || l.quando <= hoje()));
   }, [conversas, idDaVisao]);
   if (!dados) return <Carregando />;
 
@@ -141,6 +182,8 @@ export default function InicioCs() {
   return (
     <>
       <Titulo titulo={`Meu dia${nome ? ` · ${nome.split(" ")[0]}` : ""}`} sub="Tudo o que pede você hoje, de cima para baixo: lembretes, o que as lojas fizeram, os alertas com a mensagem pronta e as pendências. Em cada item, conte o que aconteceu: fica no histórico da loja." />
+
+      <LeadsNovos responsavel={idDaVisao ?? null} />
 
       <DiagnosticoForaDoPrazo />
 

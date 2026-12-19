@@ -1250,3 +1250,7 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 }
 /* Capas de reel (Minha área): prévia em cima no celular. */
 @media (max-width: 700px) { .capas-editor { grid-template-columns: 1fr !important; } }
+
+/* Contador de leads novos no menu (Meu dia) */
+.contador-nav { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--grad); color: #fff; font-size: var(--fs-legenda); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(255, 90, 31, .55); }
+.nav-grupo .contador-nav { margin-right: 6px; }

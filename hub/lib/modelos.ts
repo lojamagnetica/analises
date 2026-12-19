@@ -110,6 +110,87 @@ function aplicarLivre(el: HTMLElement, l: Livre, texto: boolean) {
   el.style.transform = mexe ? `translate(${l.dx}px, ${l.dy}px) scale(${l.s}) ${el.dataset.tri}`.trim() : el.dataset.tri;
   el.style.transformOrigin = mexe ? "center" : el.dataset.toi;
 }
+/** Editor livre (como no Canva): todo elemento do card pode ser escolhido, movido, aumentado, mandado para frente/trás
+ *  ou tirado do card. Os campos usam a própria chave; o resto (imagens, enfeites, traços, logo) ganha "el-N" pela ordem
+ *  no HTML do modelo, marcada antes de qualquer mudança: o número é sempre o mesmo, na prévia e na imagem baixada.
+ *  Tudo fica nos valores do card (o modelo base não muda): "<id>__livre", "<id>__fora" e "__ordem" (de trás para frente). */
+export const chaveFora = (id: string) => `${id}__fora`;
+export const lerOrdem = (v: Valores): string[] => (v.__ordem ?? "").split(",").filter(Boolean);
+export function marcarElementos(doc: Document) {
+  const raiz = doc.body.firstElementChild as HTMLElement | null;
+  if (!raiz || raiz.dataset.marcado) return;
+  raiz.dataset.marcado = "1";
+  let n = 0;
+  const visitar = (el: Element) => {
+    for (const f of Array.from(el.children) as HTMLElement[]) {
+      if (["SCRIPT", "STYLE", "BR", "TEMPLATE", "LINK", "META"].includes(f.tagName.toUpperCase())) continue;
+      if (f.dataset.campo) continue;
+      // Um grupo sem campo dentro (ex.: a fileira de ícones, o quadro do cupom) mexe junto; com campo, desce nele.
+      if (f.querySelector("[data-campo]")) { visitar(f); continue; }
+      f.dataset.el = `el-${++n}`;
+    }
+  };
+  visitar(raiz);
+}
+/** Os elementos de um id (um campo pode aparecer em mais de um lugar). */
+export function elementosDe(doc: Document, id: string): HTMLElement[] {
+  return Array.from(doc.querySelectorAll<HTMLElement>(id.startsWith("el-") ? `[data-el="${id}"]` : `[data-campo="${CSS.escape(id)}"]`));
+}
+const temTexto = (el: Element) => !!el.textContent?.trim() && !/^(IMG|SVG|CANVAS|VIDEO)$/i.test(el.tagName) && !el.querySelector("img,svg,canvas,video");
+function aplicarElementos(doc: Document, v: Valores) {
+  const raiz = doc.body.firstElementChild as HTMLElement | null;
+  doc.querySelectorAll<HTMLElement>("[data-el]").forEach((el) => aplicarLivre(el, lerLivre(v, el.dataset.el!), temTexto(el)));
+  // Tirar do card (e voltar): guarda como o elemento era exibido.
+  doc.querySelectorAll<HTMLElement>("[data-el],[data-campo]").forEach((el) => {
+    const id = el.dataset.el ?? el.dataset.campo!;
+    if (v[chaveFora(id)]) { if (!el.dataset.fora) { el.dataset.dis0 = el.style.display; el.dataset.fora = "1"; } el.style.display = "none"; }
+    else if (el.dataset.fora) { if (el.dataset.el) el.style.display = el.dataset.dis0 ?? ""; delete el.dataset.fora; } // o campo já volta sozinho
+  });
+  // Ordem das camadas: quem está na lista ganha z-index pela posição (o card isola, para nada sumir atrás do fundo).
+  const ordem = lerOrdem(v);
+  doc.querySelectorAll<HTMLElement>("[data-el],[data-campo]").forEach((el) => {
+    el.dataset.z0 ??= el.style.zIndex; el.dataset.p0 ??= el.style.position;
+    el.style.zIndex = el.dataset.z0; el.style.position = el.dataset.p0;
+  });
+  if (raiz) raiz.style.isolation = ordem.length ? "isolate" : "";
+  ordem.forEach((id, i) => elementosDe(doc, id).forEach((el) => {
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    el.style.zIndex = String(i + 1);
+  }));
+}
+/** Os elementos que a loja pode escolher, na ordem em que aparecem (de trás para frente), com um nome simples. */
+export type Camada = { id: string; nome: string; texto: boolean; grande: boolean; fora: boolean };
+export function camadasDoCard(doc: Document, m: Modelo, v: Valores): Camada[] {
+  const raiz = doc.body.firstElementChild as HTMLElement | null;
+  if (!raiz) return [];
+  const area = raiz.clientWidth * raiz.clientHeight || 1;
+  const logos = new Set(logosDoCard(doc));
+  const vistos = new Set<string>();
+  const cont: Record<string, number> = {};
+  const numero = (k: string) => (cont[k] = (cont[k] ?? 0) + 1);
+  const lista: (Camada & { z: number; i: number })[] = [];
+  Array.from(raiz.querySelectorAll<HTMLElement>("[data-el],[data-campo]")).forEach((el, i) => {
+    const id = el.dataset.el ?? el.dataset.campo!;
+    if (vistos.has(id)) return;
+    const fora = !!v[chaveFora(id)];
+    const r = el.getBoundingClientRect();
+    if (!fora && (r.width < 2 || r.height < 2 || getComputedStyle(el).display === "none" || getComputedStyle(el).visibility === "hidden")) return;
+    vistos.add(id);
+    const campo = el.dataset.campo ? m.campos.find((c) => c.chave === el.dataset.campo) : undefined;
+    let nome: string;
+    if (campo) nome = campo.rotulo;
+    else if (logos.has(el) || el.querySelector("[data-logo]") || el.dataset.logo !== undefined) nome = "Logo";
+    else if (el.tagName === "IMG" || getComputedStyle(el).backgroundImage !== "none") nome = `Imagem ${numero("img")}`;
+    else if (temTexto(el)) { const t = el.textContent!.trim().replace(/\s+/g, " "); nome = `Texto “${t.length > 16 ? t.slice(0, 15) + "…" : t}”`; }
+    else if (el.tagName.toUpperCase() === "SVG" || el.querySelector("svg")) nome = `Ícone ${numero("ic")}`;
+    else if (Math.min(r.width, r.height) <= 8) nome = `Traço ${numero("tr")}`;
+    else nome = `Enfeite ${numero("en")}`;
+    const z = parseInt(getComputedStyle(el).zIndex) || 0;
+    lista.push({ id, nome, texto: campo ? campo.tipo !== "foto" : temTexto(el), grande: r.width * r.height >= area * 0.8, fora, z, i });
+  });
+  return lista.sort((a, b) => a.z - b.z || a.i - b.i).map(({ z: _z, i: _i, ...c }) => c);
+}
+
 /** Posição original da foto no modelo (em %), para o ajuste começar de onde a arte já estava. */
 export function posicaoDoModelo(doc: Document, campo: string): { x: number; y: number } {
   const el = doc.querySelector<HTMLElement>(`[data-campo="${campo}"]`);
@@ -260,6 +341,7 @@ export function aplicar(doc: Document, m: Modelo, v: Valores): Promise<void> {
       }
     });
   }
+  aplicarElementos(doc, v);
   remendarLogo(doc, v);
   return Promise.all(esperas).then(() => undefined);
 }
@@ -289,7 +371,7 @@ function remendarLogo(doc: Document, v: Valores) {
     const borda = "linear-gradient(to right, transparent, #000 12%, #000 88%, transparent), linear-gradient(to bottom, transparent, #000 18%, #000 82%, transparent)";
     Object.assign(r.style, {
       position: "absolute", left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px`, pointerEvents: "none",
-      backgroundImage: `url("${base.src}")`, backgroundSize: `${W}px ${H}px`, backgroundPosition: `${-x}px ${-deY}px`,
+      zIndex: foto.style.zIndex, backgroundImage: `url("${base.src}")`, backgroundSize: `${W}px ${H}px`, backgroundPosition: `${-x}px ${-deY}px`,
     });
     r.style.setProperty("mask-image", borda); r.style.setProperty("-webkit-mask-image", borda);
     r.style.setProperty("mask-composite", "intersect"); r.style.setProperty("-webkit-mask-composite", "source-in");
@@ -304,6 +386,7 @@ export async function montarNoFrame(frame: HTMLIFrameElement, html: string, m: M
     frame.srcdoc = html;
   });
   const doc = frame.contentDocument!;
+  marcarElementos(doc);
   await aplicar(doc, m, v);
   await doc.fonts?.ready;
   await Promise.all(Array.from(doc.images).map((i) => (i.complete ? null : new Promise((r) => { i.onload = r; i.onerror = r; }))));

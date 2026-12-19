@@ -4,7 +4,7 @@
 // Enquanto a Camilla não aprova o relatório de estados, nenhuma loja tem estado gravado e o portal segue pelo "Liberar tudo".
 import { useState } from "react";
 import { confirmar } from "@/components/Confirmar";
-import { useDados, useEquipe } from "@/lib/hub";
+import { useDados, useEquipe, useHub } from "@/lib/hub";
 import { buscarFontes, FRENTES } from "@/lib/fontes";
 import { AREAS_PORTAL, buscarEstadosDaLoja, FRENTE_DA_AREA, liberarArea, NOME_ESTADO_AREA } from "@/lib/liberacoes";
 
@@ -12,6 +12,7 @@ const SELO: Record<string, string> = { liberada: "feito", em_montagem: "andament
 
 export function EstadosDasAreas({ portalId }: { portalId: string }) {
   const { monta } = useEquipe();
+  const { abrirPortal } = useHub();
   const [erro, setErro] = useState("");
   const { dados, recarregar } = useDados(async () => {
     const [estados, fontes] = await Promise.all([buscarEstadosDaLoja(portalId), buscarFontes(portalId).catch(() => null)]);
@@ -40,7 +41,9 @@ export function EstadosDasAreas({ portalId }: { portalId: string }) {
             </span>
             <span className="linha" style={{ gap: 6 }}>
               <span className={`selo ${SELO[e.estado] ?? "espera"}`}>{NOME_ESTADO_AREA[e.estado]}</span>
-              {monta && aberta && !fonte.length && (
+              {/* O Plano Mensal só abre pelo checklist do plano do mês, nunca pelo botão geral. */}
+              {monta && aberta && e.area === "plano_mensal" && <button type="button" className="btn s peq" onClick={() => abrirPortal(portalId, "/plano-mensal")}>Abrir o checklist do plano</button>}
+              {monta && aberta && !fonte.length && e.area !== "plano_mensal" && (
                 <button type="button" className="btn s peq" onClick={async () => {
                   if (!(await confirmar(`Liberar a área ${nome(e.area)}? A loja passa a ver, e a Camilla vê no resumo dela.`))) return;
                   setErro("");

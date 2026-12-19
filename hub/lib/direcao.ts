@@ -19,7 +19,7 @@ import { buscarVencidos } from "@/lib/vencidos";
 import { buscarPendencias, aberta } from "@/lib/pendencias";
 import { buscarAtalhosVistos } from "@/lib/atalho-visto";
 import { chaveDoAtalho, maisRecente, lerVisto, temNovidade } from "@/lib/atalho-novo";
-import { ativoPara, buscarAbertosDoMes, buscarConfig, itensDaSemana } from "@/lib/plano-mensal";
+import { ativoPara, buscarAbertosDoMes, buscarConfig, itensDaSemana, planoMontado } from "@/lib/plano-mensal";
 import { curvaDoMes, filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type Pend } from "@/lib/direcao-calculo";
 
 const sb = () => supabaseBrowser();
@@ -42,7 +42,10 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const semVendP = semGestao || o.modo.solo ? Promise.resolve([]) : buscarSemVendedora(o.portalId, semanaAtual(), hj).catch(() => []);
   // Lista da vez e carteira do time nos últimos 7 dias: entram na frase de Pessoas.
   // Plano Mensal (só nas lojas em que está ligado): as tarefas do mês entram na lista da semana e na ação nº 1.
-  const planoMesP = buscarConfig().then((c) => (ativoPara(c, o.portalId) ? buscarAbertosDoMes(o.portalId, hj.slice(0, 7)) : null)).catch(() => null);
+  // Só depois que o plano foi montado e liberado pela equipe (antes disso a loja vê "em montagem").
+  const planoMesP = buscarConfig()
+    .then(async (c) => (ativoPara(c, o.portalId) && (await planoMontado(o.portalId)) ? buscarAbertosDoMes(o.portalId, hj.slice(0, 7)) : null))
+    .catch(() => null);
   const timeP = o.modo.solo ? Promise.resolve([]) : buscarLeituraTime(o.portalId, somarDias(hj, -6), hj, o.loja || undefined).catch(() => []);
   const [md, semana, numeros, foco, fontes, envios, combinados, vencidos, pendencias, chamar, posts, leitura, vistos, reuniao, est, cred] = await Promise.all([
     buscarMeuDia(o.portalId, o.modo, lojaPlanner),

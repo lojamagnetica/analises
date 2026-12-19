@@ -14,7 +14,7 @@ import { metaDoPlano } from "@/lib/plano-mes";
 import { buscarContratoFoco } from "@/lib/foco";
 import {
   FRENTES_PLANO, TEXTO_CHECKLIST, apagarItem, buscarDecisoes, buscarItens, buscarMesDoPlano, checklistDoMes, decidir, fecharMes,
-  gruposDeDecisao, incluirItem, liberarMes, marcarFeito, mesAberto, mesPassado, porFrente, resumoFechamento, usePlanoMensal, type Decisao, type Frente, type ItemMes,
+  gruposDeDecisao, incluirItem, liberarMes, marcarFeito, mesAberto, mesPassado, planoMontado, porFrente, resumoFechamento, usePlanoMensal, type Decisao, type Frente, type ItemMes,
 } from "@/lib/plano-mensal";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
@@ -32,15 +32,16 @@ function PlanoMensal() {
   const mes = mesValido(q) ? q : mesAberto();
   const passado = mesPassado(mes);
   const { dados, recarregar } = useDados(async () => {
-    const [itens, decisoes, linha, foco, caixa, checklist] = await Promise.all([
+    const [itens, decisoes, linha, foco, caixa, checklist, montado] = await Promise.all([
       buscarItens(portal.id, mes),
       buscarDecisoes(portal.id, mes),
       buscarMesDoPlano(portal.id, mes),
       buscarContratoFoco(portal.id).catch(() => null),
       buscarCaixa(portal.id, mes).catch(() => []),
       equipe ? checklistDoMes(portal.id, mes).catch(() => []) : Promise.resolve([]),
+      equipe ? Promise.resolve(true) : planoMontado(portal.id).catch(() => false),
     ]);
-    return { itens, decisoes, linha, foco, caixa, checklist };
+    return { itens, decisoes, linha, foco, caixa, checklist, montado };
   }, [portal.id, mes, equipe]);
   if (!dados) return <Carregando />;
   const meta = dados.linha?.dados ? metaDoPlano(dados.linha.dados) : null;
@@ -50,6 +51,17 @@ function PlanoMensal() {
   const soLeitura = passado || fechado;
   const quem = hub.nome || "loja";
   const agir = (f: () => Promise<unknown>) => async () => { try { await f(); recarregar(); } catch (e) { avisar((e as Error).message); } };
+
+  // A loja só vê o plano depois que a Claudia monta e libera pelo checklist (área no mapa de estados).
+  if (!dados.montado) return (
+    <>
+      <Titulo titulo={`Plano Mensal — ${nomeMes(mes)}`} aba="Plano Mensal" sub="O plano do mês da sua loja: o foco, a meta, e os marcos e tarefas de cada frente." />
+      <div className="card">
+        <p style={{ marginTop: 0 }}><b>O seu Plano Mensal está sendo montado pela equipe.</b> Assim que ele estiver pronto, aparece aqui e na sua lista da semana no Início.</p>
+        <Link className="btn s peq" href="/plano-mensal/historico">Ver o Plano 2026 (histórico)</Link>
+      </div>
+    </>
+  );
 
   return (
     <>

@@ -50,6 +50,7 @@ async function abrir(caminho, { ligado = true, esperar = "main h1" } = {}) {
       { portal_id: l.portal, mes: ant, status: "ok", dados: { base: 40000, crescimento: 0 }, fechado_em: `${mes}-01T06:00:00Z`, fechamento: { feitos: 1, nao_feitos: 1 } },
       { portal_id: l.portal, mes, status: "ok", dados: { base: 45000, crescimento: 0 } },
     ],
+    loja_area_estado: [{ portal_id: l.portal, area: "plano_mensal", estado: "liberada", evidencia: null, falta: null, falta_de: null, passo_loja: null }],
     loja_equipe: [{ id: "e1", portal_id: l.portal, nome: "Bia Teste", funcao: "Vendedora", ativo: true, loja: null }],
     loja_caixa: [], loja_rotina: [], loja_planner: [], loja_clientes: [], loja_combinados: [], loja_posts: [], loja_estoque_foto: [],
     loja_crediario_foto: [], loja_chamar: [], reunioes: [], loja_leituras: [], loja_fontes: [], datas_comerciais: [],

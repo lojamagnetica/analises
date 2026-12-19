@@ -102,6 +102,18 @@ export function usePlanoMensal(portalId: string | null | undefined) {
   return ativo;
 }
 
+/** O Plano Mensal da loja já foi montado (Bloco 9)? A área "plano_mensal" liberada no mapa de estados;
+ *  loja sem mapa de estados: algum mês com o plano liberado. Antes disso a loja vê "em montagem". */
+export async function planoMontado(portalId: string) {
+  const [{ data: est }, { data: meses }] = await Promise.all([
+    sb().from("loja_area_estado").select("area, estado").eq("portal_id", portalId),
+    sb().from("loja_plano_mes").select("mes").eq("portal_id", portalId).not("plano_liberado_em", "is", null).limit(1),
+  ]);
+  const estados = (est ?? []) as { area: string; estado: string }[];
+  if (estados.length) return estados.some((e) => e.area === "plano_mensal" && e.estado === "liberada");
+  return !!meses?.length;
+}
+
 // ───── Banco ─────
 
 export async function buscarItens(portalId: string, mes: string) {

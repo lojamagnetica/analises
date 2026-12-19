@@ -124,6 +124,7 @@ export const AREAS_PORTAL: { id: string; nome: string }[] = [
   { id: "loja", nome: "Minha loja e Diagnóstico" }, { id: "marca", nome: "Marca" }, { id: "gestao", nome: "Caixa e resultado" },
   { id: "estoque", nome: "Estoque e compras" }, { id: "pessoas", nome: "Pessoas" }, { id: "vendas", nome: "Campanhas" },
   { id: "clientes", nome: "Clientes" }, { id: "conteudo", nome: "Conteúdo" }, { id: "jornada", nome: "Minha mentoria" }, { id: "consultoria", nome: "Minha consultoria" },
+  { id: "plano_mensal", nome: "Plano Mensal" },
 ];
 
 /** Libera uma área (trilha de montagem): o banco recusa se a fonte registrada da área está "sem fonte". */

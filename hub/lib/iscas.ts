@@ -4,6 +4,7 @@
 // O arquivo vai do navegador direto para o banco; nada passa pelo repositório.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { normalizar } from "@/lib/agenda-regras";
+import { SUPABASE_URL } from "@/lib/config";
 
 export type Campo = "" | "nome" | "whatsapp" | "instagram" | "funcionarios" | "desafio" | "faturamento" | "topa_diagnostico" | "motivo" | "data" | "extra";
 export const CAMPOS: { id: Campo; rotulo: string }[] = [
@@ -17,6 +18,8 @@ export type Resposta = {
   id: string; isca: string; respondido_em: string | null; importado_em: string; nome: string | null; whatsapp: string | null; instagram: string | null;
   funcionarios: string | null; faturamento: string | null; topa_diagnostico: boolean | null; desafio: string | null; motivo: string | null; temas: string[];
   extras: Record<string, string>;
+  /** Respostas que chegam sozinhas do Respondi: funil, lead criado e o que aconteceu. */
+  funil: string | null; lead_id: string | null; via: string; resultado: string | null;
 };
 
 // ----- Arquivo CSV -----
@@ -192,7 +195,7 @@ export function nomeDaIsca(arquivo: string) {
 
 export async function buscarRespostas() {
   const { data } = await supabaseBrowser().from("iscas_respostas")
-    .select("id, isca, respondido_em, importado_em, nome, whatsapp, instagram, funcionarios, faturamento, topa_diagnostico, desafio, motivo, temas, extras")
+    .select("id, isca, respondido_em, importado_em, nome, whatsapp, instagram, funcionarios, faturamento, topa_diagnostico, desafio, motivo, temas, extras, funil, lead_id, via, resultado")
     .order("respondido_em", { ascending: false, nullsFirst: false }).limit(5000);
   return (data ?? []) as Resposta[];
 }
@@ -204,4 +207,45 @@ export function paraCsv(linhas: Resposta[]) {
   const corpo = linhas.map((r) => [r.isca, (r.respondido_em ?? r.importado_em).slice(0, 10), r.nome, r.whatsapp, r.instagram, r.funcionarios, r.faturamento,
     r.topa_diagnostico === null ? "" : r.topa_diagnostico ? "Sim" : "Não", r.temas.join("; "), r.desafio, r.motivo].map(esc).join(","));
   return `﻿${[cab.map(esc).join(","), ...corpo].join("\r\n")}`;
+}
+
+// ----- Recebimento automático do Respondi (webhook nativo) -----
+export type Funil = { funil: string; rotulo: string; dono: string; revisa: string | null; ativo: boolean; form_nome: string | null; ultima_em: string | null; recebidas: number };
+
+export async function buscarRecebimento() {
+  const sb = supabaseBrowser();
+  const [{ data: funis }, { data: cfg }] = await Promise.all([
+    sb.from("respondi_funis").select("funil, rotulo, dono, revisa, ativo, form_nome, ultima_em, recebidas").order("rotulo"),
+    sb.from("respondi_chave").select("chave").eq("id", 1).maybeSingle(),
+  ]);
+  const chave = (cfg?.chave as string | undefined) ?? "";
+  return { funis: (funis ?? []) as Funil[], chave };
+}
+
+/** Endereço que vai no campo Webhooks do formulário no Respondi. */
+export const enderecoWebhook = (funil: string, chave: string) => `${SUPABASE_URL}/functions/v1/respondi?f=${funil}&k=${chave}`;
+
+export async function ligarFunil(funil: string, ativo: boolean) {
+  const { data, error } = await supabaseBrowser().from("respondi_funis").update({ ativo }).eq("funil", funil).select("funil");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui mudar. Recarregue a página e tente de novo.");
+}
+
+// ----- Inscritos da Formação Gerencial Presencial -----
+export const STATUS_INSCRITO = ["Aguardando confirmação", "Vaga confirmada", "Pago", "Cancelada"] as const;
+export type Inscrito = { id: string; evento: string; lead_id: string | null; nome: string; whatsapp: string | null; status: string; obs: string | null; created_at: string };
+
+export async function buscarInscritos() {
+  const { data } = await supabaseBrowser().from("formacao_inscritos").select("id, evento, lead_id, nome, whatsapp, status, obs, created_at").order("created_at", { ascending: false });
+  return (data ?? []) as Inscrito[];
+}
+export async function mudarInscrito(id: string, campos: Partial<Pick<Inscrito, "status" | "obs" | "nome" | "whatsapp">>) {
+  const { data, error } = await supabaseBrowser().from("formacao_inscritos").update({ ...campos, updated_at: new Date().toISOString() }).eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui salvar. Recarregue a página e tente de novo.");
+}
+export async function excluirInscrito(id: string) {
+  const { data, error } = await supabaseBrowser().from("formacao_inscritos").delete().eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui excluir. Recarregue a página e tente de novo.");
 }

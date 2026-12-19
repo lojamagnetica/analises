@@ -6,7 +6,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje, moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
-import { campeoes, detalheCobre, mediaMensal, parados, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+import { campeoes, detalheCobre, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
 const sb = () => supabaseBrowser();
 const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -14,6 +14,26 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const meses = (m: number) => m.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 
 export type Card = { frente: Frente | "conteudo"; titulo: string; numero: string | null; frase: string; detalhe?: string; estado: EstadoFonte; fonte?: Fonte; link: string; manual?: boolean };
+
+/** A medida do crediário do Contrato de Foco da loja (hub_config 'crediario_medida_foco' = { portal_id: medida }).
+ *  Sem registro, vale o padrão (regra de 5% do Fechamento). Onde o Foco mede diferente, vale o Foco. */
+export async function medidaCrediarioDoFoco(portalId: string): Promise<MedidaCrediario> {
+  const { data } = await sb().from("hub_config").select("valor").eq("chave", "crediario_medida_foco").maybeSingle();
+  const m = (data?.valor as Record<string, MedidaCrediario> | null)?.[portalId];
+  return m === "recebido_do_vendido" ? m : "regra_5";
+}
+
+/** A frase da medida do Foco ("% do vendido a prazo recebido no mês"), ou null quando a loja usa o padrão. */
+function fraseFoco(medida: MedidaCrediario, fotos: FotoCrediario[], vendidoPrazoMes: number | null) {
+  if (medida !== "recebido_do_vendido") return null;
+  const r = recebidoDoVendido(fotos, vendidoPrazoMes, hoje().slice(0, 7));
+  return {
+    ...r,
+    frase: r.pct != null
+      ? `Medida do Foco: ${pct(r.pct)} do vendido a prazo recebido no mês (${moeda(r.recebido ?? 0)} de ${moeda(r.vendido ?? 0)}).`
+      : `Medida do Foco (% do vendido a prazo recebido no mês): falta ${r.falta}.`,
+  };
+}
 
 /** Venda × meta do mês (fonte única para Início, Resultado, Mural e equipe). */
 export async function numerosDeVenda(portalId: string, loja?: string) {
@@ -32,13 +52,13 @@ export async function numerosDeVenda(portalId: string, loja?: string) {
 
 export async function buscarFrentes(portalId: string): Promise<Card[]> {
   const hj = hoje();
-  const [fontes, venda, fotosE, fotosC, itens, posts, manualE, manualC] = await Promise.all([
+  const [fontes, venda, fotosE, fotosC, itens, posts, manualE, manualC, medida] = await Promise.all([
     buscarFontes(portalId), numerosDeVenda(portalId),
     sb().from("loja_estoque_foto").select("id, data, valor_custo, valor_venda, pecas").eq("portal_id", portalId).order("data", { ascending: false }).limit(2),
-    sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId).order("data", { ascending: false }).limit(2),
+    sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId).order("data", { ascending: false }).limit(8),
     sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId).gte("dia", dias(hj, -90)).limit(5000),
     sb().from("loja_posts").select("data, status").eq("portal_id", portalId).gte("data", dias(hj, -6)).lte("data", hj),
-    buscarManual(portalId, "estoque"), buscarManual(portalId, "crediario"),
+    buscarManual(portalId, "estoque"), buscarManual(portalId, "crediario"), medidaCrediarioDoFoco(portalId).catch(() => "regra_5" as const),
   ]);
   const cards: Card[] = [];
   const nao = (f: Frente) => fontes[f].estado === "nao_se_aplica";
@@ -85,7 +105,8 @@ export async function buscarFrentes(portalId: string): Promise<Card[]> {
   if (!nao("crediario")) {
     const cr = resumoCrediario((fotosC.data ?? []) as FotoCrediario[], venda.crediarioMes, venda.vm.vendido);
     const ult = manualC[0];
-    const regra = cr.pctRegra != null ? ` Crediário do mês: ${pct(cr.pctRegra)} do que entrou (${cr.dentroDaRegra ? "dentro" : "fora"} da regra de 5%).` : "";
+    const foco = fraseFoco(medida, (fotosC.data ?? []) as FotoCrediario[], venda.crediarioMes);
+    const regra = `${foco ? ` ${foco.frase}` : ""}${cr.pctRegra != null ? ` ${foco ? "Regra de 5% do Fechamento" : "Crediário do mês"}: ${pct(cr.pctRegra)} do que entrou (${cr.dentroDaRegra ? "dentro" : "fora"} da regra de 5%).` : ""}`;
     cards.push(cr.aReceber != null ? {
       frente: "crediario", titulo: "Crediário", link: "/clientes", fonte: fontes.crediario, estado: fontes.crediario.estado === "sem_fonte" ? "automatico" : fontes.crediario.estado,
       numero: moeda(cr.aReceber),
@@ -133,10 +154,11 @@ export async function buscarEstoqueDetalhe(portalId: string) {
 
 /** Frente Crediário: a foto mais recente e quem está em atraso (para a página Clientes). */
 export async function buscarCrediario(portalId: string) {
-  const [fontes, venda, fotos, manual] = await Promise.all([
+  const [fontes, venda, fotos, manual, medida] = await Promise.all([
     buscarFontes(portalId), numerosDeVenda(portalId),
-    sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId).order("data", { ascending: false }).limit(2),
-    buscarManual(portalId, "crediario"),
+    sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId).order("data", { ascending: false }).limit(8),
+    buscarManual(portalId, "crediario"), medidaCrediarioDoFoco(portalId).catch(() => "regra_5" as const),
   ]);
-  return { fonte: fontes.crediario, resumo: resumoCrediario((fotos.data ?? []) as FotoCrediario[], venda.crediarioMes, venda.vm.vendido), manual: manual[0] ?? null };
+  const lista = (fotos.data ?? []) as FotoCrediario[];
+  return { fonte: fontes.crediario, resumo: resumoCrediario(lista, venda.crediarioMes, venda.vm.vendido), manual: manual[0] ?? null, foco: fraseFoco(medida, lista, venda.crediarioMes) };
 }

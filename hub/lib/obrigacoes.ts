@@ -4,11 +4,12 @@
 // e monta a lista com lib/obrigacoes-calculo.ts.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { caixaDaSemana } from "@/lib/leitura";
-import { RELATORIOS_MES, RELATORIOS_SEMANA, listarEnvios, segundaDa } from "@/lib/rotina";
+import { RELATORIOS_MES, RELATORIOS_SEMANA, segundaDa } from "@/lib/rotina";
 import { buscarFontes, diaDoRelatorio, esperaRelatorio, frenteDoSlot, type Fonte, type Frente } from "@/lib/fontes";
 import { mesDeHoje, somarMes } from "@/lib/caixa";
 import { hoje } from "@/lib/formato";
 import { pessoasDaLoja, tipoDe } from "@/lib/acessos-cs";
+import { buscarSemVendedora } from "@/lib/area-equipe";
 import { montarObrigacoes, type Feito, type Obrigacao } from "@/lib/obrigacoes-calculo";
 
 const sb = () => supabaseBrowser();
@@ -25,15 +26,20 @@ export async function buscarObrigacoes(portalId: string, loja: string, souOperad
   const pasta = pastaDaLoja(loja);
   let qc = sb().from("loja_caixa").select("dia, lancado_por, created_at").eq("portal_id", portalId).gte("dia", segunda).lte("dia", hj);
   if (loja) qc = qc.eq("loja", loja);
-  const [dias, fontes, sem, mes, { data: caixas }, { data: quem }] = await Promise.all([
+  const [dias, fontes, { data: caixas }, { data: quem }, semVend] = await Promise.all([
     caixaDaSemana(portalId, segunda, loja).catch(() => []),
     buscarFontes(portalId).catch(() => null),
-    listarEnvios(portalId, loja, segunda).catch(() => []),
-    listarEnvios(portalId, loja, mesFechado).catch(() => []),
     qc,
     sb().rpc("envios_quem", { p_portal: portalId, p_prefixos: [`${portalId}/gestao/${pasta}/${segunda}/`, `${portalId}/gestao/${pasta}/${mesFechado}/`] }),
+    buscarSemVendedora(portalId, segunda, hj).catch(() => []),
   ]);
-  const porCaminho = new Map(((quem ?? []) as { caminho: string; em: string; por: string | null }[]).map((q) => [q.caminho, q]));
+  // Os arquivos da semana e do mês fechado vêm numa chamada só (com quem mandou), sem listar as pastas uma a uma.
+  const arquivos = ((quem ?? []) as { caminho: string; em: string; por: string | null }[]).filter((q) => !q.caminho.endsWith("/.emptyFolderPlaceholder"));
+  const porCaminho = new Map(arquivos.map((q) => [q.caminho, q]));
+  const daPasta = (periodo: string) => arquivos.filter((q) => q.caminho.startsWith(`${portalId}/gestao/${pasta}/${periodo}/`))
+    .map((q) => ({ slot: q.caminho.split("/").pop()!.split("__")[0], caminho: q.caminho, em: q.em }))
+    .sort((a, b) => b.em.localeCompare(a.em));
+  const sem = daPasta(segunda), mes = daPasta(mesFechado);
   const feito = (l: { slot: string; caminho: string; em: string }[]) => {
     const r: Record<string, Feito> = {};
     for (const e of l) if (!r[e.slot]) r[e.slot] = { em: e.em, por: porCaminho.get(e.caminho)?.por ?? null };
@@ -52,5 +58,11 @@ export async function buscarObrigacoes(portalId: string, loja: string, souOperad
     enviadosSemana: feito(sem), enviadosMes: feito(mes),
     quemCaixa: quemDe(null),
   });
+  // Caixa lançado com venda que não chegou a ninguém do time ("Outras vendas", nome fora do time): fica incompleto.
+  for (const o of lista) {
+    if (o.frequencia !== "diario" || o.estado !== "feito" || o.detalhe) continue;
+    const x = semVend.find((y) => y.dia === o.dia && (!loja || !y.loja || y.loja === loja));
+    if (x) o.detalhe = x.situacao === "sem_vendedora" ? "Lançado sem a venda por vendedora" : `Venda sem vendedora do time: ${x.nomes.join(", ")}`;
+  }
   return { lista, fontes, temOperador, segunda, mesFechado };
 }

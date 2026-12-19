@@ -1,9 +1,12 @@
 "use client";
 
 // Editor de um modelo de card: os campos à esquerda, a prévia ao vivo à direita.
-// A arte (cores, logo, letras) não muda; só os textos e a foto.
+// Como no Canva: todo elemento do card (texto, imagem, enfeite, logo) pode ser escolhido na prévia ou na lista de camadas,
+// arrastado, aumentado, mandado para frente/trás e tirado do card. Tudo fica nos valores DESTE card (o modelo base não muda),
+// e a imagem baixada sai pelo mesmo aplicar da prévia: o que a loja vê é o que baixa.
 import { confirmar } from "@/components/Confirmar";
 import { useEffect, useRef, useState } from "react";
+import { camadasDoCard, chaveFora, elementosDe, lerOrdem, type Camada } from "@/lib/modelos";
 import { LIVRE0, chaveLivre, gravarLivre, lerLivre, type Livre, POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
 
 type Props = {
@@ -30,12 +33,17 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
   const [escala, setEscala] = useState(0.3);
   const montado = useRef(false);
   const [temLogo, setTemLogo] = useState(false);
+  // O elemento escolhido na prévia (chave do campo ou "el-N") e a lista de camadas do card.
+  const [sel, setSel] = useState<string | null>(null);
+  const selRef = useRef(sel); selRef.current = sel;
+  const escRef = useRef(0.3);
+  const [camadas, setCamadas] = useState<Camada[]>([]);
 
   useEffect(() => { htmlDoModelo(modelo).then(setHtml).catch((e) => setMsg((e as Error).message)); }, [modelo]);
   useEffect(() => {
     if (!html || !frame.current) return;
     montado.current = false;
-    montarNoFrame(frame.current, trocarCores(html, lerCores(v)), modelo, v).then((d) => { montado.current = true; setTemLogo(logosDoCard(d).length > 0); arrastar(d); });
+    montarNoFrame(frame.current, trocarCores(html, lerCores(v)), modelo, v).then((d) => { montado.current = true; setTemLogo(logosDoCard(d).length > 0); arrastar(d); depois(d); });
   }, [html, v.__cores]); // eslint-disable-line react-hooks/exhaustive-deps
   const cores = html ? coresDoHtml(html) : [];
   const trocadas = lerCores(v);
@@ -43,13 +51,15 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
   // Atualiza a prévia a cada letra, sem recarregar o modelo.
   useEffect(() => {
     const d = frame.current?.contentDocument;
-    if (montado.current && d) aplicar(d, modelo, v);
-  }, [v, modelo]);
+    if (montado.current && d) aplicar(d, modelo, v).then(() => depois(d));
+  }, [v, modelo]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const d = frame.current?.contentDocument; if (montado.current && d) depois(d); }, [sel, escala]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const ajustar = () => { const w = caixa.current?.clientWidth ?? 320; setEscala(Math.min(w, 420) / modelo.largura); };
     ajustar(); window.addEventListener("resize", ajustar); return () => window.removeEventListener("resize", ajustar);
   }, [modelo.largura]);
 
+  escRef.current = escala;
   const mudar = (k: string, val: string) => setV((x) => ({ ...x, [k]: val }));
   // Liberdade real: letra maior/menor, elemento maior/menor e arrastar na prévia (o arraste vale na imagem baixada).
   const vRef = useRef(v); vRef.current = v;
@@ -59,26 +69,88 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
     if (l.dx === 0 && l.dy === 0 && l.s === 1 && l.fs === 1) delete y[chaveLivre(campo)]; else y[chaveLivre(campo)] = gravarLivre(l);
     return y;
   });
+  // Depois de cada mudança: marca o escolhido, põe a alça de tamanho no canto dele e atualiza a lista de camadas.
+  const depois = (d: Document) => {
+    d.querySelectorAll(".sel-ativo").forEach((e) => e.classList.remove("sel-ativo"));
+    const lista = camadasDoCard(d, modelo, vRef.current);
+    setCamadas((velha) => (JSON.stringify(velha) === JSON.stringify(lista) ? velha : lista));
+    lista.forEach((c) => elementosDe(d, c.id).forEach((e) => e.classList.toggle("grande", c.grande)));
+    const alca = d.getElementById("alca-tamanho");
+    const id = selRef.current;
+    const els = id ? elementosDe(d, id).filter((e) => e.style.display !== "none") : [];
+    els.forEach((e) => e.classList.add("sel-ativo"));
+    if (!alca) return;
+    if (!els.length) { alca.style.display = "none"; return; }
+    const r = els[0].getBoundingClientRect();
+    const t = 30 / escRef.current; // ~30 px na tela, qualquer que seja a escala da prévia
+    Object.assign(alca.style, { display: "block", width: `${t}px`, height: `${t}px`, left: `${Math.max(0, Math.min(modelo.largura - t, r.right - t / 2))}px`, top: `${Math.max(0, Math.min(modelo.altura - t, r.bottom - t / 2))}px`, borderWidth: `${3 / escRef.current}px` });
+    d.documentElement.style.setProperty("--borda-sel", `${3 / escRef.current}px`);
+  };
   const arrastar = (d: Document) => {
     if ((d as Document & { _arrasta?: boolean })._arrasta) return;
     (d as Document & { _arrasta?: boolean })._arrasta = true;
-    const st = d.createElement("style"); st.textContent = "[data-campo]{cursor:move;touch-action:none}[data-campo].arrastando{outline:3px dashed rgba(110,16,32,.7);outline-offset:4px}"; d.head.appendChild(st);
-    let ativo: { el: HTMLElement; campo: string; x: number; y: number; l: Livre } | null = null;
+    const st = d.createElement("style");
+    st.textContent = `[data-campo],[data-el]{cursor:pointer;touch-action:none}
+      [data-campo].grande,[data-el].grande{touch-action:auto}
+      .sel-ativo{outline:var(--borda-sel,3px) solid #D9481A!important;outline-offset:4px;cursor:move!important;touch-action:none!important}
+      #alca-tamanho{position:fixed;z-index:2147483647;display:none;border-radius:50%;background:#fff;border:3px solid #D9481A;box-sizing:border-box;cursor:nwse-resize;touch-action:none}`;
+    d.head.appendChild(st);
+    const alca = d.createElement("div"); alca.id = "alca-tamanho"; alca.setAttribute("aria-label", "Arraste para aumentar ou diminuir"); d.body.appendChild(alca);
+    type Ativo = { modo: "mover" | "tamanho"; id: string; x: number; y: number; l: Livre; cx: number; cy: number; dist: number; moveu: boolean };
+    let ativo: Ativo | null = null;
     d.addEventListener("pointerdown", (e) => {
-      const el = (e.target as HTMLElement).closest<HTMLElement>("[data-campo]");
-      if (!el) return;
+      const alvo = e.target as HTMLElement;
+      if (alvo.id === "alca-tamanho" && selRef.current) {
+        e.preventDefault();
+        const el = elementosDe(d, selRef.current)[0]; if (!el) return;
+        const r = el.getBoundingClientRect();
+        ativo = { modo: "tamanho", id: selRef.current, x: e.clientX, y: e.clientY, l: lerLivre(vRef.current, selRef.current), cx: 0, cy: 0, dist: Math.max(20, Math.hypot(r.width, r.height) / 2), moveu: false };
+        alca.setPointerCapture?.(e.pointerId);
+        return;
+      }
+      const el = alvo.closest<HTMLElement>("[data-campo],[data-el]");
+      if (!el) { setSel(null); return; }
+      const id = el.dataset.el ?? el.dataset.campo!;
+      const jaEscolhido = selRef.current === id;
+      setSel(id); selRef.current = id;
+      // Fundo grande: o primeiro toque só escolhe (deixa a página rolar); arrasta depois de escolhido.
+      if (el.classList.contains("grande") && !jaEscolhido) return;
       e.preventDefault();
-      const campo = el.dataset.campo!;
-      ativo = { el, campo, x: e.clientX, y: e.clientY, l: lerLivre(vRef.current, campo) };
-      el.classList.add("arrastando");
+      ativo = { modo: "mover", id, x: e.clientX, y: e.clientY, l: lerLivre(vRef.current, id), cx: 0, cy: 0, dist: 1, moveu: false };
       el.setPointerCapture?.(e.pointerId);
     });
     d.addEventListener("pointermove", (e) => {
       if (!ativo) return;
-      livre(ativo.campo, { dx: ativo.l.dx + (e.clientX - ativo.x), dy: ativo.l.dy + (e.clientY - ativo.y) });
+      ativo.moveu = true;
+      if (ativo.modo === "mover") livre(ativo.id, { dx: ativo.l.dx + (e.clientX - ativo.x), dy: ativo.l.dy + (e.clientY - ativo.y) });
+      else {
+        // Puxar para baixo/direita aumenta, para cima/esquerda diminui (a alça pode estar presa na borda do card).
+        const delta = ((e.clientX - ativo.x) + (e.clientY - ativo.y)) / 2;
+        livre(ativo.id, { s: Math.min(4, Math.max(0.2, ativo.l.s * (ativo.dist + delta) / ativo.dist)) });
+      }
     });
-    const soltar = () => { ativo?.el.classList.remove("arrastando"); ativo = null; };
+    const soltar = () => { ativo = null; };
     d.addEventListener("pointerup", soltar); d.addEventListener("pointercancel", soltar);
+  };
+  // Camadas: a ordem de trás para frente; mexer em uma grava a lista inteira em "__ordem".
+  const mudarOrdem = (id: string, passo: "frente" | "tras" | "topo" | "fundo") => {
+    const visiveis = camadas.filter((c) => !c.fora).map((c) => c.id);
+    const base = lerOrdem(v).filter((x) => visiveis.includes(x));
+    const ordem = [...base, ...visiveis.filter((x) => !base.includes(x))];
+    const i = ordem.indexOf(id); if (i < 0) return;
+    ordem.splice(i, 1);
+    const j = passo === "topo" ? ordem.length : passo === "fundo" ? 0 : passo === "frente" ? Math.min(ordem.length, i + 1) : Math.max(0, i - 1);
+    ordem.splice(j, 0, id);
+    mudar("__ordem", ordem.join(","));
+  };
+  const tirar = (id: string, fora: boolean) => {
+    setV((x) => { const y = { ...x }; if (fora) y[chaveFora(id)] = "1"; else delete y[chaveFora(id)]; return y; });
+    if (fora) setSel(null); else setSel(id);
+  };
+  const escolhida = camadas.find((c) => c.id === sel && !c.fora);
+  const editarTexto = (id: string) => {
+    const t = document.getElementById(`campo-${modelo.id}-${id}`) as HTMLTextAreaElement | null;
+    if (t) { t.scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => t.focus(), 300); }
   };
   const Livres = ({ campo, texto }: { campo: string; texto: boolean }) => {
     const l = lerLivre(v, campo);
@@ -128,6 +200,54 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
     setOcupado(false);
   };
 
+  // Barra do elemento escolhido + lista de camadas (para achar o que ficou escondido embaixo de outro).
+  const Elemento = () => {
+    const l = escolhida ? lerLivre(v, escolhida.id) : LIVRE0;
+    const mexeu = l.dx !== 0 || l.dy !== 0 || l.s !== 1 || l.fs !== 1;
+    const foraDoCard = camadas.filter((c) => c.fora);
+    return (
+      <div className="editor-elemento" style={{ width: "100%", maxWidth: 420 }}>
+        {escolhida ? (
+          <div className="card" style={{ padding: 12, display: "grid", gap: 8 }}>
+            <div className="linha entre" style={{ gap: 8 }}><b style={{ fontSize: "var(--fs-texto-p)" }}>{escolhida.nome}</b>
+              <button type="button" className="livre-volta" onClick={() => setSel(null)}>fechar</button></div>
+            <div className="livres">
+              <span className="livre-par"><small>Tamanho</small>
+                <button type="button" aria-label="Diminuir o elemento" onClick={() => livre(escolhida.id, { s: Math.max(0.2, l.s - 0.08) })}>−</button>
+                <button type="button" aria-label="Aumentar o elemento" onClick={() => livre(escolhida.id, { s: Math.min(4, l.s + 0.08) })}>+</button></span>
+              {escolhida.texto && <span className="livre-par"><small>Letra</small>
+                <button type="button" aria-label="Letra menor" onClick={() => livre(escolhida.id, { fs: Math.max(0.4, l.fs - 0.08) })}>A−</button>
+                <button type="button" aria-label="Letra maior" onClick={() => livre(escolhida.id, { fs: Math.min(2.5, l.fs + 0.08) })}>A+</button></span>}
+              <span className="livre-par"><small>Camada</small>
+                <button type="button" aria-label="Trazer para a frente" title="Trazer para a frente" onClick={() => mudarOrdem(escolhida.id, "topo")}>Frente</button>
+                <button type="button" aria-label="Mandar para trás" title="Mandar para trás" onClick={() => mudarOrdem(escolhida.id, "tras")}>Trás</button></span>
+            </div>
+            <div className="linha" style={{ gap: 12, flexWrap: "wrap" }}>
+              {escolhida.texto && modelo.campos.some((c) => c.chave === escolhida.id) && <button type="button" className="btn s peq" onClick={() => editarTexto(escolhida.id)}>Editar o texto</button>}
+              <button type="button" className="btn s peq" onClick={() => tirar(escolhida.id, true)}>Excluir do card</button>
+              {mexeu && <button type="button" className="livre-volta" onClick={() => livre(escolhida.id, LIVRE0)}>Voltar ao lugar</button>}
+            </div>
+          </div>
+        ) : <small className="mudo">Toque num elemento do card para mover, mudar o tamanho ou excluir.</small>}
+        {camadas.length > 0 && (
+          <details className="mt">
+            <summary style={{ cursor: "pointer", fontSize: "var(--fs-apoio)" }}>Camadas do card ({camadas.filter((c) => !c.fora).length})</summary>
+            <small className="mudo">De cima para baixo. Toque para escolher, mesmo o que ficou escondido embaixo de outro.</small>
+            <div className="chips mt">
+              {[...camadas].filter((c) => !c.fora).reverse().map((c) => <button key={c.id} type="button" className={`chip${sel === c.id ? " escolhido" : ""}`} onClick={() => setSel(c.id)}>{c.nome}</button>)}
+            </div>
+          </details>
+        )}
+        {foraDoCard.length > 0 && (
+          <div className="mt" style={{ fontSize: "var(--fs-apoio)" }}>
+            <span className="mudo">Fora do card: </span>
+            {foraDoCard.map((c, i) => <span key={c.id}>{i > 0 && " · "}{c.nome} <button type="button" className="livre-volta" onClick={() => tirar(c.id, false)}>voltar</button></span>)}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 18, alignItems: "start" }}>
       <div style={{ display: "grid", gap: 12 }}>
@@ -165,7 +285,7 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
                 )}
               </>
             ) : (
-              <textarea value={v[c.chave] ?? ""} rows={c.tipo === "linhas" ? 4 : Math.min(4, Math.max(1, (v[c.chave] ?? "").split("\n").length))}
+              <textarea id={`campo-${modelo.id}-${c.chave}`} value={v[c.chave] ?? ""} rows={c.tipo === "linhas" ? 4 : Math.min(4, Math.max(1, (v[c.chave] ?? "").split("\n").length))}
                 onChange={(e) => mudar(c.chave, e.target.value)} style={{ width: "100%", font: "inherit", fontSize: 15, padding: 10, borderRadius: 10, border: "1px solid var(--linha, #e5e0d8)", resize: "vertical" }} />
             )}
             {v[c.chave] !== SEM && <Livres campo={c.chave} texto={c.tipo !== "foto"} />}
@@ -197,12 +317,13 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
             <small className="mudo">Toque numa cor e escolha a da sua marca. As fotos não mudam de cor.</small>
           </div>
         )}
-        <small className="mudo">Arraste textos e fotos na prévia para mudar de lugar. Para destacar uma palavra em itálico, escreva entre asteriscos: *você*.</small>
+        <small className="mudo">Toque em qualquer parte do card (texto, imagem, enfeite ou logo) para escolher: arraste para mudar de lugar, puxe a bolinha do canto para aumentar ou diminuir. Para destacar uma palavra em itálico, escreva entre asteriscos: *você*.</small>
       </div>
       <div ref={caixa} style={{ display: "grid", gap: 10, justifyItems: "center" }}>
         <div style={{ width: modelo.largura * escala, height: modelo.altura * escala, overflow: "hidden", borderRadius: 4, boxShadow: "0 10px 28px rgba(20,18,16,.16)", background: "#eee" }}>
           <iframe ref={frame} title={`Prévia: ${modelo.nome}`} style={{ width: modelo.largura, height: modelo.altura, border: 0, transform: `scale(${escala})`, transformOrigin: "0 0" }} />
         </div>
+        {Elemento()}
         {msg && <div className="aviso" style={{ width: "100%" }}>{msg}</div>}
         <div className="linha" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           <button type="button" className="btn p" disabled={ocupado || !html} onClick={salvar}>{aoSalvar ? rotuloSalvar : "Baixar imagem"}</button>

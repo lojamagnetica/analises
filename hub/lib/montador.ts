@@ -3,6 +3,7 @@
 import { BASE } from "@/lib/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { desenharPack, ehPack, type FormatoPack } from "@/lib/montador-pack";
+import { compor, gravar, nomeTexto, type Edicao, type ElementoCanvas } from "@/lib/camadas-canvas";
 
 export type Formato = "dupla" | "look" | "capa" | "story" | "frase" | "etiqueta" | "foto" | "cena" | "preco"
   | "numero" | "quiz" | "manchete" | "lista" | "comparar" | "roteiro"
@@ -182,7 +183,9 @@ export function carregarFontes() {
 }
 
 export type Foto = { img: HTMLImageElement | null; zoom: number; altura: number };
-export type Dados = { kic: string; tit: string; pre: string; cta: string; f1: Foto; f2: Foto; n?: number; cores?: Cores; /** Letra maior ou menor no slide (1 = a do modelo). */ letra?: number };
+export type Dados = { kic: string; tit: string; pre: string; cta: string; f1: Foto; f2: Foto; n?: number; cores?: Cores; /** Letra maior ou menor no slide (1 = a do modelo). */ letra?: number;
+  /** O que a loja mexeu nos elementos deste slide (mover, tamanho, tirar, frente/trás). Só vale para este slide. */
+  edicao?: Edicao };
 export type Cores = { fundo?: string; apoio?: string; destaque?: string; texto?: string };
 export type Papel = keyof Required<Cores>;
 export const PAPEIS: Record<Papel, string> = { fundo: "do fundo", apoio: "dos quadros e do fundo das fotos", destaque: "dos detalhes", texto: "do texto" };
@@ -235,19 +238,31 @@ export function tamanho(formato: Formato) {
 }
 
 /** Desenha um slide no canvas. Tudo em pixels de 1080 de largura. */
-export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: Identidade) {
-  FA = LETRAS_APOIO[id.letra_apoio ?? "montserrat"]?.familia ?? "MontMS";
+export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: Identidade, ed?: Edicao): ElementoCanvas[] {
   const { w, h } = tamanho(formato);
   cv.width = w; cv.height = h;
-  const x = cv.getContext("2d");
-  if (!x) return;
+  const real = cv.getContext("2d");
+  if (!real) return [];
+  // Desenha num rascunho gravando cada elemento; depois compõe no canvas com o que a loja mexeu.
+  const rasc = document.createElement("canvas"); rasc.width = w; rasc.height = h;
+  const rc = rasc.getContext("2d")!;
+  trocarLetras(rc, id.tipografia, d.letra ?? 1);
+  const g = gravar(rc);
+  pintar(g.x, g.grupo, formato, d, id, w, h);
+  const els = g.terminar();
+  compor(real, els, ed ?? d.edicao, w, h);
+  return els;
+}
+
+type Grupo = ReturnType<typeof gravar>["grupo"];
+function pintar(x: CanvasRenderingContext2D, grupo: Grupo, formato: Formato, d: Dados, id: Identidade, w: number, h: number) {
+  FA = LETRAS_APOIO[id.letra_apoio ?? "montserrat"]?.familia ?? "MontMS";
   const c = coresEmUso(id, d.cores);
-  trocarLetras(x, id.tipografia, d.letra ?? 1);
   const logoPath = id.logo_svg_path ? new Path2D(id.logo_svg_path) : null;
   const vb = id.logo_viewbox ?? [0, 0, 1000, 600];
   const logoImg = logoPath ? null : imagemDoCanto(id.logo_img);
   // Logo em imagem dentro da bolinha do perfil.
-  const logoNaBolinha = (cx: number, cy: number, r: number) => {
+  const logoNaBolinha = grupo("Logo", (cx: number, cy: number, r: number) => {
     if (!logoImg) {
       // Sem logo: a inicial da assinatura na bolinha.
       if (!logoPath && id.assinatura?.nome) { x.save(); x.font = `600 ${Math.round(r * 1.1)}px MontMS, Arial`; x.fillStyle = c.destaque; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(id.assinatura.nome.trim()[0]?.toUpperCase() ?? "", cx, cy + r * 0.06); x.restore(); }
@@ -256,9 +271,9 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     const lw = 2 * r * (id.logo_escala ?? 0.78), s2 = Math.min(lw / logoImg.width, lw / logoImg.height);
     x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip();
     x.drawImage(logoImg, cx - (logoImg.width * s2) / 2, cy - (logoImg.height * s2) / 2, logoImg.width * s2, logoImg.height * s2); x.restore();
-  };
+  });
 
-  const foto = (f: Foto, X: number, Y: number, W: number, H: number, multiplicar = false, pb = false) => {
+  const foto = grupo("Foto", (f: Foto, X: number, Y: number, W: number, H: number, multiplicar = false, pb = false) => {
     x.save(); x.beginPath(); x.rect(X, Y, W, H); x.clip();
     if (!multiplicar) { x.fillStyle = c.apoio; x.fillRect(X, Y, W, H); }
     if (f.img) {
@@ -272,8 +287,8 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
       x.fillStyle = "#b8a78e"; x.font = `400 26px ${FA}, Arial`; x.textAlign = "center"; x.fillText("suba a foto", X + W / 2, Y + H / 2);
     }
     x.restore();
-  };
-  const logo = (cx: number, cy: number, largura: number) => {
+  });
+  const logo = grupo("Logo", (cx: number, cy: number, largura: number) => {
     if (!logoPath) {
       if (!logoImg) {
         // Sem logo no Hub: a assinatura em texto, no rodapé à esquerda (nome e, embaixo, a linha da cidade).
@@ -290,43 +305,43 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     }
     const s = largura / vb[2];
     x.save(); x.translate(cx - largura / 2 - vb[0] * s, cy - (vb[3] * s) / 2 - vb[1] * s); x.scale(s, s); x.fillStyle = id.logo_cor ?? c.texto; x.fill(logoPath); x.restore();
-  };
-  const espacado = (t: string, px: number, cx: number, y: number, cor: string, peso = 400) => {
+  });
+  const espacado = grupo(nomeTexto, (t: string, px: number, cx: number, y: number, cor: string, peso = 400) => {
     x.font = `${peso} ${px}px ${FA}, Arial`; x.fillStyle = cor; x.textAlign = "left";
     const sp = px * 0.3, ch = [...(t || "").toUpperCase()];
     const largura = ch.reduce((a, l) => a + x.measureText(l).width + sp, -sp);
     let p = cx - largura / 2;
     ch.forEach((l) => { x.fillText(l, p, y); p += x.measureText(l).width + sp; });
-  };
-  const espacadoEsq = (t: string, px: number, X: number, y: number, cor: string) => {
+  });
+  const espacadoEsq = grupo(nomeTexto, (t: string, px: number, X: number, y: number, cor: string) => {
     x.font = `600 ${px}px MontMS, Arial`; x.fillStyle = cor; x.textAlign = "left";
     let p = X; [...(t || "").toUpperCase()].forEach((l) => { x.fillText(l, p, y); p += x.measureText(l).width + px * 0.2; });
-  };
-  const titulo = (t: string, px: number, cx: number, y: number, max: number, peso = 300) => {
+  });
+  const titulo = grupo(nomeTexto, (t: string, px: number, cx: number, y: number, max: number, peso = 300) => {
     x.font = `italic ${peso} ${px}px MontCG, Georgia, serif`; x.fillStyle = c.texto; x.textAlign = "center";
     const linhas: string[] = []; let l = "";
     (t || "").split(" ").forEach((p) => { const tt = l ? `${l} ${p}` : p; if (x.measureText(tt).width > max && l) { linhas.push(l); l = p; } else l = tt; });
     linhas.push(l);
     linhas.forEach((ln, k) => x.fillText(ln, cx, y + k * px * 1.08));
     return linhas.length;
-  };
+  });
 
   // Texto corrido centralizado, quebrando em linhas.
-  const corrido = (t: string, px: number, cx: number, y: number, max: number, cor: string, peso = 400) => {
+  const corrido = grupo(nomeTexto, (t: string, px: number, cx: number, y: number, max: number, cor: string, peso = 400) => {
     x.font = `${peso} ${px}px ${FA}, Arial`; x.fillStyle = cor; x.textAlign = "center";
     const linhas: string[] = []; let l = "";
     (t || "").split(" ").forEach((p) => { const tt = l ? `${l} ${p}` : p; if (x.measureText(tt).width > max && l) { linhas.push(l); l = p; } else l = tt; });
     linhas.push(l);
     linhas.forEach((ln, k) => x.fillText(ln, cx, y + k * px * 1.45));
     return linhas.length;
-  };
+  });
   if (ehPack(formato)) {
     // Modelos de data comemorativa: desenho fiel ao pack do Canva; da loja entram só a foto, os textos, o nome, o @ e a logo.
     const bolinha = (cx: number, cy: number, r: number) => {
       x.fillStyle = id.logo_fundo ?? "#FFFFFF"; x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill();
       if (logoPath) { x.save(); x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.clip(); const lw = 2 * r * (id.logo_escala ?? 0.775), s2 = lw / vb[2]; x.translate(cx - lw / 2 - vb[0] * s2, cy - (vb[3] * s2) / 2 - vb[1] * s2); x.scale(s2, s2); x.fillStyle = id.logo_cor ?? "#151515"; x.fill(logoPath); x.restore(); } else logoNaBolinha(cx, cy, r);
     };
-    desenharPack(x, formato, d, { nome: id.perfil?.nome || id.assinatura?.nome || "", arroba: id.perfil?.arroba || "" }, bolinha);
+    desenharPack(x, formato, d, { nome: id.perfil?.nome || id.assinatura?.nome || "", arroba: id.perfil?.arroba || "" }, grupo("Logo", bolinha), grupo);
     return;
   }
   x.fillStyle = c.fundo; x.fillRect(0, 0, w, h);
@@ -428,13 +443,13 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   }
   // Itens separados por "|" (opções do quiz, manchetes, rótulos das fotos, paradas do roteiro).
   const itens = (t: string) => (t || "").split("|").map((v) => v.trim()).filter(Boolean);
-  const pilula = (t: string, cx: number, cy: number, px: number, fundo: string, cor: string) => {
+  const pilula = grupo(nomeTexto, (t: string, cx: number, cy: number, px: number, fundo: string, cor: string) => {
     x.save(); x.font = `600 ${px}px ${FA}, Arial`;
     const tt = t.toUpperCase(), sp = px * 0.22;
     const larg = [...tt].reduce((a, l) => a + x.measureText(l).width + sp, -sp) + px * 2.4;
     x.fillStyle = fundo; x.beginPath(); x.roundRect(cx - larg / 2, cy - px * 1.25, larg, px * 2.5, px * 1.25); x.fill(); x.restore();
     espacado(tt, px, cx, cy + px * 0.36, cor, 600);
-  };
+  });
   if (formato === "numero") {
     // Ranking: número grande sobre a foto cheia, nome e preço embaixo.
     foto(d.f1, 0, 0, 1080, 1350);
@@ -525,7 +540,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
     logo(800, 1350 - 80, 120);
   }
   // Texto com palavras fortes: o que está entre *asteriscos* sai em negrito e na cor de destaque.
-  const rico = (t: string, px: number, X: number, Y: number, max: number, cor: string, forte: string, alinhar: "left" | "center" = "left", lh = 1.22, pintar = true) => {
+  const rico = grupo(nomeTexto, (t: string, px: number, X: number, Y: number, max: number, cor: string, forte: string, alinhar: "left" | "center" = "left", lh = 1.22, pintar = true) => {
     const pal: { p: string; f: boolean }[] = [];
     let f = false;
     (t || "").split(/(\*)/).forEach((pedaco) => {
@@ -545,7 +560,7 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
       ln.forEach((w) => { x.font = fonte(w.f); x.fillStyle = w.f ? forte : cor; x.textAlign = "left"; x.fillText(w.p, px0, Y + k * px * lh); px0 += med(w) + esp; });
     });
     return linhas.length;
-  };
+  });
   const moldura = (X: number, Y: number, W: number, H: number, cor: string) => { x.save(); x.strokeStyle = cor; x.lineWidth = 3; x.strokeRect(X, Y, W, H); x.restore(); };
   if (formato === "chamada") {
     // Foto em preto e branco cheia, frase de cima pequena e a chamada grande embaixo (estilo campanha).

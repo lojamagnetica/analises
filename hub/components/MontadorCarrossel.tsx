@@ -2,11 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { BASE } from "@/lib/config";
+import { confirmar } from "@/components/Confirmar";
 import { guardarFoto, lerFotos, listarFotos, type FotoMini, type Montagem, type Perfil, type SlideMontagem } from "@/lib/conteudo-casa";
 
 // Montador de carrossel: cada slide é uma arte de 1080x1350 em HTML (classes mc-*).
 // Na arte dá para escrever direto nos textos, trocar e reposicionar fotos, mudar o fundo,
-// mover elementos e baixar o PNG pronto (html2canvas, já usado no Carrossel tweet).
+// escolher qualquer elemento (texto, foto, forma, traço) para arrastar, mudar o tamanho, trazer para frente/trás ou tirar,
+// e baixar o PNG pronto (html2canvas, já usado no Carrossel tweet).
 
 const W = 1080;
 const H = 1350;
@@ -33,6 +35,7 @@ const EXTRA_CSS = `
 .mc-edit [data-foto]{cursor:pointer}
 .mc-edit [data-foto]:hover{outline:4px dashed #E55812;outline-offset:-4px}
 .mc-edit .mc-sel{outline:6px solid #E55812!important;outline-offset:-6px}
+.mc-edit .mc-s *:not([contenteditable="true"]){touch-action:none}
 .mc-mini{position:relative;overflow:hidden;border-radius:6px;cursor:pointer;border:2px solid transparent}
 .mc-mini.on{border-color:#E55812}
 .mc-mini>div{transform-origin:0 0;pointer-events:none}
@@ -194,6 +197,7 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
   const [msg, setMsg] = useState("");
   const [foto, setFoto] = useState<HTMLElement | null>(null);
   const [alvo, setAlvo] = useState<HTMLElement | null>(null);
+  const [forma, setForma] = useState(false);
   const [pos, setPos] = useState({ x: 50, y: 50 });
   const [largura, setLargura] = useState(420);
   const caixa = useRef<HTMLDivElement>(null);
@@ -229,7 +233,7 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
     const el = arte.current; if (!el || !pronto) return;
     el.innerHTML = mostrar(slides[i].html, vistas);
     marcarEditaveis(el);
-    setFoto(null); setAlvo(null);
+    setFoto(null); setAlvo(null); setForma(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [i, original.current, pronto]);
 
@@ -241,16 +245,52 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
   }, [i]);
 
   const clicarArte = (e: React.MouseEvent) => {
+    if (arrastou.current) { arrastou.current = false; return; }
     const t = e.target as HTMLElement;
     const f = t.closest<HTMLElement>("[data-foto]");
     arte.current?.querySelectorAll(".mc-sel").forEach((n) => n.classList.remove("mc-sel"));
     if (f && !t.closest("[contenteditable='true']")) {
-      f.classList.add("mc-sel"); setFoto(f); setAlvo(f); setPos(posicao(f));
+      f.classList.add("mc-sel"); setFoto(f); setAlvo(f); setForma(false); setPos(posicao(f));
       return;
     }
     setFoto(null);
     const ed = t.closest<HTMLElement>("[contenteditable='true']");
-    setAlvo(ed);
+    if (ed) { setAlvo(ed); setForma(false); return; }
+    // Forma, traço ou enfeite: o elemento tocado (o de fora, se ele estiver dentro de um bloco solto na arte).
+    const el = t !== arte.current && arte.current?.contains(t) ? t : null;
+    if (el) el.classList.add("mc-sel");
+    setAlvo(el); setForma(!!el);
+  };
+  // Arrastar (dedo ou mouse) o elemento escolhido que não é texto: foto, forma, traço.
+  const arrasto = useRef<{ x: number; y: number; l: number; t: number; el: HTMLElement } | null>(null);
+  const arrastou = useRef(false);
+  const pegar = (e: React.PointerEvent) => {
+    const el = alvo; const t = e.target as HTMLElement;
+    if (!el || !el.contains(t) || t.closest("[contenteditable='true']")) return;
+    const cs = getComputedStyle(el); if (cs.position !== "absolute") return;
+    arrastou.current = false;
+    arrasto.current = { x: e.clientX, y: e.clientY, l: parseFloat(cs.left) || 0, t: parseFloat(cs.top) || 0, el };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  };
+  const levar = (e: React.PointerEvent) => {
+    const a = arrasto.current; if (!a) return;
+    if (Math.hypot(e.clientX - a.x, e.clientY - a.y) > 3) arrastou.current = true;
+    a.el.style.left = `${Math.round(a.l + (e.clientX - a.x) / escala)}px`; a.el.style.top = `${Math.round(a.t + (e.clientY - a.y) / escala)}px`;
+    if (a.el.style.right) a.el.style.right = "auto";
+    if (a.el.style.bottom) a.el.style.bottom = "auto";
+  };
+  const soltar = () => { if (arrasto.current) { arrasto.current = null; guardar(); } };
+  const camada = (frente: boolean) => {
+    const el = alvo; if (!el) return;
+    const z = [...(el.parentElement?.children ?? [])].map((n) => parseInt(getComputedStyle(n).zIndex) || 0);
+    el.style.zIndex = String(frente ? Math.max(0, ...z) + 1 : Math.min(0, ...z) - 1);
+    if (getComputedStyle(el).position === "static") el.style.position = "relative";
+    guardar();
+  };
+  const tirar = async () => {
+    const el = alvo; if (!el) return;
+    if (!(await confirmar("Tirar este elemento do slide? Até salvar, “Voltar este slide ao salvo” traz de volta."))) return;
+    el.remove(); setAlvo(null); setFoto(null); setForma(false); guardar();
   };
 
   const trocarFoto = async (id: string) => {
@@ -316,7 +356,14 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
     guardar();
   };
   const tamanho = (d: number) => {
-    const el = alvo; if (!el || foto) return;
+    const el = alvo; if (!el) return;
+    if (foto || forma) {
+      // Foto e forma: largura e altura juntas, a partir do centro.
+      const b = el.getBoundingClientRect(), k = 1 + d / 50, w = b.width / escala, h = b.height / escala, cs = getComputedStyle(el);
+      el.style.width = `${Math.round(w * k)}px`; el.style.height = `${Math.round(h * k)}px`;
+      if (cs.position === "absolute") { el.style.left = `${Math.round((parseFloat(cs.left) || 0) - (w * k - w) / 2)}px`; el.style.top = `${Math.round((parseFloat(cs.top) || 0) - (h * k - h) / 2)}px`; if (el.style.right) el.style.right = "auto"; if (el.style.bottom) el.style.bottom = "auto"; }
+      guardar(); return;
+    }
     const atual = parseFloat(getComputedStyle(el).fontSize);
     el.style.fontSize = `${Math.max(14, atual + d)}px`; guardar();
   };
@@ -411,6 +458,7 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
       )}
       <p className="mudo" style={{ fontSize: 14 }}>
         Toque num texto da arte para escrever por cima. Toque numa foto para trocar por outra do ensaio, subir uma nova ou ajustar o enquadramento.
+        Toque em qualquer forma, traço ou foto para arrastar, mudar o tamanho, trazer para a frente ou tirar do slide.
         Depois, salve e baixe os PNGs.
       </p>
       {msg && <div className="aviso">{msg}</div>}
@@ -423,7 +471,7 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
         <div ref={caixa}>
           <div style={{ width: W * escala, height: H * escala, overflow: "hidden", borderRadius: 10, boxShadow: "0 6px 24px rgba(0,0,0,.15)" }}>
             <div className="mc-edit" style={{ transform: `scale(${escala})`, transformOrigin: "0 0", width: W, height: H }}>
-              <div ref={arte} className="mc-s" style={{ background: s.bg }} onClick={clicarArte} onInput={guardar} onBlur={guardar}
+              <div ref={arte} className="mc-s" style={{ background: s.bg }} onClick={clicarArte} onPointerDown={pegar} onPointerMove={levar} onPointerUp={soltar} onPointerCancel={soltar} onInput={guardar} onBlur={guardar}
                 onPaste={(e) => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); }} />
             </div>
           </div>
@@ -471,8 +519,21 @@ export function MontadorCarrossel({ perfil, montagem, arquivo, quem, aoSalvar, a
               </div>
             </div>
           )}
+          {alvo && (
+            <div>
+              <b>{foto ? "Foto escolhida" : forma ? "Elemento escolhido" : "Texto escolhido"}</b>
+              <div className="linha mt" style={{ gap: 6, flexWrap: "wrap" }}>
+                {(foto || forma) && <><button type="button" className="btn s peq" aria-label="Diminuir o elemento" onClick={() => tamanho(-4)}>Tamanho −</button>
+                  <button type="button" className="btn s peq" aria-label="Aumentar o elemento" onClick={() => tamanho(4)}>Tamanho +</button></>}
+                <button type="button" className="btn s peq" aria-label="Trazer para a frente" onClick={() => camada(true)}>Frente</button>
+                <button type="button" className="btn s peq" aria-label="Mandar para trás" onClick={() => camada(false)}>Trás</button>
+                <button type="button" className="btn s peq" onClick={tirar}>Tirar do slide</button>
+              </div>
+              {(foto || forma) && <p className="ajuda">Arraste na arte para mudar de lugar.</p>}
+            </div>
+          )}
           <div>
-            <b>Mover {foto ? "a foto" : "o texto"}</b>
+            <b>Mover {foto ? "a foto" : forma ? "o elemento" : "o texto"}</b>
             <div className="mc-setas mt">
               <span /><button type="button" className="btn s" disabled={!alvo} onClick={() => mover(0, -10)} aria-label="Para cima">↑</button><span />
               <button type="button" className="btn s" disabled={!alvo} onClick={() => mover(-10, 0)} aria-label="Para a esquerda">←</button>

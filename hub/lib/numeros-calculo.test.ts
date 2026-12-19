@@ -1,6 +1,6 @@
 // Rode com: node --experimental-strip-types lib/numeros-calculo.test.ts
 import assert from "node:assert/strict";
-import { campeoes, mediaMensal, parados, resumoCrediario, resumoEstoque, vendaMeta } from "./numeros-calculo.ts";
+import { campeoes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta } from "./numeros-calculo.ts";
 
 // Venda × meta: até ontem, com o ritmo pelos dias de loja (segunda a sábado).
 const v = vendaMeta([{ dia: "2026-12-01", faturamento: 1000 }, { dia: "2026-12-17", faturamento: 500 }, { dia: "2026-12-18", faturamento: 999 }], 30000, "2026-12-18");
@@ -29,4 +29,10 @@ assert.deepEqual(campeoes(vend, "2026-12-18").map((x) => x.produto), ["Blusa C",
 // Crediário: vencido somado, % da regra.
 const c = resumoCrediario([{ data: "2026-12-14", a_receber: 2000, vencido_1_30: 300, vencido_31_60: null, vencido_60: 100, recebido_semana: null, atrasados: [{ nome: "Ana", whatsapp: "", valor: 400, dias: 70 }] }], 900, 20000);
 assert.equal(c.vencido, 400); assert.equal(c.emAtraso, 1); assert.equal(c.pctRegra, 0.045); assert.equal(c.dentroDaRegra, true);
+// Medida do Foco: % do vendido a prazo recebido no mês (só as semanas do mês, sem contar a mesma foto duas vezes).
+const f0 = { a_receber: 1, vencido_1_30: null, vencido_31_60: null, vencido_60: null, atrasados: [] };
+const rv = recebidoDoVendido([{ ...f0, data: "2026-12-05", recebido_semana: 300 }, { ...f0, data: "2026-12-12", recebido_semana: 330 }, { ...f0, data: "2026-11-28", recebido_semana: 999 }], 1000, "2026-12");
+assert.equal(rv.recebido, 630); assert.equal(rv.pct, 0.63); assert.equal(rv.semanas, 2); assert.equal(rv.falta, null);
+assert.equal(recebidoDoVendido([], 1000, "2026-12").pct, null);
+assert.ok(recebidoDoVendido([], 1000, "2026-12").falta?.includes("recebido"));
 console.log("numeros-calculo: ok");

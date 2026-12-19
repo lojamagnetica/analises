@@ -109,3 +109,18 @@ export function resumoCrediario(fotos: FotoCrediario[], crediarioVendidoMes: num
     pctRegra: pct, dentroDaRegra: pct == null ? null : pct <= REGRA_CREDIARIO,
   };
 }
+
+/** Medidas do crediário que o Contrato de Foco de uma loja pode usar no lugar do padrão (onde o Foco mede diferente, vale o Foco). */
+export type MedidaCrediario = "regra_5" | "recebido_do_vendido";
+/** "% do vendido a prazo recebido no mês": o recebido do crediário no mês (soma do recebido das semanas, pelos relatórios de
+ *  contas a receber com data no mês) ÷ o vendido a prazo no mês (crediário do Fechamento de caixa). */
+export function recebidoDoVendido(fotos: FotoCrediario[], vendidoPrazoMes: number | null, mes: string) {
+  const porData = new Map<string, number>();
+  for (const f of fotos) if (f.data.startsWith(mes) && f.recebido_semana != null) porData.set(f.data, Number(f.recebido_semana));
+  const recebido = porData.size ? [...porData.values()].reduce((t, v) => t + v, 0) : null;
+  const pct = recebido != null && vendidoPrazoMes ? recebido / vendidoPrazoMes : null;
+  const falta = vendidoPrazoMes == null ? "o caixa do mês com a venda a prazo" : !vendidoPrazoMes ? "venda a prazo no mês (ainda não houve)"
+    : recebido == null ? "o recebido do crediário (relatório de contas a receber da semana)" : null;
+  return { recebido, vendido: vendidoPrazoMes, pct, semanas: porData.size, falta };
+}
+

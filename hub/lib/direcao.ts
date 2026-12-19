@@ -160,7 +160,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const credManual = cred?.manual ? Number(cred.manual.valor) : null;
   const frentes = frentesDoDia({
     estoque: { semFonte: fonteE?.estado === "sem_fonte", naoSeAplica: fonteE?.estado === "nao_se_aplica", valor: valorE, meses: mesesE ?? null,
-      parados: est?.parados ? { n: est.parados.lista.length, soma: est.parados.soma } : null, ativar: FRENTES.find((f) => f.id === "estoque")!.ativar },
+      parados: est?.parados && !est.parados.parcial ? { n: est.parados.lista.length, soma: est.parados.soma } : null, ativar: FRENTES.find((f) => f.id === "estoque")!.ativar },
     pessoas: { solo: !!o.modo.solo, vendedoras: vs.filter((v) => !v.dono).map((v) => ({ nome: v.nome, problema: v.problema, faltaRitmo: v.faltaRitmo ?? null, vendas: v.vendas })), carteira: frasePessoas(await timeP) },
     clientes: {
       crediario: { semFonte: fonteC?.estado === "sem_fonte", naoSeAplica: fonteC?.estado === "nao_se_aplica", vencido: credR?.vencido ?? null, aReceber: credR?.aReceber ?? credManual, emAtraso: credR?.emAtraso ?? null },

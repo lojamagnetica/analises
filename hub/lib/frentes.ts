@@ -83,8 +83,10 @@ export async function buscarFrentes(portalId: string): Promise<Card[]> {
     let parTxt = "";
     if (fotoId && itens.data?.length && detalheCobre(itens.data as ItemVendido[], hj, 60)) {
       const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").eq("foto_id", fotoId);
-      const p = parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, 60);
-      if (p.lista.length) parTxt = ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}.`;
+      const p = parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, 60, (fotosE.data?.[0] as FotoEstoque | undefined)?.pecas ?? null);
+      if (p.lista.length) parTxt = p.parcial
+        ? ` Entre os ${p.produtosLidos} produtos de maior valor lidos do relatório (${Math.round(p.cobertura * 100)}% das peças), ${p.lista.length} ${p.lista.length === 1 ? "está parado e soma" : "estão parados e somam"} ${moeda(p.soma)}.`
+        : ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}.`;
     }
     const camp = itens.data?.length ? campeoes(itens.data as ItemVendido[], hj, 30, 1)[0] : null;
     cards.push(est.valor != null ? {
@@ -147,7 +149,7 @@ export async function buscarEstoqueDetalhe(portalId: string) {
   let par: ReturnType<typeof parados> | null = null;
   if (lista[0] && vendidos.length && detalheCobre(vendidos, hj, 60)) {
     const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").eq("foto_id", lista[0].id);
-    par = parados((pos ?? []) as Posicao[], vendidos, hj, 60);
+    par = parados((pos ?? []) as Posicao[], vendidos, hj, 60, lista[0].pecas ?? null);
   }
   return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, manual: manual[0] ?? null, media: venda.media, parados: par, campeoes: vendidos.length ? campeoes(vendidos, hj, 30, 10) : [], temDetalhe: vendidos.length > 0 };
 }

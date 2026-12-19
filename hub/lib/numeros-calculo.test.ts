@@ -24,6 +24,10 @@ const pos = [{ produto: "Vestido A", codigo: "1", quantidade: 3, custo: 50, vend
 const vend = [{ produto: "Vestido A", codigo: "1", quantidade: 1, valor: 120, dia: "2026-12-10" }, { produto: "Blusa C", codigo: "3", quantidade: 4, valor: 400, dia: "2026-12-12" }];
 const p = parados(pos, vend, "2026-12-18", 60);
 assert.deepEqual(p.lista.map((x) => x.produto), ["Calça B"]); assert.equal(p.soma, 160);
+// Posição parcial (5 de 100 peças): parados só "entre os lidos".
+const pp = parados(pos, vend, "2026-12-18", 60, 100);
+assert.equal(pp.parcial, true); assert.equal(pp.cobertura, 0.05);
+assert.equal(parados(pos, vend, "2026-12-18", 60, 5).parcial, false);
 assert.deepEqual(campeoes(vend, "2026-12-18").map((x) => x.produto), ["Blusa C", "Vestido A"]);
 
 // Crediário: vencido somado, % da regra.

@@ -56,18 +56,25 @@ export function blocoDoTeste(funcao: string | null | undefined): "venda" | "apoi
   return "venda";
 }
 
-/** A pessoa é dona ou sócia da loja? Dona que vende entra no placar de vendas, mas não recebe feedback de vendedora. */
+/** A pessoa é dona ou sócia da loja? Regra geral do Hub: quem é dono pode vender a qualquer momento, em qualquer
+ *  loja da empresa, e a venda pode ir no nome dele no caixa. Mas dono não é vendedor: fica fora da meta por pessoa,
+ *  do ranking, do placar do time, das missões e da lista da vez (o valor conta só no total da loja).
+ *  Vale para quem está cadastrado só como dono (soDono); "Dona e vendedora" continua no time. */
 export const ehDono = (funcao: string | null | undefined) => /dono|dona|propriet|s[óo]ci/i.test(funcao ?? "");
 
 /** A função cadastrada é de venda (vendedora, consultora, atendimento)? */
 export const vendeNaLoja = (funcao: string | null | undefined) => /vend|consult|atend/i.test(funcao ?? "");
+
+/** Cadastrado só como dono (sem "vendedora" na função): a regra do dono vale para ele. "Dona e vendedora" segue no time. */
+export const soDono = (funcao: string | null | undefined) => ehDono(funcao) && !vendeNaLoja(funcao);
 
 /** Quem entra na meta, no caixa por vendedora e em qualquer análise de vendas: só quem tem função de venda.
  *  Quem tem outra função (administrativo, financeiro, gerência sem venda) nunca entra, nem com meta ajustada.
  *  Só quando ninguém tem função cadastrada vale o time todo. `manter` = ids de vendedoras que já têm número lançado. */
 export function quemVende<T extends { id: string; funcao: string | null }>(time: T[], manter: string[] = []): T[] {
   const semFuncao = (p: T) => !(p.funcao ?? "").trim();
-  const vendedores = time.filter((p) => vendeNaLoja(p.funcao) || (manter.includes(p.id) && !/\badm|administrativ|financ/i.test(p.funcao ?? "")));
+  // Dono nunca entra como vendedor, mesmo com venda no nome dele (ver ehDono e soDono).
+  const vendedores = time.filter((p) => !soDono(p.funcao) && (vendeNaLoja(p.funcao) || (manter.includes(p.id) && !/\badm|administrativ|financ/i.test(p.funcao ?? ""))));
   return vendedores.length ? vendedores : time.filter(semFuncao);
 }
 

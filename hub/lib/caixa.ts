@@ -23,7 +23,8 @@ export type Pagamentos = Partial<Record<Forma, number>>;
 /** Um dia de uma vendedora (pessoa_id null = outras vendas: a dona, o online). */
 /** Cliente que comprou com a vendedora no dia: vira o pós-venda dela no dia seguinte (no link pessoal). */
 export type Compradora = { nome: string; whatsapp: string };
-export type LinhaVendedora = { pessoa_id: string | null; nome: string; faturamento: number; vendas: number; pecas: number; clientes?: Compradora[] };
+/** dono: marcado pelo banco ao salvar (venda no nome do dono conta no total da loja, fora do ranking e da meta por pessoa). */
+export type LinhaVendedora = { pessoa_id: string | null; nome: string; faturamento: number; vendas: number; pecas: number; clientes?: Compradora[]; dono?: boolean };
 
 /** "Quem comprou hoje": uma cliente por linha, com o WhatsApp se tiver (ex.: "Ana Souza 73 99999-1234"). */
 export function lerCompradoras(texto: string): Compradora[] {

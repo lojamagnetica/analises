@@ -16,7 +16,7 @@ import {
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { feriadoNacional } from "@/lib/feriados";
 import { buscarPlano, metaDoPlano, metasDasPessoas } from "@/lib/plano-mes";
-import { quemVende } from "@/lib/pessoas";
+import { quemVende, soDono } from "@/lib/pessoas";
 import { RelatoriosGestao } from "@/components/RelatoriosGestao";
 import { ArquivosDoCaixa } from "@/components/ArquivosDoCaixa";
 import { RegrasDoCaixa } from "@/components/RegrasDoCaixa";
@@ -93,9 +93,12 @@ function FechamentoCaixa() {
     ]);
     // Só quem vende (quem já tem venda lançada no mês continua aparecendo).
     const lancados = caixa.flatMap((c) => (c.vendedoras ?? []).map((v) => v.pessoa_id ?? ""));
-    const time = quemVende((equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null; apelidos?: string[] | null }[], lancados);
+    type P = { id: string; nome: string; funcao: string | null; loja?: string | null; apelidos?: string[] | null; dono?: boolean };
+    const time: P[] = quemVende((equipe ?? []) as P[], lancados);
+    // Dono pode passar venda no nome dele em qualquer loja da empresa, mas não entra como vendedor (meta, ranking).
+    const donos: P[] = time.length ? ((equipe ?? []) as P[]).filter((p) => soDono(p.funcao)).map((p) => ({ ...p, loja: null, dono: true })) : [];
     const meta = plano ? metaDoPlano(plano.dados) : null;
-    return { caixa, equipe: time, meta, planoDados: plano?.dados ?? null, premiacao: plano?.dados.premiacao?.trim() ?? "", metas: plano ? metasDasPessoas(plano.dados, time) : {} };
+    return { caixa, equipe: [...time, ...donos], meta, planoDados: plano?.dados ?? null, premiacao: plano?.dados.premiacao?.trim() ?? "", metas: plano ? metasDasPessoas(plano.dados, time) : {} };
   }, [portal.id, mes]);
   // Vindo da Conferência do caixa (?corrigir=<id>): já abre aquele dia para corrigir.
   const [abriuDoLink, setAbriuDoLink] = useState(false);
@@ -130,7 +133,8 @@ function FechamentoCaixa() {
   // Primeiro nome; se duas pessoas têm o mesmo (Ana Lúcia e Ana Rita), vai o nome completo.
   const prim1 = (n: string) => n.trim().split(" ")[0];
   const nomeCurto = (n: string) => (equipe.filter((x) => prim1(x.nome) === prim1(n)).length > 1 ? n.trim() : prim1(n));
-  const pessoas = [...doTime.map((p) => ({ chave: p.id, nome: nomeCurto(p.nome) })), { chave: OUTRAS, nome: "Outras vendas" }];
+  const papel = (p: { funcao: string | null }) => (p.funcao ?? "").match(/dono|dona|s[óo]ci[ao]|propriet[áa]ri[ao]/i)?.[0].toLowerCase() ?? "dono";
+  const pessoas = [...doTime.map((p) => ({ chave: p.id, nome: p.dono ? `${nomeCurto(p.nome)} (${papel(p)})` : nomeCurto(p.nome) })), { chave: OUTRAS, nome: "Outras vendas" }];
   const linhasVend: LinhaVendedora[] = pessoas.map((p) => ({
     pessoa_id: p.chave === OUTRAS ? null : p.chave, nome: p.chave === OUTRAS ? "Outras vendas" : p.nome,
     faturamento: numeroDe(f.vend[p.chave]?.faturamento) ?? 0, vendas: numeroDe(f.vend[p.chave]?.vendas) ?? 0, pecas: numeroDe(f.vend[p.chave]?.pecas) ?? 0,

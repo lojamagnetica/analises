@@ -170,6 +170,8 @@ export function DirecaoDoDia(props: OpcoesDirecao) {
                 <Prazo p={x} hoje={d.hoje} />
                 <span className="dd-item-acoes">
                   {x.combinadoId && <button type="button" className="btn s peq" onClick={() => feito(x.combinadoId!)}><Icone nome="check" tamanho={14} /> Feito</button>}
+                  {/* Só a equipe vê: as outras saídas reais (cancelar, reagendar, excluir) ficam em Leituras da semana, abaixo da análise. */}
+                  {daEquipe && x.combinadoId && <Link className="btn s peq" href={`/equipe/leituras?loja=${props.portalId}#ajustes-da-semana`}>Ajustar</Link>}
                   {x.href && x.botao && <Botao href={x.href}>{x.botao}</Botao>}
                 </span>
               </li>

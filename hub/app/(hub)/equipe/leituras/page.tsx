@@ -5,6 +5,7 @@
 // Loja por loja: os números da semana, o rascunho do Hub e o texto da Camilla. Publicou, aparece no topo do Início da loja.
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
+import { AjustesDaSemana } from "@/components/AjustesDaSemana";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { BASE } from "@/lib/config";
 import { dia, hoje, moeda } from "@/lib/formato";
@@ -190,11 +191,14 @@ function Editor({ loja, aoPublicar, nav, aoEntrar }: { loja: Loja; aoPublicar: (
 export default function Leituras() {
   useEquipe();
   const { dados, recarregar } = useDados(() => buscarLojas(), []);
-  const [escolhida, setEscolhida] = useState<string | null>(null);
+  // ?loja=<id> (vindo do "Ajustar" da Sua semana): abre direto a leitura dessa loja, com os ajustes abaixo.
+  const lojaUrl = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("loja") : null;
+  const [escolhida, setEscolhida] = useState<string | null>(lojaUrl);
   const [montando, setMontando] = useState("");
-  const [aba, setAba] = useState<"resumo" | "loja">("resumo");
+  const [aba, setAba] = useState<"resumo" | "loja">(lojaUrl ? "loja" : "resumo");
+  const [todas, setTodas] = useState(false);
   // Editando uma loja: a lista lateral recolhe; "Voltar para a lista" devolve a lista ao lado do rascunho.
-  const [focado, setFocado] = useState(false);
+  const [focado, setFocado] = useState(!!lojaUrl);
   if (!dados) return <Carregando />;
   const { lojas, situacao } = dados;
   const atual = lojas.find((l) => l.id === escolhida) ?? lojas.find((l) => !situacao(l.id).txt.includes("publicad")) ?? lojas[0];
@@ -221,9 +225,10 @@ export default function Leituras() {
           try { const r = await montarRascunho({ todas: true }); setMontando(`Montando os rascunhos de ${r.lojas ?? 0} lojas. Em alguns minutos estão prontos.`); } catch (e) { setMontando((e as Error).message); }
         }}>Montar os rascunhos de todas</button>
         {montando && <small className="mudo">{montando}</small>}
+        <button type="button" className={`btn ${todas ? "p" : "s"} peq`} onClick={() => setTodas(!todas)}>{todas ? "Voltar para a loja" : "Ajustes de todas as lojas"}</button>
       </div>
-      {!lojas.length ? <div className="card mudo">Nenhuma loja no acompanhamento.</div> : (
-        focado && atual ? (() => {
+      {todas ? <AjustesDaSemana /> : !lojas.length ? <div className="card mudo">Nenhuma loja no acompanhamento.</div> : (<>
+        {focado && atual ? (() => {
           const i = lojas.findIndex((l) => l.id === atual.id);
           const ant = lojas[(i - 1 + lojas.length) % lojas.length];
           const prox = lojas[(i + 1) % lojas.length];
@@ -255,8 +260,10 @@ export default function Leituras() {
             })}
           </div>
           {atual && <Editor key={atual.id} loja={atual} aoPublicar={proxima} aoEntrar={() => setFocado(true)} />}
-        </div>
-      )}
+        </div>}
+        {/* Abaixo da análise: os ajustes da sua semana desta loja (itens em aberto e histórico corrigível). */}
+        {atual && <div className="mt"><AjustesDaSemana key={atual.id} portalId={atual.id} /></div>}
+      </>)}
       </>}
     </>
   );

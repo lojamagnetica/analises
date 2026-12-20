@@ -4,7 +4,8 @@
 // Mais vendidos do mês, Produtos vendidos no período (por vendedora) e Estoque por marca (cruzado com a lista de estoque).
 import { useDados } from "@/lib/hub";
 import { moeda } from "@/lib/formato";
-import { FORMAS, buscarCaixa, daLoja, fmtPa, indicadores, nomeMes, somar, somarPagamentos, somarVendedoras } from "@/lib/caixa";
+import { FORMAS, buscarCaixa, daLoja, fimDoMes, fmtPa, indicadores, nomeMes, somar, somarPagamentos, somarVendedoras } from "@/lib/caixa";
+import { CampeoesPorCategoria } from "@/components/CampeoesPorCategoria";
 import { NOME_DERIVADO, buscarDerivados, montarDerivados, type SlotDerivado } from "@/lib/derivados";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
@@ -57,10 +58,9 @@ export function DerivadosDoCaixa({ portalId, mes, loja = "" }: { portalId: strin
           </div>
           <div className="grade g2 mt">
             <div>
-              <b>{NOME_DERIVADO.mais_vendidos}</b>
-              {m.produtos.length ? (
-                <ol className="lista-curta">{m.produtos.slice(0, 10).map((p) => <li key={p.produto} style={NUM}>{p.produto} <small className="mudo">· {p.pecas} un. · {moeda(p.valor)}</small></li>)}</ol>
-              ) : <p className="mudo" style={{ margin: "4px 0 0" }}>Sem produtos no período.</p>}
+              {/* Regra universal: por categoria, em peças (nunca por item). */}
+              <CampeoesPorCategoria portalId={portalId} loja={loja} de={`${mes}-01`} ate={fimDoMes(mes)} periodo={`Mês de ${nomeMes(mes)}`} limite={10}
+                titulo={<b>{NOME_DERIVADO.mais_vendidos}</b>} />
             </div>
             <div>
               <b>{NOME_DERIVADO.lista_vendas}</b>

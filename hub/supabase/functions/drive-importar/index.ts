@@ -3,6 +3,8 @@
 // Planilha do Google vira Excel, documento e apresentação viram PDF; vídeo, áudio e a pasta de fotos ficam de fora.
 // Os arquivos entram em relatorios/<portal>/drive-<id>-<nome> e não se repetem numa nova importação. Só quem monta (Camilla e CS) chama.
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { PDFDocument } from "npm:pdf-lib@1.17.1";
+import * as XLSX from "npm:xlsx@0.18.5";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -80,7 +82,8 @@ Deno.serve(async (req) => {
   if (interno) {
     const { data: k } = await admin.from("chaves_internas").select("valor").eq("nome", "diagnostico").maybeSingle();
     if (!k?.valor || k.valor.length < 32 || k.valor !== interno) return json({ erro: "chave interna inválida" }, 403);
-    const corpo = await req.json().catch(() => ({})) as { registrar?: { id: string; destino: string }[]; copiar?: { de: string; para: string }[]; texto?: string };
+    const corpo = await req.json().catch(() => ({})) as { registrar?: { id: string; destino: string }[]; copiar?: { de: string; para: string }[]; texto?: string;
+      dividir?: { id?: string; de?: string; destino: string; paginas?: number; linhas?: number } };
     const valido = (c: string) => /^[0-9a-f-]{36}\/[^.]/.test(c) && !c.includes("..");
     // { texto: caminho }: devolve o conteúdo de uma planilha CSV/TXT já guardada (para importar a carteira com conferência).
     if (corpo.texto) {
@@ -90,6 +93,57 @@ Deno.serve(async (req) => {
       return json({ ok: true, texto: (await blob.text()).slice(0, 1_500_000) });
     }
     const feitos: string[] = [], erros: string[] = [];
+    // { dividir: { id | de, destino, paginas?, linhas? } }: arquivo grande demais (mais de 9 MB ou pesado para o leitor) entra em partes.
+    // PDF: blocos de páginas; planilha: blocos de linhas (CSV com o cabeçalho em cada parte). Cada parte vai para destino_parteNN.
+    if (corpo.dividir) {
+      const d = corpo.dividir;
+      if (!valido(d.destino)) return json({ erro: "destino inválido" }, 400);
+      let buf: Uint8Array; let nomeOrig = d.destino;
+      if (d.de) {
+        if (!valido(d.de)) return json({ erro: "origem inválida" }, 400);
+        const { data: blob, error } = await admin.storage.from("relatorios").download(d.de);
+        if (error || !blob) return json({ erro: error?.message ?? "arquivo não encontrado" }, 404);
+        buf = new Uint8Array(await blob.arrayBuffer()); nomeOrig = d.de;
+      } else {
+        let segredoD = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
+        if (!segredoD) segredoD = (await admin.from("chaves_internas").select("valor").eq("nome", "google_agenda").maybeSingle()).data?.valor ?? undefined;
+        if (!segredoD || !d.id || !/^[A-Za-z0-9_-]{10,}$/.test(d.id)) return json({ erro: "falta o arquivo do Drive" }, 400);
+        const tk = await acessoDrive(JSON.parse(segredoD));
+        const r = await fetch(`https://www.googleapis.com/drive/v3/files/${d.id}?alt=media&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${tk}` } });
+        if (!r.ok) return json({ erro: "o Drive não liberou o download" }, 502);
+        buf = new Uint8Array(await r.arrayBuffer());
+      }
+      const base = d.destino.replace(/\.[^./]+$/, "");
+      const parte = (i: number, ext: string) => `${base}_parte${String(i + 1).padStart(2, "0")}.${ext}`;
+      if (/\.pdf$/i.test(nomeOrig) || (buf[0] === 0x25 && buf[1] === 0x50)) {
+        const doc = await PDFDocument.load(buf, { updateMetadata: false, ignoreEncryption: true });
+        const total = doc.getPageCount(), passo = Math.max(5, Math.min(200, d.paginas ?? 40));
+        for (let i = 0, k = 0; i < total; i += passo, k++) {
+          const novo = await PDFDocument.create();
+          const pags = await novo.copyPages(doc, Array.from({ length: Math.min(passo, total - i) }, (_, j) => i + j));
+          pags.forEach((pg) => novo.addPage(pg));
+          const bytes = await novo.save();
+          const { error } = await admin.storage.from("relatorios").upload(parte(k, "pdf"), bytes, { contentType: "application/pdf", upsert: false });
+          if (error) erros.push(`${parte(k, "pdf")}: ${error.message}`); else feitos.push(parte(k, "pdf"));
+        }
+        return json({ ok: true, paginas: total, feitos, erros });
+      }
+      const wb = XLSX.read(buf, { type: "array" });
+      const passo = Math.max(50, Math.min(5000, d.linhas ?? 400));
+      let k = 0;
+      for (const aba of wb.SheetNames) {
+        const linhas = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[aba], { header: 1, blankrows: false }) as unknown[][];
+        if (!linhas.length) continue;
+        const [cab, ...resto] = linhas;
+        for (let i = 0; i < Math.max(1, resto.length); i += passo, k++) {
+          const folha = XLSX.utils.aoa_to_sheet([cab, ...resto.slice(i, i + passo)]);
+          const csv = `# ${aba}\n${XLSX.utils.sheet_to_csv(folha)}`;
+          const { error } = await admin.storage.from("relatorios").upload(parte(k, "csv"), new TextEncoder().encode(csv), { contentType: "text/csv", upsert: false });
+          if (error) erros.push(`${parte(k, "csv")}: ${error.message}`); else feitos.push(parte(k, "csv"));
+        }
+      }
+      return json({ ok: true, feitos, erros });
+    }
     for (const c of corpo.copiar ?? []) {
       if (!valido(c.de) || !valido(c.para)) { erros.push(`${c.para}: caminho inválido`); continue; }
       const { error } = await admin.storage.from("relatorios").copy(c.de, c.para);

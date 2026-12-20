@@ -196,7 +196,7 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
   const blocos = await blocosDoArquivo(admin, caminho);
   let l: Leitura;
   if (typeof blocos === "string") l = { tipo: "outro", legivel: false, motivo: blocos, itens: [], estoque: { valor_custo: null, valor_venda: null, pecas: null, produtos: [] }, crediario: { a_receber: null, vencido_1_30: null, vencido_31_60: null, vencido_60: null, recebido_semana: null, atrasados: [] }, vendas: [] };
-  else l = await ler(blocos, `${cx.slot || "relatório"}${cx.dia ? `, caixa do dia ${cx.dia}` : cx.mes ? `, mês ${cx.mes}` : ""}${cx.esperado ? ` (a loja mandou como ${cx.esperado})` : ""}`);
+  else l = await ler(blocos, `${cx.slot || "relatório"}${cx.dia ? `, caixa do dia ${cx.dia}` : cx.mes ? `, mês ${cx.mes}` : ""}${cx.esperado ? ` (a loja mandou como ${cx.esperado})` : ""}${/_parte\d{2}\.[a-z]+$/i.test(caminho) ? ". ATENÇÃO: este arquivo é só UMA PARTE de um relatório maior: some apenas as linhas desta parte e ignore qualquer total geral do relatório inteiro" : ""}`);
   // A data do relatório: a pasta da semana diz; fora dela, quem registra informa (nunca o dia em que foi lido).
   const dataFoto = dataRelatorio ?? cx.dia ?? hoje();
   let linhas = 0;
@@ -219,13 +219,25 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
     } else if (l.tipo === "estoque" && (l.estoque.valor_custo != null || l.estoque.valor_venda != null || l.estoque.produtos.length)) {
       const e = l.estoque;
       const soma = (f: (p: Leitura["estoque"]["produtos"][number]) => number | null) => e.produtos.reduce((t, p) => t + (f(p) ?? 0), 0);
-      await admin.from("loja_estoque_foto").delete().eq("arquivo", caminho);
-      const { data: foto } = await admin.from("loja_estoque_foto").insert({
-        portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, produtos: e.produtos.length,
-        valor_custo: e.valor_custo ?? (e.produtos.some((p) => p.custo) ? soma((p) => (p.quantidade ?? 0) * (p.custo ?? 0)) : null),
-        valor_venda: e.valor_venda ?? (e.produtos.some((p) => p.venda) ? soma((p) => (p.quantidade ?? 0) * (p.venda ?? 0)) : null),
-        pecas: e.pecas ?? (e.produtos.length ? soma((p) => p.quantidade) : null),
-      }).select("id").single();
+      const custo = e.valor_custo ?? (e.produtos.some((p) => p.custo) ? soma((p) => (p.quantidade ?? 0) * (p.custo ?? 0)) : null);
+      const venda = e.valor_venda ?? (e.produtos.some((p) => p.venda) ? soma((p) => (p.quantidade ?? 0) * (p.venda ?? 0)) : null);
+      const pecas = e.pecas ?? (e.produtos.length ? soma((p) => p.quantidade) : null);
+      // Relatório grande que entrou em partes (…_parteNN.ext): as partes somam numa foto só, a do arquivo inteiro.
+      const inteiro = caminho.replace(/_parte\d{2}\.[a-z]+$/i, "");
+      let foto: { id: string } | null = null;
+      if (inteiro !== caminho) {
+        const { data: ja } = await admin.from("loja_estoque_foto").select("id, valor_custo, valor_venda, pecas, produtos").eq("arquivo", inteiro).maybeSingle();
+        const mais = (a: unknown, b: number | null) => (a == null && b == null ? null : Number(a ?? 0) + Number(b ?? 0));
+        if (ja) {
+          await admin.from("loja_estoque_foto").update({ valor_custo: mais(ja.valor_custo, custo), valor_venda: mais(ja.valor_venda, venda), pecas: mais(ja.pecas, pecas), produtos: Number(ja.produtos ?? 0) + e.produtos.length }).eq("id", ja.id);
+          foto = { id: ja.id as string };
+        } else {
+          foto = (await admin.from("loja_estoque_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: inteiro, produtos: e.produtos.length, valor_custo: custo, valor_venda: venda, pecas }).select("id").single()).data;
+        }
+      } else {
+        await admin.from("loja_estoque_foto").delete().eq("arquivo", caminho);
+        foto = (await admin.from("loja_estoque_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, produtos: e.produtos.length, valor_custo: custo, valor_venda: venda, pecas }).select("id").single()).data;
+      }
       if (foto) {
         const rows = e.produtos.slice(0, MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto.id, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null }));
         for (let i = 0; i < rows.length; i += 500) await admin.from("loja_estoque_posicao").insert(rows.slice(i, i + 500));

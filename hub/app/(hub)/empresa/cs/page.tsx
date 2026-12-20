@@ -23,7 +23,7 @@ import { liberarDirecao, painelDia, registrarEmLote, type GrupoAlerta } from "@/
 import { SolicitacoesDaCs } from "@/components/SolicitacoesDaCs";
 import { lembretesNasSolicitacoes } from "@/lib/demandas";
 import { buscarLembretes, marcarLembrete, lembreteDepois } from "@/lib/conversas";
-import { buscarLeadsNovos, primeiroContato, type LeadNovo } from "@/lib/leads-novos";
+import { buscarLeadsNovos, marcarVisto, primeiroContato, type LeadNovo } from "@/lib/leads-novos";
 import { linkWhats } from "@/lib/clientes";
 import { hoje } from "@/lib/formato";
 import { exibirLoja } from "@/lib/nome-loja";
@@ -125,6 +125,7 @@ function LeadsNovos({ responsavel }: { responsavel: string | null }) {
   }, []);
   if (!dados || dados.length === 0) return null;
   const feito = async (l: LeadNovo) => { setErro(""); try { await primeiroContato(l); recarregar(); } catch (e) { setErro((e as Error).message); } };
+  const visto = async (l: LeadNovo) => { setErro(""); try { await marcarVisto(l); recarregar(); } catch (e) { setErro((e as Error).message); } };
   return (
     <div className="card mb card-borda" style={{ "--c": "var(--acento)", boxShadow: "0 0 18px color-mix(in srgb, var(--acento) 28%, transparent)" } as React.CSSProperties}>
       <div className="linha entre">
@@ -137,14 +138,17 @@ function LeadsNovos({ responsavel }: { responsavel: string | null }) {
         return (
           <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "10px 0", borderTop: "1px solid var(--line)" }}>
             <span style={{ flex: "1 1 260px" }}>
-              <b>{l.lead?.nome ?? "Lead"}</b>{l.lead?.loja ? <span className="mudo"> · {l.lead.loja}</span> : null}
+              {l.link ? <Link href={l.link} style={{ fontWeight: 700, color: "inherit" }}>{l.lead?.nome ?? "Lead"}</Link> : <b>{l.lead?.nome ?? "Lead"}</b>}{l.lead?.loja ? <span className="mudo"> · {l.lead.loja}</span> : null}
+              {l.lead?.crivo === "A validar" && <span className="selo alerta" style={{ marginLeft: 6 }}>crivo: a validar</span>}
               {l.lead?.temperatura === "quente" && <span className="selo erro" style={{ marginLeft: 6 }}>quente</span>}
               <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{l.texto} · chegou {dataHora(l.created_at)}</div>
             </span>
             <span className="linha" style={{ gap: 6 }}>
               {zap && <a className="btn s peq" href={zap.replace(/\?text=$/, "")} target="_blank" rel="noreferrer">WhatsApp</a>}
               {l.link && <Link className="btn s peq" href={l.link}>Abrir o lead</Link>}
-              <button type="button" className="btn p peq" onClick={() => feito(l)}>Primeiro contato feito</button>
+              {l.lead?.crivo && l.lead.crivo !== "Aprovada"
+                ? <button type="button" className="btn p peq" onClick={() => visto(l)}>Visto</button>
+                : <button type="button" className="btn p peq" onClick={() => feito(l)}>Primeiro contato feito</button>}
             </span>
           </div>
         );

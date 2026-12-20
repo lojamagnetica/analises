@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje, moeda } from "@/lib/formato";
 import { MESES, type Respostas } from "@/lib/conteudo";
 import { numeroBR } from "@/lib/numero-br";
+import { estoqueVigente, type FotoComPartes } from "@/lib/numeros-calculo";
 
 export const FORMAS = [
   { chave: "pix", nome: "Pix" },
@@ -386,10 +387,14 @@ export async function lerArquivosDoCaixa(portalId: string, dia: string, loja: st
   return (data?.lido ?? null) as LidoDoArquivo | null;
 }
 
-/** A foto do relatório de estoque mais recente da loja (a mesma do Diagnóstico de estoque, do Início e da OTB). */
+/** O estoque vigente (fonte única de Início, Estoque, OTB e Diagnóstico de estoque): em cada loja, a última foto
+ *  COMPLETA do relatório; relatório mais novo ainda em leitura (partes) só aparece como aviso. Ver estoqueVigente. */
+export async function buscarEstoqueVigente(portalId: string, loja = "") {
+  const { data } = await sb().from("loja_estoque_foto").select("id, loja, data, valor_custo, valor_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
+    .eq("portal_id", portalId).order("data", { ascending: false }).limit(60);
+  return estoqueVigente((data ?? []) as FotoComPartes[], loja);
+}
+/** A foto do estoque vigente da loja (a mesma do Diagnóstico de estoque, do Início e da OTB). */
 export async function buscarFotoEstoque(portalId: string, loja = ""): Promise<FotoEstoqueVigente | null> {
-  let q = sb().from("loja_estoque_foto").select("data, valor_custo, valor_venda, pecas").eq("portal_id", portalId).order("data", { ascending: false }).limit(1);
-  if (loja) q = q.in("loja", [loja, ""]);
-  const { data } = await q;
-  return (data?.[0] as FotoEstoqueVigente | undefined) ?? null;
+  return (await buscarEstoqueVigente(portalId, loja)).fotos[0] ?? null;
 }

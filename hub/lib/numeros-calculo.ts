@@ -67,6 +67,49 @@ export function resumoEstoque(fotos: FotoEstoque[], vendaMediaMes: number | null
     variacao: valor != null && ant != null ? valor - Number(ant) : null,
   };
 }
+/** Foto de estoque com a leitura das partes (relatório grande entra em partes; ver migração 0310). */
+export type FotoComPartes = FotoEstoque & { id: string; loja: string | null; completa?: boolean | null; partes_total?: number | null; partes_lidas?: number | null; partes_falhas?: number | null };
+/** Relatório mais novo que ainda está sendo lido: não vira número, só o aviso "X de Y partes". */
+export type EstoqueEmLeitura = { loja: string; data: string; lidas: number; total: number; falhas: number };
+export type FotoVigente = FotoEstoque & { ids: string[]; lojas: { loja: string; data: string }[] };
+/** Estoque vigente: em cada loja, a foto COMPLETA mais recente (parcial nunca vira o número de cabeça).
+ *  Com várias lojas e nenhuma escolhida, soma a última foto completa de cada uma; a data é a base mais antiga.
+ *  Devolve [atual, anterior] (para a variação) e os relatórios mais novos ainda em leitura. */
+export function estoqueVigente(todas: FotoComPartes[], loja = ""): { fotos: FotoVigente[]; emLeitura: EstoqueEmLeitura[] } {
+  const k = (f: FotoComPartes) => (f.loja ?? "").trim();
+  const chaves = [...new Set(todas.map(k))];
+  const usar = loja ? (chaves.includes(loja) ? [loja] : chaves.includes("") ? [""] : [])
+    : (chaves.some((c) => c) ? chaves.filter((c) => c) : [""]);
+  const porLoja = usar.map((c) => {
+    const daLoja = todas.filter((f) => k(f) === c).sort((a, b) => b.data.localeCompare(a.data));
+    const completas = daLoja.filter((f) => f.completa !== false);
+    const atual = completas[0];
+    const nova = daLoja.find((f) => f.completa === false && (!atual || f.data > atual.data));
+    return { c, completas, nova };
+  });
+  const soma = (fs: FotoComPartes[], campo: "valor_custo" | "valor_venda" | "pecas") => {
+    const v = fs.map((f) => f[campo]).filter((x) => x != null);
+    return v.length ? v.reduce((t: number, x) => t + Number(x), 0) : null;
+  };
+  const juntar = (fs: FotoComPartes[]): FotoVigente => ({
+    data: fs.map((f) => f.data).sort()[0], valor_custo: soma(fs, "valor_custo"), valor_venda: soma(fs, "valor_venda"), pecas: soma(fs, "pecas"),
+    ids: fs.map((f) => f.id), lojas: fs.map((f) => ({ loja: k(f), data: f.data })),
+  });
+  const fotos: FotoVigente[] = [];
+  const atuais = porLoja.map((x) => x.completas[0]).filter(Boolean);
+  if (atuais.length) {
+    fotos.push(juntar(atuais));
+    // Variação só quando todas as lojas têm a foto anterior (senão a conta mistura lojas).
+    const anteriores = porLoja.map((x) => x.completas[1]);
+    if (porLoja.every((x) => x.completas[0]) && anteriores.every(Boolean)) fotos.push(juntar(anteriores as FotoComPartes[]));
+  }
+  const emLeitura = porLoja.filter((x) => x.nova).map((x) => ({ loja: x.c, data: x.nova!.data, lidas: x.nova!.partes_lidas ?? 0, total: x.nova!.partes_total ?? 0, falhas: x.nova!.partes_falhas ?? 0 }));
+  return { fotos, emLeitura };
+}
+/** A frase do relatório em leitura, para ficar ao lado do número vigente. */
+export function fraseEmLeitura(l: EstoqueEmLeitura[], nomeLoja: (s: string) => string = (s) => s): string {
+  return l.map((x) => `${x.loja ? `${nomeLoja(x.loja)}: ` : ""}relatório de ${x.data.split("-").reverse().join("/")} em leitura, ${x.lidas} de ${x.total} partes${x.falhas ? ` (${x.falhas} não ${x.falhas === 1 ? "abriu" : "abriram"}: a equipe vai pedir de novo)` : ""}`).join(" · ");
+}
 export type Posicao = { produto: string; codigo: string | null; quantidade: number | null; custo: number | null; venda: number | null; ultima_entrada: string | null };
 export type ItemVendido = { produto: string; codigo: string | null; quantidade: number; valor: number; dia: string };
 const chave = (p: { produto: string; codigo: string | null }) => (p.codigo?.trim() || p.produto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim());

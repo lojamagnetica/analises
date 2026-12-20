@@ -588,8 +588,8 @@ async function juntar(admin: SupabaseClient, portalId: string) {
     admin.from("loja_analise_perfil").select("status, dados").eq("portal_id", portalId).maybeSingle(),
   ]);
   // Relatórios vigentes (a fonte única do número): o mais recente conferido de estoque, crediário e clientes.
-  const [{ data: fotoE }, { data: fotoC }, { data: cliStats }, { data: arqsBase }] = await Promise.all([
-    admin.from("loja_estoque_foto").select("data, valor_custo, valor_venda, pecas, produtos, arquivo").eq("portal_id", portalId).order("data", { ascending: false }).limit(1).maybeSingle(),
+  const [{ data: fotosE }, { data: fotoC }, { data: cliStats }, { data: arqsBase }] = await Promise.all([
+    admin.from("loja_estoque_foto").select("loja, data, valor_custo, valor_venda, pecas, produtos, arquivo, completa, partes_total, partes_lidas").eq("portal_id", portalId).order("data", { ascending: false }).limit(60),
     admin.from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, arquivo").eq("portal_id", portalId).order("data", { ascending: false }).limit(1).maybeSingle(),
     admin.from("loja_clientes").select("n_compras, total, ultima_compra").eq("portal_id", portalId).limit(5000),
     admin.from("diagnostico_arquivos").select("arquivo, insumo, resumo, motivo").eq("portal_id", portalId).in("insumo", ["estoque", "crediario", "clientes"]).is("duplicado_de", null),
@@ -597,7 +597,7 @@ async function juntar(admin: SupabaseClient, portalId: string) {
   const cl = (cliStats ?? []) as { n_compras: number | null; total: number | null; ultima_compra: string | null }[];
   const relatorios_vigentes = {
     regra: "Estes números vêm dos relatórios conferidos e são a fonte única: valem sobre os números digitados nos Dados da loja (que são só o declarado pela loja). Onde houver relatório, use o relatório; o declarado só entra onde não há relatório, e sempre dito como \"declarado pela loja\".",
-    estoque: fotoE ? { data: fotoE.data, pecas: fotoE.pecas, produtos: fotoE.produtos, valor_custo: fotoE.valor_custo, valor_venda: fotoE.valor_venda, arquivo: fotoE.arquivo } : null,
+    estoque: estoqueVigenteDe(fotosE ?? []),
     crediario: fotoC ?? null,
     clientes: cl.length ? { na_carteira: cl.length, total_comprado: Math.round(cl.reduce((t, c) => t + Number(c.total || 0), 0) * 100) / 100,
       com_5_ou_mais_compras: cl.filter((c) => (c.n_compras ?? 0) >= 5).length, com_data_da_ultima_compra: cl.filter((c) => c.ultima_compra).length } : null,
@@ -970,6 +970,21 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
     await marcar({ estado: "erro", continua: undefined, fim: new Date().toISOString(), msg: (e as Error).message.slice(0, 500) });
     return "erro";
   }
+}
+
+/** Estoque vigente (igual a estoqueVigente em lib/numeros-calculo.ts): só foto COMPLETA (relatório em partes ainda em
+ *  leitura não entra pela metade); com várias lojas, soma a última foto completa de cada uma, com a base mais antiga. */
+// deno-lint-ignore no-explicit-any
+function estoqueVigenteDe(fotos: any[]) {
+  const ult = new Map<string, Record<string, unknown>>();
+  for (const f of fotos) { const k = String(f.loja ?? "").trim(); if (f.completa !== false && !ult.has(k)) ult.set(k, f); }
+  const lista = [...ult.entries()].filter(([k]) => k || ult.size === 1).map(([, f]) => f);
+  if (!lista.length) return null;
+  const s = (c: string) => { const v = lista.map((f) => f[c]).filter((x) => x != null); return v.length ? v.reduce((t: number, x) => t + Number(x), 0) : null; };
+  const emLeitura = fotos.filter((f) => f.completa === false && !fotos.some((g) => g.completa !== false && String(g.loja ?? "") === String(f.loja ?? "") && g.data >= f.data))
+    .map((f) => `${f.loja ? `${f.loja}: ` : ""}relatório de ${f.data} em leitura, ${f.partes_lidas} de ${f.partes_total} partes`);
+  return { data: lista.map((f) => String(f.data)).sort()[0], valor_custo: s("valor_custo"), valor_venda: s("valor_venda"), pecas: s("pecas"), produtos: s("produtos"),
+    lojas: lista.map((f) => ({ loja: f.loja ?? "", data: f.data })), arquivo: lista.length === 1 ? lista[0].arquivo : null, em_leitura: emLeitura };
 }
 
 Deno.serve(async (req) => {

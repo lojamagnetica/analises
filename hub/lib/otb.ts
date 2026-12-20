@@ -4,7 +4,7 @@
 // Começa com os números que o Hub já tem (Dados da loja e Fechamento de caixa) e a loja ajusta.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Respostas } from "@/lib/conteudo";
-import { mesDeHoje, numeroDe } from "@/lib/caixa";
+import { buscarEstoqueVigente, mesDeHoje, numeroDe } from "@/lib/caixa";
 import { numeroBR } from "@/lib/numero-br";
 import { mesesComVenda, somarMes, type PlanoOtb } from "@/lib/otb-conta";
 
@@ -32,10 +32,8 @@ const completar = (d: Partial<PlanoOtb>): PlanoOtb => ({
  *  Sem relatório, o valor dos Dados da loja (a preço de venda) ÷ markup. */
 export type FonteEstoque = { valor: number; fonte: "relatorio" | "declarado" | null; data: string | null };
 export async function estoqueACusto(portalId: string, loja: string, pers: Map<number, { respostas: Respostas }>, markup: number): Promise<FonteEstoque> {
-  let q = sb().from("loja_estoque_foto").select("data, valor_custo, valor_venda").eq("portal_id", portalId).order("data", { ascending: false }).limit(1);
-  if (loja) q = q.in("loja", [loja, ""]);
-  const { data } = await q;
-  const f = data?.[0] as { data: string; valor_custo: number | null; valor_venda: number | null } | undefined;
+  // Estoque vigente: a última foto completa (relatório ainda em leitura não entra pela metade).
+  const f = (await buscarEstoqueVigente(portalId, loja)).fotos[0];
   if (f?.valor_custo != null) return { valor: Number(f.valor_custo), fonte: "relatorio", data: f.data };
   if (f?.valor_venda != null) return { valor: Math.round(Number(f.valor_venda) / markup), fonte: "relatorio", data: f.data };
   const r8 = pers.get(8)?.respostas;

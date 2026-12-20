@@ -1,6 +1,6 @@
 // Rode com: node --experimental-strip-types lib/numeros-calculo.test.ts
 import assert from "node:assert/strict";
-import { campeoes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta } from "./numeros-calculo.ts";
+import { campeoes, estoqueVigente, fraseEmLeitura, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta } from "./numeros-calculo.ts";
 
 // Venda × meta: até ontem, com o ritmo pelos dias de loja (segunda a sábado).
 const v = vendaMeta([{ dia: "2026-12-01", faturamento: 1000 }, { dia: "2026-12-17", faturamento: 500 }, { dia: "2026-12-18", faturamento: 999 }], 30000, "2026-12-18");
@@ -40,3 +40,25 @@ assert.equal(rv.recebido, 630); assert.equal(rv.pct, 0.63); assert.equal(rv.sema
 assert.equal(recebidoDoVendido([], 1000, "2026-12").pct, null);
 assert.ok(recebidoDoVendido([], 1000, "2026-12").falta?.includes("recebido"));
 console.log("numeros-calculo: ok");
+
+// Estoque vigente: foto parcial (partes ainda em leitura) nunca vira o número; duas lojas somam a última completa de cada.
+{
+  const f = (id: string, loja: string, data: string, custo: number, completa = true, lidas = 0, total = 0) =>
+    ({ id, loja, data, valor_custo: custo, valor_venda: null, pecas: 10, completa, partes_lidas: lidas, partes_total: total, partes_falhas: 0 });
+  const todas = [f("a1", "A", "2026-12-01", 100), f("a2", "A", "2026-12-08", 120), f("a3", "A", "2026-12-15", 50, false, 8, 19),
+    f("b1", "B", "2026-12-02", 200), f("b2", "B", "2026-12-09", 210)];
+  const v = estoqueVigente(todas);
+  assert.equal(v.fotos[0].valor_custo, 330);
+  assert.equal(v.fotos[0].data, "2026-12-08");
+  assert.equal(v.fotos[1].valor_custo, 300);
+  assert.deepEqual(v.emLeitura, [{ loja: "A", data: "2026-12-15", lidas: 8, total: 19, falhas: 0 }]);
+  const soA = estoqueVigente(todas, "A");
+  assert.equal(soA.fotos[0].valor_custo, 120);
+  assert.equal(resumoEstoque(soA.fotos, null).variacao, 20);
+  // Só existe a parcial: nenhum número, só o aviso.
+  const so = estoqueVigente([f("x", "", "2026-12-15", 50, false, 3, 9)]);
+  assert.equal(so.fotos.length, 0);
+  assert.equal(so.emLeitura[0].total, 9);
+  assert.match(fraseEmLeitura(so.emLeitura), /em leitura, 3 de 9 partes/);
+}
+console.log("estoque vigente: ok");

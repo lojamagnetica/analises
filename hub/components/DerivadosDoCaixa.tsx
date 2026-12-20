@@ -71,7 +71,9 @@ export function DerivadosDoCaixa({ portalId, mes, loja = "" }: { portalId: strin
           <div className="mt">
             <b>{NOME_DERIVADO.estoque_marca}</b> {m.fotoEstoque && <small className="mudo">· lista de estoque de {m.fotoEstoque.split("-").reverse().join("/")}</small>}
             {d?.itens?.estoque_marca && <p className="ajuda" style={{ margin: "2px 0 0" }}>{d.itens.estoque_marca.texto}</p>}
-            {m.marcas.length > 0 && !(m.marcas.length === 1 && m.marcas[0].marca === "Sem marca na lista") && (
+            {/* Leitura total: sem a lista inteira do estoque lida, nenhum número de amostra. */}
+            {m.fotoEstoque && !m.listaCompleta && <p className="aviso mt" style={{ margin: "6px 0 0" }}>Aguardando a leitura completa do estoque: {Math.round(m.listaLida * 100)}% das peças da lista de {m.fotoEstoque.split("-").reverse().join("/")} já lidas. O estoque por marca aparece quando a lista inteira estiver lida.</p>}
+            {m.listaCompleta && m.marcas.length > 0 && !(m.marcas.length === 1 && m.marcas[0].marca === "Sem marca na lista") && (
               <div className="tabela-wrap mt">
                 <table className="tabela">
                   <thead><tr><th>Marca</th><th>Peças no estoque</th><th>A custo</th><th>Vendidas no mês</th></tr></thead>

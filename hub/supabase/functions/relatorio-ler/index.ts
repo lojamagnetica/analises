@@ -73,7 +73,7 @@ const INSTRUCOES = `Você lê UM relatório do sistema de uma loja de moda (plan
   EXCEÇÃO: em arquivo de FECHAMENTO DE CAIXA ou LISTA DE VENDAS que mostra os produtos de cada venda, preencha itens SEMPRE (qualquer que seja o tipo),
   além de vendas (clientes): o detalhe de produtos do caixa é a fonte dos mais vendidos da loja.
 - estoque: valor_custo (soma a preço de custo), valor_venda (soma a preço de venda), pecas (soma das quantidades) — use o total do relatório se houver;
-  produtos: até ${MAX_POSICAO} produtos, os de MAIOR valor parado primeiro (quantidade × custo), com a data da última entrada (AAAA-MM-DD) quando houver
+  produtos: TODAS as linhas de produto do relatório (ou desta parte), sem escolher nem resumir; só se passarem de ${MAX_POSICAO}, os de MAIOR valor parado primeiro (quantidade × custo). Com a data da última entrada (AAAA-MM-DD) quando houver
   e a marca (ou fornecedor) e a categoria do produto quando o relatório mostrar ("" quando não mostrar; categoria nunca deduzida pelo nome).
 - crediario: a_receber (total em aberto), vencido por faixa de atraso (1-30, 31-60, mais de 60 dias), recebido_semana (o que foi pago nos últimos 7 dias, se o relatório mostrar),
   atrasados: cada cliente com parcela vencida (nome, WhatsApp se tiver, valor vencido, dias do atraso mais antigo).
@@ -245,7 +245,13 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
       // Relatório grande que entrou em partes (…_parteNN.ext): as partes somam numa foto só, a do arquivo inteiro.
       const inteiro = caminho.replace(/_parte\d{2}\.[a-z]+$/i, "");
       let foto: { id: string } | null = null;
-      if (inteiro !== caminho) {
+      // Leitura total da LISTA (partes de "<original>__lista"): só acrescenta as linhas à foto do original; os totais
+      // continuam os do relatório inteiro (número conferido não muda).
+      const listaDe = /__lista$/.test(inteiro) ? inteiro.replace(/__lista$/, "") : null;
+      if (listaDe) {
+        const { data: orig } = await admin.from("loja_estoque_foto").select("id").eq("portal_id", cx.portal).like("arquivo", `${listaDe}.%`).order("criado_em", { ascending: false }).limit(1).maybeSingle();
+        foto = orig ? { id: orig.id as string } : null;
+      } else if (inteiro !== caminho) {
         const { data: ja } = await admin.from("loja_estoque_foto").select("id, valor_custo, valor_venda, pecas, produtos").eq("arquivo", inteiro).maybeSingle();
         const mais = (a: unknown, b: number | null) => (a == null && b == null ? null : Number(a ?? 0) + Number(b ?? 0));
         if (ja) {
@@ -259,9 +265,15 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
         foto = (await admin.from("loja_estoque_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, produtos: e.produtos.length, valor_custo: custo, valor_venda: venda, pecas }).select("id").single()).data;
       }
       if (foto) {
-        const rows = e.produtos.slice(0, MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto.id, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null, marca: p.marca?.trim() || null, categoria: p.categoria?.trim() || null }));
+        const rows = e.produtos.slice(0, MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto!.id, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null, marca: p.marca?.trim() || null, categoria: p.categoria?.trim() || null }));
         for (let i = 0; i < rows.length; i += 500) await admin.from("loja_estoque_posicao").insert(rows.slice(i, i + 500));
         linhas = rows.length || 1;
+        // Arquivo inteiro com a lista incompleta (o leitor não trouxe todas as linhas): pede a leitura total em partes.
+        // Até ela terminar, parados e marcas ficam "aguardando a leitura completa" (nunca número de amostra).
+        const listadas = rows.reduce((t, x) => t + Math.max(0, Number(x.quantidade ?? 0)), 0);
+        if (!listaDe && inteiro === caminho && (pecas ?? 0) > 0 && listadas < 0.98 * Number(pecas)) {
+          await admin.rpc("estoque_pedir_lista_completa", { p_foto: foto.id });
+        }
       }
     } else if (l.tipo === "crediario" && (l.crediario.a_receber != null || l.crediario.atrasados.length)) {
       const c = l.crediario;

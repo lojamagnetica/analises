@@ -47,12 +47,14 @@ export async function montarDerivados(portalId: string, mes: string, loja = "") 
   }
   const produtos = [...porProduto.values()].sort((a, b) => b.valor - a.valor);
   // Estoque por marca: a lista de estoque vigente (última foto completa), cruzada com o que vendeu no mês.
-  let fq = sb().from("loja_estoque_foto").select("id, data").eq("portal_id", portalId).eq("completa", true).order("data", { ascending: false }).limit(1);
+  let fq = sb().from("loja_estoque_foto").select("id, data, pecas, pecas_listadas, lista_completa").eq("portal_id", portalId).eq("completa", true).order("data", { ascending: false }).limit(1);
   if (loja) fq = fq.in("loja", [loja, ""]);
   const { data: fotos } = await fq;
-  const foto = (fotos?.[0] ?? null) as { id: string; data: string } | null;
+  const foto = (fotos?.[0] ?? null) as { id: string; data: string; pecas: number | null; pecas_listadas: number | null; lista_completa: boolean } | null;
+  // Leitura total: estoque por marca só com a lista inteira lida (98% das peças); antes disso, nenhum número de amostra.
+  const listaLida = foto && Number(foto.pecas) > 0 ? Math.min(1, Number(foto.pecas_listadas ?? 0) / Number(foto.pecas)) : 0;
   let marcas: { marca: string; pecas: number; custo: number; vendidas: number }[] = [];
-  if (foto) {
+  if (foto?.lista_completa) {
     const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, marca").eq("foto_id", foto.id).limit(5000);
     const vendeu = new Map<string, number>();
     for (const i of itens) vendeu.set(chave(i), (vendeu.get(chave(i)) ?? 0) + i.quantidade);
@@ -67,6 +69,7 @@ export async function montarDerivados(portalId: string, mes: string, loja = "") 
   }
   return {
     produtos, vendedoras: [...porVendedora.values()].sort((a, b) => b.valor - a.valor), marcas, fotoEstoque: foto?.data ?? null,
+    listaCompleta: !!foto?.lista_completa, listaLida,
     pecas: itens.reduce((t, i) => t + i.quantidade, 0), valor: itens.reduce((t, i) => t + i.valor, 0),
   };
 }

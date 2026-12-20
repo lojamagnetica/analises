@@ -120,7 +120,8 @@ const chave = (p: { produto: string; codigo: string | null }) => (p.codigo?.trim
 /** Parados (sem venda há X dias) entre os produtos da posição do estoque. A posição pode vir parcial (relatório longo: o Hub
  *  guarda os produtos de maior valor parado primeiro); `cobertura` = peças da posição ÷ peças do relatório. Abaixo de 90%,
  *  "parcial" = a lista vale só para os produtos lidos e nunca pode virar "nenhum parado". */
-export const COBERTURA_MINIMA = 0.9;
+/** Leitura total do estoque: análise de produto (parados, marcas) só com a lista cobrindo 98% das peças do relatório. */
+export const COBERTURA_MINIMA = 0.98;
 export function parados(posicao: Posicao[], vendidos: ItemVendido[], hoje: string, dias = 60, pecasDoRelatorio: number | null = null) {
   const desde = dia(hoje, -dias);
   const venderam = new Set(vendidos.filter((v) => v.dia >= desde && v.quantidade > 0).map(chave));

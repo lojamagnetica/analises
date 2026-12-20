@@ -94,9 +94,9 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
     if (fotoIds.length && itens.data?.length && detalheCobre(itens.data as ItemVendido[], hj, 60)) {
       const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").in("foto_id", fotoIds);
       const p = parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, 60, fotosE.fotos[0]?.pecas ?? null);
-      if (p.lista.length) parTxt = p.parcial
-        ? ` Entre os ${p.produtosLidos} produtos de maior valor lidos do relatório (${Math.round(p.cobertura * 100)}% das peças), ${p.lista.length} ${p.lista.length === 1 ? "está parado e soma" : "estão parados e somam"} ${moeda(p.soma)}.`
-        : ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}.`;
+      // Leitura total: parado só com a lista inteira do estoque lida; sem ela, a frase não cita número de amostra.
+      if (p.parcial) parTxt = ` Parados: aguardando a leitura completa da lista de estoque (${Math.round(p.cobertura * 100)}% lida).`;
+      else if (p.lista.length) parTxt = ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}.`;
     }
     cards.push(est.valor != null ? {
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: fontes.estoque.estado === "sem_fonte" ? "automatico" : fontes.estoque.estado,

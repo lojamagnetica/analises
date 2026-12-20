@@ -12,7 +12,7 @@ export type Falta = "Saber" | "Poder" | "Querer";
 export type Pessoa = {
   id: string; portal_id: string; nome: string; funcao: string | null; entrada: string | null; ativo: boolean;
   respostas: Letra[] | { mais: Letra[]; menos: Letra[] } | null; perfil: Record<Letra, number> | null; respondido_por: "pessoa" | "gestor" | null;
-  perfil_em: string | null; motor: Motor | null; loja?: string | null;
+  perfil_em: string | null; motor: Motor | null; loja?: string | null; apelidos?: string[] | null;
 };
 export type Retorno = { id: string; pessoa_id: string; tipo: string; situacao: string; roteiro: string; feito: boolean; created_at: string };
 export type Ficha = {
@@ -281,6 +281,8 @@ export const pessoaSalvar = (portalId: string, id: string | null, form: FormData
     funcao: String(form.get("funcao") ?? "").trim().slice(0, 80) || null,
     entrada: String(form.get("entrada") ?? "") || null,
     motor: (String(form.get("motor") ?? "") || null) as Motor | null,
+    // Outros nomes da pessoa no sistema da loja (cadastro único): só grava quando o campo veio no formulário.
+    ...(form.has("apelidos") ? { apelidos: [...new Set(String(form.get("apelidos") ?? "").split(",").map((x) => x.trim()).filter(Boolean))].slice(0, 10) } : {}),
   };
   if (!dados.nome) throw new Error("Escreva o nome.");
   return ok(id ? sb().from("loja_equipe").update(dados).eq("id", id) : sb().from("loja_equipe").insert({ ...dados, portal_id: portalId }));

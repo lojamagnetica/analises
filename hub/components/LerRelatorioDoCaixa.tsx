@@ -5,7 +5,7 @@ import { moeda } from "@/lib/formato";
 import { dia as dataBr } from "@/lib/formato";
 import { lerListaDeVendas, type DiaLido } from "@/lib/lista-vendas";
 import { textoDoPdf } from "@/lib/pdf-linhas";
-import { salvarCaixa, type Forma } from "@/lib/caixa";
+import { acharPessoa, salvarCaixa, type Forma, type PessoaComApelidos } from "@/lib/caixa";
 import { salvarItens } from "@/lib/caixa-itens";
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -13,7 +13,7 @@ const bonito = (s: string) => s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUp
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 
 /** Lê o relatório "Lista de Vendas" do sistema (PDF) no próprio aparelho e lança o caixa dos dias: por vendedora, formas de pagamento e produtos. */
-export function LerRelatorioDoCaixa({ portalId, loja, equipe, aoLancar }: { portalId: string; loja: string; equipe: { id: string; nome: string }[]; aoLancar: () => void }) {
+export function LerRelatorioDoCaixa({ portalId, loja, equipe, aoLancar }: { portalId: string; loja: string; equipe: PessoaComApelidos[]; aoLancar: () => void }) {
   const [dias, setDias] = useState<DiaLido[] | null>(null);
   const [emitido, setEmitido] = useState("");
   const [lendo, setLendo] = useState(false);
@@ -40,7 +40,7 @@ export function LerRelatorioDoCaixa({ portalId, loja, equipe, aoLancar }: { port
     try {
       for (const d of dias) {
         const vendedoras = d.vendedoras.map((v) => {
-          const p = equipe.find((e) => semAcento(e.nome).split(/\s+/)[0] === semAcento(v.nome).split(/\s+/)[0]);
+          const p = acharPessoa(equipe, v.nome);
           return { pessoa_id: p?.id ?? null, nome: p ? p.nome : bonito(v.nome), faturamento: v.faturamento, vendas: v.vendas, pecas: v.pecas };
         });
         const obs = `Lido do relatório do sistema${emitido ? ` (emitido às ${emitido})` : ""}.${d.vale > 0 ? ` Vale-troca/devolução usado: ${moeda(d.vale)}.` : ""}`;

@@ -11,7 +11,7 @@ import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
 import {
   FORMAS, buscarCaixa, daLoja, diaDaSemana, fmtPa, indicadores, mensagemCaixa, mesDeHoje, mesValido, nomeMes, numeroDe, removerCaixa, salvarCaixa,
-  juntar, lerArquivosDoCaixa, mesmaPessoa, problemasDoCaixa, somaPagamentos, somar, somarCadastros, somarMalinha, somarMes, somarPagamentos, somarVendedoras, type Caixa, type Forma, type LinhaVendedora, type Pagamentos, lerCompradoras, textoCompradoras,
+  acharPessoa, juntar, lerArquivosDoCaixa, problemasDoCaixa, somaPagamentos, somar, somarCadastros, somarMalinha, somarMes, somarPagamentos, somarVendedoras, type Caixa, type Forma, type LinhaVendedora, type Pagamentos, lerCompradoras, textoCompradoras,
 } from "@/lib/caixa";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { feriadoNacional } from "@/lib/feriados";
@@ -88,12 +88,12 @@ function FechamentoCaixa() {
   const { dados: tudo, recarregar } = useDados(async () => {
     const [caixa, { data: equipe }, plano] = await Promise.all([
       buscarCaixa(portal.id, mes),
-      supabaseBrowser().from("loja_equipe").select("id, nome, funcao, loja").eq("portal_id", portal.id).eq("ativo", true).order("nome"),
+      supabaseBrowser().from("loja_equipe").select("id, nome, funcao, loja, apelidos").eq("portal_id", portal.id).eq("ativo", true).order("nome"),
       buscarPlano(portal.id, mes).catch(() => null),
     ]);
     // Só quem vende (quem já tem venda lançada no mês continua aparecendo).
     const lancados = caixa.flatMap((c) => (c.vendedoras ?? []).map((v) => v.pessoa_id ?? ""));
-    const time = quemVende((equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[], lancados);
+    const time = quemVende((equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null; apelidos?: string[] | null }[], lancados);
     const meta = plano ? metaDoPlano(plano.dados) : null;
     return { caixa, equipe: time, meta, planoDados: plano?.dados ?? null, premiacao: plano?.dados.premiacao?.trim() ?? "", metas: plano ? metasDasPessoas(plano.dados, time) : {} };
   }, [portal.id, mes]);
@@ -123,8 +123,10 @@ function FechamentoCaixa() {
   const faltaAgora = (fat: number, vendas: number, pecas: number) => problemasDoCaixa({ dia: f.dia, faturamento: fat, vendas, pecas, pagamentos: Object.keys(pag).length ? pag : null, vendedoras: porPessoa ? linhasVend.filter((v) => v.faturamento || v.vendas || v.pecas) : null }, equipe.length > 0, !!portal.regras_caixa);
   // Dias do mês com número faltando ou que não bate (a loja corrige daqui).
   const comErro = dados.filter((c) => daLoja(c, filtro)).map((c) => ({ c, p: problemasDoCaixa(c, equipe.length > 0, !!portal.regras_caixa) })).filter((x) => x.p.length).sort((a, b) => b.c.dia.localeCompare(a.c.dia));
-  // Com várias lojas, só o time da loja escolhida (quem está sem loja trabalha nas duas).
-  const doTime = equipe.filter((p) => !varias || !p.loja || !f.loja || p.loja === f.loja);
+  // Com várias lojas, só o time da loja escolhida (quem está sem loja trabalha nas duas;
+  // quem já vendeu nesta loja no mês continua aparecendo nela, mesmo cadastrada na outra).
+  const vendeuAqui = new Set(varias && f.loja ? dados.filter((c) => c.loja === f.loja).flatMap((c) => (c.vendedoras ?? []).map((v) => v.pessoa_id ?? "")) : []);
+  const doTime = equipe.filter((p) => !varias || !p.loja || !f.loja || p.loja === f.loja || vendeuAqui.has(p.id));
   // Primeiro nome; se duas pessoas têm o mesmo (Ana Lúcia e Ana Rita), vai o nome completo.
   const prim1 = (n: string) => n.trim().split(" ")[0];
   const nomeCurto = (n: string) => (equipe.filter((x) => prim1(x.nome) === prim1(n)).length > 1 ? n.trim() : prim1(n));
@@ -194,15 +196,10 @@ function FechamentoCaixa() {
     if (!Object.values(f.pag).some((v) => !vazio(v)) && lido.pagamentos)
       nf.pag = Object.fromEntries(FORMAS.filter((x) => (lido.pagamentos?.[x.chave] ?? 0) > 0).map((x) => [x.chave, texto(lido.pagamentos![x.chave]!)]));
     if (porPessoa && !Object.values(f.vend).some((v) => !vazio(v.faturamento)) && lido.vendedoras?.length) {
-      const prim = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().split(/\s+/)[0];
       const vend: Form["vend"] = {};
       for (const v of lido.vendedoras) {
-        // Nome completo primeiro; pelo primeiro nome só se ninguém mais da loja tiver o mesmo.
-        const cheio = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
-        const mesmos = doTime.filter((e) => prim(e.nome) === prim(v.nome));
-        // Login do sistema ("traz.mell") também vale, se só uma pessoa do time combinar.
-        const parecidos = doTime.filter((e) => mesmaPessoa(e.nome, v.nome));
-        const p = doTime.find((e) => cheio(e.nome) === cheio(v.nome)) ?? (mesmos.length === 1 ? mesmos[0] : parecidos.length === 1 ? parecidos[0] : undefined);
+        // Nome completo ou apelido do cadastro primeiro; primeiro nome ou login do sistema só se uma pessoa só combinar.
+        const p = acharPessoa(doTime, v.nome);
         const k = p?.id ?? OUTRAS; const a = vend[k];
         vend[k] = { faturamento: texto((numeroDe(a?.faturamento) ?? 0) + v.faturamento), vendas: String((numeroDe(a?.vendas) ?? 0) + v.vendas), pecas: String((numeroDe(a?.pecas) ?? 0) + v.pecas) };
       }
@@ -501,7 +498,7 @@ function FechamentoCaixa() {
       </form>
 
       {varias && !f.loja && <div className="aviso mb">Escolha a loja no topo (ou no formulário) para lançar o caixa e subir os arquivos: o caixa é de uma loja por vez.</div>}
-      {(!varias || f.loja) && <LerRelatorioDoCaixa portalId={portal.id} loja={varias ? f.loja : ""} equipe={equipe.filter((p) => !varias || !p.loja || p.loja === f.loja).map((p) => ({ id: p.id, nome: p.nome }))} aoLancar={recarregar} />}
+      {(!varias || f.loja) && <LerRelatorioDoCaixa portalId={portal.id} loja={varias ? f.loja : ""} equipe={doTime.map((p) => ({ id: p.id, nome: p.nome, apelidos: p.apelidos }))} aoLancar={recarregar} />}
       {f.dia && (!varias || f.loja) && <ArquivosDoCaixa portalId={portal.id} dia={f.dia} loja={varias ? f.loja : ""} soEnviar={vendedora} />}
       {f.dia && !vendedora && (
         <div className="linha mb" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>

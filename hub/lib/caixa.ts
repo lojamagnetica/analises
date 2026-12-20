@@ -360,6 +360,24 @@ export function mesmaPessoa(nomeDoTime: string, nomeDoArquivo: string) {
   return partes.some((x) => x === prim || prim.startsWith(x) || x.startsWith(prim));
 }
 
+/** Pessoa do time com os outros nomes dela (cadastro único: "Maria Clara" no sistema é a Clara do time). */
+export type PessoaComApelidos = { id: string; nome: string; apelidos?: string[] | null };
+/** Acha a pessoa do time pelo nome que veio do arquivo ou do relatório: nome completo (ou apelido) primeiro;
+ *  pelo primeiro nome ou pelo login do sistema só se uma pessoa só combinar. Sem certeza, devolve undefined. */
+export function acharPessoa<T extends PessoaComApelidos>(time: T[], nomeDoArquivo: string): T | undefined {
+  const cheio = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+  const prim = (n: string) => cheio(n).split(" ")[0] ?? "";
+  const nomes = (e: T) => [e.nome, ...(e.apelidos ?? [])].filter((x) => x && x.trim());
+  const alvo = cheio(nomeDoArquivo);
+  if (!alvo) return undefined;
+  const igual = time.find((e) => nomes(e).some((n) => cheio(n) === alvo));
+  if (igual) return igual;
+  const mesmos = time.filter((e) => nomes(e).some((n) => prim(n) === prim(alvo)));
+  if (mesmos.length === 1) return mesmos[0];
+  const parecidos = time.filter((e) => nomes(e).some((n) => mesmaPessoa(n, nomeDoArquivo)));
+  return parecidos.length === 1 ? parecidos[0] : undefined;
+}
+
 export async function lerArquivosDoCaixa(portalId: string, dia: string, loja: string): Promise<LidoDoArquivo | null> {
   const { data, error } = await sb().functions.invoke("caixa-arquivos", { body: { portal_id: portalId, dia, loja } });
   // O agente não conseguiu ler (ex.: chave da IA inválida): avisa, para a loja digitar à mão em vez de ver "zerado".

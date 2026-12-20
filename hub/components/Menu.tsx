@@ -309,7 +309,7 @@ export function Menu(props: { trancados?: string[]; cursoFechado?: boolean; ocul
     .map((g) => (props.semEquipe ? { ...g, itens: g.itens.filter((i) => !DE_TIME.test(i.href)) } : g))
     .map((g) => (g.id === "conteudo-frente" && props.apoioConteudo ? { ...g, rotulo: `Conteúdo · ${props.apoioConteudo}` } : g))
     // Onboarding: só onde a loja manda os arquivos e as informações.
-    .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || LOJA_NA_MAO.includes(i.href)) } : g))
+    .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || i.href === "/envios" || LOJA_NA_MAO.includes(i.href)) } : g))
     // Plano Mensal ligado nesta loja: o Plano de ação vira o histórico de 2026 (somente leitura).
     .map((g) => (props.planoMensal ? { ...g, itens: g.itens.map((i) => (i.href === "/plano" ? { ...i, href: "/plano-mensal/historico", rotulo: "Plano 2026 (histórico)" } : i)) } : g))
     .filter((g) => g.itens.length > 0);

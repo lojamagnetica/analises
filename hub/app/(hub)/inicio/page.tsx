@@ -308,7 +308,7 @@ export default function Inicio() {
             Seu Diagnóstico fica pronto na quarta-feira depois de 5 dias úteis do envio{ent.dadosEm ? <>: <b>{dataCurta(prazoDiagnostico(ent.dadosEm))}</b></> : ""}.
             Assim que ele sair, o Plano de Ação e as outras áreas abrem para você.
           </p>
-          <p style={{ margin: "10px 0 0" }}>Lembrou de algo ou tem mais algum arquivo? Mande em <Link className="link-loja" href="/personalizacao/etapa?n=8">Estoque e relatórios</Link> ou no Fale com a Camilla.</p>
+          <p style={{ margin: "10px 0 0" }}>Lembrou de algo ou tem mais algum arquivo? Relatório do sistema sobe nos <Link className="link-loja" href="/envios#relatorios">Envios da loja</Link>; o resto, no Fale com a Camilla.</p>
         </div>
       )}
 

@@ -61,10 +61,15 @@ export async function buscarPendencias(portalId?: string): Promise<PortalPend[]>
   const lista = (portais ?? []) as { id: string; loja: string; responsavel: string | null; tipo: string }[];
   // Os relatórios de todas as lojas numa consulta só (listar o Storage loja por loja deixava a tela minutos em "Carregando…").
   const ids = lista.map((p) => p.id);
-  const [{ data: arqs }, { data: drive }] = ids.length ? await Promise.all([
+  const [{ data: arqs }, { data: drive }, { data: fotosE }, { data: fotosC }] = ids.length ? await Promise.all([
     sb().rpc("relatorios_por_loja", { ids }),
     sb().from("loja_relatorios_drive").select("portal_id").in("portal_id", ids),
-  ]) : [{ data: [] }, { data: [] }];
+    // Porta única: estoque e crediário sobem nos Envios (relatório da semana) e viram foto; a foto conta como recebido.
+    sb().from("loja_estoque_foto").select("portal_id").in("portal_id", ids),
+    sb().from("loja_crediario_foto").select("portal_id").in("portal_id", ids),
+  ]) : [{ data: [] }, { data: [] }, { data: [] }, { data: [] }];
+  const comFotoE = new Set(((fotosE ?? []) as { portal_id: string }[]).map((x) => x.portal_id));
+  const comFotoC = new Set(((fotosC ?? []) as { portal_id: string }[]).map((x) => x.portal_id));
   const relatorios = new Map(lista.map((p) => {
     const data = ((arqs ?? []) as { portal_id: string; nome: string }[]).filter((a) => a.portal_id === p.id).map((a) => ({ id: a.nome, name: a.nome }));
     const count = ((drive ?? []) as { portal_id: string }[]).filter((d) => d.portal_id === p.id).length;
@@ -93,7 +98,11 @@ export async function buscarPendencias(portalId?: string): Promise<PortalPend[]>
     else if (time.some((x) => !x.perfil)) add("perfis", `Teste de perfil da equipe (${time.filter((x) => !x.perfil).length} de ${time.length} sem responder)`, "Loja", "Mandar o link do teste em Dados da loja · Time de vendas", "/personalizacao/etapa/?n=5");
     const rel = relatorios.get(p.id);
     if (rel && !rel.antigos) {
-      for (const r of RELATORIOS) if (!rel.tipos.has(r.chave)) add(`rel_${r.chave}`, `Relatório do sistema: ${r.titulo}`, "Loja", r.oque, "/personalizacao/etapa/?n=8");
+      // Todo relatório sobe nos Envios da loja (porta única).
+      for (const r of RELATORIOS) {
+        if (rel.tipos.has(r.chave) || (r.chave === "estoque" && comFotoE.has(p.id)) || (r.chave === "receber" && comFotoC.has(p.id))) continue;
+        add(`rel_${r.chave}`, `Relatório do sistema: ${r.titulo}`, "Loja", r.oque, "/envios#relatorios");
+      }
     }
     if (!nClientes.get(p.id)) add("clientes", "Lista de clientes (nome, WhatsApp e data da última compra)", "Loja", undefined, "/clientes/");
     if (!nCaixa.get(p.id)) add("caixa", "Começar o fechamento de caixa diário no Hub", "Loja", undefined, "/gestao/caixa/");
@@ -129,10 +138,10 @@ export async function novaPendencia(portalId: string, texto: string, quem: Quem,
 
 export const aberta = (p: Pendencia) => p.status === "pendente" || p.status === "solicitado";
 
-/** Para pendência escrita à mão: relatório, estoque e vendas sobem em Estoque e relatórios; o resto a loja manda pelo Fale com a Camilla. */
+/** Para pendência escrita à mão: relatório, estoque e vendas sobem nos Envios da loja (porta única); o resto a loja manda pelo Fale com a Camilla. */
 function ondeResolver(texto: string) {
   const t = texto.toLowerCase();
-  if (/relat[óo]rio|estoque|vendas|planilha|faturamento|custo|compras/.test(t)) return "/personalizacao/etapa/?n=8";
+  if (/relat[óo]rio|estoque|vendas|planilha|faturamento|custo|compras/.test(t)) return "/envios#relatorios";
   if (/equipe|vendedor|time\b|funcion/.test(t)) return "/personalizacao/etapa/?n=5";
   if (/cliente/.test(t)) return "/clientes/";
   return "/assistente/";
@@ -141,6 +150,7 @@ function ondeResolver(texto: string) {
 /** Nome da página do Hub onde a loja resolve a pendência. */
 export function nomeDoLugar(onde: string) {
   if (onde.startsWith("/personalizacao/etapa/?n=8")) return "Estoque e relatórios";
+  if (onde.startsWith("/envios")) return "Envios da loja";
   if (onde.startsWith("/personalizacao")) return "Dados da loja";
   if (onde.startsWith("/pessoas")) return "Minha equipe e perfis";
   if (onde.startsWith("/clientes")) return "Minhas clientes";

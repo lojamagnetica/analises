@@ -80,8 +80,15 @@ Deno.serve(async (req) => {
   if (interno) {
     const { data: k } = await admin.from("chaves_internas").select("valor").eq("nome", "diagnostico").maybeSingle();
     if (!k?.valor || k.valor.length < 32 || k.valor !== interno) return json({ erro: "chave interna inválida" }, 403);
-    const corpo = await req.json().catch(() => ({})) as { registrar?: { id: string; destino: string }[]; copiar?: { de: string; para: string }[] };
+    const corpo = await req.json().catch(() => ({})) as { registrar?: { id: string; destino: string }[]; copiar?: { de: string; para: string }[]; texto?: string };
     const valido = (c: string) => /^[0-9a-f-]{36}\/[^.]/.test(c) && !c.includes("..");
+    // { texto: caminho }: devolve o conteúdo de uma planilha CSV/TXT já guardada (para importar a carteira com conferência).
+    if (corpo.texto) {
+      if (!valido(corpo.texto) || !/\.(csv|txt)$/i.test(corpo.texto)) return json({ erro: "só CSV ou TXT" }, 400);
+      const { data: blob, error } = await admin.storage.from("relatorios").download(corpo.texto);
+      if (error || !blob) return json({ erro: error?.message ?? "arquivo não encontrado" }, 404);
+      return json({ ok: true, texto: (await blob.text()).slice(0, 1_500_000) });
+    }
     const feitos: string[] = [], erros: string[] = [];
     for (const c of corpo.copiar ?? []) {
       if (!valido(c.de) || !valido(c.para)) { erros.push(`${c.para}: caminho inválido`); continue; }

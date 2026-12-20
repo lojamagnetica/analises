@@ -1,5 +1,6 @@
 "use client";
 
+import { EmAtualizacao } from "@/components/EmAtualizacao";
 import { moeda } from "@/lib/formato";
 import { fmtPa, indicadores, type Caixa } from "@/lib/caixa";
 import { buscarCaixa, mesDeHoje, nomeMes } from "@/lib/caixa";
@@ -9,7 +10,7 @@ import { ranking } from "@/lib/envios";
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 
 /** Ranking de quem vendeu mais, em barras. Só quem vende entra (a lista vem do caixa, por vendedora). */
-export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false }: { lista: Pick<Caixa, "vendedoras">[]; titulo: string; minimo?: number; compacto?: boolean }) {
+export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false, portalId }: { lista: Pick<Caixa, "vendedoras">[]; titulo: string; minimo?: number; compacto?: boolean; portalId?: string }) {
   const r = ranking(lista);
   if (r.length < minimo) return null;
   const max = r[0]?.faturamento || 1;
@@ -22,6 +23,7 @@ export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false 
         <b style={{ fontSize: compacto ? "var(--fs-apoio)" : undefined }}>{titulo}</b>
         <small className="mudo" style={NUM}>{moeda(total)}</small>
       </div>
+      <EmAtualizacao portalId={portalId} superficie="campeoes_ranking" style={{ marginTop: 6 }} />
       {r.map((v, i) => {
         const k = indicadores({ faturamento: v.faturamento, vendas: v.vendas, pecas: v.pecas, dias: 1 });
         const pct = Math.max(6, Math.round((v.faturamento / max) * 100));
@@ -53,5 +55,5 @@ export function RankingDoMes({ compacto = false }: { compacto?: boolean }) {
   const [loja] = useLojaFoco();
   const { dados } = useDados(() => (portal.sem_equipe ? Promise.resolve([]) : buscarCaixa(portal.id, mes)), [portal.id, mes, portal.sem_equipe]);
   if (!dados) return <Carregando />;
-  return <RankingVendedoras lista={loja ? dados.filter((c) => c.loja === loja) : dados} titulo={`Ranking de vendas · ${nomeMes(mes)}`} minimo={2} compacto={compacto} />;
+  return <RankingVendedoras lista={loja ? dados.filter((c) => c.loja === loja) : dados} titulo={`Ranking de vendas · ${nomeMes(mes)}`} minimo={2} compacto={compacto} portalId={portal.id} />;
 }

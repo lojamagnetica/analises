@@ -1,5 +1,6 @@
 "use client";
 
+import { EmAtualizacao } from "@/components/EmAtualizacao";
 import { CicloNoMeuDia } from "@/components/CicloNoMeuDia";
 import Link from "next/link";
 import { useState } from "react";
@@ -199,7 +200,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
       {vs.length > 0 && (
         <>
           <div className="linha entre" id="seu-time">
-            <div className="secao">Seu time no mês</div>
+            <div className="secao">Seu time no mês <EmAtualizacao portalId={portalId} superficie="metas_vendedoras" /></div>
             <Link className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} href={`/planeje/mes?m=${d.agora.slice(0, 7)}`}>Ajustar a meta de cada vendedora →</Link>
           </div>
           {padrao && <div className="aviso mb"><b>Padrão da loja:</b> {padrao.texto}</div>}

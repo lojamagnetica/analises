@@ -1,5 +1,6 @@
 "use client";
 
+import { EmAtualizacao } from "@/components/EmAtualizacao";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Icone } from "@/components/Icone";
@@ -242,6 +243,7 @@ export default function Inicio() {
           <h1 title={portal.lojas?.length > 1 ? `Hub da ${portal.lojas.map(exibirLoja).join(" e ")}` : `Hub da ${exibirLoja(portal.loja)}`}>
             {socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}
           </h1>
+          <EmAtualizacao portalId={portal.id} superficie="saudacao" style={{ marginTop: 4 }} />
           {/* Loja marcada no seletor: a página inteira é dela, e o topo diz qual é. */}
           {(portal.lojas?.length ?? 0) > 1 && <p className="heroi-loja" style={{ margin: "2px 0 0", opacity: 0.9 }}>{lojaFoco ? `Você está vendo a ${exibirLoja(lojaFoco)}` : `Você está vendo as ${portal.lojas.length} lojas juntas`}</p>}
         </div>

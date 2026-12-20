@@ -148,7 +148,7 @@ export default function Envios() {
         <Conferir tipo="semanal" periodo={de} />
       </div>
 
-      <RankingVendedoras lista={semana} titulo="Ranking da semana" />
+      <RankingVendedoras lista={semana} titulo="Ranking da semana" portalId={portal.id} />
 
       <div className="card mt">
         <h3 style={{ margin: 0 }}>Mais vendidos da semana</h3>

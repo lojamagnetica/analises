@@ -1,5 +1,6 @@
 "use client";
 
+import { EmAtualizacao } from "@/components/EmAtualizacao";
 import { useState } from "react";
 import { useDados } from "@/lib/hub";
 import { moeda } from "@/lib/formato";
@@ -41,7 +42,7 @@ export function BoletosMes({ portalId, lojas }: { portalId: string; lojas: strin
   return (
     <div className="card mb">
       <div className="linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
-        <h3 style={{ margin: 0 }}>Boletos do mês · {nomeMes(mes)}</h3>
+        <h3 style={{ margin: 0 }}>Boletos do mês · {nomeMes(mes)} <EmAtualizacao portalId={portalId} superficie="caixa_boletos" /></h3>
         <span className="mudo">Dois números por loja</span>
       </div>
       <p className="ajuda">Coloque no começo do mês quanto vence, e atualize o que já foi pago toda sexta.</p>

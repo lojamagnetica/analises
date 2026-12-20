@@ -1257,3 +1257,9 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 /* Contador de leads novos no menu (Meu dia) */
 .contador-nav { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--grad); color: #fff; font-size: var(--fs-legenda); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(255, 90, 31, .55); }
 .nav-grupo .contador-nav { margin-right: 6px; }
+
+/* Selo "⟳ Em atualização" (ligado pela equipe por superfície): preto com laranja vivo, ao lado do bloco, sem esconder o dado. */
+.selo-atualizacao{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:4px 11px;border-radius:99px;background:#0A0807;color:#FF5A1F;border:1px solid #FF5A1F;font-family:var(--font);font-size:var(--fs-legenda,12px);font-weight:600;letter-spacing:.02em;line-height:1.3;box-shadow:0 0 10px rgba(255,90,31,.35);vertical-align:middle;white-space:nowrap}
+.selo-atualizacao-giro{display:inline-block;font-size:1.1em;animation:selo-gira 2.4s linear infinite}
+@keyframes selo-gira{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.selo-atualizacao-giro{animation:none}}

@@ -2,6 +2,7 @@
 
 // Mural da loja: as folhas da parede (missão/visão/valores, versículo, cartaz de valores, metas da semana e calendário).
 // Cada folha tem Imprimir; cada texto tem Copiar. O texto de cada loja fica no banco.
+import { EmAtualizacao } from "@/components/EmAtualizacao";
 import { NumerosDoMural } from "@/components/NumerosDoMural";
 import { Icone as IconeLinha } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
@@ -72,6 +73,7 @@ export default function Mural() {
     <>
       <style>{CSS}</style>
       <Titulo titulo="Mural" sub={vendedora ? "As folhas da parede da loja: metas da semana, escala e calendário." : "As folhas para imprimir e colocar na parede. Edite o texto, copie ou imprima cada folha."} />
+      <EmAtualizacao portalId={portal.id} superficie="mural" style={{ marginBottom: 10 }} />
       {unico && !lojaMarcada && <p className="mudo mb" style={{ marginTop: 0 }}>Um mural só para as {lojas.length} lojas: as metas trazem as vendedoras de todas.</p>}
       <NumerosDoMural portalId={portal.id} loja={unico && !lojaMarcada ? "" : loja} />
       <div className="secao">Recados e folhas da loja <small className="mudo" style={{ textTransform: "none", letterSpacing: 0 }}>· escritos por vocês</small></div>
@@ -319,7 +321,7 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
       </div>
       {linhas.length > 0 && (
         <div className="card mb mu-edita">
-          <b style={{ fontSize: 14 }}>Meta desta semana (semana {nSemana}), por vendedora</b>
+          <b style={{ fontSize: 14 }}>Meta desta semana (semana {nSemana}), por vendedora</b> <EmAtualizacao portalId={portalId} superficie="metas_vendedoras" />
           <p className="ajuda" style={{ margin: "4px 0 8px" }}>O Hub já calcula a meta de cada semana: o que falta da meta do mês dividido pelas semanas que restam, olhando o que a loja já vendeu. Se quiser outro valor, escreva aqui e imprima: o que você escrever vale mais.</p>
           <div className="linha" style={{ gap: 12, flexWrap: "wrap" }}>
             {linhas.map((l) => (

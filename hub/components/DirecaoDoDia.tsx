@@ -3,6 +3,7 @@
 // Início da loja como direção do dia (método da Camilla): em segundos, como a loja está, o que importa hoje e o que fazer.
 // Hoje (ritmo do dia + a ação nº 1) · Sua semana (lista única de pendências) · Suas 4 frentes · Seu mês.
 // Regra: nenhum número sem a frase do que ele significa e o botão do que fazer. Contas em lib/direcao-calculo.ts.
+import { EmAtualizacao } from "@/components/EmAtualizacao";
 import Link from "next/link";
 import { useState } from "react";
 import { Icone } from "@/components/Icone";
@@ -197,7 +198,7 @@ export function DirecaoDoDia(props: OpcoesDirecao) {
 
       {/* 4. SEU MÊS: ritmo, projeção, a leitura da semana e a próxima reunião. */}
       <section className="dd-bloco dd-mes" aria-label="Seu mês">
-        <div className="dd-cab"><h3>Seu mês</h3>{p.meta ? <small className="mudo">meta {moeda(p.meta)}</small> : null}</div>
+        <div className="dd-cab"><h3>Seu mês</h3><EmAtualizacao portalId={props.portalId} superficie="total_mes" />{p.meta ? <small className="mudo">meta {moeda(p.meta)}</small> : null}</div>
         <div className="dd-curva-grade">
           <CurvaDoMes curva={d.mes.curva} />
           <div className="dd-curva-nums">

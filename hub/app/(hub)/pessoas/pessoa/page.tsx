@@ -1,5 +1,6 @@
 "use client";
 
+import { EmAtualizacao } from "@/components/EmAtualizacao";
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { Suspense, useState } from "react";
@@ -37,6 +38,7 @@ function Pessoa() {
   return (
     <>
       <Titulo voltar={{ href: "/pessoas", rotulo: "Minha equipe" }} titulo={p.nome} sub={[p.funcao, p.entrada ? `na loja desde ${dia(p.entrada)}` : null, p.motor ? `motor: ${p.motor} (${MOTORES[p.motor]})` : null].filter(Boolean).join(" · ")} />
+      <EmAtualizacao portalId={portal.id} superficie="paginas_vendedoras" style={{ marginBottom: 10 }} />
       <div className="linha mb">
         <Link className="btn p" href={`/pessoas/teste?id=${p.id}`}>{p.perfil ? "Refazer o teste de perfil" : "Fazer o teste de perfil"}</Link>
         <button className="btn s" type="button" onClick={async () => {

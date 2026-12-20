@@ -1,5 +1,6 @@
 "use client";
 
+import { EmAtualizacao } from "@/components/EmAtualizacao";
 import { Icone } from "@/components/Icone";
 import { confirmar, perguntar } from "@/components/Confirmar";
 import { Suspense, useEffect, useState } from "react";
@@ -537,7 +538,7 @@ function FechamentoCaixa() {
 
       <div className="card mb">
         <div className="linha entre">
-          <h3 style={{ margin: 0 }}>Total do mês{filtro ? ` · ${filtro}` : ""}</h3>
+          <h3 style={{ margin: 0 }}>Total do mês{filtro ? ` · ${filtro}` : ""} <EmAtualizacao portalId={portal.id} superficie="total_mes" /></h3>
           <span className="mudo" style={NUM}>{t.dias} {t.dias === 1 ? "dia lançado" : "dias lançados"}</span>
         </div>
         <div className="grade mt" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", ...NUM }}>
@@ -569,7 +570,7 @@ function FechamentoCaixa() {
 
       {vendMes.length > 0 && (
         <div className="card mb">
-          <h3 style={{ marginTop: 0 }}>Por vendedora no mês{filtro ? ` · ${filtro}` : ""}</h3>
+          <h3 style={{ marginTop: 0 }}>Por vendedora no mês{filtro ? ` · ${filtro}` : ""} <EmAtualizacao portalId={portal.id} superficie="metas_vendedoras" /></h3>
           <div className="tabela-wrap">
             <table className="tabela">
               <thead><tr><th>Quem</th><th>Faturamento</th>{tudo.meta && equipe.length > 0 && <th>Meta</th>}<th>Vendas</th><th>Peças</th><th>PA</th><th>Ticket médio</th><th>Preço médio</th></tr></thead>

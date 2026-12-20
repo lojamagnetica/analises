@@ -7,6 +7,7 @@ import { CaixaDaSemana } from "@/components/LeituraDaSemana";
 import { ListaDeObrigacoes } from "@/components/ListaDeObrigacoes";
 import { RelatoriosGestao } from "@/components/RelatoriosGestao";
 import { RankingVendedoras } from "@/components/RankingVendedoras";
+import { DerivadosDoCaixa } from "@/components/DerivadosDoCaixa";
 import { ArquivosDaSemana } from "@/components/ArquivosDoCaixa";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
@@ -150,6 +151,8 @@ export default function Envios() {
           </div>
         ) : <p className="ajuda" style={{ margin: "4px 0 0" }}>Ainda sem produtos. No Fechamento de caixa, suba o relatório &quot;Lista de Vendas&quot; do sistema: o Hub lança o caixa e monta os mais vendidos da semana sozinho.</p>}
       </div>
+
+      {!vendedora && <DerivadosDoCaixa portalId={portal.id} mes={mesDeHoje()} loja={lojas.length > 1 ? loja || lojas[0] : ""} />}
 
       {portal.sem_relatorios && <p className="aviso ok mt">A sua loja não tem relatórios do sistema: o caixa da semana já basta para a sua análise. Se tiver algum relatório, pode subir abaixo.</p>}
       <div className="mt" id="relatorios"><RelatoriosGestao portalId={portal.id} lojas={lojas} soEnviar={vendedora} /></div>

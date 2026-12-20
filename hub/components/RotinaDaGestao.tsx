@@ -7,6 +7,8 @@ import { fimDoMes, mesDeHoje, nomeMes, somarMes, buscarCaixa } from "@/lib/caixa
 import { buscarPessoas } from "@/lib/pessoas";
 import { buscarPlanner } from "@/lib/planner";
 import { RELATORIOS_MES, RELATORIOS_SEMANA, listarEnvios, proximoUmAUm, segundaDa } from "@/lib/rotina";
+import { atendidoPeloCaixa, buscarDerivados } from "@/lib/derivados";
+import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
 import { exibirLoja } from "@/lib/nome-loja";
 
 const ddmm = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
@@ -19,15 +21,16 @@ export function RotinaDaGestao() {
   const lojas = portal.lojas?.length ? (lojaFoco ? [lojaFoco] : portal.lojas) : [""];
   const h = hoje(), mes = mesDeHoje(), seg = segundaDa(h), fechado = somarMes(mes, -1);
   const { dados } = useDados(async () => {
-    const [planner, caixa, pessoas, envios] = await Promise.all([
+    const [planner, caixa, pessoas, envios, fontes] = await Promise.all([
       buscarPlanner(portal.id, lojaFoco), buscarCaixa(portal.id, mes), buscarPessoas(portal.id, lojaFoco),
-      Promise.all(lojas.map(async (l) => ({ l, sem: await listarEnvios(portal.id, l, seg), mes: await listarEnvios(portal.id, l, fechado) }))),
+      Promise.all(lojas.map(async (l) => ({ l, sem: await listarEnvios(portal.id, l, seg), mes: await listarEnvios(portal.id, l, fechado), derivados: await buscarDerivados(portal.id, fechado, l).catch(() => null) }))),
+      buscarFontes(portal.id).catch(() => null),
     ]);
-    return { planner, caixa, pessoas, envios };
+    return { planner, caixa, pessoas, envios, fontes };
   }, [portal.id, lojaFoco]);
   if (!dados) return <Carregando />;
 
-  const { planner, caixa, pessoas, envios } = dados;
+  const { planner, caixa, pessoas, envios, fontes } = dados;
   const reunioes = pessoas.reunioes as unknown as { tipo: string; data: string; dados: Record<string, unknown> }[];
   const fez = (tipo: string, ok: (d: Record<string, unknown>, data: string) => boolean) => reunioes.some((r) => r.tipo === tipo && ok(r.dados ?? {}, r.data));
   const prazoPlano = `${mes}-20`;
@@ -62,14 +65,17 @@ export function RotinaDaGestao() {
 
       <div className="secao">Relatórios para a análise</div>
       <div className="card mb">
-        {envios.map(({ l, sem, mes: m }) => {
-          const a = RELATORIOS_SEMANA.filter((s) => sem.some((e) => e.slot === s.chave)).length;
-          const b = RELATORIOS_MES.filter((s) => m.some((e) => e.slot === s.chave)).length;
+        {envios.map(({ l, sem, mes: m, derivados }) => {
+          // Só o que o mapa de fontes espera desta loja; atendido pelo caixa (regra geral) conta como feito.
+          const doSem = RELATORIOS_SEMANA.filter((s) => esperaRelatorio(fontes, s.chave));
+          const doMes = RELATORIOS_MES.filter((s) => atendidoPeloCaixa(derivados, s.chave) || esperaRelatorio(fontes, s.chave));
+          const a = doSem.filter((s) => sem.some((e) => e.slot === s.chave)).length;
+          const b = doMes.filter((s) => m.some((e) => e.slot === s.chave) || atendidoPeloCaixa(derivados, s.chave)).length;
           return (
             <div key={l || "loja"} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0" }}>
               <span>{l || "Relatórios"}</span>
               <span className="mudo">
-                Semana (sexta, 18h): <b>{a} de {RELATORIOS_SEMANA.length}</b> · {nomeMes(fechado)} (dia 5): <b>{b} de {RELATORIOS_MES.length}</b>
+                Semana (sexta, 18h): <b>{a} de {doSem.length}</b> · {nomeMes(fechado)} (dia 5): <b>{b} de {doMes.length}</b>
               </span>
             </div>
           );

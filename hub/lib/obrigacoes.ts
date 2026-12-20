@@ -4,6 +4,7 @@
 // e monta a lista com lib/obrigacoes-calculo.ts.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { caixaDaSemana } from "@/lib/leitura";
+import { buscarDerivados } from "@/lib/derivados";
 import { RELATORIOS_MES, RELATORIOS_SEMANA, segundaDa } from "@/lib/rotina";
 import { buscarFontes, diaDoRelatorio, esperaRelatorio, frenteDoSlot, type Fonte, type Frente } from "@/lib/fontes";
 import { mesDeHoje, somarMes } from "@/lib/caixa";
@@ -33,6 +34,8 @@ export async function buscarObrigacoes(portalId: string, loja: string, souOperad
     sb().rpc("envios_quem", { p_portal: portalId, p_prefixos: [`${portalId}/gestao/${pasta}/${segunda}/`, `${portalId}/gestao/${pasta}/${mesFechado}/`] }),
     buscarSemVendedora(portalId, segunda, hj).catch(() => []),
   ]);
+  // Relatórios do mês que o caixa já trouxe (regra geral): não entram como obrigação.
+  const derivados = await buscarDerivados(portalId, mesFechado, loja).catch(() => null);
   // Os arquivos da semana e do mês fechado vêm numa chamada só (com quem mandou), sem listar as pastas uma a uma.
   const arquivos = ((quem ?? []) as { caminho: string; em: string; por: string | null }[]).filter((q) => !q.caminho.endsWith("/.emptyFolderPlaceholder"));
   const porCaminho = new Map(arquivos.map((q) => [q.caminho, q]));
@@ -54,7 +57,7 @@ export async function buscarObrigacoes(portalId: string, loja: string, souOperad
   const lista = montarObrigacoes({
     hoje: hj, segunda, mesFechado, dias, caixaFeito,
     semanais: RELATORIOS_SEMANA.filter((s) => esperaRelatorio(fontes, s.chave)).map((s) => ({ slot: s.chave, titulo: s.titulo, dia: diaDoRelatorio(fontes, s.chave), quem: quemDe(s.chave) })),
-    mensais: RELATORIOS_MES.filter((s) => esperaRelatorio(fontes, s.chave)).map((s) => ({ slot: s.chave, titulo: s.titulo, quem: quemDe(s.chave) })),
+    mensais: RELATORIOS_MES.filter((s) => esperaRelatorio(fontes, s.chave, derivados)).map((s) => ({ slot: s.chave, titulo: s.titulo, quem: quemDe(s.chave) })),
     enviadosSemana: feito(sem), enviadosMes: feito(mes),
     quemCaixa: quemDe(null),
   });

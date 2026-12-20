@@ -13,6 +13,7 @@ import { buscarFontes, diaDoRelatorio, esperaRelatorio, FRENTES } from "@/lib/fo
 import { buscarLeituraTime, buscarSemVendedora, frasePessoas, textoSemVendedora } from "@/lib/area-equipe";
 import { buscarCrediario, buscarEstoqueDetalhe } from "@/lib/frentes";
 import { buscarLeitura, buscarNumerosSemana, caixaDaSemana, semanaDe } from "@/lib/leitura";
+import { buscarDerivados, type Derivados } from "@/lib/derivados";
 import { RELATORIOS_MES, RELATORIOS_SEMANA, listarEnvios, semanaAtual } from "@/lib/rotina";
 import { buscarCombinados } from "@/lib/combinados";
 import { buscarVencidos } from "@/lib/vencidos";
@@ -53,7 +54,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     semGestao ? buscarNumerosSemana(o.portalId).catch(() => null) : Promise.resolve(null),
     buscarContratoFoco(o.portalId, o.loja).catch(() => null),
     buscarFontes(o.portalId).catch(() => null),
-    semGestao ? Promise.resolve([]) : Promise.all(lojasEnvio.map(async (l) => ({ sem: await listarEnvios(o.portalId, l, semanaAtual()).catch(() => []), mes: await listarEnvios(o.portalId, l, mesFechado).catch(() => []) }))),
+    semGestao ? Promise.resolve([]) : Promise.all(lojasEnvio.map(async (l) => ({ sem: await listarEnvios(o.portalId, l, semanaAtual()).catch(() => []), mes: await listarEnvios(o.portalId, l, mesFechado).catch(() => []), derivados: await buscarDerivados(o.portalId, mesFechado, l).catch(() => null) }))),
     buscarCombinados(o.portalId).catch(() => []),
     buscarVencidos(o.portalId).catch(() => []),
     buscarPendencias(o.portalId).catch(() => []),
@@ -95,10 +96,10 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const relatorios: { titulo: string; prazo: string; mensal?: boolean }[] = [];
   if (!semGestao) {
     for (const [i, l] of lojasEnvio.entries()) {
-      const e = (envios as { sem: { slot: string }[]; mes: { slot: string }[] }[])[i] ?? { sem: [], mes: [] };
+      const e = (envios as { sem: { slot: string }[]; mes: { slot: string }[]; derivados?: Derivados | null }[])[i] ?? { sem: [], mes: [] };
       const sufixo = lojasEnvio.length > 1 && l ? ` · ${l}` : "";
       for (const r of RELATORIOS_SEMANA) if (esperaRelatorio(fontes, r.chave) && !e.sem.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: venceSemana(r.chave) });
-      for (const r of RELATORIOS_MES) if (esperaRelatorio(fontes, r.chave) && !e.mes.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: prazoMes, mensal: true });
+      for (const r of RELATORIOS_MES) if (esperaRelatorio(fontes, r.chave, e.derivados) && !e.mes.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: prazoMes, mensal: true });
     }
   }
   for (const r of relatorios) lista.push({ chave: `rel_${r.titulo}_${r.prazo}`, tipo: "relatorio", prazo: r.prazo, texto: `Enviar: ${r.titulo}`, href: "/envios", botao: "Enviar" });

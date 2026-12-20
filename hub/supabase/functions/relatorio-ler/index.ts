@@ -32,8 +32,8 @@ const MAX_POSICAO = 600;
 type Tipo = "vendas_produtos" | "pagamentos" | "estoque" | "crediario" | "clientes" | "outro";
 type Leitura = {
   tipo: Tipo; legivel: boolean; motivo: string;
-  itens: { produto: string; codigo: string; quantidade: number; valor: number; dia: string }[];
-  estoque: { valor_custo: number | null; valor_venda: number | null; pecas: number | null; produtos: { produto: string; codigo: string; quantidade: number | null; custo: number | null; venda: number | null; ultima_entrada: string }[] };
+  itens: { produto: string; codigo: string; quantidade: number; valor: number; dia: string; vendedora: string; marca: string }[];
+  estoque: { valor_custo: number | null; valor_venda: number | null; pecas: number | null; produtos: { produto: string; codigo: string; quantidade: number | null; custo: number | null; venda: number | null; ultima_entrada: string; marca: string }[] };
   crediario: { a_receber: number | null; vencido_1_30: number | null; vencido_31_60: number | null; vencido_60: number | null; recebido_semana: number | null; atrasados: { nome: string; whatsapp: string; valor: number; dias: number }[] };
   vendas: { cliente: string; whatsapp: string; vendedora: string; valor: number | null; dia: string }[];
 };
@@ -45,12 +45,12 @@ const ESQUEMA = {
   properties: {
     tipo: { type: "string", enum: ["vendas_produtos", "pagamentos", "estoque", "crediario", "clientes", "outro"] },
     legivel: S("boolean"), motivo: S("string"),
-    itens: { type: "array", items: { type: "object", additionalProperties: false, required: ["produto", "codigo", "quantidade", "valor", "dia"],
-      properties: { produto: S("string"), codigo: S("string"), quantidade: S("number"), valor: S("number"), dia: S("string") } } },
+    itens: { type: "array", items: { type: "object", additionalProperties: false, required: ["produto", "codigo", "quantidade", "valor", "dia", "vendedora", "marca"],
+      properties: { produto: S("string"), codigo: S("string"), quantidade: S("number"), valor: S("number"), dia: S("string"), vendedora: S("string"), marca: S("string") } } },
     estoque: { type: "object", additionalProperties: false, required: ["valor_custo", "valor_venda", "pecas", "produtos"], properties: {
       valor_custo: N, valor_venda: N, pecas: N,
-      produtos: { type: "array", items: { type: "object", additionalProperties: false, required: ["produto", "codigo", "quantidade", "custo", "venda", "ultima_entrada"],
-        properties: { produto: S("string"), codigo: S("string"), quantidade: N, custo: N, venda: N, ultima_entrada: S("string") } } } } },
+      produtos: { type: "array", items: { type: "object", additionalProperties: false, required: ["produto", "codigo", "quantidade", "custo", "venda", "ultima_entrada", "marca"],
+        properties: { produto: S("string"), codigo: S("string"), quantidade: N, custo: N, venda: N, ultima_entrada: S("string"), marca: S("string") } } } } },
     crediario: { type: "object", additionalProperties: false, required: ["a_receber", "vencido_1_30", "vencido_31_60", "vencido_60", "recebido_semana", "atrasados"], properties: {
       a_receber: N, vencido_1_30: N, vencido_31_60: N, vencido_60: N, recebido_semana: N,
       atrasados: { type: "array", items: { type: "object", additionalProperties: false, required: ["nome", "whatsapp", "valor", "dias"],
@@ -66,9 +66,13 @@ const INSTRUCOES = `Você lê UM relatório do sistema de uma loja de moda (plan
 "clientes" (cadastro ou vendas por cliente) ou "outro".
 2) legivel = false se não dá para ler os números com segurança (print cortado, imagem borrada, arquivo vazio ou de outro assunto); em motivo diga por quê, em português simples.
 3) Preencha SÓ o bloco do tipo; os outros ficam vazios (listas vazias, números null):
-- itens (vendas_produtos): uma linha por produto e dia, com quantidade e valor vendido (R$, sem desconto se o relatório trouxer os dois, use o líquido). dia = AAAA-MM-DD da venda; se o relatório não tiver dia por linha, deixe "" (vazio).
+- itens: uma linha por produto e dia, com quantidade e valor vendido (R$, sem desconto se o relatório trouxer os dois, use o líquido). dia = AAAA-MM-DD da venda; se o relatório não tiver dia por linha, deixe "" (vazio).
+  vendedora = quem vendeu aquele produto (a vendedora da venda), marca = a marca ou fornecedor do produto; "" quando o relatório não mostrar.
+  EXCEÇÃO: em arquivo de FECHAMENTO DE CAIXA ou LISTA DE VENDAS que mostra os produtos de cada venda, preencha itens SEMPRE (qualquer que seja o tipo),
+  além de vendas (clientes): o detalhe de produtos do caixa é a fonte dos mais vendidos da loja.
 - estoque: valor_custo (soma a preço de custo), valor_venda (soma a preço de venda), pecas (soma das quantidades) — use o total do relatório se houver;
-  produtos: até ${MAX_POSICAO} produtos, os de MAIOR valor parado primeiro (quantidade × custo), com a data da última entrada (AAAA-MM-DD) quando houver.
+  produtos: até ${MAX_POSICAO} produtos, os de MAIOR valor parado primeiro (quantidade × custo), com a data da última entrada (AAAA-MM-DD) quando houver
+  e a marca (ou fornecedor) do produto quando o relatório mostrar ("" quando não mostrar).
 - crediario: a_receber (total em aberto), vencido por faixa de atraso (1-30, 31-60, mais de 60 dias), recebido_semana (o que foi pago nos últimos 7 dias, se o relatório mostrar),
   atrasados: cada cliente com parcela vencida (nome, WhatsApp se tiver, valor vencido, dias do atraso mais antigo).
 4) vendas: SEMPRE que o arquivo mostrar vendas com o NOME da cliente (qualquer tipo), liste cada venda: cliente, WhatsApp se tiver, vendedora, valor e dia (AAAA-MM-DD ou "").
@@ -205,18 +209,24 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
   const dataFoto = dataRelatorio ?? cx.dia ?? hoje();
   let linhas = 0;
   if (l.legivel) {
-    if (l.tipo === "vendas_produtos" && l.itens.length) {
-      // Caixa do dia: o detalhe do dia substitui o que havia daquele dia. Mês: só entra se o mês ainda não tem o detalhe diário.
+    if (l.itens.length && (l.tipo === "vendas_produtos" || cx.caixa)) {
+      // Caixa do dia (regra geral: o detalhe de produtos do caixa é a fonte): o detalhe do dia substitui o que havia daquele dia.
+      // Se o dia já tem os produtos lidos na tela do Fechamento (arquivo "tela:…", leitura exata do PDF), aquele vale e este não entra.
+      // Mês: só entra se o mês ainda não tem o detalhe diário.
       let entra = true;
-      if (cx.caixa && cx.dia) await admin.from("loja_itens_vendidos").delete().eq("portal_id", cx.portal).eq("dia", cx.dia).like("arquivo", `%/${cx.dia}/caixa_%`).filter("loja", loja ? "eq" : "is", loja ?? null);
-      else if (cx.mes) {
-        const { count } = await admin.from("loja_itens_vendidos").select("id", { count: "exact", head: true }).eq("portal_id", cx.portal).gte("dia", `${cx.mes}-01`).lte("dia", fimDoMes(cx.mes)).like("arquivo", "%/caixa_%");
+      if (cx.caixa && cx.dia) {
+        const { count: tela } = await admin.from("loja_itens_vendidos").select("id", { count: "exact", head: true }).eq("portal_id", cx.portal).eq("dia", cx.dia).like("arquivo", "tela:%").filter("loja", loja ? "eq" : "is", loja ?? null);
+        if ((tela ?? 0) > 0) entra = false;
+        else await admin.from("loja_itens_vendidos").delete().eq("portal_id", cx.portal).eq("dia", cx.dia).like("arquivo", `%/${cx.dia}/caixa_%`).filter("loja", loja ? "eq" : "is", loja ?? null);
+      }
+      if (!cx.caixa && cx.mes) {
+        const { count } = await admin.from("loja_itens_vendidos").select("id", { count: "exact", head: true }).eq("portal_id", cx.portal).gte("dia", `${cx.mes}-01`).lte("dia", fimDoMes(cx.mes)).or("arquivo.like.%/caixa_%,arquivo.like.tela:%");
         if ((count ?? 0) > 0) { entra = false; l.motivo = "O mês já tem o detalhe de produtos dos caixas do dia; este relatório não entrou para não contar duas vezes."; }
       }
       await admin.from("loja_itens_vendidos").delete().eq("arquivo", caminho);
       if (entra) {
         const diaPadrao = cx.dia ?? (cx.mes ? fimDoMes(cx.mes) : hoje());
-        const rows = l.itens.filter((i) => i.produto?.trim()).map((i) => ({ portal_id: cx.portal, loja, dia: /^\d{4}-\d{2}-\d{2}$/.test(i.dia) ? i.dia : diaPadrao, produto: i.produto.trim().slice(0, 200), codigo: i.codigo?.trim() || null, quantidade: Number(i.quantidade) || 0, valor: Number(i.valor) || 0, arquivo: caminho }));
+        const rows = l.itens.filter((i) => i.produto?.trim()).map((i) => ({ portal_id: cx.portal, loja, dia: /^\d{4}-\d{2}-\d{2}$/.test(i.dia) ? i.dia : diaPadrao, produto: i.produto.trim().slice(0, 200), codigo: i.codigo?.trim() || null, quantidade: Number(i.quantidade) || 0, valor: Number(i.valor) || 0, vendedora: i.vendedora?.trim() || null, marca: i.marca?.trim() || null, arquivo: caminho }));
         for (let i = 0; i < rows.length; i += 500) await admin.from("loja_itens_vendidos").insert(rows.slice(i, i + 500));
         linhas = rows.length;
       }
@@ -243,7 +253,7 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
         foto = (await admin.from("loja_estoque_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, produtos: e.produtos.length, valor_custo: custo, valor_venda: venda, pecas }).select("id").single()).data;
       }
       if (foto) {
-        const rows = e.produtos.slice(0, MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto.id, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null }));
+        const rows = e.produtos.slice(0, MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto.id, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null, marca: p.marca?.trim() || null }));
         for (let i = 0; i < rows.length; i += 500) await admin.from("loja_estoque_posicao").insert(rows.slice(i, i + 500));
         linhas = rows.length || 1;
       }

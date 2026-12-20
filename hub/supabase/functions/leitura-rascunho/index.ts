@@ -177,7 +177,27 @@ async function crediarioEConteudo(admin: SupabaseClient, portalId: string, de: s
   // É a fonte única do número de estoque; o que a loja digitou nos Dados da loja nunca entra aqui.
   const { data: fotosE } = await admin.from("loja_estoque_foto").select("loja, data, pecas, produtos, valor_custo, valor_venda, completa, partes_total, partes_lidas")
     .eq("portal_id", portalId).lte("data", soma(ate, 1)).order("data", { ascending: false }).limit(60);
-  return { crediario, conteudo, estoque: estoqueVigenteDe(fotosE ?? []) };
+  // REGRA GERAL: os produtos vendidos vêm do caixa diário (detalhe de produtos do fechamento). Com eles, mais vendidos,
+  // produtos do período e estoque por marca estão atendidos: a Leitura usa esses números e nunca pede esses relatórios.
+  const { data: itC } = await admin.from("loja_itens_vendidos").select("produto, quantidade, valor, vendedora, marca, dia")
+    .eq("portal_id", portalId).gte("dia", `${ate.slice(0, 7)}-01`).lte("dia", ate).or("arquivo.like.%/caixa_%,arquivo.like.tela:%").limit(8000);
+  let produtos_caixa: unknown = null;
+  if (itC?.length) {
+    const t = new Map<string, { pecas: number; valor: number }>(), porVend = new Map<string, { pecas: number; valor: number }>(), porMarca = new Map<string, { pecas: number; valor: number }>();
+    const add = (m: Map<string, { pecas: number; valor: number }>, k: string, q: number, v: number) => { const a = m.get(k) ?? { pecas: 0, valor: 0 }; a.pecas += q; a.valor += v; m.set(k, a); };
+    for (const x of itC) {
+      const q = Number(x.quantidade) || 0, v = Number(x.valor) || 0;
+      add(t, String(x.produto), q, v);
+      if (x.vendedora) add(porVend, String(x.vendedora), q, v);
+      if (x.marca) add(porMarca, String(x.marca), q, v);
+    }
+    const top = (m: Map<string, { pecas: number; valor: number }>, n: number) => [...m.entries()].sort((a, b) => b[1].valor - a[1].valor).slice(0, n).map(([k, a]) => ({ nome: k, pecas: a.pecas, valor: Math.round(a.valor) }));
+    produtos_caixa = { periodo: `${ate.slice(0, 7)}-01 a ${ate}`, dias: new Set(itC.map((x) => x.dia)).size, mais_vendidos: top(t, 30), por_vendedora: top(porVend, 15), por_marca: top(porMarca, 15) };
+  }
+  // Mapa de fontes: o sistema da loja produz o detalhe de produto? Sem isso, é fonte parcial (nunca "faltou relatório").
+  const { data: fp } = await admin.from("loja_fontes").select("estado").eq("portal_id", portalId).eq("frente", "produtos").maybeSingle();
+  const produtos_fonte = (fp?.estado as string | undefined) ?? (produtos_caixa ? "automatico" : "parcial");
+  return { crediario, conteudo, estoque: estoqueVigenteDe(fotosE ?? []), produtos_caixa, produtos_fonte };
 }
 
 /** As regras do caixa que a loja respondeu (como cada forma de pagamento ou lançamento do sistema dela conta). */
@@ -624,7 +644,12 @@ async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; fina
     messages: [{ role: "user", content: [...arquivos.blocos, { type: "text", text: [
       arquivos.nomes.length
         ? `Acima estão os relatórios da loja, cada um com a data em que ela mandou (${arquivos.nomes.join("; ")}). Leia todos: é deles que saem os produtos que mais venderam, as categorias, as marcas, os tamanhos, o estoque e o crediário. Use só o que está escrito neles e cite sempre a data ("pelo relatório de DD/MM…"). Relatório anterior à semana vale como base, sem urgência emprestada.`
-        : "A loja não mandou nenhum relatório (vendas por produto, estoque ou crediário): nos blocos de produtos, estoque e crediário, diga em uma frase que ele não veio e o que dá para ler pelo caixa, sem nomear produto. Não coloque o pedido do relatório nas ações.",
+        : (extras as { produtos_caixa?: unknown }).produtos_caixa
+          ? "A loja não mandou arquivo de relatório, mas os produtos vendidos vieram pelo caixa (abaixo): use-os no bloco de produtos. Nos blocos de estoque e crediário sem dado, diga em uma frase que não veio. Não coloque o pedido de relatório nas ações."
+          : (extras as { produtos_fonte?: string }).produtos_fonte !== "automatico"
+            ? "O sistema desta loja não traz o detalhe de cada produto (fonte parcial pelo mapa de fontes): no bloco de produtos, leia o que o caixa traz (faturamento, vendas, peças, P.A., ticket, formas de pagamento e vendedoras), sem nomear produto, e NUNCA diga que falta relatório de produtos nem peça esse relatório. Nos blocos de estoque e crediário sem dado, diga em uma frase que não veio. Não coloque pedido de relatório nas ações."
+            : "A loja não mandou nenhum relatório (vendas por produto, estoque ou crediário): nos blocos de produtos, estoque e crediário, diga em uma frase que ele não veio e o que dá para ler pelo caixa, sem nomear produto. Não coloque o pedido do relatório nas ações.",
+      (extras as { produtos_caixa?: unknown }).produtos_caixa ? `PRODUTOS VENDIDOS DO CAIXA (detalhe de produtos do Fechamento, do começo do mês até o fim da semana; é a fonte dos mais vendidos, das marcas e da venda por vendedora): ${JSON.stringify((extras as { produtos_caixa?: unknown }).produtos_caixa)}. Com estes dados, NUNCA diga que falta o relatório de vendas por produto, mais vendidos, lista de vendas ou estoque por marca, e nunca peça esses relatórios: eles já vieram pelo caixa.` : "",
       extras.crediario ? `CREDIÁRIO (foto do contas a receber, a mais recente primeiro; cite a data): ${JSON.stringify(extras.crediario)}` : "Sem foto do crediário no Hub: se nenhum relatório de crediário veio acima, o bloco crediario é uma frase dizendo que não veio (ou vazio, se a loja não vende a prazo).",
       (extras as { estoque?: unknown }).estoque ? `ESTOQUE VIGENTE (foto do relatório de estoque mais recente; é a fonte do número de estoque; cite a data): ${JSON.stringify((extras as { estoque?: unknown }).estoque)}` : "",
       extras.conteudo ? `POSTS DA SEMANA (planejados no Hub e status; Publicado = foi ao ar; para quantos estão em cada status, use por_status, não conte à mão): ${JSON.stringify(extras.conteudo)}` : "Nenhum post planejado no Hub para a semana: no bloco conteudo, diga isso em uma frase e ligue com a sequência de conteúdo do foco.",

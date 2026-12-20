@@ -9,11 +9,12 @@ import {
   RELATORIOS_MES, RELATORIOS_SEMANA, abrirEnvio, excluirEnvio, lerResposta, listarEnvios, responderEnvio, semanaAtual, subirEnvio,
   type Envio, type SlotRelatorio,
 } from "@/lib/rotina";
-import { NOME_DIA, buscarFontes, diaDoRelatorio, esperaRelatorio, frentesManuais } from "@/lib/fontes";
+import { NOME_DIA, buscarFontes, diaDoRelatorio, esperaRelatorio, fonteParcialDeProduto, frentesManuais } from "@/lib/fontes";
+import { NOME_DERIVADO, buscarDerivados, type Derivado, type Derivados, type SlotDerivado } from "@/lib/derivados";
 import { NumeroManual } from "@/components/NumeroManual";
 
 const mb = (n: number) => `${(n / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
-type PorLoja = Record<string, { sem: Envio[]; mes: Envio[] }>;
+type PorLoja = Record<string, { sem: Envio[]; mes: Envio[]; derivados?: Derivados | null }>;
 
 /** Os relatórios que alimentam a análise: da semana (sábado) e do mês que fechou. Sobem direto aqui, por loja. */
 /** soEnviar: login de vendedora, só sobe o que falta (sem trocar nem excluir). */
@@ -30,20 +31,21 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
   const semana = semanaAtual();
   const mesFechado = somarMes(mesDeHoje(), -1);
   const { dados, recarregar } = useDados(async () => {
-    const [pares, fontes] = await Promise.all([Promise.all(nomes.map(async (l) => [l, { sem: await listarEnvios(portalId, l, semana), mes: await listarEnvios(portalId, l, mesFechado) }] as const)), buscarFontes(portalId).catch(() => null)]);
+    const [pares, fontes] = await Promise.all([Promise.all(nomes.map(async (l) => [l, { sem: await listarEnvios(portalId, l, semana), mes: await listarEnvios(portalId, l, mesFechado), derivados: await buscarDerivados(portalId, mesFechado, l).catch(() => null) }] as const)), buscarFontes(portalId).catch(() => null)]);
     return { porLoja: Object.fromEntries(pares) as PorLoja, fontes };
   }, [portalId, semana, mesFechado, nomes.join("|")]);
   if (!dados) return null;
   // Só os relatórios que o mapa de fontes diz que a loja tem; as frentes "manual" pedem um número por semana.
   const semSlots = RELATORIOS_SEMANA.filter((s) => esperaRelatorio(dados.fontes, s.chave));
-  const mesSlots = RELATORIOS_MES.filter((s) => esperaRelatorio(dados.fontes, s.chave));
+  // Do mês: os que o caixa já trouxe (regra geral) saem da lista e aparecem como atendidos pelo caixa.
+  const mesSlotsDe = (l: string) => RELATORIOS_MES.filter((s) => esperaRelatorio(dados.fontes, s.chave, dados.porLoja[l]?.derivados));
   const manuais = frentesManuais(dados.fontes);
   const diasSem = [...new Set(semSlots.map((s) => diaDoRelatorio(dados.fontes, s.chave)))];
   const venceSemana = diasSem.length === 1 ? `${diasSem[0] >= 6 ? "no" : "na"} ${NOME_DIA[diasSem[0]]}` : "no dia marcado em cada um";
 
   const faltam = (l: string) => {
     const d = dados.porLoja[l] ?? { sem: [], mes: [] };
-    return semSlots.filter((s) => !d.sem.some((e) => e.slot === s.chave)).length + mesSlots.filter((s) => !d.mes.some((e) => e.slot === s.chave)).length;
+    return semSlots.filter((s) => !d.sem.some((e) => e.slot === s.chave)).length + mesSlotsDe(l).filter((s) => !d.mes.some((e) => e.slot === s.chave)).length;
   };
   const total = nomes.reduce((n, l) => n + faltam(l), 0);
   const atual = dados.porLoja[lojaSel] ?? { sem: [], mes: [] };
@@ -129,7 +131,34 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
       )}
       {Grupo({ titulo: "Da semana", sub: `Vence ${venceSemana}. Sem eles, a análise da semana só vem na semana seguinte`, slots: semSlots, envios: atual.sem, periodo: semana })}
       {!soEnviar && manuais.map((f) => <NumeroManual key={f.id} portalId={portalId} frente={f.id} rotulo={f.manual} />)}
-      {Grupo({ titulo: `Do mês que fechou · ${nomeMes(mesFechado)}`, sub: "Vence no dia 5", slots: mesSlots, envios: atual.mes, periodo: mesFechado })}
+      {Grupo({ titulo: `Do mês que fechou · ${nomeMes(mesFechado)}`, sub: "Vence no dia 5", slots: mesSlotsDe(lojaSel), envios: atual.mes, periodo: mesFechado })}
+      {atual.derivados && Object.keys(atual.derivados.itens ?? {}).length > 0 && (
+        <div className="mt">
+          <b>Atendidos pelo caixa · {nomeMes(mesFechado)}</b>
+          <p className="ajuda" style={{ margin: "2px 0 6px" }}>O Hub tirou estes do caixa lançado com os produtos. Não precisa mandar.</p>
+          {(Object.entries(atual.derivados.itens) as [SlotDerivado, Derivado][]).map(([slot, d]) => (
+            <div key={slot} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--borda)" }}>
+              <span><b>{NOME_DERIVADO[slot]}</b><br /><small className="mudo">{d.texto}</small></span>
+              <span className={`selo ${d.estado === "derivado" ? "feito" : "andamento"}`}>{d.estado === "derivado" ? "Pronto pelo caixa" : "Derivado parcial"}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {(() => {
+        // Loja sem o detalhe de produto no sistema (mapa de fontes): fonte parcial, sem cobrança.
+        const parciais = RELATORIOS_MES.filter((s) => fonteParcialDeProduto(dados.fontes, s.chave) && !atual.derivados?.itens?.[s.chave as SlotDerivado]);
+        return parciais.length > 0 && (
+          <div className="mt">
+            <b>Fonte parcial · não precisa mandar</b>
+            <p className="ajuda" style={{ margin: "2px 0 6px" }}>O sistema da loja não traz o detalhe de cada produto. O Hub lê o que o caixa traz (valores, quantidades, formas de pagamento e vendedoras) e monta a análise com isso.</p>
+            {parciais.map((s) => (
+              <div key={s.chave} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--borda)" }}>
+                <span>{s.titulo}</span><span className="selo andamento">Fonte parcial</span>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       {erro && <div className="aviso mt">{erro}</div>}
     </div>
   );

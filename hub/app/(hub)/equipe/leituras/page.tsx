@@ -116,7 +116,7 @@ function Resumo({ dados, aoEditar, recarregar }: { dados: Awaited<ReturnType<typ
   );
 }
 
-function Editor({ loja, aoPublicar }: { loja: Loja; aoPublicar: () => void }) {
+function Editor({ loja, aoPublicar, nav, aoEntrar }: { loja: Loja; aoPublicar: () => void; nav?: React.ReactNode; aoEntrar?: () => void }) {
   const { nome, abrirPortal } = useEquipe();
   const { dados, recarregar } = useDados(async () => ({ ...(await buscarLeitura(loja.id, true)), numeros: await numerosDaLoja(loja.id).catch(() => null) }), [loja.id]);
   const [texto, setTexto] = useState<string | null>(null);
@@ -142,9 +142,11 @@ function Editor({ loja, aoPublicar }: { loja: Loja; aoPublicar: () => void }) {
   const zap = (loja.whatsapp ?? "").replace(/\D/g, "").replace(/^55/, "");
 
   return (
-    <div className="card" style={{ flex: 1, minWidth: 0 }}>
+    // Começou a escrever no texto: a lista lateral recolhe e o editor ocupa a largura toda.
+    <div className="card" style={{ flex: 1, minWidth: 0 }} onFocusCapture={(e) => { if ((e.target as HTMLElement).tagName === "TEXTAREA") aoEntrar?.(); }}>
+      {nav}
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-        <h2 style={{ margin: 0 }}>{exibirLoja(loja.loja)}</h2>
+        <h2 style={{ margin: 0, fontSize: nav ? "var(--fs-tela)" : undefined }}>{exibirLoja(loja.loja)}</h2>
         <span className={`selo ${publicada ? "feito" : "espera"}`}>{publicada ? `publicada por ${publicada.autor_nome}` : dados.rascunho ? "rascunho" : "ainda sem rascunho"}</span>
       </div>
       {n && (
@@ -191,6 +193,8 @@ export default function Leituras() {
   const [escolhida, setEscolhida] = useState<string | null>(null);
   const [montando, setMontando] = useState("");
   const [aba, setAba] = useState<"resumo" | "loja">("resumo");
+  // Editando uma loja: a lista lateral recolhe; "Voltar para a lista" devolve a lista ao lado do rascunho.
+  const [focado, setFocado] = useState(false);
   if (!dados) return <Carregando />;
   const { lojas, situacao } = dados;
   const atual = lojas.find((l) => l.id === escolhida) ?? lojas.find((l) => !situacao(l.id).txt.includes("publicad")) ?? lojas[0];
@@ -209,7 +213,7 @@ export default function Leituras() {
         <button type="button" className={`btn ${aba === "resumo" ? "p" : "s"} peq`} onClick={() => setAba("resumo")}>Resumo da semana</button>
         <button type="button" className={`btn ${aba === "loja" ? "p" : "s"} peq`} onClick={() => setAba("loja")}>Loja por loja</button>
       </div>
-      {aba === "resumo" ? <Resumo dados={dados} recarregar={recarregar} aoEditar={(id) => { setEscolhida(id); setAba("loja"); }} /> : <>
+      {aba === "resumo" ? <Resumo dados={dados} recarregar={recarregar} aoEditar={(id) => { setEscolhida(id); setAba("loja"); setFocado(true); }} /> : <>
       <div className="linha mb" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
         <span className="mudo">{publicadas} de {lojas.length} publicadas</span>
         <button type="button" className="btn s peq" onClick={async () => {
@@ -219,19 +223,38 @@ export default function Leituras() {
         {montando && <small className="mudo">{montando}</small>}
       </div>
       {!lojas.length ? <div className="card mudo">Nenhuma loja no acompanhamento.</div> : (
+        focado && atual ? (() => {
+          const i = lojas.findIndex((l) => l.id === atual.id);
+          const ant = lojas[(i - 1 + lojas.length) % lojas.length];
+          const prox = lojas[(i + 1) % lojas.length];
+          return (
+            <Editor key={atual.id} loja={atual} aoPublicar={proxima} nav={
+              <div className="linha entre mb leitura-nav" style={{ gap: 8, flexWrap: "wrap", paddingBottom: 10, borderBottom: "1px solid var(--line)" }}>
+                <button type="button" className="btn s peq" onClick={() => setFocado(false)}>← Voltar para a lista</button>
+                {lojas.length > 1 && (
+                  <div className="linha" style={{ gap: 6, alignItems: "center" }}>
+                    <button type="button" className="btn s peq" onClick={() => setEscolhida(ant.id)} title={exibirLoja(ant.loja)}>‹ Anterior</button>
+                    <small className="mudo">{i + 1} de {lojas.length}</small>
+                    <button type="button" className="btn s peq" onClick={() => setEscolhida(prox.id)} title={exibirLoja(prox.loja)}>Próxima loja ›</button>
+                  </div>
+                )}
+              </div>
+            } />
+          );
+        })() :
         <div className="linha" style={{ gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
           <div className="card" style={{ width: 280, padding: 8 }}>
             {lojas.map((l) => {
               const s = situacao(l.id);
               return (
-                <button key={l.id} type="button" onClick={() => setEscolhida(l.id)} className="linha entre"
+                <button key={l.id} type="button" onClick={() => { setEscolhida(l.id); setFocado(true); }} className="linha entre"
                   style={{ width: "100%", gap: 8, padding: "10px 12px", borderRadius: 10, border: 0, textAlign: "left", cursor: "pointer", background: atual?.id === l.id ? "var(--line)" : "transparent", fontWeight: atual?.id === l.id ? 700 : 400, color: "inherit", font: "inherit" }}>
                   <span>{exibirLoja(l.loja)}</span><span className={`selo ${s.cls}`} style={{ whiteSpace: "nowrap" }}>{s.txt}</span>
                 </button>
               );
             })}
           </div>
-          {atual && <Editor key={atual.id} loja={atual} aoPublicar={proxima} />}
+          {atual && <Editor key={atual.id} loja={atual} aoPublicar={proxima} aoEntrar={() => setFocado(true)} />}
         </div>
       )}
       </>}

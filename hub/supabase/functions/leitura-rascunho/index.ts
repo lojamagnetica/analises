@@ -35,13 +35,14 @@ function diasDeLoja(de: string, ate: string) {
 }
 const fimDoMes = (mes: string) => { const [a, m] = mes.split("-").map(Number); return new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10); };
 
-type Caixa = { dia: string; faturamento: number; vendas: number; pecas: number; vendedoras: { pessoa_id: string | null; nome: string; faturamento: number; vendas: number; pecas: number }[] | null; justificativa: string | null };
+type Caixa = { dia: string; faturamento: number; vendas: number; pecas: number; vendedoras: { pessoa_id: string | null; nome: string; faturamento: number; vendas: number; pecas: number; dono?: boolean }[] | null; justificativa: string | null };
 const BALDE = "relatorios";
 
 /** O time na semana: cada vendedora com venda, vendas, peças, P.A. e ticket. */
 function timeDa(l: Caixa[]) {
   const m = new Map<string, { nome: string; pessoa_id: string | null; faturamento: number; vendas: number; pecas: number; dias: number }>();
   for (const c of l) for (const v of c.vendedoras ?? []) {
+    if (v.dono) continue; // dono vende, mas fica fora do time (conta só no total da loja)
     const k = v.pessoa_id ?? v.nome;
     const x = m.get(k) ?? { nome: v.nome, pessoa_id: v.pessoa_id ?? null, faturamento: 0, vendas: 0, pecas: 0, dias: 0 };
     x.faturamento += Number(v.faturamento) || 0; x.vendas += Number(v.vendas) || 0; x.pecas += Number(v.pecas) || 0; x.dias++;
@@ -198,7 +199,7 @@ async function numeros(admin: SupabaseClient, portalId: string, semanaFixa?: str
     }
     const fat = l.reduce((s, c) => s + Number(c.faturamento), 0), vendas = l.reduce((s, c) => s + Number(c.vendas), 0), pecas = l.reduce((s, c) => s + Number(c.pecas), 0);
     const porVendedora: Record<string, number> = {};
-    l.forEach((c) => (c.vendedoras ?? []).forEach((v) => { porVendedora[v.nome] = (porVendedora[v.nome] ?? 0) + Number(v.faturamento); }));
+    l.forEach((c) => (c.vendedoras ?? []).filter((v) => !v.dono).forEach((v) => { porVendedora[v.nome] = (porVendedora[v.nome] ?? 0) + Number(v.faturamento); }));
     return { faturamento: Math.round(fat), vendas, pecas, ticket: vendas ? Math.round(fat / vendas) : null, pa: vendas ? +(pecas / vendas).toFixed(2) : null,
       dias_lancados: new Set(l.map((c) => c.dia)).size, dias_de_loja: diasDeLoja(de, ate),
       por_dia: l.map((c) => ({ dia: c.dia, faturamento: Math.round(Number(c.faturamento)), vendas: Number(c.vendas), pecas: Number(c.pecas) })), por_vendedora: porVendedora,

@@ -138,6 +138,7 @@ export async function numerosDaSemana(portalId: string, loja: string, segunda: s
   const doPeriodo = todos.filter((c) => c.dia >= segunda && c.dia <= fim && (!loja || (c.loja ?? "") === loja));
   const por = new Map<string, { nome: string; fat: number; vendas: number; pecas: number }>();
   for (const c of doPeriodo) for (const v of c.vendedoras ?? []) {
+    if (v.dono) continue; // dono vende, mas fica fora da venda por vendedora
     const x = por.get(v.nome) ?? { nome: v.nome, fat: 0, vendas: 0, pecas: 0 };
     x.fat += v.faturamento; x.vendas += v.vendas; x.pecas += v.pecas; por.set(v.nome, x);
   }

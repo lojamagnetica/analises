@@ -44,7 +44,7 @@ export async function desfazerConferencia(portalId: string, tipo: TipoEnvio, per
 export function ranking(lista: Pick<Caixa, "vendedoras">[]) {
   const t = new Map<string, { nome: string; faturamento: number; vendas: number; pecas: number }>();
   for (const c of lista) for (const v of c.vendedoras ?? []) {
-    if (!v.pessoa_id) continue;
+    if (!v.pessoa_id || v.dono) continue; // dono vende, mas não entra no ranking
     const a = t.get(v.pessoa_id) ?? { nome: v.nome, faturamento: 0, vendas: 0, pecas: 0 };
     a.faturamento += v.faturamento; a.vendas += v.vendas; a.pecas += v.pecas; a.nome = v.nome;
     t.set(v.pessoa_id, a);

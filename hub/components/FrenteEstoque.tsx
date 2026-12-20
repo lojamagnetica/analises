@@ -5,7 +5,9 @@ import { EmAtualizacao } from "@/components/EmAtualizacao";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Carregando, useDados, useHub, useLojaFocoDe } from "@/lib/hub";
-import { moeda } from "@/lib/formato";
+import { hoje, moeda } from "@/lib/formato";
+import { CampeoesPorCategoria } from "@/components/CampeoesPorCategoria";
+import { somarDias } from "@/lib/acoes-mes";
 import { buscarEstoqueDetalhe } from "@/lib/frentes";
 import { fraseEmLeitura } from "@/lib/numeros-calculo";
 import { FRENTES } from "@/lib/fontes";
@@ -99,9 +101,10 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
           : <p className="mudo" style={{ margin: "4px 0 0" }}>{!d.temDetalhe ? "Falta o relatório de vendas por produto no Fechamento de caixa para saber o que parou." : "O detalhe de vendas por produto ainda não cobre 60 dias. Os parados aparecem quando cobrir."}</p>}
         </div>
         <div>
-          <b>Campeões</b> <small className="mudo">mais vendidos em 30 dias</small> <EmAtualizacao portalId={portalId} superficie="campeoes_ranking" />
-          {d.campeoes.length ? <ol className="lista-curta">{d.campeoes.slice(0, 8).map((c) => <li key={c.produto}>{c.produto} <small className="mudo">· {c.quantidade} un. · {moeda(c.valor)}</small></li>)}</ol>
-            : <p className="mudo" style={{ margin: "4px 0 0" }}>Aparecem quando o relatório de vendas por produto entrar no Fechamento de caixa.</p>}
+          {/* Regra universal: campeões por categoria, em peças (nunca por item). */}
+          <CampeoesPorCategoria portalId={portalId} loja={loja} de={somarDias(hoje(), -30)} ate={hoje()} periodo="Mais vendidos em 30 dias"
+            titulo={<><b>Campeões</b> <EmAtualizacao portalId={portalId} superficie="campeoes_ranking" /></>}
+            semDado="Aparecem quando o relatório de vendas por produto entrar no Fechamento de caixa." />
         </div>
       </div>
     </section>

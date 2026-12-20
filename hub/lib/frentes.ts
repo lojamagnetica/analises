@@ -7,7 +7,7 @@ import { hoje, moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
-import { campeoes, detalheCobre, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+import { detalheCobre, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
 const sb = () => supabaseBrowser();
 const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -98,12 +98,11 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
         ? ` Entre os ${p.produtosLidos} produtos de maior valor lidos do relatório (${Math.round(p.cobertura * 100)}% das peças), ${p.lista.length} ${p.lista.length === 1 ? "está parado e soma" : "estão parados e somam"} ${moeda(p.soma)}.`
         : ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}.`;
     }
-    const camp = itens.data?.length ? campeoes(itens.data as ItemVendido[], hj, 30, 1)[0] : null;
     cards.push(est.valor != null ? {
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: fontes.estoque.estado === "sem_fonte" ? "automatico" : fontes.estoque.estado,
       numero: moeda(est.valor),
       frase: `${est.base === "custo" ? "A custo" : "A preço de venda"}${est.meses != null ? ` = ${meses(est.meses)} ${est.meses >= 1.5 ? "meses" : "mês"} de venda` : ""}.${est.variacao != null ? ` ${est.variacao < 0 ? "Caiu" : "Subiu"} ${moeda(Math.abs(est.variacao))} desde a foto anterior.` : ""}${parTxt}${lendo}`,
-      detalhe: [`Foto de ${est.data?.split("-").reverse().join("/")}${(fotosE.fotos[0]?.lojas.length ?? 0) > 1 ? ` (${fotosE.fotos[0].lojas.map((x) => `${x.loja} ${x.data.split("-").reverse().slice(0, 2).join("/")}`).join(", ")})` : ""}`, camp ? `Campeão do mês: ${camp.produto}` : ""].filter(Boolean).join(" · "),
+      detalhe: [`Foto de ${est.data?.split("-").reverse().join("/")}${(fotosE.fotos[0]?.lojas.length ?? 0) > 1 ? ` (${fotosE.fotos[0].lojas.map((x) => `${x.loja} ${x.data.split("-").reverse().slice(0, 2).join("/")}`).join(", ")})` : ""}`].filter(Boolean).join(" · "),
     } : ult ? {
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: "manual", manual: true,
       numero: moeda(Number(ult.valor)), frase: `Número dado à mão na semana de ${ult.semana.split("-").reverse().join("/")}${venda.media ? ` = ${meses(Number(ult.valor) / venda.media)} meses de venda` : ""}.${lendo}`,
@@ -210,7 +209,7 @@ export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhid
     const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").in("foto_id", lista[0].ids);
     par = parados((pos ?? []) as Posicao[], vendidos, hj, 60, lista[0].pecas ?? null);
   }
-  return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, foto: lista[0] ?? null, emLeitura: corte > 0 ? [] : fotos.emLeitura, manual: manual[0] ?? null, media: venda.media, parados: par, campeoes: vendidos.length ? campeoes(vendidos, hj, 30, 10) : [], temDetalhe: vendidos.length > 0,
+  return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, foto: lista[0] ?? null, emLeitura: corte > 0 ? [] : fotos.emLeitura, manual: manual[0] ?? null, media: venda.media, parados: par, temDetalhe: vendidos.length > 0,
     historico, vendoAnterior: corte > 0, envios, porLojaPede: daLoja == null };
 }
 

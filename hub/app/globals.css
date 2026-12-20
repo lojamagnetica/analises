@@ -1263,3 +1263,12 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 .selo-atualizacao-giro{display:inline-block;font-size:1.1em;animation:selo-gira 2.4s linear infinite}
 @keyframes selo-gira{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.selo-atualizacao-giro{animation:none}}
+
+/* Itens para ajustar (área interna da equipe): campos do item, saídas e linha do tempo com as correções em laranja. */
+.ajustar-campos{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:var(--fs-apoio);margin-bottom:10px}
+.ajustar-campos small{display:block;font-size:var(--fs-legenda)}
+.ajustar-saidas{border-top:1px solid var(--line);padding-top:10px}
+.ajustar-tempo{margin:6px 0 0;padding-left:18px;font-size:var(--fs-apoio)}
+.ajustar-tempo li{margin:3px 0}
+.ajustar-tempo li.correcao{color:#FF5A1F;font-weight:600}
+:root:not([data-theme="dark"]) .ajustar-tempo li.correcao{color:#D9481A}

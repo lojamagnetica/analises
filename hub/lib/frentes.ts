@@ -51,14 +51,21 @@ export async function numerosDeVenda(portalId: string, loja?: string) {
   return { vm, media: mediaMensal(caixa, hj), crediarioMes, temCaixa: caixa.length > 0, plano };
 }
 
-export async function buscarFrentes(portalId: string): Promise<Card[]> {
+/** Filtro da loja marcada (linhas sem loja valem para as duas: são da empresa). */
+// deno-lint-ignore no-explicit-any
+function porLoja<Q extends { or: (f: string) => Q }>(q: Q, loja: string): Q {
+  return loja ? q.or(`loja.eq."${loja}",loja.is.null,loja.eq.""`) : q;
+}
+
+/** loja: a loja marcada no seletor (vazio = a empresa inteira). Todos os números da frente seguem a mesma loja. */
+export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]> {
   const hj = hoje();
   const [fontes, venda, fotosE, fotosC, itens, posts, manualE, manualC, medida] = await Promise.all([
-    buscarFontes(portalId), numerosDeVenda(portalId),
-    buscarEstoqueVigente(portalId),
-    sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId).order("data", { ascending: false }).limit(8),
-    sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId).gte("dia", dias(hj, -90)).limit(5000),
-    sb().from("loja_posts").select("data, status").eq("portal_id", portalId).gte("data", dias(hj, -6)).lte("data", hj),
+    buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined),
+    buscarEstoqueVigente(portalId, loja),
+    porLoja(sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId), loja).order("data", { ascending: false }).limit(8),
+    porLoja(sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId), loja).gte("dia", dias(hj, -90)).limit(5000),
+    porLoja(sb().from("loja_posts").select("data, status").eq("portal_id", portalId), loja).gte("data", dias(hj, -6)).lte("data", hj),
     buscarManual(portalId, "estoque"), buscarManual(portalId, "crediario"), medidaCrediarioDoFoco(portalId).catch(() => "regra_5" as const),
   ]);
   const cards: Card[] = [];
@@ -141,12 +148,12 @@ export async function buscarFrentes(portalId: string): Promise<Card[]> {
 }
 
 /** Frente Estoque: a foto mais recente, os parados e os campeões (para a página Estoque). */
-export async function buscarEstoqueDetalhe(portalId: string) {
+export async function buscarEstoqueDetalhe(portalId: string, loja = "") {
   const hj = hoje();
   const [fontes, venda, fotos, itens, manual] = await Promise.all([
-    buscarFontes(portalId), numerosDeVenda(portalId),
-    buscarEstoqueVigente(portalId),
-    sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId).gte("dia", dias(hj, -90)).limit(5000),
+    buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined),
+    buscarEstoqueVigente(portalId, loja),
+    porLoja(sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId), loja).gte("dia", dias(hj, -90)).limit(5000),
     buscarManual(portalId, "estoque"),
   ]);
   const lista = fotos.fotos;
@@ -161,10 +168,10 @@ export async function buscarEstoqueDetalhe(portalId: string) {
 }
 
 /** Frente Crediário: a foto mais recente e quem está em atraso (para a página Clientes). */
-export async function buscarCrediario(portalId: string) {
+export async function buscarCrediario(portalId: string, loja = "") {
   const [fontes, venda, fotos, manual, medida] = await Promise.all([
-    buscarFontes(portalId), numerosDeVenda(portalId),
-    sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId).order("data", { ascending: false }).limit(8),
+    buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined),
+    porLoja(sb().from("loja_crediario_foto").select("data, a_receber, vencido_1_30, vencido_31_60, vencido_60, recebido_semana, atrasados").eq("portal_id", portalId), loja).order("data", { ascending: false }).limit(8),
     buscarManual(portalId, "crediario"), medidaCrediarioDoFoco(portalId).catch(() => "regra_5" as const),
   ]);
   const lista = (fotos.data ?? []) as FotoCrediario[];

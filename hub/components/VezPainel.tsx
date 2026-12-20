@@ -212,7 +212,13 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
             <div style={{ fontSize: "var(--fs-numero-p)", fontWeight: 700 }}>{brl(d.suas)}</div>
             <div className="mudo">vendidos por você no mês · tudo soma na meta da loja</div>
           </div>
-        ) : <p className="mudo">A sua meta do mês aparece aqui quando a gestora definir.</p>}
+        ) : (
+          // Sem meta definida, os números do mês aparecem do mesmo jeito (vêm do caixa lançado).
+          <div style={{ marginTop: 10 }}>
+            <div style={{ fontSize: "var(--fs-numero-p)", fontWeight: 700 }}>{brl(d.suas)}</div>
+            <div className="mudo">vendidos por você no mês{p.mes?.vendas ? ` · ${p.mes.vendas} ${p.mes.vendas === 1 ? "venda" : "vendas"}` : ""} · a sua meta aparece aqui quando a gestora definir</div>
+          </div>
+        )}
         {motivoMsg && <p style={{ margin: "10px 0 0", fontWeight: 700 }}>{motivoMsg}</p>}
         {d.daLoja && d.suas > 0 && <p className="mudo" style={{ margin: "6px 0 0", fontSize: "var(--fs-texto-p)" }}>Suas vendas no mês: <b>{brl(d.suas)}</b></p>}
         <Barra rotulo="P.A." valor={d.pa} meta={p.mural.pa} texto={d.pa === null ? "" : n1(d.pa)} />

@@ -9,7 +9,7 @@ import { RelatoriosGestao } from "@/components/RelatoriosGestao";
 import { RankingVendedoras } from "@/components/RankingVendedoras";
 import { DerivadosDoCaixa } from "@/components/DerivadosDoCaixa";
 import { ArquivosDaSemana } from "@/components/ArquivosDoCaixa";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
 import { daLoja, diaDaSemana, fimDoMes, fmtPa, indicadores, mesDeHoje, nomeMes, somar, somarMes, somarVendedoras } from "@/lib/caixa";
 import { maisVendidosDoPeriodo } from "@/lib/caixa-itens";
@@ -94,16 +94,16 @@ function Quadro({ titulo, lista }: { titulo: string; lista: Awaited<ReturnType<t
 export default function Envios() {
   const { portal, lojaTravada, vendedora, soCaixa } = usePortal();
   const lojas = lojaTravada ? [lojaTravada] : portal.lojas ?? [];
-  const [lojaSel, setLoja] = useState(lojaTravada);
-  // Acesso travado numa loja (vendedora): sempre a loja dela, mesmo se a trava chegou depois de a página abrir.
-  const loja = lojaTravada || lojaSel;
+  // A loja é a do seletor do topo (uma fonte só para o portal inteiro); acesso travado numa loja: sempre a dela.
+  const [lojaFoco, setLoja] = useLojaFoco();
+  const loja = lojaTravada || lojaFoco;
   const { de, ate } = semanaDoDia(hoje());
   const mesFechado = somarMes(mesDeHoje(), -1);
   const { dados } = useDados(async () => ({
     semana: await buscarCaixaPeriodo(portal.id, de, ate),
     mes: await buscarCaixaPeriodo(portal.id, `${mesFechado}-01`, fimDoMes(mesFechado)),
-    top: await maisVendidosDoPeriodo(portal.id, de, ate, lojaTravada),
-  }), [portal.id, de, ate, mesFechado, lojaTravada]);
+    top: await maisVendidosDoPeriodo(portal.id, de, ate, loja),
+  }), [portal.id, de, ate, mesFechado, loja]);
   if (!dados) return <Carregando />;
   const semana = dados.semana.filter((c) => daLoja(c, loja));
   const mes = dados.mes.filter((c) => daLoja(c, loja));
@@ -155,7 +155,7 @@ export default function Envios() {
       {!vendedora && <DerivadosDoCaixa portalId={portal.id} mes={mesDeHoje()} loja={lojas.length > 1 ? loja || lojas[0] : ""} />}
 
       {portal.sem_relatorios && <p className="aviso ok mt">A sua loja não tem relatórios do sistema: o caixa da semana já basta para a sua análise. Se tiver algum relatório, pode subir abaixo.</p>}
-      <div className="mt" id="relatorios"><RelatoriosGestao portalId={portal.id} lojas={lojas} soEnviar={vendedora} /></div>
+      <div className="mt" id="relatorios"><RelatoriosGestao portalId={portal.id} lojas={loja ? [loja] : lojas} soEnviar={vendedora} /></div>
 
       <div className="card mb">
         <h3 style={{ margin: 0 }}>O mês que fechou · {nomeMes(mesFechado)}</h3>

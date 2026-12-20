@@ -126,7 +126,13 @@ export function metasDasPessoas(d: Partial<DadosPlano>, pessoas: { id: string; l
   const grupos = new Map<string, string[]>();
   for (const p of pessoas) { const k = p.loja && nomes.has(p.loja) ? p.loja : ""; grupos.set(k, [...(grupos.get(k) ?? []), p.id]); }
   const out: Record<string, number> = {};
-  for (const [k, ids] of grupos) Object.assign(out, metasDoTime(metaDoPlano(d, k), ids, d.metas));
+  // Com meta por loja, quem não tem loja no cadastro (trabalha nas duas, apoio) não divide a meta da empresa inteira:
+  // só tem meta se ela foi combinada no plano (ajuste por pessoa).
+  const porLoja = [...nomes].some((c) => !CANAIS_DE_VENDA.includes(c));
+  for (const [k, ids] of grupos) {
+    if (k === "" && porLoja) { for (const id of ids) if (d.metas?.[id] != null) out[id] = d.metas[id]; continue; }
+    Object.assign(out, metasDoTime(metaDoPlano(d, k), ids, d.metas));
+  }
   return out;
 }
 

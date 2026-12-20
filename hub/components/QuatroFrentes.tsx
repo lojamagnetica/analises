@@ -4,7 +4,7 @@
 // Nunca zero falso: sem fonte, a frente mostra o caminho de ativação.
 import Link from "next/link";
 import { Icone } from "@/components/Icone";
-import { Carregando, useDados } from "@/lib/hub";
+import { Carregando, useDados, useLojaFocoDe } from "@/lib/hub";
 import { buscarFrentes, type Card } from "@/lib/frentes";
 import { AJUDA_ESTADO, NOME_ESTADO, type EstadoFonte } from "@/lib/fontes";
 
@@ -15,7 +15,9 @@ export function SeloFonte({ estado }: { estado: EstadoFonte }) {
 }
 
 export function QuatroFrentes({ portalId, comoLoja = false }: { portalId: string; comoLoja?: boolean }) {
-  const { dados: r } = useDados(() => buscarFrentes(portalId).catch((e: Error) => e.message), [portalId]);
+  // A loja marcada no seletor manda na frente inteira (na visão da equipe, sem seletor, vale a empresa).
+  const loja = useLojaFocoDe(portalId);
+  const { dados: r } = useDados(() => buscarFrentes(portalId, loja).catch((e: Error) => e.message), [portalId, loja]);
   if (r == null) return <Carregando />;
   if (typeof r === "string") return <div className="aviso">Não deu para montar os números agora. Atualize a página.</div>;
   return (

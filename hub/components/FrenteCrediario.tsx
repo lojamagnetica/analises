@@ -2,7 +2,7 @@
 
 // Frente Crediário (a receber, vencido por faixa, recebido na semana, quem está em atraso), alimentada pelo relatório de contas a receber.
 import Link from "next/link";
-import { Carregando, useDados } from "@/lib/hub";
+import { Carregando, useDados, useLojaFocoDe } from "@/lib/hub";
 import { moeda } from "@/lib/formato";
 import { buscarCrediario } from "@/lib/frentes";
 import { SeloFonte } from "@/components/QuatroFrentes";
@@ -10,7 +10,8 @@ import { SeloFonte } from "@/components/QuatroFrentes";
 const zap = (n: string) => { const d = n.replace(/\D/g, ""); return d.length >= 10 ? `https://wa.me/${d.startsWith("55") ? d : `55${d}`}` : null; };
 
 export function FrenteCrediario({ portalId }: { portalId: string }) {
-  const { dados: d } = useDados(() => buscarCrediario(portalId), [portalId]);
+  const loja = useLojaFocoDe(portalId);
+  const { dados: d } = useDados(() => buscarCrediario(portalId, loja), [portalId, loja]);
   if (!d) return <Carregando />;
   if (d.fonte.estado === "nao_se_aplica") return null;
   const r = d.resumo;

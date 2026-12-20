@@ -65,8 +65,8 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     buscarAtalhosVistos(o.portalId).catch(() => ({} as Record<string, string>)),
     sb().from("reunioes").select("titulo, data, meet_url, selecionar").eq("portal_id", o.portalId).gte("data", new Date().toISOString()).neq("selecionar", "Adiado").order("data").limit(1).maybeSingle()
       .then((r) => (r.data ?? null) as { titulo: string; data: string; meet_url: string | null } | null),
-    buscarEstoqueDetalhe(o.portalId).catch(() => null),
-    buscarCrediario(o.portalId).catch(() => null),
+    buscarEstoqueDetalhe(o.portalId, o.loja).catch(() => null),
+    buscarCrediario(o.portalId, o.loja).catch(() => null),
   ]);
   // Preço médio do estoque: o relatório mais recente manda; o digitado nos Dados da loja só vale sem relatório.
   const fotoE = await buscarFotoEstoque(o.portalId, o.loja).catch(() => null);

@@ -2,7 +2,7 @@
 
 // Frente Estoque (número de cabeça, parados e campeões), alimentada pelos relatórios que a loja já manda.
 import Link from "next/link";
-import { Carregando, useDados } from "@/lib/hub";
+import { Carregando, useDados, useLojaFocoDe } from "@/lib/hub";
 import { moeda } from "@/lib/formato";
 import { buscarEstoqueDetalhe } from "@/lib/frentes";
 import { fraseEmLeitura } from "@/lib/numeros-calculo";
@@ -13,7 +13,8 @@ import { SeloFonte } from "@/components/QuatroFrentes";
 const centavos = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export function FrenteEstoque({ portalId }: { portalId: string }) {
-  const { dados: d } = useDados(() => buscarEstoqueDetalhe(portalId), [portalId]);
+  const loja = useLojaFocoDe(portalId);
+  const { dados: d } = useDados(() => buscarEstoqueDetalhe(portalId, loja), [portalId, loja]);
   if (!d) return <Carregando />;
   if (d.fonte.estado === "nao_se_aplica") return null;
   const r = d.resumo;

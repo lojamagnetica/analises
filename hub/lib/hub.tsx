@@ -351,6 +351,14 @@ export function useLojaFoco(obrigatoria = false): [string, (l: string) => void] 
   return [lojaFoco || (obrigatoria ? lojas[0] : ""), escolherLoja];
 }
 
+/** A loja marcada no seletor, só quando o bloco é do portal aberto (na visão da equipe, o mesmo bloco mostra outra
+ *  loja: lá vale a empresa inteira, nunca a loja marcada de outro portal). */
+export function useLojaFocoDe(portalId: string): string {
+  const { portal } = useHub();
+  const [loja] = useLojaFoco();
+  return portal?.id === portalId ? loja : "";
+}
+
 /** Para páginas da equipe. A casca do Hub só mostra essas páginas para a equipe. */
 export function useEquipe() {
   return useHub();
@@ -411,6 +419,11 @@ export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { 
 export function useDados<T>(buscar: () => Promise<T>, deps: unknown[]) {
   const [dados, setDados] = useState<T | null>(null);
   const [versao, setVersao] = useState(0);
+  // Mudou o filtro (loja, mês, pessoa): os dados antigos saem da tela NA HORA, para a visão anterior (ex.: as duas lojas)
+  // nunca aparecer no meio da troca. Recarregar (versao) mantém o que está na tela até chegar o novo.
+  const chave = deps.map((d) => { if (d == null) return ""; if (typeof d !== "object") return String(d); try { return JSON.stringify(d); } catch { return "obj"; } }).join("\u0001");
+  const [chaveDos, setChaveDos] = useState(chave);
+  if (chave !== chaveDos) { setChaveDos(chave); setDados(null); }
   useEffect(() => {
     let vivo = true;
     buscar().then((d) => { if (vivo) setDados(d); });

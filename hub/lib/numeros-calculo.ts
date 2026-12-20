@@ -55,7 +55,8 @@ export type FotoEstoque = { data: string; valor_custo: number | null; valor_vend
 export type ResumoEstoque = { valor: number | null; base: "custo" | "venda" | null; meses: number | null; variacao: number | null; data: string | null };
 /** Estoque hoje = R$ X = Y meses de venda. Meses pela venda (preço de venda) ou, sem ele, pelo custo (aproximado). */
 export function resumoEstoque(fotos: FotoEstoque[], vendaMediaMes: number | null): ResumoEstoque {
-  const [a, b] = [...fotos].sort((x, y) => y.data.localeCompare(x.data));
+  // Só vale a foto que trouxe valor (a custo ou a venda): um relatório só com peças não apaga o número da foto anterior.
+  const [a, b] = [...fotos].filter((f) => f.valor_custo != null || f.valor_venda != null).sort((x, y) => y.data.localeCompare(x.data));
   if (!a) return { valor: null, base: null, meses: null, variacao: null, data: null };
   const base = a.valor_custo != null ? "custo" : a.valor_venda != null ? "venda" : null;
   const valor = base === "custo" ? Number(a.valor_custo) : base === "venda" ? Number(a.valor_venda) : null;
@@ -82,7 +83,8 @@ export function estoqueVigente(todas: FotoComPartes[], loja = ""): { fotos: Foto
     : (chaves.some((c) => c) ? chaves.filter((c) => c) : [""]);
   const porLoja = usar.map((c) => {
     const daLoja = todas.filter((f) => k(f) === c).sort((a, b) => b.data.localeCompare(a.data));
-    const completas = daLoja.filter((f) => f.completa !== false);
+    // Foto sem valor (a custo nem a venda) não vira o número: só peças não apaga o estoque da foto anterior.
+    const completas = daLoja.filter((f) => f.completa !== false && (f.valor_custo != null || f.valor_venda != null));
     const atual = completas[0];
     const nova = daLoja.find((f) => f.completa === false && (!atual || f.data > atual.data));
     return { c, completas, nova };

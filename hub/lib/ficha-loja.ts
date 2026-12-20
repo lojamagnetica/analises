@@ -11,7 +11,7 @@ export type FichaLoja = {
   ficha: { foco_curto: string | null; resultado_n1: string | null; indicador: string | null; termometro: string | null; termometro_em: string | null; etapa: number | null; situacao: string | null; data_diagnostico: string | null } | null;
   acessos: { nome: string | null; email: string | null; ultimo_acesso: string | null; so_caixa: boolean }[];
   mes: { vendido: number; vendas: number; pecas: number; dias: number; meta: number | null };
-  proxima: { titulo: string; data: string } | null;
+  proxima: { titulo: string; data: string; hora_a_combinar?: boolean } | null;
   ultima: { titulo: string; data: string } | null;
   combinados: { id: string; texto: string; prazo: string | null; quem: string; status: string; impacta: boolean | null; excecao_camilla?: boolean }[];
   /** Combinados que o agente ou a importação deixaram em rascunho: a Camilla revisa antes de a loja ver. */
@@ -30,7 +30,7 @@ export async function buscarFicha(id: string): Promise<FichaLoja | null> {
     sb.from("perfis").select("nome, email, ultimo_acesso, so_caixa").eq("portal_id", id),
     sb.from("loja_caixa").select("faturamento, vendas, pecas").eq("portal_id", id).gte("dia", `${mes}-01`),
     sb.from("loja_plano_mes").select("dados").eq("portal_id", id).eq("mes", mes).maybeSingle(),
-    sb.from("reunioes").select("titulo, data, status").eq("portal_id", id).order("data"),
+    sb.from("reunioes").select("titulo, data, status, hora_a_combinar").eq("portal_id", id).order("data"),
     sb.from("loja_combinados").select("id, texto, prazo, quem, status, impacta, excecao_camilla").eq("portal_id", id).in("status", ["aberto", "rascunho"]).order("prazo", { ascending: true }),
     sb.from("equipe_lembretes").select("id, texto, quando").eq("portal_id", id).eq("feito", false).order("quando"),
     sb.from("loja_leituras").select("semana, publicada").eq("portal_id", id).order("semana", { ascending: false }).limit(1).maybeSingle(),

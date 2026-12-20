@@ -127,7 +127,8 @@ async function arquivosDaSemana(admin: SupabaseClient, portalId: string, de: str
       if (a.slot === "mais_vendidos" || a.slot === "lista_vendas") {
         // Regra universal: mais vendidos por CATEGORIA (peças, desempate R$), nunca por produto.
         const { data: cat } = await admin.rpc("campeoes_por_categoria", { p_portal: portalId, p_de: soma(ate, -35), p_ate: ate, p_loja: "" });
-        const top = ((cat?.categorias ?? []) as { categoria: string; pecas: number; valor: number }[]).slice(0, 20);
+        const cobre = !!cat && Number(cat.pecas_total) > 0 && ((cat.categorias ?? []) as { pecas: number }[]).reduce((t, x) => t + Number(x.pecas), 0) / Number(cat.pecas_total) >= 0.7;
+        const top = cobre ? ((cat?.categorias ?? []) as { categoria: string; pecas: number; valor: number }[]).slice(0, 20) : [];
         if (top.length) produtos = `\nCategorias que mais venderam nos 35 dias até ${dm(ate)} (categoria · peças · R$): ${top.map((t) => `${t.categoria} · ${t.pecas} · ${Math.round(t.valor)}`).join("; ")}`;
       }
       blocos.push({ type: "text", text: `Relatório: ${rotulo}. Já foi lido pelo Hub (arquivo grande): use os números organizados (estoque vigente e crediário abaixo${produtos ? ", produtos aqui" : ""}) e cite este relatório com a data.${produtos}` });
@@ -178,6 +179,8 @@ async function crediarioEConteudo(admin: SupabaseClient, portalId: string, de: s
     .eq("portal_id", portalId).lte("data", soma(ate, 1)).order("data", { ascending: false }).limit(60);
   // REGRA GERAL: os produtos vendidos vêm do caixa diário (detalhe de produtos do fechamento). Com eles, mais vendidos,
   // produtos do período e estoque por marca estão atendidos: a Leitura usa esses números e nunca pede esses relatórios.
+  // Só ranqueia com a maior parte das peças categorizada (mesmo piso da tela: 70%).
+  const cobreCat = (c: { categorias?: { pecas: number }[]; pecas_total?: number } | null) => !!c && (c.pecas_total ?? 0) > 0 && (c.categorias ?? []).reduce((t, x) => t + Number(x.pecas), 0) / Number(c.pecas_total) >= 0.7;
   const { data: catC } = await admin.rpc("campeoes_por_categoria", { p_portal: portalId, p_de: `${ate.slice(0, 7)}-01`, p_ate: ate, p_loja: "" });
   const { data: itC } = await admin.from("loja_itens_vendidos").select("produto, quantidade, valor, vendedora, marca, dia")
     .eq("portal_id", portalId).gte("dia", `${ate.slice(0, 7)}-01`).lte("dia", ate).or("arquivo.like.%/caixa_%,arquivo.like.tela:%").limit(8000);
@@ -191,7 +194,7 @@ async function crediarioEConteudo(admin: SupabaseClient, portalId: string, de: s
       if (x.marca) add(porMarca, String(x.marca), q, v);
     }
     const top = (m: Map<string, { pecas: number; valor: number }>, n: number) => [...m.entries()].sort((a, b) => b[1].valor - a[1].valor).slice(0, n).map(([k, a]) => ({ nome: k, pecas: a.pecas, valor: Math.round(a.valor) }));
-    produtos_caixa = { periodo: `${ate.slice(0, 7)}-01 a ${ate}`, dias: new Set(itC.map((x) => x.dia)).size, mais_vendidos_por_categoria: ((catC?.categorias ?? []) as unknown[]).slice(0, 20), pecas_sem_categoria: catC?.sem_categoria?.pecas ?? 0, por_vendedora: top(porVend, 15), por_marca: top(porMarca, 15) };
+    produtos_caixa = { periodo: `${ate.slice(0, 7)}-01 a ${ate}`, dias: new Set(itC.map((x) => x.dia)).size, mais_vendidos_por_categoria: cobreCat(catC) ? ((catC?.categorias ?? []) as unknown[]).slice(0, 20) : [], pecas_sem_categoria: catC?.sem_categoria?.pecas ?? 0, por_vendedora: top(porVend, 15), por_marca: top(porMarca, 15) };
   }
   // Mapa de fontes: o sistema da loja produz o detalhe de produto? Sem isso, é fonte parcial (nunca "faltou relatório").
   const { data: fp } = await admin.from("loja_fontes").select("estado").eq("portal_id", portalId).eq("frente", "produtos").maybeSingle();

@@ -22,7 +22,7 @@ import { CHAVE_RESULTADO, Carregando, useDados, useEquipe, type Portal } from "@
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ETAPAS, tituloMes, type Respostas } from "@/lib/conteudo";
 import { TituloMesPlano } from "@/components/TituloMesPlano";
-import { dataHora, haQuanto, isoParaLocal } from "@/lib/formato";
+import { dataHora, haQuanto, isoParaLocal, quandoReuniao } from "@/lib/formato";
 import { liberarTudo } from "@/lib/entrada";
 import {
   atualizarPortal, convidarPessoa, desligarPessoa, gerarLink, linkFixoVendedora, planoApagar, reuniaoApagar, reuniaoSalvar,
@@ -73,14 +73,18 @@ function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
   );
 }
 
-type Reuniao = { id: string; titulo: string; data: string; selecionar: string; status: string; gravacao_url: string | null; ata: string | null; meet_url: string | null };
+type Reuniao = { id: string; titulo: string; data: string; hora_a_combinar?: boolean; selecionar: string; status: string; gravacao_url: string | null; ata: string | null; meet_url: string | null };
 
 function CamposReuniao({ r }: { r?: Reuniao }) {
   return (
     <>
       <div className="grade g2" style={{ gap: 12 }}>
         <div><label className="rotulo">Tema</label><input type="text" name="titulo" defaultValue={r?.titulo ?? ""} /></div>
-        <div><label className="rotulo">Data e hora (Recife)</label><input type="datetime-local" name="data" required={!r} defaultValue={r ? isoParaLocal(r.data) : ""} /></div>
+        {/* A hora pode ficar em branco: a reunião salva só com a data e aparece como "horário a combinar". */}
+        <div className="linha" style={{ gap: 8, alignItems: "flex-end" }}>
+          <div style={{ flex: 1 }}><label className="rotulo">Data</label><input type="date" name="dia" required={!r} defaultValue={r ? isoParaLocal(r.data).slice(0, 10) : ""} /></div>
+          <div style={{ flex: 1 }}><label className="rotulo">Hora (Recife) · em branco = a combinar</label><input type="time" name="hora" defaultValue={r && !r.hora_a_combinar ? isoParaLocal(r.data).slice(11, 16) : ""} /></div>
+        </div>
         <div>
           <label className="rotulo">Selecionar</label>
           <select name="selecionar" defaultValue={r?.selecionar ?? "Pendente"}><option>Pendente</option><option>Adiado</option><option>Realizado</option></select>
@@ -468,7 +472,7 @@ function EditarPortal() {
         {erroReuniao && <div className="aviso mb">{erroReuniao}</div>}
         {dados.reunioes.map((r) => (
           <details key={r.id} className="marcar" style={{ display: "block" }}>
-            <summary style={{ cursor: "pointer", textTransform: "capitalize" }}>{dataHora(r.data)} · <b>{r.titulo}</b> · {r.selecionar}{r.gravacao_url ? " · ▶" : ""}</summary>
+            <summary style={{ cursor: "pointer" }}>{quandoReuniao(r)} · <b>{r.titulo}</b> · {r.selecionar}{r.gravacao_url ? " · ▶" : ""}</summary>
             <form action={async (f) => { try { await reuniaoSalvar(p.id, r.id, f); setErroReuniao(""); recarregar(); } catch (e) { setErroReuniao((e as Error).message); } }} className="mt">
               <CamposReuniao r={r} />
               <div className="linha mt"><button className="btn p peq" type="submit">Salvar</button></div>

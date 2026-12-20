@@ -4,7 +4,7 @@ import Link from "next/link";
 import { EncontroEditar } from "@/components/EncontroEditar";
 import { Carregando, useDados } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { dataHora } from "@/lib/formato";
+import { quandoReuniao } from "@/lib/formato";
 
 const loja = (p: unknown) => (Array.isArray(p) ? p[0]?.loja : (p as { loja?: string } | null)?.loja) ?? "";
 
@@ -12,7 +12,7 @@ const loja = (p: unknown) => (Array.isArray(p) ? p[0]?.loja : (p as { loja?: str
 export function ReunioesDasLojas() {
   const { dados } = useDados(async () => {
     const desde = new Date(Date.now() - 86_400_000).toISOString();
-    return (await supabaseBrowser().from("reunioes").select("id, titulo, data, selecionar, portal_id, portais(loja)").gte("data", desde).order("data").limit(100)).data ?? [];
+    return (await supabaseBrowser().from("reunioes").select("id, titulo, data, hora_a_combinar, selecionar, portal_id, portais(loja)").gte("data", desde).order("data").limit(100)).data ?? [];
   }, []);
   if (!dados) return <Carregando />;
   return (
@@ -25,7 +25,7 @@ export function ReunioesDasLojas() {
             {dados.length === 0 && <tr><td colSpan={5} className="mudo">Nenhuma reunião próxima.</td></tr>}
             {dados.map((r) => (
               <tr key={r.id}>
-                <td style={{ textTransform: "capitalize", whiteSpace: "nowrap" }}>{dataHora(r.data)}</td>
+                <td style={{ whiteSpace: "nowrap" }}>{quandoReuniao(r)}</td>
                 <td><b>{loja(r.portais)}</b></td>
                 <td>{r.titulo}</td>
                 <td><span className={`selo ${r.selecionar === "Realizado" ? "feito" : r.selecionar === "Adiado" ? "espera" : "alerta"}`}>{r.selecionar}</span></td>

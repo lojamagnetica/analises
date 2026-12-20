@@ -137,6 +137,23 @@ export async function liberarArea(portalId: string, area: string) {
 /** Que frente do mapa de fontes alimenta cada área (área sem fonte não é liberada). */
 export const FRENTE_DA_AREA: Record<string, ("vendas" | "estoque" | "clientes")[]> = { gestao: ["vendas"], estoque: ["estoque"], clientes: ["clientes"] };
 
+/** O estado da área COMO VALE NO PORTAL (regra única da ficha e do portal): com cadeado (portais.menu_trancado),
+ *  a área está fechada para a loja, qualquer que seja o estado gravado; sem cadeado, vale o estado. */
+export function estadoNoPortal(e: Pick<AreaEstado, "area" | "estado">, trancados: string[]): { rotulo: string; aberta: boolean; cadeado: boolean } {
+  if (trancados.includes(e.area)) return { rotulo: "Com cadeado (a loja vê bloqueada)", aberta: false, cadeado: true };
+  return { rotulo: NOME_ESTADO_AREA[e.estado], aberta: e.estado === "liberada", cadeado: false };
+}
+
+/** Tira o cadeado de uma área já liberada (a ficha e o portal passam a dizer "Liberada"). Confere o retorno. */
+export async function tirarCadeado(portalId: string, area: string) {
+  const { data: p, error: e1 } = await sb().from("portais").select("menu_trancado").eq("id", portalId).maybeSingle();
+  if (e1) throw new Error(e1.message);
+  const lista = ((p?.menu_trancado ?? []) as string[]).filter((x) => x !== area);
+  const { data, error } = await sb().from("portais").update({ menu_trancado: lista }).eq("id", portalId).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não tirou o cadeado: nada mudou no banco.");
+}
+
 export async function buscarEstadosDaLoja(portalId: string): Promise<AreaEstado[]> {
   const { data, error } = await sb().from("loja_area_estado").select("portal_id, area, estado, evidencia, falta, falta_de, passo_loja").eq("portal_id", portalId);
   if (error) throw new Error(error.message);

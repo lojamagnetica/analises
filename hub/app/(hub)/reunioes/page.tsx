@@ -5,7 +5,7 @@ import { EncontroGrupo } from "@/components/EncontroGrupo";
 import { RascunhoReuniao } from "@/components/RascunhoReuniao";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { dataHora } from "@/lib/formato";
+import { quandoReuniao } from "@/lib/formato";
 import { chaveDia, hora } from "@/lib/agenda";
 
 // Como a loja vê cada reunião que já passou ("Adiado" no Hub = desmarcada no Google ou pela equipe).
@@ -13,7 +13,7 @@ const SELO_HIST: Record<string, [string, string]> = { Adiado: ["espera", "Desmar
 // Até 1h30 depois do horário a reunião continua em "Próximas" (com o botão de entrar).
 const DURACAO = 90 * 60_000;
 
-type Reuniao = { id: string; titulo: string; data: string; selecionar: string; gravacao_url: string | null; ata: string | null; meet_url: string | null };
+type Reuniao = { id: string; titulo: string; data: string; hora_a_combinar?: boolean; selecionar: string; gravacao_url: string | null; ata: string | null; meet_url: string | null };
 
 export default function Reunioes() {
   const { portal, equipe } = usePortal();
@@ -40,15 +40,16 @@ export default function Reunioes() {
       {proximas.length === 0 && <div className="card mb mudo">Nenhuma reunião marcada no momento.</div>}
       {proximas.map((r) => {
         const ini = new Date(r.data).getTime();
-        const acontecendo = ini <= agora;
+        // Horário a combinar: nunca "acontecendo agora" (a hora guardada é só um marcador).
+        const acontecendo = !r.hora_a_combinar && ini <= agora;
         const hojeTambem = chaveDia(r.data) === chaveDia(new Date());
         const link = linkDe(r);
         return (
           <div key={r.id} className="card card-borda mb linha entre" style={{ ["--c" as string]: hojeTambem ? "var(--red)" : "var(--purple)", gap: 10, flexWrap: "wrap" }}>
             <span>
               <b>{r.titulo || "Reunião individual"}</b>
-              <div style={{ textTransform: "capitalize" }}>
-                {acontecendo ? <b style={{ color: "var(--red)" }}>Acontecendo agora</b> : hojeTambem ? <b style={{ color: "var(--red)" }}>Hoje · {hora(r.data)}</b> : dataHora(r.data)}
+              <div>
+                {acontecendo ? <b style={{ color: "var(--red)" }}>Acontecendo agora</b> : hojeTambem ? <b style={{ color: "var(--red)" }}>Hoje · {r.hora_a_combinar ? "horário a combinar" : hora(r.data)}</b> : quandoReuniao(r)}
               </div>
             </span>
             {link
@@ -81,7 +82,7 @@ export default function Reunioes() {
                       </details>
                     )}
                   </td>
-                  <td style={{ textTransform: "capitalize", whiteSpace: "nowrap" }}>{dataHora(r.data)}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{quandoReuniao(r)}</td>
                   <td><span className={`selo ${selo}`}>{rotulo}</span></td>
                   <td>{r.gravacao_url ? <a href={r.gravacao_url} target="_blank" rel="noopener">▶ Assistir</a> : <span className="mudo">—</span>}</td>
                 </tr>

@@ -9,7 +9,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Titulo } from "@/components/Titulo";
 import { OQueAconteceu } from "@/components/OQueAconteceu";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
-import { dataCurta, dataHora, haQuanto, hoje, moeda } from "@/lib/formato";
+import { dataCurta, dataHora, haQuanto, hoje, moeda, quandoReuniao } from "@/lib/formato";
 import { buscarFicha } from "@/lib/ficha-loja";
 import { buscarLojas, linhaDoTempo } from "@/lib/contatos";
 import { linkZap } from "@/lib/cs";
@@ -148,7 +148,7 @@ function Ficha({ id }: { id: string }) {
           <FrasePessoas portalId={id} />
           <div className="grade g3 mb">
             <div className="kpi"><small>Vendas · peças</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{f.mes.vendas} · {f.mes.pecas}</b><small className="mudo">{f.mes.dias} dias de caixa lançados</small></div>
-            <div className="kpi"><small>Próxima reunião</small><b style={{ fontSize: "var(--fs-texto)" }}>{f.proxima ? dataHora(f.proxima.data) : "nenhuma marcada"}</b><small className="mudo">{f.proxima?.titulo ?? ""}</small></div>
+            <div className="kpi"><small>Próxima reunião</small><b style={{ fontSize: "var(--fs-texto)" }}>{f.proxima ? quandoReuniao(f.proxima) : "nenhuma marcada"}</b><small className="mudo">{f.proxima?.titulo ?? ""}</small></div>
             <div className="kpi"><small>Leitura da semana</small><b style={{ fontSize: "var(--fs-texto)" }}>{f.leitura ? (f.leitura.publicada ? "publicada" : "em rascunho") : "nenhuma"}</b><small className="mudo">{f.leitura ? `semana de ${dataCurta(f.leitura.semana)}` : ""}</small></div>
           </div>
           {f.ficha?.resultado_n1 && <div className="card mb"><small className="mudo">Resultado nº 1 (Contrato de Foco)</small><div>{f.ficha.resultado_n1}</div>{f.ficha.indicador && <small className="mudo">{f.ficha.indicador}</small>}</div>}
@@ -244,7 +244,7 @@ function Ficha({ id }: { id: string }) {
       {aba === "reunioes" && <ParaProximaReuniao portalId={id} proxima={f.proxima} mudou={atualizar} />}
       {aba === "reunioes" && (
         <div className="card">
-          <p style={{ marginTop: 0 }}>Última reunião: {f.ultima ? `${f.ultima.titulo} · ${dataCurta(f.ultima.data)}` : "nenhuma registrada"}. Próxima: {f.proxima ? `${f.proxima.titulo} · ${dataHora(f.proxima.data)}` : "nenhuma marcada"}.</p>
+          <p style={{ marginTop: 0 }}>Última reunião: {f.ultima ? `${f.ultima.titulo} · ${dataCurta(f.ultima.data)}` : "nenhuma registrada"}. Próxima: {f.proxima ? `${f.proxima.titulo} · ${quandoReuniao(f.proxima)}` : "nenhuma marcada"}.</p>
           <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
             <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/leitura")}>Leitura da semana</button>
             <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/consultoria/reunioes")}>Reuniões de gestão</button>

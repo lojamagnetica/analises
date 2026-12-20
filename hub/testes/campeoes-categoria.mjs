@@ -46,5 +46,17 @@ for (const [visao, sem] of [["Morena", false], ["Men", false], ["", false], ["Mo
   }
   await page.close();
 }
+// Pouca cobertura (3% das peças com categoria): nada de ranking, aviso com a porcentagem.
+{
+  const page = await browser.newPage({ viewport: { width: 1200, height: 1400 } });
+  await simular(page, { tabelas: structuredClone(l.tabelas), rpc: { campeoes_por_categoria: () => ({ categorias: [{ categoria: "Feminino", pecas: 2, valor: 1929.8 }, { categoria: "Short Fem", pecas: 2, valor: 869 }], sem_categoria: { pecas: 129, valor: 50000 }, pecas_total: 133 }) } });
+  await page.addInitScript((id) => { try { localStorage.setItem(`loja-foco:${id}`, ""); } catch {} }, l.portal);
+  await page.goto(`${BASE}/estoque/`);
+  await page.locator(".campeoes").first().waitFor({ timeout: 15000 });
+  await page.waitForTimeout(1500);
+  const t = await page.locator(".campeoes").first().innerText();
+  ok(/Categoria em leitura: só 3% das 133 peças/.test(t) && !/Feminino —/.test(t), "pouca cobertura: sem ranking, com a porcentagem");
+  await page.close();
+}
 await browser.close();
 console.log("campeoes-categoria: tudo certo");

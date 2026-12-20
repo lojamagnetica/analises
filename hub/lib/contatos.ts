@@ -77,7 +77,7 @@ export async function linhaDoTempo(portalId: string, comConversas: boolean): Pro
     const texto = [g.interno, cs.length ? `Para a Claudia acompanhar:\n${cs.map((t) => `- ${t}`).join("\n")}` : null].filter(Boolean).join("\n\n");
     if (texto) itens.push({ quando: g.data ? `${g.data}T12:00:00-03:00` : g.criado_em, tipo: "reuniao", titulo: `O que ficou da reunião (interno) · ${g.titulo ?? ""}`, texto });
   });
-  return itens.sort((a, b) => b.quando.localeCompare(a.quando));
+  return itens.sort((a, b) => (b.quando ?? "").localeCompare(a.quando ?? ""));
 }
 
 export type ContatoDoDia = Contato & { loja: string };

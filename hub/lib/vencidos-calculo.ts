@@ -31,7 +31,7 @@ export function calcularVencidos(e: EntradaVencidos): Vencido[] {
     const det = r.rascunho ? "resumo em rascunho, falta liberar" : r.selecionar === "Realizado" ? "sem resumo" : "ainda marcada como pendente e sem resumo";
     lista.push({ tipo: "reuniao", id: r.id, texto: r.titulo, desde: r.data.slice(0, 10), detalhe: det });
   }
-  return lista.sort((a, b) => a.desde.localeCompare(b.desde));
+  return lista.sort((a, b) => (a.desde ?? "").localeCompare(b.desde ?? ""));
 }
 
 /** "18 tarefas do plano, 5 combinados e 6 reuniões". */

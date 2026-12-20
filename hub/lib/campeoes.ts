@@ -6,6 +6,9 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 export type Categoria = { categoria: string; pecas: number; valor: number };
 export type Campeoes = { categorias: Categoria[]; sem_categoria: { pecas: number; valor: number }; pecas_total: number };
 
+/** Ranking só com a maior parte das peças vendidas categorizada (abaixo disso, o topo seria peça isolada). */
+export const COBERTURA_MINIMA = 0.7;
+
 export const LINHA_DA_FONTE = "Análise de números de peças por categoria";
 
 export async function buscarCampeoes(portalId: string, de: string, ate: string, loja = ""): Promise<Campeoes> {

@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
     const { data: k } = await admin.from("chaves_internas").select("valor").eq("nome", "diagnostico").maybeSingle();
     if (!k?.valor || k.valor.length < 32 || k.valor !== interno) return json({ erro: "chave interna inválida" }, 403);
     const corpo = await req.json().catch(() => ({})) as { registrar?: { id: string; destino: string }[]; copiar?: { de: string; para: string }[]; texto?: string;
-      dividir?: { id?: string; de?: string; destino: string; paginas?: number; linhas?: number } };
+      dividir?: { id?: string; de?: string; destino: string; paginas?: number; linhas?: number; lista?: boolean; data?: string } };
     const valido = (c: string) => /^[0-9a-f-]{36}\/[^.]/.test(c) && !c.includes("..");
     // { texto: caminho }: devolve o conteúdo de uma planilha CSV/TXT já guardada (para importar a carteira com conferência).
     if (corpo.texto) {
@@ -117,9 +117,12 @@ Deno.serve(async (req) => {
       const base = d.destino.replace(/\.[^./]+$/, "");
       const parte = (i: number, ext: string) => `${base}_parte${String(i + 1).padStart(2, "0")}.${ext}`;
       const portalId = d.destino.split("/")[0];
-      const naFila = (c: string) => admin.from("loja_relatorios_lidos").upsert({ arquivo: c, portal_id: portalId, tipo: "outro", legivel: true, motivo: `fila: aguardando leitura${d.data ? ` · data ${d.data}` : ""}`, linhas: 0, lido_em: new Date().toISOString() }, { onConflict: "arquivo", ignoreDuplicates: true });
+      const naFila = (c: string) => admin.from("loja_relatorios_lidos").upsert({ arquivo: c, portal_id: portalId, tipo: "outro", legivel: true, motivo: `fila: aguardando leitura${d.data ? ` · data ${d.data}` : ""}`, linhas: 0, lido_em: new Date().toISOString() }, { onConflict: "arquivo", ignoreDuplicates: !d.lista });
       // O original fica marcado como "lido em partes" (sai da fila de cortes).
-      const cortado = () => d.de ? admin.from("loja_relatorios_lidos").upsert({ arquivo: d.de, portal_id: portalId, tipo: "outro", legivel: true, motivo: "Grande demais para ler de uma vez: lido em partes (arquivos _parteNN).", linhas: 0, lido_em: new Date().toISOString() }) : Promise.resolve();
+      // Leitura total da LISTA de estoque (arquivo virtual "__lista"): o original continua como foi lido (os totais valem).
+      const cortado = () => d.lista
+        ? admin.from("loja_relatorios_lidos").upsert({ arquivo: d.destino, portal_id: portalId, tipo: "estoque", legivel: true, motivo: "Lista do estoque em leitura total (partes _parteNN).", linhas: 0, lido_em: new Date().toISOString() })
+        : d.de ? admin.from("loja_relatorios_lidos").upsert({ arquivo: d.de, portal_id: portalId, tipo: "outro", legivel: true, motivo: "Grande demais para ler de uma vez: lido em partes (arquivos _parteNN).", linhas: 0, lido_em: new Date().toISOString() }) : Promise.resolve();
       if (/\.pdf$/i.test(nomeOrig) || (buf[0] === 0x25 && buf[1] === 0x50)) {
         const doc = await PDFDocument.load(buf, { updateMetadata: false, ignoreEncryption: true });
         const total = doc.getPageCount(), passo = Math.max(5, Math.min(200, d.paginas ?? 40));
@@ -129,7 +132,7 @@ Deno.serve(async (req) => {
           pags.forEach((pg) => novo.addPage(pg));
           const bytes = await novo.save();
           await naFila(parte(k, "pdf"));
-          const { error } = await admin.storage.from("relatorios").upload(parte(k, "pdf"), bytes, { contentType: "application/pdf", upsert: false });
+          const { error } = await admin.storage.from("relatorios").upload(parte(k, "pdf"), bytes, { contentType: "application/pdf", upsert: !!d.lista });
           if (error) erros.push(`${parte(k, "pdf")}: ${error.message}`); else feitos.push(parte(k, "pdf"));
         }
         await cortado();
@@ -146,7 +149,7 @@ Deno.serve(async (req) => {
           const folha = XLSX.utils.aoa_to_sheet([cab, ...resto.slice(i, i + passo)]);
           const csv = `# ${aba}\n${XLSX.utils.sheet_to_csv(folha)}`;
           await naFila(parte(k, "csv"));
-          const { error } = await admin.storage.from("relatorios").upload(parte(k, "csv"), new TextEncoder().encode(csv), { contentType: "text/csv", upsert: false });
+          const { error } = await admin.storage.from("relatorios").upload(parte(k, "csv"), new TextEncoder().encode(csv), { contentType: "text/csv", upsert: !!d.lista });
           if (error) erros.push(`${parte(k, "csv")}: ${error.message}`); else feitos.push(parte(k, "csv"));
         }
       }

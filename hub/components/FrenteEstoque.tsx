@@ -92,12 +92,14 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
       <div className="grade g2 mt">
         <div>
           <b>Produtos parados</b> <small className="mudo">sem venda há 60 dias</small> <EmAtualizacao portalId={portalId} superficie="estoque_parados" />
-          {d.parados ? (d.parados.lista.length ? (
+          {/* Leitura total: sem a lista inteira do estoque lida (98% das peças), nenhum parado de amostra. */}
+          {d.parados?.parcial ? <p className="aviso" style={{ margin: "4px 0 0" }}>Aguardando a leitura completa do estoque: {Math.round(d.parados.cobertura * 100)}% das peças da lista já lidas. Os parados aparecem quando a lista inteira estiver lida.</p>
+          : d.parados ? (d.parados.lista.length ? (
             <>
-              <p className="frente-frase">{d.parados.parcial ? `Entre os ${d.parados.produtosLidos} produtos de maior valor lidos do relatório (${Math.round(d.parados.cobertura * 100)}% das peças), ` : ""}{d.parados.lista.length} {d.parados.lista.length === 1 ? (d.parados.parcial ? "está parado e soma" : "produto parado soma") : (d.parados.parcial ? "estão parados e somam" : "produtos parados somam")} {moeda(d.parados.soma)} {d.parados.base === "custo" ? "a custo" : "a preço de venda"}.</p>
+              <p className="frente-frase">{d.parados.lista.length} {d.parados.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} {moeda(d.parados.soma)} {d.parados.base === "custo" ? "a custo" : "a preço de venda"}.</p>
               <ol className="lista-curta">{d.parados.lista.slice(0, 8).map((p) => <li key={p.produto + (p.codigo ?? "")}>{p.produto} <small className="mudo">· {p.quantidade} un. · {moeda(p.valor)}</small></li>)}</ol>
             </>
-          ) : <p className="frente-frase">{d.parados.parcial ? `Nenhum parado entre os ${d.parados.produtosLidos} produtos de maior valor lidos do relatório (${Math.round(d.parados.cobertura * 100)}% das peças). O resto do estoque ainda não foi conferido.` : "Nenhum produto parado: tudo o que está no estoque vendeu nos últimos 60 dias."}</p>)
+          ) : <p className="frente-frase">Nenhum produto parado: tudo o que está no estoque vendeu nos últimos 60 dias.</p>)
           : <p className="mudo" style={{ margin: "4px 0 0" }}>{!d.temDetalhe ? "Falta o relatório de vendas por produto no Fechamento de caixa para saber o que parou." : "O detalhe de vendas por produto ainda não cobre 60 dias. Os parados aparecem quando cobrir."}</p>}
         </div>
         <div>

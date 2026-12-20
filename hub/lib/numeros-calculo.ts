@@ -69,7 +69,7 @@ export function resumoEstoque(fotos: FotoEstoque[], vendaMediaMes: number | null
   };
 }
 /** Foto de estoque com a leitura das partes (relatório grande entra em partes; ver migração 0310). */
-export type FotoComPartes = FotoEstoque & { id: string; loja: string | null; completa?: boolean | null; partes_total?: number | null; partes_lidas?: number | null; partes_falhas?: number | null };
+export type FotoComPartes = FotoEstoque & { id: string; loja: string | null; criado_em?: string | null; completa?: boolean | null; partes_total?: number | null; partes_lidas?: number | null; partes_falhas?: number | null };
 /** Relatório mais novo que ainda está sendo lido: não vira número, só o aviso "X de Y partes". */
 export type EstoqueEmLeitura = { loja: string; data: string; lidas: number; total: number; falhas: number };
 export type FotoVigente = FotoEstoque & { ids: string[]; lojas: { loja: string; data: string }[] };
@@ -82,7 +82,8 @@ export function estoqueVigente(todas: FotoComPartes[], loja = ""): { fotos: Foto
   const usar = loja ? (chaves.includes(loja) ? [loja] : chaves.includes("") ? [""] : [])
     : (chaves.some((c) => c) ? chaves.filter((c) => c) : [""]);
   const porLoja = usar.map((c) => {
-    const daLoja = todas.filter((f) => k(f) === c).sort((a, b) => b.data.localeCompare(a.data));
+    // Mesma data: vale a que chegou por último.
+    const daLoja = todas.filter((f) => k(f) === c).sort((a, b) => b.data.localeCompare(a.data) || (b.criado_em ?? "").localeCompare(a.criado_em ?? ""));
     // Foto sem valor (a custo nem a venda) não vira o número: só peças não apaga o estoque da foto anterior.
     const completas = daLoja.filter((f) => f.completa !== false && (f.valor_custo != null || f.valor_venda != null));
     const atual = completas[0];

@@ -206,7 +206,11 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
   if (typeof blocos === "string") l = { tipo: "outro", legivel: false, motivo: blocos, itens: [], estoque: { valor_custo: null, valor_venda: null, pecas: null, produtos: [] }, crediario: { a_receber: null, vencido_1_30: null, vencido_31_60: null, vencido_60: null, recebido_semana: null, atrasados: [] }, vendas: [] };
   else l = await ler(blocos, `${cx.slot || "relatório"}${cx.dia ? `, caixa do dia ${cx.dia}` : cx.mes ? `, mês ${cx.mes}` : ""}${cx.esperado ? ` (a loja mandou como ${cx.esperado})` : ""}${/_parte\d{2}\.[a-z]+$/i.test(caminho) ? ". ATENÇÃO: este arquivo é só UMA PARTE de um relatório maior: some apenas as linhas desta parte e ignore qualquer total geral do relatório inteiro" : ""}`);
   // A data do relatório: a pasta da semana diz; fora dela, quem registra informa (nunca o dia em que foi lido).
-  const dataFoto = dataRelatorio ?? cx.dia ?? hoje();
+  // Relatório da semana (estoque, crediário): vale o dia em que a loja subiu (o carimbo no nome do arquivo), não a
+  // segunda-feira da pasta da semana. O caixa continua com o dia do caixa.
+  const subiuEm = /__(\d{13})-/.exec(caminho)?.[1];
+  const diaSubida = subiuEm ? new Date(Number(subiuEm)).toLocaleDateString("sv-SE", { timeZone: "America/Recife" }) : null;
+  const dataFoto = dataRelatorio ?? (!cx.caixa && diaSubida && cx.dia && diaSubida >= cx.dia ? diaSubida : cx.dia) ?? hoje();
   let linhas = 0;
   if (l.legivel) {
     if (l.itens.length && (l.tipo === "vendas_produtos" || cx.caixa)) {

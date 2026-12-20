@@ -6,6 +6,8 @@ import { Titulo } from "@/components/Titulo";
 import { CaixaDaSemana } from "@/components/LeituraDaSemana";
 import { ListaDeObrigacoes } from "@/components/ListaDeObrigacoes";
 import { RelatoriosGestao } from "@/components/RelatoriosGestao";
+import { RelatoriosDaBase } from "@/components/RelatoriosDaBase";
+import { emOnboarding } from "@/lib/entrada";
 import { RankingVendedoras } from "@/components/RankingVendedoras";
 import { DerivadosDoCaixa } from "@/components/DerivadosDoCaixa";
 import { ArquivosDaSemana } from "@/components/ArquivosDoCaixa";
@@ -92,7 +94,7 @@ function Quadro({ titulo, lista }: { titulo: string; lista: Awaited<ReturnType<t
 /** O que a loja manda e confere: o caixa do dia, os números e os relatórios da semana, e os do mês que fechou.
  *  É a página de quem recebeu o acesso só caixa (em geral o ADM) e também serve à dona e à equipe. */
 export default function Envios() {
-  const { portal, lojaTravada, vendedora, soCaixa } = usePortal();
+  const { portal, lojaTravada, vendedora, soCaixa, nome, entrada } = usePortal();
   const lojas = lojaTravada ? [lojaTravada] : portal.lojas ?? [];
   // A loja é a do seletor do topo (uma fonte só para o portal inteiro); acesso travado numa loja: sempre a dela.
   const [lojaFoco, setLoja] = useLojaFoco();
@@ -104,6 +106,14 @@ export default function Envios() {
     mes: await buscarCaixaPeriodo(portal.id, `${mesFechado}-01`, fimDoMes(mesFechado)),
     top: await maisVendidosDoPeriodo(portal.id, de, ate, loja),
   }), [portal.id, de, ate, mesFechado, loja]);
+  // Loja ainda no onboarding (antes do Diagnóstico): os Envios são o único lugar de subir os relatórios.
+  if (emOnboarding(entrada)) return (
+    <>
+      <Titulo titulo="Envios da loja" sub="O único lugar de subir os relatórios do sistema. Cada arquivo alimenta o seu Diagnóstico e, depois, a análise de toda semana." />
+      <div className="mt" id="relatorios"><RelatoriosGestao portalId={portal.id} lojas={loja ? [loja] : lojas} /></div>
+      <div className="mt"><RelatoriosDaBase portalId={portal.id} nome={nome} loja={portal.loja} aoMudar={() => undefined} /></div>
+    </>
+  );
   if (!dados) return <Carregando />;
   const semana = dados.semana.filter((c) => daLoja(c, loja));
   const mes = dados.mes.filter((c) => daLoja(c, loja));
@@ -156,6 +166,8 @@ export default function Envios() {
 
       {portal.sem_relatorios && <p className="aviso ok mt">A sua loja não tem relatórios do sistema: o caixa da semana já basta para a sua análise. Se tiver algum relatório, pode subir abaixo.</p>}
       <div className="mt" id="relatorios"><RelatoriosGestao portalId={portal.id} lojas={loja ? [loja] : lojas} soEnviar={vendedora} /></div>
+      {/* Porta única: os relatórios da base (uma vez) também sobem aqui, e só aqui. */}
+      {!vendedora && <div className="mt"><RelatoriosDaBase portalId={portal.id} nome={nome} loja={portal.loja} aoMudar={() => undefined} /></div>}
 
       <div className="card mb">
         <h3 style={{ margin: 0 }}>O mês que fechou · {nomeMes(mesFechado)}</h3>

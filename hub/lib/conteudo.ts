@@ -129,7 +129,7 @@ export const ETAPAS: Etapa[] = [
   {
     numero: 8,
     titulo: "Estoque e relatórios",
-    descricao: "Situação do estoque, preço médio, linhas e fornecedores. Suba o relatório do sistema ou responda estimando.",
+    descricao: "Situação do estoque, preço médio, linhas e fornecedores. Responda com o que souber (pode ser estimativa). O relatório do sistema sobe só nos Envios da loja, e aqui você vê o que já entrou.",
     campos: [
       { id: "valor_estoque", rotulo: "Quanto você tem em estoque, a preço de venda (R$)?", tipo: "numero", dado: true },
       { id: "pecas_estoque", rotulo: "Quantas peças tem em estoque?", tipo: "numero", dado: true },

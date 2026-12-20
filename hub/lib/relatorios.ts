@@ -13,6 +13,16 @@ export const RELATORIOS = [
   { chave: "receber", titulo: "Contas a receber do crediário", oque: "Quem deve, quanto, quantas parcelas e o que está vencido. Se não vende fiado, pode pular." },
 ] as const;
 
+/** PORTA ÚNICA (regra geral): todo relatório sobe nos Envios da loja, um lugar por relatório.
+ *  Estoque e contas a receber são os da semana (estoque_linha, crediario_semana): o mesmo arquivo alimenta a análise da
+ *  frente, a semana, os contadores e a visão da equipe. Os da base (uma vez) ficam aqui, e sobem também pelos Envios. */
+export const RELATORIOS_BASE: { chave: string; titulo: string; oque: string }[] = [
+  { chave: "faturamento", titulo: "Histórico de faturamento · últimos 12 meses", oque: "Planilha ou print do sistema com o mês, o faturamento e a quantidade de peças vendidas. Se não tiver todos os meses, mande o que tiver." },
+  ...RELATORIOS.filter((r) => r.chave === "clientes" || r.chave === "vendas_12m" || r.chave === "vendas_24m"),
+];
+/** Os relatórios da base antigos que agora são os da semana (a pendência e a leitura contam os dois). */
+export const BASE_NA_SEMANA: Record<string, string> = { estoque: "estoque_linha", receber: "crediario_semana" };
+
 /** Arquivos que a loja manda nas outras etapas da trilha (antes iam pelas pastas do Drive). */
 export const ARQUIVOS_ETAPA: { etapa: number; chave: string; titulo: string; oque: string; aceita: string; video?: boolean }[] = [
   { etapa: 1, chave: "faturamento", titulo: "Histórico de faturamento · últimos 12 meses", oque: "Planilha ou print do sistema com o mês, o faturamento e a quantidade de peças vendidas. Se não tiver todos os meses, mande o que tiver.", aceita: ".xlsx,.xls,.csv,.ods,.pdf,image/*" },

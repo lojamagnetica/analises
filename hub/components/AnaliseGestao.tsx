@@ -32,10 +32,10 @@ export function AnaliseDaGestao({ area, titulo, sub, oque, embutida }: Props) {
     if (embutida) return (
       <div className="card mb">
         <p style={{ margin: 0 }}>{oque}</p>
-        <p className="ajuda" style={{ marginBottom: 0 }}>A equipe monta esta parte com os relatórios do seu sistema. <Link href="/personalizacao/etapa?n=8">Subir relatórios →</Link></p>
+        <p className="ajuda" style={{ marginBottom: 0 }}>A equipe monta esta parte com os relatórios do seu sistema. <Link href="/envios#relatorios">Subir relatórios nos Envios →</Link></p>
       </div>
     );
-    return <EmBreve titulo={titulo} oque={oque} adiantar={{ texto: "Para essa análise sair certa, ela usa os relatórios do seu sistema. Já pode subir agora.", href: "/personalizacao/etapa?n=8", botao: "Subir relatórios →" }} />;
+    return <EmBreve titulo={titulo} oque={oque} adiantar={{ texto: "Para essa análise sair certa, ela usa os relatórios do seu sistema. Já pode subir agora.", href: "/envios#relatorios", botao: "Subir relatórios nos Envios →" }} />;
   }
 
   const muda = (f: (x: AnaliseGestao) => void) => setD((p) => { const c = structuredClone(p ?? completa(undefined)); f(c); return c; });

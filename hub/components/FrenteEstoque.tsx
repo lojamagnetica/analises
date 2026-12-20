@@ -1,6 +1,7 @@
 "use client";
 
 // Frente Estoque (número de cabeça, parados e campeões), alimentada pelos relatórios que a loja já manda.
+import { EmAtualizacao } from "@/components/EmAtualizacao";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Carregando, useDados, useHub, useLojaFocoDe } from "@/lib/hub";
@@ -88,7 +89,7 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
       )}
       <div className="grade g2 mt">
         <div>
-          <b>Produtos parados</b> <small className="mudo">sem venda há 60 dias</small>
+          <b>Produtos parados</b> <small className="mudo">sem venda há 60 dias</small> <EmAtualizacao portalId={portalId} superficie="estoque_parados" />
           {d.parados ? (d.parados.lista.length ? (
             <>
               <p className="frente-frase">{d.parados.parcial ? `Entre os ${d.parados.produtosLidos} produtos de maior valor lidos do relatório (${Math.round(d.parados.cobertura * 100)}% das peças), ` : ""}{d.parados.lista.length} {d.parados.lista.length === 1 ? (d.parados.parcial ? "está parado e soma" : "produto parado soma") : (d.parados.parcial ? "estão parados e somam" : "produtos parados somam")} {moeda(d.parados.soma)} {d.parados.base === "custo" ? "a custo" : "a preço de venda"}.</p>
@@ -98,7 +99,7 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
           : <p className="mudo" style={{ margin: "4px 0 0" }}>{!d.temDetalhe ? "Falta o relatório de vendas por produto no Fechamento de caixa para saber o que parou." : "O detalhe de vendas por produto ainda não cobre 60 dias. Os parados aparecem quando cobrir."}</p>}
         </div>
         <div>
-          <b>Campeões</b> <small className="mudo">mais vendidos em 30 dias</small>
+          <b>Campeões</b> <small className="mudo">mais vendidos em 30 dias</small> <EmAtualizacao portalId={portalId} superficie="campeoes_ranking" />
           {d.campeoes.length ? <ol className="lista-curta">{d.campeoes.slice(0, 8).map((c) => <li key={c.produto}>{c.produto} <small className="mudo">· {c.quantidade} un. · {moeda(c.valor)}</small></li>)}</ol>
             : <p className="mudo" style={{ margin: "4px 0 0" }}>Aparecem quando o relatório de vendas por produto entrar no Fechamento de caixa.</p>}
         </div>

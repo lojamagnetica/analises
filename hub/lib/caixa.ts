@@ -13,6 +13,7 @@ export const FORMAS = [
   { chave: "credito", nome: "Crédito" },
   { chave: "debito", nome: "Débito" },
   { chave: "dinheiro", nome: "Dinheiro" },
+  { chave: "cheque", nome: "Cheque" },
   { chave: "crediario", nome: "Crediário" },
 ] as const;
 export type Forma = (typeof FORMAS)[number]["chave"];

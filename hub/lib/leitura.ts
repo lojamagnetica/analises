@@ -171,8 +171,9 @@ export async function caixaDaSemana(portalId: string, semana = semanaDe(), loja 
     if (p.length) problemas.set(c.dia, [...(problemas.get(c.dia) ?? []), ...p]);
   }
   const h = hoje();
-  // Dia sem número digitado mas com os arquivos do caixa enviados também conta como lançado.
+  // Dia só com os arquivos do caixa enviados NÃO conta como lançado: fica "arquivo enviado, aguardando lançar"
+  // até o Hub ler o arquivo e gravar o dia (com data, hora e quem lançou). Assim nada vira "Feito" sem número.
   const semNumero = [0, 1, 2, 3, 4, 5].map((i) => somaDias(semana, i)).filter((d) => d <= h && !lancados.has(d) && diaDeLoja(d) && !fechadaNoDia(d));
   const comArquivo = await diasComArquivoDoCaixa(portalId, semNumero, loja).catch(() => new Set<string>());
-  return [0, 1, 2, 3, 4, 5].map((i) => { const d = somaDias(semana, i); return { dia: d, lancado: lancados.has(d) || comArquivo.has(d), soArquivo: !lancados.has(d) && comArquivo.has(d), passou: d < h, hoje: d === h, problemas: problemas.get(d) ?? [], feriado: feriadoNacional(d) ?? (fechadaNoDia(d) ? "Loja fechada" : null) }; });
+  return [0, 1, 2, 3, 4, 5].map((i) => { const d = somaDias(semana, i); return { dia: d, lancado: lancados.has(d), soArquivo: !lancados.has(d) && comArquivo.has(d), passou: d < h, hoje: d === h, problemas: problemas.get(d) ?? [], feriado: feriadoNacional(d) ?? (fechadaNoDia(d) ? "Loja fechada" : null) }; });
 }

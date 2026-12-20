@@ -73,7 +73,8 @@ function FechamentoCaixa() {
   const [mes, setMes] = useState(() => { const m = params.get("mes"); return mesValido(m) ? m : mesDeHoje(); });
   const [filtro, setFiltro] = useLojaFoco();
   const [f, setF] = useState<Form>(() => {
-    const n = novo(varias ? filtro || lojas[0] : "");
+    // Uma loja por vez: o caixa abre na loja escolhida no topo; com "As duas lojas", pede para escolher.
+    const n = novo(varias ? (lojaTravada || filtro) : "");
     // Vindo da Conferência do caixa (?dia=): já abre no dia que ficou sem lançamento.
     const d = params.get("dia");
     return d && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= hoje() ? { ...n, dia: d } : n;
@@ -106,6 +107,13 @@ function FechamentoCaixa() {
     if (c) editar(c);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tudo]);
+  // Trocou a loja no topo (ou nos botões abaixo): o formulário, os arquivos e os relatórios passam para ela.
+  useEffect(() => {
+    if (!varias || lojaTravada) return;
+    setF((atual) => (atual.loja === filtro ? atual : { ...novo(filtro, atual.soTotal), dia: atual.dia }));
+    setErro(""); setAviso(""); setEnviar(null);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtro]);
   if (!tudo) return <Carregando />;
   const dados = tudo.caixa;
   const equipe = tudo.equipe;
@@ -162,6 +170,7 @@ function FechamentoCaixa() {
   async function fecharDia(motivo: string) {
     const texto = motivo === "Outro motivo" ? (await perguntar("Qual foi o motivo de a loja ficar fechada?"))?.trim() : motivo.toLowerCase();
     if (!texto) return;
+    if (varias && !f.loja) return setErro("Escolha a loja no topo: o caixa é de uma loja por vez.");
     const loja = varias ? f.loja : null;
     const ja = dados!.find((c) => c.dia === f.dia && (c.loja ?? "") === (loja ?? ""));
     if (ja && !(await confirmar(`Já tem fechamento em ${dia(f.dia)}${loja ? ` na ${exibirLoja(loja)}` : ""}. Trocar por "loja fechada"?`))) return;
@@ -267,6 +276,8 @@ function FechamentoCaixa() {
     if (vendas > 0 && pecas === 0 && !f.just.trim()) return setErro("Informe quantas peças saíram nessas vendas, ou escreva abaixo o motivo.");
     // O caixa só fecha completo e batendo: o que falta ou não bate aparece aqui e não deixa salvar.
     const falta = faltaAgora(faturamento, vendas, pecas);
+    // Faturamento diferente da soma das formas (regra geral, mesmo na loja com as Regras do caixa): não salva sem o motivo.
+    if (difere && !falta.some((x) => x.startsWith("as formas de pagamento somam"))) falta.push(`as formas de pagamento somam ${moeda(somaPag)} e o faturamento é ${moeda(valor.faturamento)}`);
     if (falta.length && !f.just.trim()) return setErro(`O caixa ainda não pode fechar: ${juntar(falta)}. Corrija, ou escreva abaixo o motivo para fechar assim.`);
     const loja = varias ? f.loja : null;
     let id = f.id;
@@ -353,7 +364,8 @@ function FechamentoCaixa() {
           {varias && (
             <div>
               <label className="rotulo" htmlFor="cx-loja">Loja</label>
-              <select id="cx-loja" value={f.loja} onChange={mudar("loja")} required>
+              {/* Com uma loja escolhida no topo, o caixa é só dela; com "As duas lojas", escolher aqui troca a loja do Hub. */}
+              <select id="cx-loja" value={f.loja} onChange={(e) => { if (!f.id) setFiltro(e.target.value); else setF({ ...f, loja: e.target.value }); }} required disabled={!!filtro && !f.id} title={filtro && !f.id ? "Para lançar outra loja, troque a loja no topo" : undefined}>
                 {!f.loja && <option value="">Escolha a loja</option>}
                 {lojas.map((l) => <option key={l} value={l}>{exibirLoja(l)}</option>)}
               </select>
@@ -451,15 +463,15 @@ function FechamentoCaixa() {
         <div className="ajuda" style={difere ? { color: "var(--red)" } : undefined}>
           {somaPag > 0
             ? difere
-              ? `Soma das formas: ${moeda(somaPag)}. Está diferente do faturamento (${moeda(valor.faturamento)}): confira.`
+              ? `Soma das formas: ${moeda(somaPag)}. Está diferente do faturamento (${moeda(valor.faturamento)}): o dia só salva quando bater, ou com o motivo escrito abaixo.`
               : `Soma das formas: ${moeda(somaPag)}${valor.faturamento ? " ✓ bate com o faturamento" : " (vira o faturamento do dia)"}.`
             : "Coloque quanto entrou em cada forma. A soma precisa bater com o faturamento."}
         </div>
         <label className="rotulo" htmlFor="cx-obs">Observação</label>
         <input id="cx-obs" type="text" maxLength={500} placeholder="Ex.: chuva forte, ação de sábado, vitrine nova" value={f.obs} onChange={mudar("obs")} />
-        {faltaNoForm.length > 0 && (valor.faturamento || somaPag) > 0 && (
+        {(faltaNoForm.length > 0 || difere) && (valor.faturamento || somaPag) > 0 && (
           <div className="aviso mt" role="status">
-            <b>Para fechar assim, falta corrigir: {juntar(faltaNoForm)}.</b>
+            <b>Para fechar assim, falta corrigir: {juntar(difere && !faltaNoForm.some((x) => x.startsWith("as formas de pagamento somam")) ? [...faltaNoForm, `as formas de pagamento somam ${moeda(somaPag)} e o faturamento é ${moeda(valor.faturamento)}`] : faltaNoForm)}.</b>
             <div className="ajuda" style={{ margin: "4px 0 0" }}>Anexou os arquivos do caixa do dia aqui embaixo? Ao salvar, o Hub procura neles primeiro e preenche o que faltar.</div>
             <label className="rotulo" htmlFor="cx-just" style={{ marginTop: 8 }}>Não dá para corrigir agora? Escreva o motivo e feche assim mesmo</label>
             <textarea id="cx-just" rows={2} maxLength={500} placeholder="O motivo foi… Ex.: a maquininha não separa por forma de pagamento; a vendedora não anotou as peças" value={f.just} onChange={(e) => setF({ ...f, just: e.target.value })} />
@@ -474,7 +486,7 @@ function FechamentoCaixa() {
           </div>
         )}
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
-          <button className="btn p" type="submit" disabled={salvando}>{salvando ? "Salvando…" : f.id ? "Salvar correção" : "Salvar o dia"}</button>
+          <button className="btn p" type="submit" disabled={salvando || (difere && !f.just.trim())} title={difere && !f.just.trim() ? "O faturamento está diferente da soma das formas: corrija ou escreva o motivo" : undefined}>{salvando ? "Salvando…" : f.id ? "Salvar correção" : "Salvar o dia"}</button>
         </div>
         {/* Loja não abriu: salva o dia fechado com o motivo (não fica como caixa faltando nem para corrigir). */}
         <details className="mt">
@@ -488,8 +500,9 @@ function FechamentoCaixa() {
         </details>
       </form>
 
-      <LerRelatorioDoCaixa portalId={portal.id} loja={varias ? f.loja : ""} equipe={equipe.filter((p) => !varias || !p.loja || p.loja === f.loja).map((p) => ({ id: p.id, nome: p.nome }))} aoLancar={recarregar} />
-      {f.dia && <ArquivosDoCaixa portalId={portal.id} dia={f.dia} loja={varias ? f.loja : ""} soEnviar={vendedora} />}
+      {varias && !f.loja && <div className="aviso mb">Escolha a loja no topo (ou no formulário) para lançar o caixa e subir os arquivos: o caixa é de uma loja por vez.</div>}
+      {(!varias || f.loja) && <LerRelatorioDoCaixa portalId={portal.id} loja={varias ? f.loja : ""} equipe={equipe.filter((p) => !varias || !p.loja || p.loja === f.loja).map((p) => ({ id: p.id, nome: p.nome }))} aoLancar={recarregar} />}
+      {f.dia && (!varias || f.loja) && <ArquivosDoCaixa portalId={portal.id} dia={f.dia} loja={varias ? f.loja : ""} soEnviar={vendedora} />}
       {f.dia && !vendedora && (
         <div className="linha mb" style={{ gap: 8, flexWrap: "wrap", alignItems: "center" }}>
           <button type="button" className="btn s peq" disabled={salvando} onClick={refazerComArquivos}>Refazer {dia(f.dia)} pelos arquivos anexados</button>
@@ -499,8 +512,9 @@ function FechamentoCaixa() {
 
       {portal.regras_caixa && <RegrasDoCaixa portalId={portal.id} nome={nome} abertoDeInicio={params.get("regras") === "1"} />}
       {/* Login de vendedora: só a loja dela, sem trocar/excluir relatórios e sem os boletos (são da gestão). */}
-      <RelatoriosGestao portalId={portal.id} lojas={lojaTravada ? [lojaTravada] : portal.lojas ?? []} soEnviar={vendedora} />
-      {!vendedora && <BoletosMes portalId={portal.id} lojas={lojaTravada ? [lojaTravada] : portal.lojas ?? []} />}
+      {/* Com uma loja escolhida, os relatórios e os boletos são só dela. */}
+      <RelatoriosGestao portalId={portal.id} lojas={lojaTravada ? [lojaTravada] : filtro ? [filtro] : portal.lojas ?? []} soEnviar={vendedora} />
+      {!vendedora && <BoletosMes portalId={portal.id} lojas={lojaTravada ? [lojaTravada] : filtro ? [filtro] : portal.lojas ?? []} />}
 
       <div className="linha entre mb">
         <div className="linha" style={{ gap: 6 }}>
@@ -514,7 +528,7 @@ function FechamentoCaixa() {
       {varias && !lojaTravada && (
         <div className="linha mb" style={{ gap: 8 }} role="group" aria-label="Ver por loja">
           {["", ...lojas].map((l) => (
-            <button key={l || "todas"} type="button" className="chip" aria-pressed={filtro === l} onClick={() => { setFiltro(l); if (l && !f.id) setF({ ...f, loja: l }); }}
+            <button key={l || "todas"} type="button" className="chip" aria-pressed={filtro === l} onClick={() => setFiltro(l)}
               style={filtro === l ? { background: "var(--ink)", color: "var(--card)", borderColor: "var(--ink)" } : undefined}>
               {l || (lojas.length === 2 ? "As duas lojas" : "Todas as lojas")}
             </button>

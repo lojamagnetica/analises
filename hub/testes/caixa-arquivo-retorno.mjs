@@ -20,6 +20,8 @@ await page.route("https://gnbjberxugnqzbxvzinh.supabase.co/storage/**", async (r
   if (route.request().method() === "POST") enviados.push(u);
   return route.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ Key: "x" }) });
 });
+// Uma loja por vez: a loja escolhida no topo (aqui, a Loja Um).
+await page.addInitScript((id) => { try { localStorage.setItem(`loja-foco:${id}`, "Loja Um"); } catch {} }, l.portal);
 await page.goto(`${BASE}/gestao/caixa/`);
 await page.getByText("Arquivos do caixa de").first().waitFor({ timeout: 15000 });
 let t = await page.locator("main").innerText();
@@ -31,6 +33,6 @@ ok(enviados.some((u) => u.includes("/gestao/loja-um/")), "o arquivo vai para a p
 banco.tabelas.loja_caixa.push({ id: "c1", portal_id: l.portal, loja: "Loja Um", dia: hoje, faturamento: 4591.2, vendas: 9, pecas: 14, obs: "lido" });
 await page.getByText("Recebido e lido").waitFor({ timeout: 20000 });
 t = await page.locator("main").innerText();
-ok(/lançado na Loja Um/.test(t) && /4\.591/.test(t) && /9 vendas/.test(t), "retorno com loja, valor e vendas do dia");
+ok(/lançado na Loja Um/i.test(t) && /4\.591/.test(t) && /9 vendas/.test(t), "retorno com loja, valor e vendas do dia");
 await page.screenshot({ path: "/tmp/caixa-retorno.png", fullPage: false });
 await browser.close();

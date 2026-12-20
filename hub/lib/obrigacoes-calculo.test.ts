@@ -37,4 +37,9 @@ ok(r.atrasados === 2 && r.hoje === 1 && r.feitos === 3, `resumo: 2 atrasados, 1 
 const feriado = montarObrigacoes({ ...base, dias: [{ dia: "2026-12-15", lancado: false, passou: true, hoje: false, feriado: "Loja fechada" }] });
 ok(!feriado.some((x) => x.frequencia === "diario"), "dia de loja fechada não cobra caixa");
 
+// Dia só com o arquivo do caixa anexado (o Hub ainda não lançou): não vira "Feito" e diz que está aguardando lançar.
+const soArq = montarObrigacoes({ ...base, dias: [{ dia: "2026-12-15", lancado: false, soArquivo: true, passou: true, hoje: false, feriado: null }] });
+const d15 = soArq.find((x) => x.chave === "caixa_2026-12-15")!;
+ok(d15.estado !== "feito" && !d15.feitoEm && /aguardando lançar/.test(d15.detalhe ?? ""), "arquivo anexado sem lançamento: não fica Feito, aparece como aguardando lançar");
+
 if (falhas) { console.error(`${falhas} falha(s)`); process.exit(1); }

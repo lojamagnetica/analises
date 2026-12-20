@@ -6,7 +6,8 @@ import { dataCurta, diasAte, hoje } from "@/lib/formato";
 import { fimDoMes, mesDeHoje, nomeMes, somarMes, buscarCaixa } from "@/lib/caixa";
 import { buscarPessoas } from "@/lib/pessoas";
 import { buscarPlanner } from "@/lib/planner";
-import { RELATORIOS_MES, RELATORIOS_SEMANA, listarEnvios, proximoUmAUm, segundaDa } from "@/lib/rotina";
+import { proximoUmAUm, segundaDa } from "@/lib/rotina";
+import { buscarObrigacoes } from "@/lib/obrigacoes";
 import { exibirLoja } from "@/lib/nome-loja";
 
 const ddmm = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
@@ -21,7 +22,8 @@ export function RotinaDaGestao() {
   const { dados } = useDados(async () => {
     const [planner, caixa, pessoas, envios] = await Promise.all([
       buscarPlanner(portal.id, lojaFoco), buscarCaixa(portal.id, mes), buscarPessoas(portal.id, lojaFoco),
-      Promise.all(lojas.map(async (l) => ({ l, sem: await listarEnvios(portal.id, l, seg), mes: await listarEnvios(portal.id, l, fechado) }))),
+            // Fonte única: a mesma lista de obrigações do checklist (feito só com o dado lido; o que o caixa trouxe ou o mapa não espera não conta).
+      Promise.all(lojas.map(async (l) => ({ l, ob: await buscarObrigacoes(portal.id, l, false).catch(() => null) }))),
     ]);
     return { planner, caixa, pessoas, envios };
   }, [portal.id, lojaFoco]);
@@ -62,14 +64,17 @@ export function RotinaDaGestao() {
 
       <div className="secao">Relatórios para a análise</div>
       <div className="card mb">
-        {envios.map(({ l, sem, mes: m }) => {
-          const a = RELATORIOS_SEMANA.filter((s) => sem.some((e) => e.slot === s.chave)).length;
-          const b = RELATORIOS_MES.filter((s) => m.some((e) => e.slot === s.chave)).length;
+        {envios.map(({ l, ob }) => {
+          // Fonte única: a mesma lista do checklist (feito só com o dado lido; o que o caixa trouxe ou o mapa não espera não entra).
+          const doSem = (ob?.lista ?? []).filter((o) => o.frequencia === "semanal");
+          const doMes = (ob?.lista ?? []).filter((o) => o.frequencia === "mensal");
+          const a = doSem.filter((o) => o.estado === "feito").length;
+          const b = doMes.filter((o) => o.estado === "feito").length;
           return (
             <div key={l || "loja"} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0" }}>
               <span>{l || "Relatórios"}</span>
               <span className="mudo">
-                Semana (sexta, 18h): <b>{a} de {RELATORIOS_SEMANA.length}</b> · {nomeMes(fechado)} (dia 5): <b>{b} de {RELATORIOS_MES.length}</b>
+                Semana (sexta, 18h): <b>{a} de {doSem.length}</b> · {nomeMes(fechado)} (dia 5): <b>{b} de {doMes.length}</b>
               </span>
             </div>
           );

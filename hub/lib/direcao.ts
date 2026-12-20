@@ -9,11 +9,13 @@ import { buscarFotoEstoque, pmDoEstoque, somarMes } from "@/lib/caixa";
 import type { Respostas } from "@/lib/conteudo";
 import { buscarMeuDia, meuDiaDaLoja, placar, vendedoras, type Modo } from "@/lib/meu-dia";
 import { buscarContratoFoco } from "@/lib/foco";
-import { buscarFontes, diaDoRelatorio, esperaRelatorio, FRENTES } from "@/lib/fontes";
+import { buscarFontes, FRENTES } from "@/lib/fontes";
 import { buscarLeituraTime, buscarSemVendedora, frasePessoas, textoSemVendedora } from "@/lib/area-equipe";
 import { buscarCrediario, buscarEstoqueDetalhe } from "@/lib/frentes";
 import { buscarLeitura, buscarNumerosSemana, caixaDaSemana, semanaDe } from "@/lib/leitura";
-import { RELATORIOS_MES, RELATORIOS_SEMANA, listarEnvios, semanaAtual } from "@/lib/rotina";
+import { buscarObrigacoes } from "@/lib/obrigacoes";
+import type { Obrigacao } from "@/lib/obrigacoes-calculo";
+import { semanaAtual } from "@/lib/rotina";
 import { buscarCombinados } from "@/lib/combinados";
 import { buscarVencidos } from "@/lib/vencidos";
 import { buscarPendencias, aberta } from "@/lib/pendencias";
@@ -36,7 +38,6 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const hj = hoje();
   const semGestao = o.ocultos.includes("gestao");
   const lojasEnvio = o.loja ? [o.loja] : o.lojas.length ? o.lojas : [""];
-  const mesFechado = somarMes(hj.slice(0, 7), -1);
   const lojaPlanner = o.lojas.length > 1 ? (o.loja || null) : "";
   // Venda sem vendedora identificada (caixa sem a venda por vendedora, "Outras vendas", nome fora do time): pendência no mesmo dia.
   const semVendP = semGestao || o.modo.solo ? Promise.resolve([]) : buscarSemVendedora(o.portalId, semanaAtual(), hj).catch(() => []);
@@ -53,7 +54,8 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     semGestao ? buscarNumerosSemana(o.portalId).catch(() => null) : Promise.resolve(null),
     buscarContratoFoco(o.portalId, o.loja).catch(() => null),
     buscarFontes(o.portalId).catch(() => null),
-    semGestao ? Promise.resolve([]) : Promise.all(lojasEnvio.map(async (l) => ({ sem: await listarEnvios(o.portalId, l, semanaAtual()).catch(() => []), mes: await listarEnvios(o.portalId, l, mesFechado).catch(() => []) }))),
+    // Fonte única dos relatórios: a lista de obrigações (a mesma do checklist, da Rotina e da visão da equipe).
+    semGestao ? Promise.resolve([]) : Promise.all(lojasEnvio.map(async (l) => (await buscarObrigacoes(o.portalId, l, false).catch(() => null))?.lista ?? [])),
     buscarCombinados(o.portalId).catch(() => []),
     buscarVencidos(o.portalId).catch(() => []),
     buscarPendencias(o.portalId).catch(() => []),
@@ -89,19 +91,16 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   if (numerosFaltam) lista.push({ chave: "numeros", tipo: "numeros", prazo: semanaDe(), texto: "Mandar os números da semana passada", href: "/inicio#caixa-semana", botao: "Mandar" });
   const focoSemAcordo = !!foco?.resultado && !foco.de_acordo_em;
   if (focoSemAcordo) lista.push({ chave: "foco", tipo: "foco", prazo: hj, texto: "Dar o de acordo no Contrato de Foco", href: "/painel", botao: "Ver o contrato" });
-  // Relatórios: só os que o mapa de fontes diz que a loja tem. Semana vence no dia que a loja marcou (padrão sábado); mês, no dia 5.
-  const venceSemana = (slot: string) => somarDias(semanaAtual(), diaDoRelatorio(fontes, slot) - 1);
-  const prazoMes = `${hj.slice(0, 7)}-05`;
-  const relatorios: { titulo: string; prazo: string; mensal?: boolean }[] = [];
+  // Relatórios: o que a lista de obrigações ainda tem aberto (o mapa de fontes, o caixa e a leitura do arquivo já decidiram).
+  const relatorios: { titulo: string; prazo: string; detalhe?: string | null }[] = [];
   if (!semGestao) {
     for (const [i, l] of lojasEnvio.entries()) {
-      const e = (envios as { sem: { slot: string }[]; mes: { slot: string }[] }[])[i] ?? { sem: [], mes: [] };
       const sufixo = lojasEnvio.length > 1 && l ? ` · ${l}` : "";
-      for (const r of RELATORIOS_SEMANA) if (esperaRelatorio(fontes, r.chave) && !e.sem.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: venceSemana(r.chave) });
-      for (const r of RELATORIOS_MES) if (esperaRelatorio(fontes, r.chave) && !e.mes.some((x) => x.slot === r.chave)) relatorios.push({ titulo: r.titulo + sufixo, prazo: prazoMes, mensal: true });
+      for (const ob of ((envios as Obrigacao[][])[i] ?? []).filter((x) => x.frequencia !== "diario" && x.estado !== "feito"))
+        relatorios.push({ titulo: ob.titulo + sufixo, prazo: ob.prazo, detalhe: ob.detalhe });
     }
   }
-  for (const r of relatorios) lista.push({ chave: `rel_${r.titulo}_${r.prazo}`, tipo: "relatorio", prazo: r.prazo, texto: `Enviar: ${r.titulo}`, href: "/envios", botao: "Enviar" });
+  for (const r of relatorios) lista.push({ chave: `rel_${r.titulo}_${r.prazo}`, tipo: "relatorio", prazo: r.prazo, texto: `Enviar: ${r.titulo}`, ...(r.detalhe ? { detalhe: r.detalhe } : {}), href: "/envios", botao: "Enviar" });
   // Combinados da loja (abertos), com o prazo combinado.
   for (const c of combinados.filter((x) => x.quem === "loja" && x.status === "aberto")) {
     const link = (c as { link?: string | null }).link;

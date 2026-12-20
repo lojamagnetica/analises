@@ -90,13 +90,25 @@ export async function salvarManual(portalId: string, frente: Frente, semana: str
 
 /** Que frente cada relatório da rotina alimenta. */
 const SLOT_FRENTE: Record<string, Frente> = { estoque_linha: "estoque", estoque_marca: "estoque", crediario_semana: "crediario", contas_receber: "crediario", mais_vendidos: "produtos", lista_vendas: "clientes", vendas_cliente: "clientes" };
-/** O Hub deixa de cobrar o relatório só quando o mapa diz que a loja não terá: "manual mínimo" (ela dá um número por semana)
- *  ou "não se aplica". "Sem fonte" continua pedindo o relatório: é o caminho de ativação da frente. Sem registro, espera todos. */
-export function esperaRelatorio(fontes: Record<Frente, Fonte> | null | undefined, slot: string) {
+/** O Hub deixa de cobrar o relatório quando o mapa diz que a loja não terá: "manual mínimo" (ela dá um número por semana)
+ *  ou "não se aplica". "Sem fonte" continua pedindo o relatório: é o caminho de ativação da frente. Sem registro, espera todos.
+ *  REGRA GERAL: relatório que o caixa já trouxe (derivados: mais vendidos, produtos vendidos, estoque por marca) nunca se cobra. */
+export function esperaRelatorio(fontes: Record<Frente, Fonte> | null | undefined, slot: string, derivados?: { itens?: Record<string, unknown> } | null) {
+  if (derivados?.itens?.[slot]) return false;
+  // O que depende do detalhe de produto só se espera onde o sistema da loja produz esse detalhe (mapa de fontes):
+  // nas outras, é fonte parcial (o Hub lê o que o caixa traz), nunca pendência.
+  if (fonteParcialDeProduto(fontes, slot)) return false;
   const f = SLOT_FRENTE[slot];
   if (!f || !fontes) return true;
   const fo = fontes[f];
   return !fo.registrado || (fo.estado !== "manual" && fo.estado !== "nao_se_aplica");
+}
+/** Relatórios que só existem com o detalhe de produto (o que vendeu, item a item, e o estoque por marca). */
+export const SLOTS_DE_PRODUTO = ["mais_vendidos", "lista_vendas", "estoque_marca"];
+/** A loja não tem o detalhe de produto (o mapa não diz "automático" em Produtos vendidos): esses relatórios ficam como
+ *  fonte parcial, sem cobrança. Vale para a semana, o checklist, a Rotina e a visão da equipe. */
+export function fonteParcialDeProduto(fontes: Record<Frente, Fonte> | null | undefined, slot: string) {
+  return !!fontes && SLOTS_DE_PRODUTO.includes(slot) && fontes.produtos?.estado !== "automatico";
 }
 /** A frente de cada relatório (para o dia e quem envia, na lista de obrigações). */
 export const frenteDoSlot = (slot: string): Frente | null => SLOT_FRENTE[slot] ?? null;

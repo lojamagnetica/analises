@@ -4,6 +4,7 @@
 // e monta a lista com lib/obrigacoes-calculo.ts.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { caixaDaSemana } from "@/lib/leitura";
+import { buscarDerivados } from "@/lib/derivados";
 import { RELATORIOS_MES, RELATORIOS_SEMANA, segundaDa } from "@/lib/rotina";
 import { buscarFontes, diaDoRelatorio, esperaRelatorio, frenteDoSlot, type Fonte, type Frente } from "@/lib/fontes";
 import { mesDeHoje, somarMes } from "@/lib/caixa";
@@ -33,6 +34,8 @@ export async function buscarObrigacoes(portalId: string, loja: string, souOperad
     sb().rpc("envios_quem", { p_portal: portalId, p_prefixos: [`${portalId}/gestao/${pasta}/${segunda}/`, `${portalId}/gestao/${pasta}/${mesFechado}/`] }),
     buscarSemVendedora(portalId, segunda, hj).catch(() => []),
   ]);
+  // Relatórios do mês que o caixa já trouxe (regra geral): não entram como obrigação.
+  const derivados = await buscarDerivados(portalId, mesFechado, loja).catch(() => null);
   // Os arquivos da semana e do mês fechado vêm numa chamada só (com quem mandou), sem listar as pastas uma a uma.
   const arquivos = ((quem ?? []) as { caminho: string; em: string; por: string | null }[]).filter((q) => !q.caminho.endsWith("/.emptyFolderPlaceholder"));
   const porCaminho = new Map(arquivos.map((q) => [q.caminho, q]));
@@ -40,9 +43,25 @@ export async function buscarObrigacoes(portalId: string, loja: string, souOperad
     .map((q) => ({ slot: q.caminho.split("/").pop()!.split("__")[0], caminho: q.caminho, em: q.em }))
     .sort((a, b) => b.em.localeCompare(a.em));
   const sem = daPasta(segunda), mes = daPasta(mesFechado);
+  // "Feito" só com o dado processado por trás: arquivo ainda na fila de leitura (ou que não deu para ler) não conta.
+  // Resposta à mão e "Ainda não tenho" (.txt) contam na hora: nada trava por falta de arquivo.
+  const arqs = [...sem, ...mes].filter((e) => !e.caminho.endsWith(".txt")).map((e) => e.caminho);
+  const { data: lidos } = arqs.length ? await sb().from("loja_relatorios_lidos").select("arquivo, legivel, motivo").in("arquivo", arqs) : { data: [] };
+  const leitura = new Map(((lidos ?? []) as { arquivo: string; legivel: boolean; motivo: string | null }[]).map((x) => [x.arquivo, x]));
+  const situacao = (caminho: string): "pronto" | "lendo" | "ilegivel" => {
+    if (caminho.endsWith(".txt")) return "pronto";
+    const x = leitura.get(caminho);
+    if (!x || /^(fila|corte):/.test(x.motivo ?? "")) return "lendo";
+    return x.legivel ? "pronto" : "ilegivel";
+  };
+  const avisoDoSlot: Record<string, string> = {};
   const feito = (l: { slot: string; caminho: string; em: string }[]) => {
     const r: Record<string, Feito> = {};
-    for (const e of l) if (!r[e.slot]) r[e.slot] = { em: e.em, por: porCaminho.get(e.caminho)?.por ?? null };
+    for (const e of l) {
+      const st = situacao(e.caminho);
+      if (st === "pronto") { if (!r[e.slot]) r[e.slot] = { em: e.em, por: porCaminho.get(e.caminho)?.por ?? null }; }
+      else avisoDoSlot[e.slot] ??= st === "lendo" ? "Arquivo recebido: o Hub está lendo os números" : "O arquivo não deu para ler: mande de novo (planilha, PDF ou print inteiro)";
+    }
     return r;
   };
   const caixaFeito: Record<string, Feito> = {};
@@ -54,10 +73,12 @@ export async function buscarObrigacoes(portalId: string, loja: string, souOperad
   const lista = montarObrigacoes({
     hoje: hj, segunda, mesFechado, dias, caixaFeito,
     semanais: RELATORIOS_SEMANA.filter((s) => esperaRelatorio(fontes, s.chave)).map((s) => ({ slot: s.chave, titulo: s.titulo, dia: diaDoRelatorio(fontes, s.chave), quem: quemDe(s.chave) })),
-    mensais: RELATORIOS_MES.filter((s) => esperaRelatorio(fontes, s.chave)).map((s) => ({ slot: s.chave, titulo: s.titulo, quem: quemDe(s.chave) })),
+    mensais: RELATORIOS_MES.filter((s) => esperaRelatorio(fontes, s.chave, derivados)).map((s) => ({ slot: s.chave, titulo: s.titulo, quem: quemDe(s.chave) })),
     enviadosSemana: feito(sem), enviadosMes: feito(mes),
     quemCaixa: quemDe(null),
   });
+  // Relatório enviado e ainda não lido (ou ilegível): continua aberto, com o motivo, até o dado entrar.
+  for (const o of lista) if (o.frequencia !== "diario" && o.estado !== "feito" && o.slot && avisoDoSlot[o.slot] && !o.detalhe) o.detalhe = avisoDoSlot[o.slot];
   // Caixa lançado com venda que não chegou a ninguém do time ("Outras vendas", nome fora do time): fica incompleto.
   for (const o of lista) {
     if (o.frequencia !== "diario" || o.estado !== "feito" || o.detalhe) continue;

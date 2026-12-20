@@ -19,11 +19,13 @@ export async function salvarItens(portalId: string, loja: string, dias: DiaLido[
   }
 }
 
-/** Os mais vendidos de um período (todas as lojas do portal ou só uma). */
+/** Os mais vendidos de um período (todas as lojas do portal ou só uma), do detalhe de produtos do caixa
+ *  (fonte única: loja_itens_vendidos, com a leitura da tela do Fechamento e a dos arquivos do caixa; migração 0311). */
 export async function maisVendidosDoPeriodo(portalId: string, de: string, ate: string, loja = "") {
-  let q = sb().from("loja_caixa_itens").select("produto, qtd, total").eq("portal_id", portalId).gte("dia", de).lte("dia", ate).limit(5000);
-  if (loja) q = q.eq("loja", loja);
+  let q = sb().from("loja_itens_vendidos").select("produto, quantidade, valor").eq("portal_id", portalId).gte("dia", de).lte("dia", ate)
+    .or("arquivo.like.%/caixa_%,arquivo.like.tela:%").limit(5000);
+  if (loja) q = q.or(`loja.eq."${loja}",loja.is.null`);
   const { data } = await q;
-  const itens = (data ?? []).map((i) => ({ produto: i.produto as string, qtd: Number(i.qtd), total: Number(i.total) }));
+  const itens = (data ?? []).map((i) => ({ produto: i.produto as string, qtd: Number(i.quantidade), total: Number(i.valor) }));
   return { total: itens.length, lista: maisVendidos(itens, 10) };
 }

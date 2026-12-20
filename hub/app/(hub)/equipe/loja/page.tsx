@@ -25,7 +25,8 @@ import { QuatroFrentes } from "@/components/QuatroFrentes";
 import { FrasePessoas } from "@/components/FrasePessoas";
 import { MapaDeFontes } from "@/components/MapaDeFontes";
 import { EstadosDasAreas } from "@/components/EstadosDasAreas";
-import { atrasadosDaEquipe, atrasadosDaLoja, termometroPelaRegra } from "@/lib/vencidos-calculo";
+import { atrasadosDaEquipe } from "@/lib/vencidos-calculo";
+import { TermometroDaRegra } from "@/components/TermometroDaRegra";
 import { exibirLoja } from "@/lib/nome-loja";
 
 const ABAS = [
@@ -105,10 +106,8 @@ function Ficha({ id }: { id: string }) {
     </span>
   );
   const pct = f.mes.meta ? Math.round((f.mes.vendido / f.mes.meta) * 100) : null;
-  // O termômetro é marcado à mão (Editar o portal › Ficha). Se a regra pede outra cor pelos combinados atrasados, a ficha avisa.
-  const pelaRegra = vencidos ? termometroPelaRegra(vencidos) : null;
+  // O termômetro é marcado à mão (Editar o portal › Ficha); a cor pela regra vem do banco (TermometroDaRegra).
   const termo = f.ficha?.termometro ?? null;
-  const revisarTermo = !!pelaRegra && termo !== pelaRegra && termo !== "Vermelho";
   const ultimoAcesso = f.acessos.map((a) => a.ultimo_acesso).filter(Boolean).sort().reverse()[0] ?? null;
 
   return (
@@ -127,11 +126,8 @@ function Ficha({ id }: { id: string }) {
         <Link className="btn p peq" href={`/equipe/central/apresentacao?id=${id}`}>▶ Apresentação da entrega</Link>
       </div>
 
-      {revisarTermo && vencidos && (
-        <div className="aviso mb">
-          O termômetro está {termo ? `marcado à mão como ${termo}` : "sem cor"}, mas a loja tem {atrasadosDaLoja(vencidos).length} {atrasadosDaLoja(vencidos).length === 1 ? "combinado atrasado dela" : "combinados atrasados dela"}: pela regra, ela está {pelaRegra}. <Link href={`/equipe/portal?id=${id}`}>Revisar o termômetro</Link>
-        </div>
-      )}
+      {/* Termômetro pela regra (fonte única no banco, o mesmo do alerta da loja vermelha): cor, desde, motivos e divergência. */}
+      <TermometroDaRegra portalId={id} />
       {vencidos && atrasadosDaEquipe(vencidos).length > 0 && (
         <div className="aviso mb">
           Pendência da equipe: {atrasadosDaEquipe(vencidos).length} {atrasadosDaEquipe(vencidos).length === 1 ? "combinado atrasado é nosso" : "combinados atrasados são nossos"} (Camilla, Claudia ou Hub). Não conta contra a loja no termômetro.

@@ -3,7 +3,7 @@
 // PORTA ÚNICA (regra geral): relatório só sobe nos Envios da loja. Aqui é só a leitura do que já foi recebido:
 // o que entrou, quando, de qual loja e o que a análise fez com ele. Sem botão de subir.
 import Link from "next/link";
-import { useDados } from "@/lib/hub";
+import { useDados, useLojaFocoDe } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { exibirLoja } from "@/lib/nome-loja";
 import { RELATORIOS, RELATORIOS_BASE, listarRelatorios } from "@/lib/relatorios";
@@ -17,6 +17,8 @@ type Linha = { caminho: string; slot: string; titulo: string; nome: string; em: 
 
 /** tipos: só estes relatórios (ex.: ["faturamento"] na etapa 1). aoMudar: quantos já entraram. */
 export function RelatoriosRecebidos({ portalId, lojas = [], tipos, aoMudar }: { portalId: string; lojas?: string[]; tipos?: string[]; aoMudar?: (n: number) => void }) {
+  // Trava de loja: com uma loja marcada, só os relatórios dela; arquivo sem loja (antigo) só nas lojas juntas.
+  const lojaMarcada = useLojaFocoDe(portalId);
   const { dados } = useDados(async () => {
     const sb = supabaseBrowser();
     const [base, { data: gestao }] = await Promise.all([
@@ -32,7 +34,7 @@ export function RelatoriosRecebidos({ portalId, lojas = [], tipos, aoMudar }: { 
         return { caminho: q.caminho, slot, nome: (p[4] ?? "").split("__").slice(1).join("__").replace(/^\d{13}-/, ""), em: q.em, loja: lojas.find((l) => slug(l) === p[2]) ?? "" };
       })
       .filter((a) => TITULO[a.slot] && !a.caminho.match(/_parte\d{2}\.[a-z]+$/i));
-    let todos = [...daBase, ...daGestao];
+    let todos = [...(lojaMarcada && lojas.length > 1 ? [] : daBase), ...daGestao.filter((a) => !lojaMarcada || !a.loja || a.loja === lojaMarcada)];
     if (tipos) todos = todos.filter((a) => tipos.includes(a.slot));
     todos.sort((a, b) => b.em.localeCompare(a.em));
     todos = todos.slice(0, 40);
@@ -49,7 +51,7 @@ export function RelatoriosRecebidos({ portalId, lojas = [], tipos, aoMudar }: { 
     });
     aoMudar?.(linhas.length);
     return linhas;
-  }, [portalId, lojas.join("|"), (tipos ?? []).join("|")]);
+  }, [portalId, lojas.join("|"), (tipos ?? []).join("|"), lojaMarcada]);
 
   return (
     <div className="card mb card-borda" style={{ ["--c" as string]: "var(--red)", maxWidth: 720 }}>
@@ -63,7 +65,7 @@ export function RelatoriosRecebidos({ portalId, lojas = [], tipos, aoMudar }: { 
       ) : dados.map((a) => (
         <div key={a.caminho} style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
           <div className="linha entre" style={{ gap: 8, alignItems: "flex-start" }}>
-            <span style={{ minWidth: 0 }}><b>{a.titulo}</b>{a.loja ? ` · ${exibirLoja(a.loja)}` : ""}<br /><small className="mudo" style={{ overflowWrap: "anywhere" }}>{a.nome} · recebido em {dataCurta(a.em)}</small></span>
+            <span style={{ minWidth: 0 }}><b>{a.titulo}</b>{a.loja ? ` · ${exibirLoja(a.loja)}` : lojas.length > 1 ? " · sem loja (subido fora dos Envios)" : ""}<br /><small className="mudo" style={{ overflowWrap: "anywhere" }}>{a.nome} · recebido em {dataCurta(a.em)}</small></span>
             <span className={`selo ${a.estado}`}>{a.estado === "feito" ? "usado" : a.estado === "erro" ? "não lido" : "lendo"}</span>
           </div>
           <small className="mudo">{a.situacao.length > 220 ? `${a.situacao.slice(0, 220)}…` : a.situacao}</small>

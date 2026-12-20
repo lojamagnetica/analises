@@ -2,7 +2,8 @@
 
 // Frente Estoque (número de cabeça, parados e campeões), alimentada pelos relatórios que a loja já manda.
 import Link from "next/link";
-import { Carregando, useDados, useLojaFocoDe } from "@/lib/hub";
+import { useEffect, useState } from "react";
+import { Carregando, useDados, useHub, useLojaFocoDe } from "@/lib/hub";
 import { moeda } from "@/lib/formato";
 import { buscarEstoqueDetalhe } from "@/lib/frentes";
 import { fraseEmLeitura } from "@/lib/numeros-calculo";
@@ -14,7 +15,12 @@ const centavos = (v: number) => v.toLocaleString("pt-BR", { style: "currency", c
 
 export function FrenteEstoque({ portalId }: { portalId: string }) {
   const loja = useLojaFocoDe(portalId);
-  const { dados: d } = useDados(() => buscarEstoqueDetalhe(portalId, loja), [portalId, loja]);
+  const { portal } = useHub();
+  const lojas = portal?.id === portalId ? portal.lojas ?? [] : [];
+  // Histórico por data: a foto escolhida (vazio = a vigente). Trocar de loja volta para a vigente.
+  const [escolhida, setEscolhida] = useState("");
+  useEffect(() => setEscolhida(""), [loja]);
+  const { dados: d } = useDados(() => buscarEstoqueDetalhe(portalId, loja, escolhida, lojas), [portalId, loja, escolhida, lojas.join("|")]);
   if (!d) return <Carregando />;
   if (d.fonte.estado === "nao_se_aplica") return null;
   const r = d.resumo;
@@ -43,6 +49,36 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
       ) : d.emLeitura.length ? null : (
         <p className="frente-frase">Para esta parte funcionar, falta o relatório de estoque. {FRENTES.find((f) => f.id === "estoque")?.ativar} <Link className="link-loja" href="/envios">Enviar o relatório</Link></p>
       )}
+      {d.vendoAnterior && (
+        <div className="aviso mt">Você está vendo a foto de {d.foto?.data.split("-").reverse().slice(0, 2).join("/")}, que já foi a vigente. <button type="button" className="link-loja" onClick={() => setEscolhida("")}>Voltar para a foto vigente</button></div>
+      )}
+      {d.historico.length > 1 && (
+        <div className="mt">
+          <b>Histórico por data</b> <small className="mudo">cada relatório gera uma foto; a nova vira a vigente e as anteriores ficam guardadas</small>
+          <div className="chips" style={{ marginTop: 6 }}>
+            {d.historico.map((h, i) => {
+              const ativa = escolhida ? escolhida === h.id : i === 0;
+              return (
+                <button key={h.id} type="button" className={`chip${ativa ? " escolhido" : ""}`} onClick={() => setEscolhida(i === 0 ? "" : h.id)}>
+                  {h.data.split("-").reverse().slice(0, 2).join("/")}{i === 0 ? " · vigente" : ""}{h.valor_custo != null ? ` · ${moeda(Number(h.valor_custo))}` : ""}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {d.envios.length > 0 && (
+        <div className="mt">
+          <b>Os envios de estoque e o que o Hub fez</b>
+          {d.envios.map((e) => (
+            <div key={e.nome + e.em} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--line)", alignItems: "flex-start" }}>
+              <span style={{ minWidth: 0 }}><small className="mudo" style={{ overflowWrap: "anywhere" }}>{e.nome} · recebido em {new Date(e.em).toLocaleString("pt-BR", { timeZone: "America/Recife", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</small><br />{e.texto}</span>
+              <span className={`selo ${e.estado === "gerada" ? "feito" : e.estado === "falhou" ? "erro" : "andamento"}`}>{e.estado === "gerada" ? "análise gerada" : e.estado === "falhou" ? "falhou" : e.estado === "lendo" ? "em leitura" : "recebido"}</span>
+            </div>
+          ))}
+        </div>
+      )}
+      {d.porLojaPede && lojas.length > 1 && <p className="ajuda mt">Escolha uma loja no topo para ver o histórico e os envios de estoque de cada loja.</p>}
       {d.emLeitura.length > 0 && (
         // Relatório mais novo ainda sendo lido em partes: o número acima é a última foto completa.
         <div className="aviso mt">

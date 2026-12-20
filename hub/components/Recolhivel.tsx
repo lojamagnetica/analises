@@ -12,6 +12,17 @@ export function Recolhivel({ id, titulo, extra, cor, aberto: padrao = true, chil
 }) {
   const [aberto, setAberto] = useState(padrao);
   useEffect(() => { try { const v = localStorage.getItem(chave(id)); if (v !== null) setAberto(v === "1"); } catch { /* sem armazenamento */ } }, [id]);
+  // Link direto para o bloco (…#id): abre e rola até ele, mesmo se estava fechado ou se a página já estava aberta.
+  useEffect(() => {
+    const ir = () => {
+      if (window.location.hash !== `#${id}`) return;
+      setAberto(true);
+      setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    };
+    ir();
+    window.addEventListener("hashchange", ir);
+    return () => window.removeEventListener("hashchange", ir);
+  }, [id]);
   const trocar = () => { const v = !aberto; setAberto(v); try { localStorage.setItem(chave(id), v ? "1" : "0"); } catch { /* sem armazenamento */ } };
   const cabeca = (
     <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -23,9 +34,9 @@ export function Recolhivel({ id, titulo, extra, cor, aberto: padrao = true, chil
       {extra}
     </div>
   );
-  if (solto) return <div className="mb"><div className="secao" style={{ marginBottom: aberto ? undefined : 0 }}>{cabeca}</div>{aberto && children}</div>;
+  if (solto) return <div className="mb" id={id}><div className="secao" style={{ marginBottom: aberto ? undefined : 0 }}>{cabeca}</div>{aberto && children}</div>;
   return (
-    <div className={`card mb${cor ? " card-borda" : ""}`} style={cor ? { ["--c" as string]: cor } : undefined}>
+    <div id={id} className={`card mb${cor ? " card-borda" : ""}`} style={cor ? { ["--c" as string]: cor } : undefined}>
       {cabeca}
       {aberto && <div style={{ marginTop: 4 }}>{children}</div>}
     </div>

@@ -5,11 +5,11 @@
 // lista de estoque). Atendidos pelo caixa, esses relatórios nunca são cobrados da loja (migração 0311).
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-export type SlotDerivado = "mais_vendidos" | "lista_vendas" | "estoque_marca";
+export type SlotDerivado = "mais_vendidos" | "lista_vendas" | "estoque_marca" | "vendas_cliente";
 export type Derivado = { estado: "derivado" | "derivado_parcial"; texto: string };
-export type Derivados = { mes: string; dias_caixa: number; dias_com_produtos: number; completo: boolean; foto_estoque: string | null; itens: Partial<Record<SlotDerivado, Derivado>> };
+export type Derivados = { mes: string; dias_caixa: number; dias_com_produtos: number; completo: boolean; na_fila?: number; foto_estoque: string | null; itens: Partial<Record<SlotDerivado, Derivado>> };
 
-export const NOME_DERIVADO: Record<SlotDerivado, string> = { mais_vendidos: "Mais vendidos do mês", lista_vendas: "Produtos vendidos no período", estoque_marca: "Estoque por marca" };
+export const NOME_DERIVADO: Record<SlotDerivado, string> = { mais_vendidos: "Mais vendidos do mês", lista_vendas: "Produtos vendidos no período", estoque_marca: "Estoque por marca", vendas_cliente: "Vendas por cliente" };
 
 const sb = () => supabaseBrowser();
 

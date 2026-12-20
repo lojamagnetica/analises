@@ -9,7 +9,7 @@ import {
   RELATORIOS_MES, RELATORIOS_SEMANA, abrirEnvio, excluirEnvio, lerResposta, listarEnvios, responderEnvio, semanaAtual, subirEnvio,
   type Envio, type SlotRelatorio,
 } from "@/lib/rotina";
-import { NOME_DIA, buscarFontes, diaDoRelatorio, esperaRelatorio, fonteParcialDeProduto, frentesManuais } from "@/lib/fontes";
+import { NOME_DIA, REPETE, buscarFontes, diaDoRelatorio, esperaRelatorio, fonteParcialDeProduto, frentesManuais } from "@/lib/fontes";
 import { NOME_DERIVADO, buscarDerivados, type Derivado, type Derivados, type SlotDerivado } from "@/lib/derivados";
 import { NumeroManual } from "@/components/NumeroManual";
 
@@ -147,8 +147,15 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
       {(() => {
         // Loja sem o detalhe de produto no sistema (mapa de fontes): fonte parcial, sem cobrança.
         const parciais = RELATORIOS_MES.filter((s) => fonteParcialDeProduto(dados.fontes, s.chave) && !atual.derivados?.itens?.[s.chave as SlotDerivado]);
-        return parciais.length > 0 && (
+        const repetidos = RELATORIOS_MES.filter((s) => REPETE[s.chave]);
+        return (parciais.length > 0 || repetidos.length > 0) && (
           <div className="mt">
+            {repetidos.map((s) => (
+              <div key={s.chave} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--borda)" }}>
+                <span>{s.titulo}<br /><small className="mudo">Já vem no {REPETE[s.chave]}: não precisa mandar de novo.</small></span><span className="selo feito">Atendido</span>
+              </div>
+            ))}
+            {parciais.length > 0 && <>
             <b>Fonte parcial · não precisa mandar</b>
             <p className="ajuda" style={{ margin: "2px 0 6px" }}>O sistema da loja não traz o detalhe de cada produto. O Hub lê o que o caixa traz (valores, quantidades, formas de pagamento e vendedoras) e monta a análise com isso.</p>
             {parciais.map((s) => (
@@ -156,6 +163,7 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
                 <span>{s.titulo}</span><span className="selo andamento">Fonte parcial</span>
               </div>
             ))}
+            </>}
           </div>
         );
       })()}

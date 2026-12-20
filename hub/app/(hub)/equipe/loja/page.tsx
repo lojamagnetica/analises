@@ -66,7 +66,10 @@ function Escolher() {
 
 function Ficha({ id }: { id: string }) {
   const router = useRouter();
-  const aba = (ABAS.find((a) => a.id === useSearchParams().get("aba"))?.id ?? "resumo") as Aba;
+  // A aba vem da URL. useSearchParams fica fora da busca: chamado dentro dela, rodava uma vez por aba até achar
+  // a escolhida, e o número de hooks mudava ao trocar de aba (erro de tela "Rendered fewer hooks").
+  const abaUrl = useSearchParams().get("aba");
+  const aba = (ABAS.find((a) => a.id === abaUrl)?.id ?? "resumo") as Aba;
   const { abrirPortal, conversas, aprova } = useEquipe();
   const { dados: carregado, recarregar } = useDados(async () => ({ f: await buscarFicha(id) }), [id]);
   const { dados: linha, recarregar: recarregarLinha } = useDados(() => linhaDoTempo(id, conversas), [id, conversas]);

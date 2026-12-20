@@ -76,8 +76,8 @@ export function DerivadosDoCaixa({ portalId, mes, loja = "" }: { portalId: strin
             {m.listaCompleta && m.marcas.length > 0 && !(m.marcas.length === 1 && m.marcas[0].marca === "Sem marca na lista") && (
               <div className="tabela-wrap mt">
                 <table className="tabela">
-                  <thead><tr><th>Marca</th><th>Peças no estoque</th><th>A custo</th><th>Vendidas no mês</th></tr></thead>
-                  <tbody>{m.marcas.slice(0, 15).map((x) => <tr key={x.marca} style={NUM}><td>{x.marca}</td><td>{x.pecas.toLocaleString("pt-BR")}</td><td>{moeda(x.custo)}</td><td>{x.vendidas}</td></tr>)}</tbody>
+                  <thead><tr><th>Marca</th><th>Peças no estoque</th><th>Preço de custo</th><th>Preço de venda</th><th>Vendidas no mês</th></tr></thead>
+                  <tbody>{m.marcas.slice(0, 15).map((x) => <tr key={x.marca} style={NUM}><td>{x.marca}</td><td>{x.pecas.toLocaleString("pt-BR")}</td><td>{x.custo ? moeda(x.custo) : "—"}</td><td>{x.venda ? moeda(x.venda) : "—"}</td><td>{x.vendidas}</td></tr>)}</tbody>
                 </table>
               </div>
             )}

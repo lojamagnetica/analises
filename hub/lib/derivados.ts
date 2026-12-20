@@ -53,16 +53,16 @@ export async function montarDerivados(portalId: string, mes: string, loja = "") 
   const foto = (fotos?.[0] ?? null) as { id: string; data: string; pecas: number | null; pecas_listadas: number | null; lista_completa: boolean } | null;
   // Leitura total: estoque por marca só com a lista inteira lida (98% das peças); antes disso, nenhum número de amostra.
   const listaLida = foto && Number(foto.pecas) > 0 ? Math.min(1, Number(foto.pecas_listadas ?? 0) / Number(foto.pecas)) : 0;
-  let marcas: { marca: string; pecas: number; custo: number; vendidas: number }[] = [];
+  let marcas: { marca: string; pecas: number; custo: number; venda: number; vendidas: number }[] = [];
   if (foto?.lista_completa) {
-    const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, marca").eq("foto_id", foto.id).limit(5000);
+    const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, marca").eq("foto_id", foto.id).limit(5000);
     const vendeu = new Map<string, number>();
     for (const i of itens) vendeu.set(chave(i), (vendeu.get(chave(i)) ?? 0) + i.quantidade);
-    const m = new Map<string, { marca: string; pecas: number; custo: number; vendidas: number }>();
-    for (const p of (pos ?? []) as { produto: string; codigo: string | null; quantidade: number | null; custo: number | null; marca: string | null }[]) {
+    const m = new Map<string, { marca: string; pecas: number; custo: number; venda: number; vendidas: number }>();
+    for (const p of (pos ?? []) as { produto: string; codigo: string | null; quantidade: number | null; custo: number | null; venda: number | null; marca: string | null }[]) {
       const nome = p.marca?.trim() || "Sem marca na lista";
-      const a = m.get(nome) ?? { marca: nome, pecas: 0, custo: 0, vendidas: 0 };
-      a.pecas += Number(p.quantidade) || 0; a.custo += (Number(p.quantidade) || 0) * (Number(p.custo) || 0); a.vendidas += vendeu.get(chave(p)) ?? 0;
+      const a = m.get(nome) ?? { marca: nome, pecas: 0, custo: 0, venda: 0, vendidas: 0 };
+      a.pecas += Number(p.quantidade) || 0; a.custo += (Number(p.quantidade) || 0) * (Number(p.custo) || 0); a.venda += (Number(p.quantidade) || 0) * (Number(p.venda) || 0); a.vendidas += vendeu.get(chave(p)) ?? 0;
       m.set(nome, a);
     }
     marcas = [...m.values()].sort((a, b) => b.custo - a.custo);

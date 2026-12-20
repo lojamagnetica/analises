@@ -1094,6 +1094,8 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 
 .numero-manual { margin-top: 12px; padding: 14px 16px; border: 1px dashed var(--line); border-radius: 16px; background: var(--card); }
 .frente-pagina .frente-numero { font-size: var(--fs-numero-g); }
+.estoque-dois-precos { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.estoque-dois-precos span { display: flex; flex-direction: column; }
 .frente-sub { font-size: var(--fs-texto); font-weight: 500; color: var(--muted); letter-spacing: 0; }
 .lista-curta { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px; font-size: var(--fs-texto-p); }
 .lista-tarefas { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }

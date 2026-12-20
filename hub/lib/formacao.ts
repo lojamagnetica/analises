@@ -65,7 +65,7 @@ export async function excluirTarefa(id: string) {
 export function mensagemInscrita(nome: string, ev: Evento | null) {
   const primeiro = (nome || "").trim().split(/\s+/)[0] || "";
   const quando = ev?.data ? ` no dia ${ev.data.slice(8, 10)}/${ev.data.slice(5, 7)}` : "";
-  return `Oi, ${primeiro}! Aqui é a Claudia, da Loja Magnética. Recebi a sua inscrição na Formação Gerencial Presencial${quando}, em Recife. Para garantir a sua vaga, é só fazer o pagamento por este link: `;
+  return `Oi, ${primeiro}! Aqui é a Claudia, da Loja Magnética. Recebi a sua inscrição na Formação — Gestão de Loja Magnética 2027.1${quando}, em Recife. Para garantir a sua vaga, é só fazer o pagamento por este link: `;
 }
 
 /** Inscrita incluída à mão (quem se inscreveu pelo WhatsApp, sem o formulário). */

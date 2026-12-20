@@ -174,7 +174,7 @@ function Inscritas({ ev, inscritas, funilLigado, recarregar }: { ev: Evento; ins
         {" "}Quem se inscreve no formulário do Respondi entra aqui sozinha. A Claudia manda o link do InfinitePay no WhatsApp e muda a situação aqui mesmo.
       </p>
       {funilLigado === false && (
-        <div className="aviso mb">O recebimento do formulário da Formação Presencial está <b>desligado</b>: as inscrições ficam guardadas no Radar das iscas, sem entrar nesta lista. <Link href="/empresa/iscas">Ligar no Radar das iscas</Link>.</div>
+        <div className="aviso mb">O recebimento do formulário da Formação 2027.1 está <b>desligado</b>: as inscrições ficam guardadas no Radar das iscas, sem entrar nesta lista. <Link href="/empresa/iscas">Ligar no Radar das iscas</Link>.</div>
       )}
       {msg && <div className={`aviso ${msg.endsWith("✓") ? "ok" : ""} mb`}>{msg}</div>}
 
@@ -292,7 +292,7 @@ export default function FormacaoPresencial() {
 
   return (
     <>
-      <Titulo titulo="Formação Gerencial Presencial" sub={`${ev.dados.cidade} · ${dia(ev.dados.data)} · área interna da Camilla e da Claudia`} />
+      <Titulo titulo="Formação — Gestão de Loja Magnética 2027.1" sub={`${ev.dados.cidade} · ${dia(ev.dados.data)} · área interna da Camilla e da Claudia`} />
       <VisaoGeral ev={ev.dados} inscritas={inscritas.dados} recarregar={ev.recarregar} />
       <Planejamento tarefas={tarefas.dados} recarregar={tarefas.recarregar} />
       <Inscritas ev={ev.dados} inscritas={inscritas.dados} funilLigado={funil.dados} recarregar={() => { inscritas.recarregar(); ev.recarregar(); }} />

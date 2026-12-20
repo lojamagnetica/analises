@@ -99,19 +99,12 @@ export default function Inicio() {
   const [lojaFoco] = useLojaFoco();
   const { dados: focoD } = useDados(() => buscarContratoFoco(portal.id, lojaFoco), [portal.id, lojaFoco]);
   const foco = focoD ?? null;
-  // Loja em foco: o nome no topo é só o de quem cuida dela; com as lojas juntas, o nome geral.
-  const { dados: donos } = useDados(async () => {
-    if ((portal.lojas?.length ?? 0) < 2) return [] as { loja: string; nome: string }[];
-    const { data } = await supabaseBrowser().rpc("responsaveis_das_lojas", { p: portal.id });
-    return (data ?? []) as { loja: string; nome: string }[];
-  }, [portal.id]);
   // Modo campanha: com uma campanha valendo (do preparo ao fim), ela fica no atalho e o time fica recolhido no Meu dia.
   const { dados: camp } = useDados(async () => {
     const c = await buscarCampanhaAtiva(portal.id, undefined, lojaFoco || portal.lojas?.[0] || "").catch(() => null);
     return c ? { c, posts: await buscarPostsDoDia(portal.id, undefined, c.loja).catch(() => []) } : null;
   }, [portal.id, lojaFoco]);
   const campanha = camp?.c ?? null;
-  const donoDaLoja = lojaFoco ? donos?.find((x) => x.loja === lojaFoco)?.nome : undefined;
   if (!dados) return <Carregando />;
   const { plano, datas, consult, respondidas, contrato, planosMes } = dados;
   // 45 dias antes do fim do contrato: aviso de renovação.
@@ -123,9 +116,11 @@ export default function Inicio() {
   const passosEntrada = PASSOS_ENTRADA.filter((p) => !(portal.sem_equipe && p.chave === "equipe"));
   const etapa2 = pers.get(2)?.respostas;
   // Loja com mais de uma responsável ("Fulana e Ciclana"): a boas-vindas fala com todas, no plural sem gênero (há sócios homens).
-  const socias = !donoDaLoja && /\s+e\s+/.test(portal.responsavel ?? "") ? (portal.responsavel as string) : "";
+  // Saudação só com os donos (acesso "Portal inteiro"), em qualquer filtro de loja: o mesmo nome do "Comece aqui" (Seu nome), senão o responsável do portal.
+  const seuNome = typeof etapa2?.seu_nome === "string" ? etapa2.seu_nome.trim() : "";
+  const socias = /\s+e\s+/.test(seuNome) ? seuNome : /\s+e\s+/.test(portal.responsavel ?? "") ? (portal.responsavel as string) : "";
   // Link gerencial: o Início fala com o próprio gerente, não com o dono.
-  const quem = gerente ? primeiroNome(nome) : donoDaLoja || socias || (typeof etapa2?.seu_nome === "string" && etapa2.seu_nome) || (comoLoja && portal.responsavel) || primeiroNome(nome);
+  const quem = gerente ? primeiroNome(nome) : socias || (typeof etapa2?.seu_nome === "string" && etapa2.seu_nome) || (comoLoja && portal.responsavel) || primeiroNome(nome);
   const c = consult?.dados;
   const nMes = c ? mesDaConsultoria(c.inicio) : 0;
   const mesC = c ? c.meses[Math.min(Math.max(nMes, 1), c.meses.length) - 1] : null;

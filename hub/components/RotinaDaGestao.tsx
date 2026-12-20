@@ -6,9 +6,8 @@ import { dataCurta, diasAte, hoje } from "@/lib/formato";
 import { fimDoMes, mesDeHoje, nomeMes, somarMes, buscarCaixa } from "@/lib/caixa";
 import { buscarPessoas } from "@/lib/pessoas";
 import { buscarPlanner } from "@/lib/planner";
-import { RELATORIOS_MES, RELATORIOS_SEMANA, listarEnvios, proximoUmAUm, segundaDa } from "@/lib/rotina";
-import { atendidoPeloCaixa, buscarDerivados } from "@/lib/derivados";
-import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
+import { proximoUmAUm, segundaDa } from "@/lib/rotina";
+import { buscarObrigacoes } from "@/lib/obrigacoes";
 import { exibirLoja } from "@/lib/nome-loja";
 
 const ddmm = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
@@ -21,16 +20,16 @@ export function RotinaDaGestao() {
   const lojas = portal.lojas?.length ? (lojaFoco ? [lojaFoco] : portal.lojas) : [""];
   const h = hoje(), mes = mesDeHoje(), seg = segundaDa(h), fechado = somarMes(mes, -1);
   const { dados } = useDados(async () => {
-    const [planner, caixa, pessoas, envios, fontes] = await Promise.all([
+    const [planner, caixa, pessoas, envios] = await Promise.all([
       buscarPlanner(portal.id, lojaFoco), buscarCaixa(portal.id, mes), buscarPessoas(portal.id, lojaFoco),
-      Promise.all(lojas.map(async (l) => ({ l, sem: await listarEnvios(portal.id, l, seg), mes: await listarEnvios(portal.id, l, fechado), derivados: await buscarDerivados(portal.id, fechado, l).catch(() => null) }))),
-      buscarFontes(portal.id).catch(() => null),
+            // Fonte única: a mesma lista de obrigações do checklist (feito só com o dado lido; o que o caixa trouxe ou o mapa não espera não conta).
+      Promise.all(lojas.map(async (l) => ({ l, ob: await buscarObrigacoes(portal.id, l, false).catch(() => null) }))),
     ]);
-    return { planner, caixa, pessoas, envios, fontes };
+    return { planner, caixa, pessoas, envios };
   }, [portal.id, lojaFoco]);
   if (!dados) return <Carregando />;
 
-  const { planner, caixa, pessoas, envios, fontes } = dados;
+  const { planner, caixa, pessoas, envios } = dados;
   const reunioes = pessoas.reunioes as unknown as { tipo: string; data: string; dados: Record<string, unknown> }[];
   const fez = (tipo: string, ok: (d: Record<string, unknown>, data: string) => boolean) => reunioes.some((r) => r.tipo === tipo && ok(r.dados ?? {}, r.data));
   const prazoPlano = `${mes}-20`;
@@ -65,12 +64,12 @@ export function RotinaDaGestao() {
 
       <div className="secao">Relatórios para a análise</div>
       <div className="card mb">
-        {envios.map(({ l, sem, mes: m, derivados }) => {
-          // Só o que o mapa de fontes espera desta loja; atendido pelo caixa (regra geral) conta como feito.
-          const doSem = RELATORIOS_SEMANA.filter((s) => esperaRelatorio(fontes, s.chave));
-          const doMes = RELATORIOS_MES.filter((s) => atendidoPeloCaixa(derivados, s.chave) || esperaRelatorio(fontes, s.chave));
-          const a = doSem.filter((s) => sem.some((e) => e.slot === s.chave)).length;
-          const b = doMes.filter((s) => m.some((e) => e.slot === s.chave) || atendidoPeloCaixa(derivados, s.chave)).length;
+        {envios.map(({ l, ob }) => {
+          // Fonte única: a mesma lista do checklist (feito só com o dado lido; o que o caixa trouxe ou o mapa não espera não entra).
+          const doSem = (ob?.lista ?? []).filter((o) => o.frequencia === "semanal");
+          const doMes = (ob?.lista ?? []).filter((o) => o.frequencia === "mensal");
+          const a = doSem.filter((o) => o.estado === "feito").length;
+          const b = doMes.filter((o) => o.estado === "feito").length;
           return (
             <div key={l || "loja"} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0" }}>
               <span>{l || "Relatórios"}</span>

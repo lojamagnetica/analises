@@ -227,7 +227,10 @@ export async function planoApagar(id: string) {
 }
 
 export async function reuniaoSalvar(portalId: string, id: string | null, form: FormData) {
-  const quando = txt(form, "data", 20);
+  // Data obrigatória; hora opcional (em branco = "horário a combinar", guardada ao meio-dia de Recife).
+  const diaR = txt(form, "dia", 10), horaR = txt(form, "hora", 5);
+  const quando = txt(form, "data", 20) || (diaR ? `${diaR}T${horaR || "12:00"}` : "");
+  const aCombinar = !!diaR && !horaR;
   const dados = {
     titulo: txt(form, "titulo", 300) || "Reunião individual",
     selecionar: txt(form, "selecionar", 20) || "Pendente",
@@ -235,12 +238,12 @@ export async function reuniaoSalvar(portalId: string, id: string | null, form: F
     gravacao_url: txt(form, "gravacao_url", 1000) || null,
     meet_url: txt(form, "meet_url", 1000) || null,
     ata: txt(form, "ata", 20000) || null,
-    ...(quando ? { data: localParaIso(quando) } : {}),
+    ...(quando ? { data: localParaIso(quando), hora_a_combinar: aCombinar } : {}),
   };
   // Confere o retorno: se o banco não mudou nada, mostra erro (nunca sucesso silencioso).
   const { data, error } = id
     ? await sb().from("reunioes").update(dados).eq("id", id).select("id")
-    : quando ? await sb().from("reunioes").insert({ ...dados, portal_id: portalId }).select("id") : { data: null, error: { message: "Falta a data e a hora." } };
+    : quando ? await sb().from("reunioes").insert({ ...dados, portal_id: portalId }).select("id") : { data: null, error: { message: "Falta a data." } };
   if (error) throw new Error(`Não salvou a reunião: ${error.message}`);
   if (!data?.length) throw new Error("Não salvou a reunião: nada mudou no banco. Atualize a página e tente de novo.");
 }

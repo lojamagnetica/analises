@@ -11,7 +11,7 @@ import { dia, hoje, moeda } from "@/lib/formato";
 import { listarEnvios, RELATORIOS_SEMANA, semanaAtual } from "@/lib/rotina";
 import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
 import {
-  buscarLeitura, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, responderPergunta, semanaDe, type Leitura, type Missao,
+  buscarLeitura, buscarLeiturasAnteriores, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, responderPergunta, semanaDe, type Leitura, type Missao,
 } from "@/lib/leitura";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -220,12 +220,70 @@ function MissaoDaLeitura({ m }: { m: Missao }) {
 }
 
 /** A leitura publicada, como a loja vê (a loja marca as ações e responde as perguntas). */
-function Publicada({ l, recarregar, extra }: { l: Leitura; recarregar: () => void; extra?: React.ReactNode }) {
+function Publicada({ l, recarregar, extra, anteriores = [] }: { l: Leitura; recarregar: () => void; extra?: React.ReactNode; anteriores?: Leitura[] }) {
   const [erro, setErro] = useState("");
   const feitas = l.acoes.filter((a) => a.feita).length;
   const { portal, equipe } = usePortal();
   const missao = l.rascunho?.missao ?? null;
   if (l.tipo === "aviso") return <AvisoSemLeitura l={l} extra={extra} />;
+  const marcar = async (i: number, v: boolean) => { try { await marcarAcao(l.id, i, v); recarregar(); } catch (x) { setErro((x as Error).message); } };
+  // Visão da LOJA: em cima e em destaque, só o que falta fazer (ações em aberto, missão e perguntas sem resposta);
+  // o que já foi feito e as semanas anteriores ficam recolhidos ABAIXO. A visão da equipe não muda.
+  if (!equipe) {
+    const abertas = l.acoes.map((a, i) => ({ a, i })).filter((x) => !x.a.feita);
+    const prontas = l.acoes.map((a, i) => ({ a, i })).filter((x) => x.a.feita);
+    return (
+      <div className="card mt" style={{ padding: 0, overflow: "hidden" }}>
+        <div className="capa-foto" style={{ ...estiloCapa(portal.foto_capa), borderRadius: 0, padding: "22px 24px 20px" }}>
+          <small className="rotulo-pequeno" style={{ color: "rgba(251,245,236,.8)" }}>Leitura da semana · semana de {dia(l.semana)}</small>
+          <h2 style={{ margin: "6px 0 2px", fontSize: "var(--fs-numero)" }}>A leitura da sua semana</h2>
+          <small>por {l.autor_nome || "Camilla"}</small>
+        </div>
+        <div style={{ padding: "18px 24px 22px" }}>
+          <div className="leitura-pendentes" id="proximos-passos">
+            <b style={{ fontSize: "var(--fs-cartao)" }}>{abertas.length ? `Seus próximos passos · ${abertas.length} ${abertas.length === 1 ? "ação em aberto" : "ações em aberto"}` : l.acoes.length ? "Todas as ações da semana feitas ✓" : "Seus próximos passos"}</b>
+            {abertas.map(({ a, i }) => (
+              <label key={i} className="marcar" style={{ margin: "6px 0" }}>
+                <input type="checkbox" checked={false} onChange={(e) => marcar(i, e.target.checked)} />
+                <span>{a.t}</span>
+              </label>
+            ))}
+            {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} />}
+            <Perguntas l={l} recarregar={recarregar} podeResponder />
+          </div>
+          {l.texto && (
+            <div className="mt" style={{ borderTop: "1px solid var(--line)", paddingTop: 14 }}>
+              <b style={{ fontSize: "var(--fs-texto-p)" }}>A leitura da semana</b>
+              <p style={{ margin: "6px 0 0", fontSize: "var(--fs-texto)", whiteSpace: "pre-wrap" }}>{l.texto}</p>
+            </div>
+          )}
+          {erro && <div className="aviso mt">{erro}</div>}
+          <div className="linha mt" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
+            <Link className="btn s peq" href="/assistente"><Icone nome="chat" /> Falar com a Camilla sobre isso</Link>
+            {extra}
+          </div>
+          {(prontas.length > 0 || anteriores.length > 0) && (
+            <details className="mt leitura-historico">
+              <summary style={{ cursor: "pointer" }}><b>Histórico</b> <small className="mudo">{[prontas.length ? `${prontas.length} ${prontas.length === 1 ? "ação feita" : "ações feitas"}` : "", anteriores.length ? `${anteriores.length} ${anteriores.length === 1 ? "semana anterior" : "semanas anteriores"}` : ""].filter(Boolean).join(" · ")}</small></summary>
+              {prontas.map(({ a, i }) => (
+                <label key={i} className="marcar" style={{ margin: "4px 0" }}>
+                  <input type="checkbox" checked onChange={(e) => marcar(i, e.target.checked)} />
+                  <span style={{ textDecoration: "line-through" }}>{a.t}</span>
+                </label>
+              ))}
+              {anteriores.map((x) => (
+                <details key={x.id} style={{ margin: "8px 0 0" }}>
+                  <summary style={{ cursor: "pointer" }}>Semana de {dia(x.semana)}{x.tipo === "aviso" ? " · Leitura não realizada" : ""}</summary>
+                  {x.texto && <p className="mudo" style={{ margin: "6px 0", whiteSpace: "pre-wrap" }}>{x.texto}</p>}
+                  {x.acoes.length > 0 && <ul style={{ margin: 0, paddingLeft: 18 }}>{x.acoes.map((a, k) => <li key={k} style={{ textDecoration: a.feita ? "line-through" : undefined }}>{a.t}</li>)}</ul>}
+                </details>
+              ))}
+            </details>
+          )}
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="card mt" style={{ padding: 0, overflow: "hidden" }}>
       {/* Pele 2026: a Leitura abre em bordô com a foto da loja (ou a seda bordô); o texto fica no marfim, para ler bem. */}
@@ -265,6 +323,8 @@ export function LeituraDaSemana() {
   const { dados, recarregar } = useDados(async () => ({
     ...(await buscarLeitura(portal.id, equipe)),
     numeros: equipe ? await numerosDaLoja(portal.id).catch(() => null) : null,
+    // A loja vê as semanas anteriores recolhidas no Histórico, abaixo do que falta fazer.
+    anteriores: equipe ? [] : await buscarLeiturasAnteriores(portal.id),
   }), [portal.id, equipe]);
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState<string | null>(null);
@@ -348,7 +408,7 @@ export function LeituraDaSemana() {
   }
 
   return (
-    <Publicada l={l} recarregar={recarregar} extra={equipe && dados.publicadaNestaSemana ? <>
+    <Publicada l={l} recarregar={recarregar} anteriores={dados.anteriores.filter((x) => x.id !== l.id)} extra={equipe && dados.publicadaNestaSemana ? <>
       {avisar}
       {aprova && <>
         <button type="button" className="link-loja" onClick={() => setEditando(true)}>Editar</button>

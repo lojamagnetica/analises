@@ -1,6 +1,14 @@
 // Datas sempre no horário de Recife (UTC−3, sem horário de verão).
 export const FUSO = "America/Recife";
 
+/** Quando é a reunião: com a hora, ou "horário a combinar" (reunião salva só com a data). */
+export function quandoReuniao(r: { data: string | null | undefined; hora_a_combinar?: boolean | null }) {
+  if (!r.data) return "—";
+  const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+  if (!r.hora_a_combinar) return maiuscula(dataHora(r.data));
+  return `${maiuscula(new Intl.DateTimeFormat("pt-BR", { timeZone: FUSO, weekday: "short", day: "2-digit", month: "2-digit" }).format(new Date(r.data)).replace(".", ""))} · horário a combinar`;
+}
+
 export function dataHora(iso: string | null | undefined) {
   if (!iso) return "—";
   return new Intl.DateTimeFormat("pt-BR", {

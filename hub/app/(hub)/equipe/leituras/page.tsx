@@ -12,7 +12,7 @@ import { dia, hoje, moeda } from "@/lib/formato";
 import { diaDeLoja } from "@/lib/feriados";
 import { somarDias } from "@/lib/acoes-mes";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { buscarLeitura, desfazerVeto, encaminharLeitura, liberarLeituras, montarRascunho, numerosDaLoja, publicarLeitura, semanaDaLeitura, vetarLeitura, type Leitura } from "@/lib/leitura";
+import { buscarLeitura, despublicar, desfazerVeto, encaminharLeitura, liberarLeituras, montarRascunho, numerosDaLoja, publicarLeitura, semanaDaLeitura, vetarLeitura, type Leitura } from "@/lib/leitura";
 import { confirmar } from "@/components/Confirmar";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -63,7 +63,8 @@ function Resumo({ dados, aoEditar, recarregar }: { dados: Awaited<ReturnType<typ
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const linhas = dados.lojas.map((l) => ({ loja: l, s: dados.situacao(l.id) }));
-  const ordem = (x: Situacao) => (x.excecao ? 0 : x.liberavel ? 1 : x.txt.startsWith("aviso") ? 2 : 3);
+  // Liberada para a loja sobe para o topo, em verde; depois as exceções, as que vão sair e o resto.
+  const ordem = (x: Situacao) => (x.l?.publicada ? 0 : x.excecao ? 1 : x.liberavel ? 2 : x.txt.startsWith("aviso") ? 3 : 4);
   linhas.sort((a, b) => ordem(a.s) - ordem(b.s));
   const liberaveis = linhas.filter((x) => x.s.liberavel && x.s.l).map((x) => x.s.l!.id);
   const excecoes = linhas.filter((x) => x.s.excecao).length;
@@ -87,7 +88,7 @@ function Resumo({ dados, aoEditar, recarregar }: { dados: Awaited<ReturnType<typ
       {msg && <div className="aviso mb">{msg}</div>}
       <div style={{ display: "grid", gap: 8 }}>
         {linhas.map(({ loja, s }) => (
-          <div key={loja.id} style={{ border: "1px solid var(--line)", borderLeft: s.excecao ? "4px solid var(--orange)" : "1px solid var(--line)", borderRadius: 12, padding: "10px 14px", background: s.excecao ? "var(--orange-soft)" : "transparent" }}>
+          <div key={loja.id} className={s.l?.publicada ? "leitura-liberada" : undefined} data-loja={loja.id} style={s.l?.publicada ? { borderRadius: 12, padding: "10px 14px" } : { border: "1px solid var(--line)", borderLeft: s.excecao ? "4px solid var(--orange)" : "1px solid var(--line)", borderRadius: 12, padding: "10px 14px", background: s.excecao ? "var(--orange-soft)" : "transparent" }}>
             <div className="linha entre" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
               <div className="linha" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
                 <b>{exibirLoja(loja.loja)}</b>
@@ -95,7 +96,9 @@ function Resumo({ dados, aoEditar, recarregar }: { dados: Awaited<ReturnType<typ
                 <small className="mudo">{s.vendeu ? `vendeu ${moeda(s.vendeu)} na semana` : "sem venda lançada"}</small>
               </div>
               <div className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
-                {s.l && !s.l.publicada && <button type="button" className="btn s peq" onClick={() => aoEditar(loja.id)}>Editar</button>}
+                {s.l && <button type="button" className="btn s peq" onClick={() => aoEditar(loja.id)}>Editar</button>}
+                {/* Publicada mantém a gestão: editar (salva a publicada), recolher (volta para rascunho, texto guardado) e liberar de novo. */}
+                {s.l?.publicada && <button type="button" className="btn s peq" disabled={ocupado} onClick={async () => { if (await confirmar(`Recolher a Leitura da ${exibirLoja(loja.loja)}? Ela sai do Início da loja e volta para rascunho; o texto fica guardado para republicar.`, "Sim, recolher")) tentar(() => despublicar(s.l!.id), "Recolhida. O texto ficou guardado: use Liberar para republicar."); }}>Recolher</button>}
                 {s.l && !s.l.publicada && s.l.tipo !== "aviso" && !s.l.vetada && <button type="button" className="btn s peq" onClick={() => { setVetando(loja.id); setMotivo(""); }}>Vetar</button>}
                 {s.l?.vetada && <button type="button" className="btn s peq" disabled={ocupado} onClick={() => tentar(() => desfazerVeto(s.l!.id), "Veto desfeito.")}>Desfazer veto</button>}
                 {s.liberavel && s.l && <button type="button" className="btn s peq" disabled={ocupado} onClick={() => tentar(() => liberarLeituras([s.l!.id]), `${exibirLoja(loja.loja)} liberada ✓`)}>Liberar</button>}
@@ -249,11 +252,12 @@ export default function Leituras() {
         })() :
         <div className="linha" style={{ gap: 16, alignItems: "flex-start", flexWrap: "wrap" }}>
           <div className="card" style={{ width: 280, padding: 8 }}>
-            {lojas.map((l) => {
+            {[...lojas].sort((a, b) => Number(!!situacao(b.id).l?.publicada) - Number(!!situacao(a.id).l?.publicada)).map((l) => {
               const s = situacao(l.id);
+              const lib = !!s.l?.publicada;
               return (
-                <button key={l.id} type="button" onClick={() => { setEscolhida(l.id); setFocado(true); }} className="linha entre"
-                  style={{ width: "100%", gap: 8, padding: "10px 12px", borderRadius: 10, border: 0, textAlign: "left", cursor: "pointer", background: atual?.id === l.id ? "var(--line)" : "transparent", fontWeight: atual?.id === l.id ? 700 : 400, color: "inherit", font: "inherit" }}>
+                <button key={l.id} type="button" onClick={() => { setEscolhida(l.id); setFocado(true); }} className={`linha entre${lib ? " leitura-liberada" : ""}`}
+                  style={{ width: "100%", gap: 8, padding: "10px 12px", borderRadius: 10, border: lib ? undefined : 0, textAlign: "left", cursor: "pointer", background: atual?.id === l.id ? (lib ? undefined : "var(--line)") : lib ? undefined : "transparent", fontWeight: atual?.id === l.id ? 700 : 400, color: "inherit", font: "inherit", marginBottom: lib ? 4 : 0 }}>
                   <span>{exibirLoja(l.loja)}</span><span className={`selo ${s.cls}`} style={{ whiteSpace: "nowrap" }}>{s.txt}</span>
                 </button>
               );

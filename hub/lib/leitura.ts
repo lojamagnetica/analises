@@ -47,11 +47,20 @@ const sb = () => supabaseBrowser();
  *  Para a equipe: também a desta semana em rascunho. */
 export async function buscarLeitura(portalId: string, equipe: boolean) {
   const esta = equipe ? semanaDaLeitura() : semanaDe();
-  const { data } = await sb().from("loja_leituras").select("*").eq("portal_id", portalId).gte("semana", somaDias(esta, -7)).order("semana", { ascending: false });
+  const { data, error } = await sb().from("loja_leituras").select("*").eq("portal_id", portalId).gte("semana", somaDias(esta, -7)).order("semana", { ascending: false });
+  // Falha de carga nunca vira "sem Leitura": a página mostra o erro com "Tentar de novo".
+  if (error) throw new Error(`Não deu para carregar a Leitura: ${error.message}`);
   const todas = (data ?? []) as Leitura[];
   const publicada = todas.find((l) => l.publicada) ?? null;
   const dessaSemana = todas.find((l) => l.semana === esta) ?? null;
   return { leitura: publicada, publicadaNestaSemana: publicada?.semana === esta, rascunho: equipe && dessaSemana && !dessaSemana.publicada ? dessaSemana : null };
+}
+
+/** As Leituras publicadas das semanas anteriores (a loja vê recolhidas, no Histórico). */
+export async function buscarLeiturasAnteriores(portalId: string, limite = 8) {
+  const { data, error } = await sb().from("loja_leituras").select("*").eq("portal_id", portalId).eq("publicada", true).lt("semana", somaDias(semanaDe(), -7)).order("semana", { ascending: false }).limit(limite);
+  if (error) throw new Error(`Não deu para carregar as Leituras anteriores: ${error.message}`);
+  return (data ?? []) as Leitura[];
 }
 
 /** Publica para a loja e guarda o exemplo (o que o Hub sugeriu → o que a Camilla publicou). */
@@ -72,9 +81,11 @@ export async function encaminharLeitura(portalId: string, texto: string, acoes: 
     { onConflict: "portal_id,semana" });
   if (error) throw new Error(error.message);
 }
+/** Recolher: a Leitura sai do Início da loja e volta para rascunho; o texto fica guardado (nada se apaga). */
 export async function despublicar(id: string) {
-  const { error } = await sb().from("loja_leituras").update({ publicada: false }).eq("id", id);
+  const { data, error } = await sb().from("loja_leituras").update({ publicada: false }).eq("id", id).select("id");
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não deu para recolher: nada mudou no banco.");
 }
 export async function excluirLeitura(id: string) {
   const { error } = await sb().from("loja_leituras").delete().eq("id", id);

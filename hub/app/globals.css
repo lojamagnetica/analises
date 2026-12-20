@@ -1272,3 +1272,13 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 .ajustar-tempo li{margin:3px 0}
 .ajustar-tempo li.correcao{color:#FF5A1F;font-weight:600}
 :root:not([data-theme="dark"]) .ajustar-tempo li.correcao{color:#D9481A}
+
+/* Leituras da semana: a Leitura já liberada para a loja sobe para o topo, em verde (pedido da Camilla, 20/12/2026). */
+.leitura-liberada{background:#E8F4EA !important;border:1px solid #9CCFA8 !important;border-left:4px solid #2E8B57 !important}
+.leitura-liberada .selo.feito{background:#2E8B57;color:#fff;border-color:#2E8B57}
+:root[data-theme="dark"] .leitura-liberada{background:rgba(63,181,111,.14) !important;border-color:rgba(63,181,111,.45) !important;border-left-color:#3FB56F !important}
+:root[data-theme="dark"] .leitura-liberada .selo.feito{background:#3FB56F;color:#0F0D0C;border-color:#3FB56F}
+
+/* Leitura da semana (visão da loja): os próximos passos em destaque, no topo; o histórico recolhido embaixo. */
+.leitura-pendentes{border-left:4px solid var(--orange,#D9481A);padding:4px 0 4px 14px}
+.leitura-historico{border-top:1px solid var(--line);padding-top:10px}

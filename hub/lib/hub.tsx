@@ -183,8 +183,13 @@ function lerPortalEscolhido() {
 export function HubProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [hub, setHub] = useState<Hub | null>(null);
+  // Falha ao carregar quem está logado ou o portal: aviso claro com "Tentar de novo", nunca um desvio silencioso
+  // para outra página (portal que não carregou não é "sem portal").
+  const [falhaCarga, setFalhaCarga] = useState<string | null>(null);
 
   const carregar = useCallback(async () => {
+    setFalhaCarga(null);
+    try { await comPrazo((async () => {
     const sb = supabaseBrowser();
     const { data: sessao } = await sb.auth.getSession();
     const user = sessao.session?.user;
@@ -192,18 +197,20 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
-    const { data: perfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, gerente").eq("id", user.id).maybeSingle();
+    const { data: perfil, error: ePerfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, gerente").eq("id", user.id).maybeSingle();
+    if (ePerfil) throw new Error(ePerfil.message);
     const equipe = perfil?.papel === "equipe";
     const portalId = equipe ? lerPortalEscolhido() : perfil?.portal_id;
 
     let portal: Portal | null = null;
     const pers = new Map<number, { respostas: Respostas; concluida: boolean }>();
     if (portalId) {
-      const [{ data: p }, { data: linhas }, { count: medicoes }] = await Promise.all([
+      const [{ data: p, error: ePortal }, { data: linhas }, { count: medicoes }] = await Promise.all([
         sb.from("portais").select("*").eq("id", portalId).maybeSingle(),
         sb.from("personalizacao").select("etapa, respostas, concluida").eq("portal_id", portalId),
         sb.from("loja_canais_medicao").select("id", { count: "exact", head: true }).eq("portal_id", portalId).eq("ativa", true).gte("fim", new Date().toLocaleDateString("sv-SE", { timeZone: "America/Recife" })),
       ]);
+      if (ePortal) throw new Error(ePortal.message);
       portal = p ? { ...(p as Portal), medicao_canais: (medicoes ?? 0) > 0 } : null;
       (linhas ?? []).forEach((l) => pers.set(l.etapa, { respostas: l.respostas as Respostas, concluida: l.concluida }));
     }
@@ -304,6 +311,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
         carregar().then(() => router.push(sim ? "/inicio" : `/equipe/portal?id=${portal?.id ?? ""}`));
       },
     });
+    })(), 30000); } catch (e) { setFalhaCarga((e as Error).message || "falha ao carregar"); }
   }, [router]);
 
   useEffect(() => {
@@ -314,8 +322,19 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     return () => data.subscription.unsubscribe();
   }, [carregar, router]);
 
-  if (!hub) return <div className="carregando">Carregando…</div>;
-  return <Contexto.Provider value={hub}>{children}</Contexto.Provider>;
+  const avisoFalha = falhaCarga && (
+    <div className="card card-borda" role="alert" style={{ ["--c" as string]: "var(--red)", margin: 16 }}>
+      <h3 style={{ marginTop: 0 }}>Não deu para abrir o Hub agora</h3>
+      <p style={{ margin: "0 0 10px" }}>A conexão demorou ou falhou ao buscar os seus dados. Nada foi perdido.</p>
+      <div className="linha" style={{ gap: 8 }}>
+        <button type="button" className="btn p" onClick={() => carregar()}>Tentar de novo</button>
+        <button type="button" className="btn s" onClick={() => location.reload()}>Recarregar a página</button>
+      </div>
+      <small className="mudo" style={{ display: "block", marginTop: 8 }}>{falhaCarga}</small>
+    </div>
+  );
+  if (!hub) return avisoFalha || <div className="carregando">Carregando…</div>;
+  return <Contexto.Provider value={hub}>{avisoFalha}{children}</Contexto.Provider>;
 }
 
 export function useHub() {
@@ -423,14 +442,25 @@ export function useDados<T>(buscar: () => Promise<T>, deps: unknown[]) {
   // nunca aparecer no meio da troca. Recarregar (versao) mantém o que está na tela até chegar o novo.
   const chave = deps.map((d) => { if (d == null) return ""; if (typeof d !== "object") return String(d); try { return JSON.stringify(d); } catch { return "obj"; } }).join("\u0001");
   const [chaveDos, setChaveDos] = useState(chave);
-  if (chave !== chaveDos) { setChaveDos(chave); setDados(null); }
+  // Falhou ou demorou demais: vai para a tela de erro da página ("Tentar de novo"), nunca um "Carregando…" sem fim.
+  const [falha, setFalha] = useState<Error | null>(null);
+  if (chave !== chaveDos) { setChaveDos(chave); setDados(null); setFalha(null); }
+  if (falha) throw falha;
   useEffect(() => {
     let vivo = true;
-    buscar().then((d) => { if (vivo) setDados(d); });
+    comPrazo(buscar(), 45000).then((d) => { if (vivo) setDados(d); }, (e) => { if (vivo) setFalha(e instanceof Error ? e : new Error(String(e))); });
     return () => { vivo = false; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, versao]);
   return { dados, recarregar: () => setVersao((v) => v + 1) };
+}
+
+/** Espera a promessa até o prazo; passou, vira erro (a tela mostra "Tentar de novo"). */
+export function comPrazo<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((ok, falhou) => {
+    const t = setTimeout(() => falhou(new Error("A página demorou demais para carregar.")), ms);
+    p.then((v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); falhou(e); });
+  });
 }
 
 export function Carregando() {

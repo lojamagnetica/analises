@@ -13,6 +13,8 @@ const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const CHAVE = Deno.env.get("ANTHROPIC_API_KEY");
 const MODELO = "claude-opus-5-5";
+/** Esforço da escrita: "low" (modo rápido) para loja com muito dado, que passaria do tempo da função. A conferência não muda. */
+let ESFORCO_ESCRITA: "low" | "medium" = "medium";
 const cors = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-aviso",
@@ -600,7 +602,7 @@ async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; fina
     betas: ["server-side-fallback-2026-07-01"],
     // @ts-ignore: fallbacks "default" ainda pode não estar no tipo do SDK
     fallbacks: "default",
-    output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA } },
+    output_config: { effort: ESFORCO_ESCRITA, format: { type: "json_schema", schema: ESQUEMA } },
     system: instrucoes,
     messages: [{ role: "user", content: [...arquivos.blocos, { type: "text", text: [
       arquivos.nomes.length
@@ -658,6 +660,7 @@ Deno.serve(async (req) => {
     return json({ ok: true, conferir: corpo.conferir }, 202);
   }
   if (corpo?.portal_id) {
+    ESFORCO_ESCRITA = corpo?.rapido ? "low" : "medium";
     const o = { encaminhar: peloAgendamento && !corpo?.teste, teste: !!corpo?.teste, semanaFixa, regra };
     // Teste: roda em segundo plano e guarda o resultado em leitura_testes (nada muda para a loja).
     if (o.teste) {

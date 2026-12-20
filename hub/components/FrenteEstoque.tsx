@@ -11,6 +11,13 @@ import { somarDias } from "@/lib/acoes-mes";
 import { buscarEstoqueDetalhe } from "@/lib/frentes";
 import { doisPrecos, fraseEmLeitura } from "@/lib/numeros-calculo";
 
+/** A regra escrita embaixo da análise: parcial (com o % das peças lidas) ou completa. */
+export function RegraDaLeitura({ parcial, cobertura }: { parcial: boolean; cobertura: number }) {
+  return parcial
+    ? <p className="aviso" style={{ margin: "6px 0 0" }}><b>Análise parcial:</b> feita com os produtos de maior valor parado lidos do relatório, {Math.round(cobertura * 100)}% das peças do estoque. O restante da lista não entrou nesta conta.</p>
+    : <p className="ajuda" style={{ margin: "6px 0 0" }}>Análise completa: a lista inteira do estoque foi lida.</p>;
+}
+
 // Variação desde a foto anterior, nos dois preços.
 const varTxt = (c: number | null, v: number | null) => {
   const um = (rot: string, x: number | null) => (x != null && x !== 0 ? `${rot} ${x < 0 ? "caiu" : "subiu"} ${moeda(Math.abs(x))}` : "");
@@ -102,12 +109,13 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
       <div className="grade g2 mt">
         <div>
           <b>Produtos parados</b> <small className="mudo">sem venda há 60 dias</small> <EmAtualizacao portalId={portalId} superficie="estoque_parados" />
-          {/* Leitura total: sem a lista inteira do estoque lida (98% das peças), nenhum parado de amostra. */}
-          {d.parados?.parcial ? <p className="aviso" style={{ margin: "4px 0 0" }}>Aguardando a leitura completa do estoque: {Math.round(d.parados.cobertura * 100)}% das peças da lista já lidas. Os parados aparecem quando a lista inteira estiver lida.</p>
+          {/* Sem a lista inteira lida, a análise sai com o que foi lido e a regra fica escrita embaixo (análise parcial). */}
+          {d.parados && d.parados.produtosLidos === 0 ? <p className="mudo" style={{ margin: "4px 0 0" }}>Aguardando a leitura do estoque por produto.</p>
           : d.parados ? (d.parados.lista.length ? (
             <>
               <p className="frente-frase">{d.parados.lista.length} {d.parados.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} {doisPrecos(d.parados.somaCusto, d.parados.somaVenda, moeda).replace("Preço de custo", "preço de custo")}.</p>
               <ol className="lista-curta">{d.parados.lista.slice(0, 8).map((p) => <li key={p.produto + (p.codigo ?? "")}>{p.produto} <small className="mudo">· {p.quantidade} un. · {moeda(p.valor)}</small></li>)}</ol>
+              <RegraDaLeitura parcial={d.parados.parcial} cobertura={d.parados.cobertura} />
             </>
           ) : <p className="frente-frase">Nenhum produto parado: tudo o que está no estoque vendeu nos últimos 60 dias.</p>)
           : <p className="mudo" style={{ margin: "4px 0 0" }}>{!d.temDetalhe ? "Falta o relatório de vendas por produto no Fechamento de caixa para saber o que parou." : "O detalhe de vendas por produto ainda não cobre 60 dias. Os parados aparecem quando cobrir."}</p>}

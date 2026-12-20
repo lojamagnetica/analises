@@ -2,6 +2,7 @@
 
 // REGRA GERAL: os três relatórios que o caixa diário completo já traz, montados pelo Hub (sem a loja mandar nada):
 // Mais vendidos do mês, Produtos vendidos no período (por vendedora) e Estoque por marca (cruzado com a lista de estoque).
+import { RegraDaLeitura } from "@/components/FrenteEstoque";
 import { useDados } from "@/lib/hub";
 import { moeda } from "@/lib/formato";
 import { FORMAS, buscarCaixa, daLoja, fimDoMes, fmtPa, indicadores, nomeMes, somar, somarPagamentos, somarVendedoras } from "@/lib/caixa";
@@ -71,15 +72,16 @@ export function DerivadosDoCaixa({ portalId, mes, loja = "" }: { portalId: strin
           <div className="mt">
             <b>{NOME_DERIVADO.estoque_marca}</b> {m.fotoEstoque && <small className="mudo">· lista de estoque de {m.fotoEstoque.split("-").reverse().join("/")}</small>}
             {d?.itens?.estoque_marca && <p className="ajuda" style={{ margin: "2px 0 0" }}>{d.itens.estoque_marca.texto}</p>}
-            {/* Leitura total: sem a lista inteira do estoque lida, nenhum número de amostra. */}
-            {m.fotoEstoque && !m.listaCompleta && <p className="aviso mt" style={{ margin: "6px 0 0" }}>Aguardando a leitura completa do estoque: {Math.round(m.listaLida * 100)}% das peças da lista de {m.fotoEstoque.split("-").reverse().join("/")} já lidas. O estoque por marca aparece quando a lista inteira estiver lida.</p>}
-            {m.listaCompleta && m.marcas.length > 0 && !(m.marcas.length === 1 && m.marcas[0].marca === "Sem marca na lista") && (
+            {m.marcas.length > 0 && !(m.marcas.length === 1 && m.marcas[0].marca === "Sem marca na lista") && (
               <div className="tabela-wrap mt">
                 <table className="tabela">
                   <thead><tr><th>Marca</th><th>Peças no estoque</th><th>Preço de custo</th><th>Preço de venda</th><th>Vendidas no mês</th></tr></thead>
                   <tbody>{m.marcas.slice(0, 15).map((x) => <tr key={x.marca} style={NUM}><td>{x.marca}</td><td>{x.pecas.toLocaleString("pt-BR")}</td><td>{x.custo ? moeda(x.custo) : "—"}</td><td>{x.venda ? moeda(x.venda) : "—"}</td><td>{x.vendidas}</td></tr>)}</tbody>
                 </table>
               </div>
+            )}
+            {m.fotoEstoque && m.marcas.length > 0 && !(m.marcas.length === 1 && m.marcas[0].marca === "Sem marca na lista") && (
+              <RegraDaLeitura parcial={!m.listaCompleta} cobertura={m.listaLida} />
             )}
           </div>
         </>

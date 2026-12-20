@@ -29,9 +29,9 @@ async function abrir(listadas) {
   return t;
 }
 const parcial = await abrir(20);
-ok(/Aguardando a leitura completa do estoque: 20% das peças/.test(parcial), "lista com 20% lida: aguarda a leitura completa, com a porcentagem");
-ok(!/Vestido Parado/.test(parcial) && !/Entre os/.test(parcial), "lista parcial: nenhum parado de amostra");
+ok(/Vestido Parado/.test(parcial), "lista com 20% lida: mostra os parados do que foi lido");
+ok(/Análise parcial: feita com os produtos de maior valor parado lidos do relatório, 20% das peças/.test(parcial), "lista parcial: a regra escrita embaixo diz que é análise parcial, com a porcentagem");
 const total = await abrir(100);
-ok(!/Aguardando a leitura completa/.test(total) && /Vestido Parado/.test(total), "lista inteira lida: mostra os parados");
+ok(!/Análise parcial/.test(total) && /Análise completa/.test(total) && /Vestido Parado/.test(total), "lista inteira lida: mostra os parados como análise completa");
 await browser.close();
 console.log("estoque-leitura-total: tudo certo");

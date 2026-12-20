@@ -60,7 +60,7 @@ const ESQUEMA = {
   },
 };
 
-const INSTRUCOES = `Você lê UM relatório do sistema de uma loja de moda (planilha, PDF ou print) e devolve os números dele, sem inventar nada.
+const INSTRUCOES_BASE = `Você lê UM relatório do sistema de uma loja de moda (planilha, PDF ou print) e devolve os números dele, sem inventar nada.
 1) tipo: "vendas_produtos" (vendas por produto: produto, quantidade, valor), "pagamentos" (vendas com forma de pagamento, cliente e vendedora),
 "estoque" (posição do estoque: produto, quantidade, custo, venda), "crediario" (contas a receber / crediário / promissórias),
 "clientes" (cadastro ou vendas por cliente) ou "outro".
@@ -73,7 +73,7 @@ const INSTRUCOES = `Você lê UM relatório do sistema de uma loja de moda (plan
   EXCEÇÃO: em arquivo de FECHAMENTO DE CAIXA ou LISTA DE VENDAS que mostra os produtos de cada venda, preencha itens SEMPRE (qualquer que seja o tipo),
   além de vendas (clientes): o detalhe de produtos do caixa é a fonte dos mais vendidos da loja.
 - estoque: valor_custo (soma a preço de custo), valor_venda (soma a preço de venda), pecas (soma das quantidades) — use o total do relatório se houver;
-  produtos: TODAS as linhas de produto do relatório (ou desta parte), sem escolher nem resumir; só se passarem de ${MAX_POSICAO}, os de MAIOR valor parado primeiro (quantidade × custo). Com a data da última entrada (AAAA-MM-DD) quando houver
+  produtos: até ${MAX_POSICAO} produtos, os de MAIOR valor parado primeiro (quantidade × custo), com a data da última entrada (AAAA-MM-DD) quando houver
   e a marca (ou fornecedor) e a categoria do produto quando o relatório mostrar ("" quando não mostrar; categoria nunca deduzida pelo nome).
 - crediario: a_receber (total em aberto), vencido por faixa de atraso (1-30, 31-60, mais de 60 dias), recebido_semana (o que foi pago nos últimos 7 dias, se o relatório mostrar),
   atrasados: cada cliente com parcela vencida (nome, WhatsApp se tiver, valor vencido, dias do atraso mais antigo).
@@ -100,13 +100,18 @@ async function blocosDoArquivo(admin: SupabaseClient, caminho: string): Promise<
   return "Formato que o Hub não lê (mande em planilha, PDF ou print).";
 }
 
-async function ler(blocos: unknown[], dica: string): Promise<Leitura> {
+// Leitura total (só portal autorizado pela Camilla, gasta mais créditos): todas as linhas, sem escolher.
+const instrucoes = (total: boolean) => total
+  ? INSTRUCOES_BASE.replace(`produtos: até ${MAX_POSICAO} produtos, os de MAIOR valor parado primeiro (quantidade × custo),`, `produtos: TODAS as linhas de produto do relatório (ou desta parte), sem escolher nem resumir; só se passarem de ${MAX_POSICAO}, os de MAIOR valor parado primeiro (quantidade × custo),`)
+  : INSTRUCOES_BASE;
+
+async function ler(blocos: unknown[], dica: string, total = false): Promise<Leitura> {
   if (!CHAVE) throw new Error("sem a chave do Claude");
   const client = new Anthropic({ apiKey: CHAVE });
   const r = await client.messages.stream({
     model: MODELO, max_tokens: 64000, thinking: { type: "adaptive" },
     output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA } },
-    system: INSTRUCOES,
+    system: instrucoes(total),
     messages: [{ role: "user", content: [...blocos, { type: "text", text: `Onde a loja subiu: ${dica}. Devolva só o JSON.` }] as never }],
   } as never).finalMessage();
   const t = r.content.find((x) => x.type === "text");
@@ -204,9 +209,11 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
   if (ja && !reler) return { ja_lido: true };
   const loja = await nomeDaLoja(admin, cx.portal, cx.loja);
   const blocos = await blocosDoArquivo(admin, caminho);
+  // Leitura total do estoque só no portal que a Camilla autorizou (gasta mais créditos).
+  const total = (await admin.from("portais").select("estoque_leitura_total").eq("id", cx.portal).maybeSingle()).data?.estoque_leitura_total === true;
   let l: Leitura;
   if (typeof blocos === "string") l = { tipo: "outro", legivel: false, motivo: blocos, itens: [], estoque: { valor_custo: null, valor_venda: null, pecas: null, produtos: [] }, crediario: { a_receber: null, vencido_1_30: null, vencido_31_60: null, vencido_60: null, recebido_semana: null, atrasados: [] }, vendas: [] };
-  else l = await ler(blocos, `${cx.slot || "relatório"}${cx.dia ? `, caixa do dia ${cx.dia}` : cx.mes ? `, mês ${cx.mes}` : ""}${cx.esperado ? ` (a loja mandou como ${cx.esperado})` : ""}${/_parte\d{2}\.[a-z]+$/i.test(caminho) ? ". ATENÇÃO: este arquivo é só UMA PARTE de um relatório maior: some apenas as linhas desta parte e ignore qualquer total geral do relatório inteiro" : ""}`);
+  else l = await ler(blocos, `${cx.slot || "relatório"}${cx.dia ? `, caixa do dia ${cx.dia}` : cx.mes ? `, mês ${cx.mes}` : ""}${cx.esperado ? ` (a loja mandou como ${cx.esperado})` : ""}${/_parte\d{2}\.[a-z]+$/i.test(caminho) ? ". ATENÇÃO: este arquivo é só UMA PARTE de um relatório maior: some apenas as linhas desta parte e ignore qualquer total geral do relatório inteiro" : ""}`, total);
   // A data do relatório: a pasta da semana diz; fora dela, quem registra informa (nunca o dia em que foi lido).
   // Relatório da semana (estoque, crediário): vale o dia em que a loja subiu (o carimbo no nome do arquivo), não a
   // segunda-feira da pasta da semana. O caixa continua com o dia do caixa.
@@ -271,7 +278,7 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
         // Arquivo inteiro com a lista incompleta (o leitor não trouxe todas as linhas): pede a leitura total em partes.
         // Até ela terminar, parados e marcas ficam "aguardando a leitura completa" (nunca número de amostra).
         const listadas = rows.reduce((t, x) => t + Math.max(0, Number(x.quantidade ?? 0)), 0);
-        if (!listaDe && inteiro === caminho && (pecas ?? 0) > 0 && listadas < 0.98 * Number(pecas)) {
+        if (total && !listaDe && inteiro === caminho && (pecas ?? 0) > 0 && listadas < 0.98 * Number(pecas)) {
           await admin.rpc("estoque_pedir_lista_completa", { p_foto: foto.id });
         }
       }

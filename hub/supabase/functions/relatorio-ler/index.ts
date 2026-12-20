@@ -8,7 +8,7 @@
 //   vendas com cliente → atualiza a Carteira (loja_clientes): quem comprou, quando, quanto (Carteira viva)
 // Arquivo que não dá para ler vira pendência da Claudia ("relatório não legível"), nunca zero. Cada arquivo é lido uma vez
 // (loja_relatorios_lidos); { reler: true } lê de novo (sem contar a compra da cliente duas vezes).
-// Quem chama: o banco (chave x-aviso) ou a equipe (para reler). Corpo: { caminho, reler? }.
+// Quem chama: o banco (chave x-aviso) ou a equipe (para reler). Corpo: { caminho, reler?, data? } (data = AAAA-MM-DD do relatório, quando o arquivo está fora da pasta da semana).
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
@@ -187,7 +187,7 @@ async function atualizarCarteira(admin: SupabaseClient, portal: string, loja: st
   return n;
 }
 
-async function processar(admin: SupabaseClient, caminho: string, reler: boolean) {
+async function processar(admin: SupabaseClient, caminho: string, reler: boolean, dataRelatorio: string | null = null) {
   const cx = contexto(caminho);
   if (!/^[0-9a-f-]{36}$/.test(cx.portal)) return { erro: "caminho fora do padrão" };
   const { data: ja } = await admin.from("loja_relatorios_lidos").select("arquivo").eq("arquivo", caminho).maybeSingle();
@@ -197,7 +197,8 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean)
   let l: Leitura;
   if (typeof blocos === "string") l = { tipo: "outro", legivel: false, motivo: blocos, itens: [], estoque: { valor_custo: null, valor_venda: null, pecas: null, produtos: [] }, crediario: { a_receber: null, vencido_1_30: null, vencido_31_60: null, vencido_60: null, recebido_semana: null, atrasados: [] }, vendas: [] };
   else l = await ler(blocos, `${cx.slot || "relatório"}${cx.dia ? `, caixa do dia ${cx.dia}` : cx.mes ? `, mês ${cx.mes}` : ""}${cx.esperado ? ` (a loja mandou como ${cx.esperado})` : ""}`);
-  const dataFoto = cx.dia ?? hoje();
+  // A data do relatório: a pasta da semana diz; fora dela, quem registra informa (nunca o dia em que foi lido).
+  const dataFoto = dataRelatorio ?? cx.dia ?? hoje();
   let linhas = 0;
   if (l.legivel) {
     if (l.tipo === "vendas_produtos" && l.itens.length) {
@@ -269,10 +270,10 @@ Deno.serve(async (req) => {
     if (!caminho) return json({ erro: "falta o caminho" }, 400);
     if (doBanco && !b?.esperar) {
       // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
-      EdgeRuntime.waitUntil(processar(admin, caminho, !!b?.reler).catch((e) => console.error("relatorio-ler", caminho, e)));
+      EdgeRuntime.waitUntil(processar(admin, caminho, !!b?.reler, /^\d{4}-\d{2}-\d{2}$/.test(String(b?.data ?? "")) ? String(b.data) : null).catch((e) => console.error("relatorio-ler", caminho, e)));
       return json({ ok: true }, 202);
     }
-    return json(await processar(admin, caminho, !!b?.reler));
+    return json(await processar(admin, caminho, !!b?.reler, /^\d{4}-\d{2}-\d{2}$/.test(String(b?.data ?? "")) ? String(b.data) : null));
   } catch (e) {
     return json({ erro: (e as Error).message }, 500);
   }

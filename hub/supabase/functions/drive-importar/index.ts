@@ -72,10 +72,57 @@ const limpar = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ erro: "método não permitido" }, 405);
+  const admin = createClient(URL, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
+  // Registro escolhido a dedo (equipe técnica, pelo banco com a chave interna "diagnostico"): cada arquivo vai para o destino certo
+  // (pasta da semana ou do mês, para virar dado na data do relatório; contrato/ para o contrato). Nunca sobrescreve.
+  // { registrar: [{ id, destino }] } traz do Drive; { copiar: [{ de, para }] } copia um arquivo que já está no Hub.
+  const interno = req.headers.get("x-hub-interno");
+  if (interno) {
+    const { data: k } = await admin.from("chaves_internas").select("valor").eq("nome", "diagnostico").maybeSingle();
+    if (!k?.valor || k.valor.length < 32 || k.valor !== interno) return json({ erro: "chave interna inválida" }, 403);
+    const corpo = await req.json().catch(() => ({})) as { registrar?: { id: string; destino: string }[]; copiar?: { de: string; para: string }[]; texto?: string };
+    const valido = (c: string) => /^[0-9a-f-]{36}\/[^.]/.test(c) && !c.includes("..");
+    // { texto: caminho }: devolve o conteúdo de uma planilha CSV/TXT já guardada (para importar a carteira com conferência).
+    if (corpo.texto) {
+      if (!valido(corpo.texto) || !/\.(csv|txt)$/i.test(corpo.texto)) return json({ erro: "só CSV ou TXT" }, 400);
+      const { data: blob, error } = await admin.storage.from("relatorios").download(corpo.texto);
+      if (error || !blob) return json({ erro: error?.message ?? "arquivo não encontrado" }, 404);
+      return json({ ok: true, texto: (await blob.text()).slice(0, 1_500_000) });
+    }
+    const feitos: string[] = [], erros: string[] = [];
+    for (const c of corpo.copiar ?? []) {
+      if (!valido(c.de) || !valido(c.para)) { erros.push(`${c.para}: caminho inválido`); continue; }
+      const { error } = await admin.storage.from("relatorios").copy(c.de, c.para);
+      if (error) erros.push(`${c.para}: ${error.message}`); else feitos.push(c.para);
+    }
+    if ((corpo.registrar ?? []).length) {
+      let segredoI = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
+      if (!segredoI) segredoI = (await admin.from("chaves_internas").select("valor").eq("nome", "google_agenda").maybeSingle()).data?.valor ?? undefined;
+      if (!segredoI) return json({ erro: "Falta a chave do Google do Hub (a mesma da Agenda).", feitos, erros }, 500);
+      let tk: string;
+      try { tk = await acessoDrive(JSON.parse(segredoI)); } catch (e) { return json({ erro: `Google: ${(e as Error).message}`, feitos, erros }, 502); }
+      for (const a of corpo.registrar ?? []) {
+        if (!/^[A-Za-z0-9_-]{10,}$/.test(a.id) || !valido(a.destino)) { erros.push(`${a.destino}: id ou destino inválido`); continue; }
+        const m = await fetch(`https://www.googleapis.com/drive/v3/files/${a.id}?fields=name,mimeType,size&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${tk}` } });
+        const meta = await m.json();
+        if (!m.ok) { erros.push(`${a.destino}: o Drive não mostrou o arquivo (${meta.error?.message ?? m.status})`); continue; }
+        const exp = EXPORTA[meta.mimeType];
+        const url = exp
+          ? `https://www.googleapis.com/drive/v3/files/${a.id}/export?mimeType=${encodeURIComponent(exp.mime)}`
+          : `https://www.googleapis.com/drive/v3/files/${a.id}?alt=media&supportsAllDrives=true`;
+        const r = await fetch(url, { headers: { Authorization: `Bearer ${tk}` } });
+        if (!r.ok) { erros.push(`${a.destino}: o Drive não liberou o download`); continue; }
+        const buf = new Uint8Array(await r.arrayBuffer());
+        if (buf.length > MAX) { erros.push(`${a.destino}: maior que 9 MB`); continue; }
+        const { error } = await admin.storage.from("relatorios").upload(a.destino, buf, { contentType: exp?.mime ?? meta.mimeType, upsert: false });
+        if (error) erros.push(`${a.destino}: ${error.message}`); else feitos.push(a.destino);
+      }
+    }
+    return json({ ok: true, feitos, erros });
+  }
   const usuario = createClient(URL, ANON, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
   const { data: monta } = await usuario.rpc("pode_montar");
   if (monta !== true) return json({ erro: "Só a Camilla e a CS importam do Drive." }, 403);
-  const admin = createClient(URL, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
 
   let segredo = Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
   if (!segredo) segredo = (await admin.from("chaves_internas").select("valor").eq("nome", "google_agenda").maybeSingle()).data?.valor ?? undefined;

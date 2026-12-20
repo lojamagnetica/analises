@@ -210,16 +210,26 @@ async function painel(admin: SupabaseClient, portalId: string) {
   ]);
   // Qualquer via de entrada conta, desde que o conteúdo tenha sido conferido: relatórios lidos pelo leitor de relatórios
   // (upload no portal, rotina da semana, Drive registrado pela equipe) e a Carteira importada no Hub.
-  const [{ data: lidos }, { count: nClientes }, { count: nClientesBase }] = await Promise.all([
-    admin.from("loja_relatorios_lidos").select("arquivo, tipo, legivel, motivo").eq("portal_id", portalId).in("tipo", ["estoque", "crediario", "clientes"]),
+  const [{ data: lidos }, { count: nClientes }, { count: nClientesBase }, { data: mesesRel }] = await Promise.all([
+    admin.from("loja_relatorios_lidos").select("arquivo, tipo, legivel, motivo").eq("portal_id", portalId).in("tipo", ["estoque", "crediario", "clientes", "vendas_produtos"]),
     admin.from("loja_clientes").select("id", { count: "exact", head: true }).eq("portal_id", portalId),
     admin.from("loja_clientes").select("id", { count: "exact", head: true }).eq("portal_id", portalId).or("total.gt.0,ultima_compra.not.is.null"),
+    // Os meses que cada relatório lido cobre, pelo que ele gravou (itens vendidos e compras de cliente), não pela pasta.
+    admin.rpc("meses_por_relatorio", { p: portalId }),
   ]);
+  const mesesDe = (arquivo: string, fonte: string) => ((mesesRel ?? []) as { arquivo: string; fonte: string; meses: string[] }[]).find((m) => m.arquivo === arquivo && m.fonte === fonte)?.meses ?? null;
   const conhecidos = new Set((arqs ?? []).map((a) => a.arquivo as string));
+  // Vendas por produto lidas da pasta da semana ou do mês (gestao/<loja>/<AAAA-MM[-DD]>/…): o mês vem da pasta.
+  const mesDaPasta = (a: string) => { const m = a.split("/")[3]?.match(/^(\d{4}-\d{2})/); return m ? [m[1]] : null; };
   const outrasVias: ArquivoLido[] = (lidos ?? []).filter((l) => !conhecidos.has(l.arquivo as string)).map((l) => ({
-    arquivo: l.arquivo as string, insumo: l.tipo as string, meses: null, tem_produto: null, campos_ok: l.legivel === false ? null : true,
+    arquivo: l.arquivo as string, insumo: l.tipo === "vendas_produtos" ? "vendas_produto" : l.tipo as string,
+    meses: l.tipo === "vendas_produtos" ? (mesesDe(l.arquivo as string, "itens") ?? mesDaPasta(l.arquivo as string)) : null, tem_produto: l.tipo === "vendas_produtos" ? true : null, campos_ok: l.legivel === false ? null : true,
     legivel: l.legivel as boolean | null, cortado: false, motivo: (l.motivo as string | null) ?? null, duplicado_de: null, estado: "lido",
   }));
+  // Relatório de vendas com a cliente (sem produto) cobre os meses das compras que trouxe: conta nas vendas de 12 meses.
+  for (const m of ((mesesRel ?? []) as { arquivo: string; fonte: string; meses: string[] }[]).filter((x) => x.fonte === "compras" && !conhecidos.has(x.arquivo))) {
+    outrasVias.push({ arquivo: m.arquivo, insumo: "vendas", meses: m.meses, tem_produto: false, campos_ok: true, legivel: true, cortado: false, motivo: null, duplicado_de: null, estado: "lido" });
+  }
   if ((nClientesBase ?? 0) > 0 && ![...(arqs ?? []), ...outrasVias].some((a) => a.insumo === "clientes")) {
     outrasVias.push({ arquivo: `carteira/Carteira de clientes no Hub (${nClientes} clientes)`, insumo: "clientes", meses: null, tem_produto: null,
       campos_ok: true, legivel: true, cortado: false, motivo: null, duplicado_de: null, estado: "lido" });

@@ -95,6 +95,7 @@ Deno.serve(async (req) => {
     const feitos: string[] = [], erros: string[] = [];
     // { dividir: { id | de, destino, paginas?, linhas? } }: arquivo grande demais (mais de 9 MB ou pesado para o leitor) entra em partes.
     // PDF: blocos de páginas; planilha: blocos de linhas (CSV com o cabeçalho em cada parte). Cada parte vai para destino_parteNN.
+    // As partes entram na fila de leitura (loja_relatorios_lidos com motivo "fila: …"): o banco lê poucas por vez (relatorios_fila_andar).
     if (corpo.dividir) {
       const d = corpo.dividir;
       if (!valido(d.destino)) return json({ erro: "destino inválido" }, 400);
@@ -115,6 +116,8 @@ Deno.serve(async (req) => {
       }
       const base = d.destino.replace(/\.[^./]+$/, "");
       const parte = (i: number, ext: string) => `${base}_parte${String(i + 1).padStart(2, "0")}.${ext}`;
+      const portalId = d.destino.split("/")[0];
+      const naFila = (c: string) => admin.from("loja_relatorios_lidos").upsert({ arquivo: c, portal_id: portalId, tipo: "outro", legivel: true, motivo: `fila: aguardando leitura${d.data ? ` · data ${d.data}` : ""}`, linhas: 0, lido_em: new Date().toISOString() });
       if (/\.pdf$/i.test(nomeOrig) || (buf[0] === 0x25 && buf[1] === 0x50)) {
         const doc = await PDFDocument.load(buf, { updateMetadata: false, ignoreEncryption: true });
         const total = doc.getPageCount(), passo = Math.max(5, Math.min(200, d.paginas ?? 40));
@@ -123,6 +126,7 @@ Deno.serve(async (req) => {
           const pags = await novo.copyPages(doc, Array.from({ length: Math.min(passo, total - i) }, (_, j) => i + j));
           pags.forEach((pg) => novo.addPage(pg));
           const bytes = await novo.save();
+          await naFila(parte(k, "pdf"));
           const { error } = await admin.storage.from("relatorios").upload(parte(k, "pdf"), bytes, { contentType: "application/pdf", upsert: false });
           if (error) erros.push(`${parte(k, "pdf")}: ${error.message}`); else feitos.push(parte(k, "pdf"));
         }
@@ -138,6 +142,7 @@ Deno.serve(async (req) => {
         for (let i = 0; i < Math.max(1, resto.length); i += passo, k++) {
           const folha = XLSX.utils.aoa_to_sheet([cab, ...resto.slice(i, i + passo)]);
           const csv = `# ${aba}\n${XLSX.utils.sheet_to_csv(folha)}`;
+          await naFila(parte(k, "csv"));
           const { error } = await admin.storage.from("relatorios").upload(parte(k, "csv"), new TextEncoder().encode(csv), { contentType: "text/csv", upsert: false });
           if (error) erros.push(`${parte(k, "csv")}: ${error.message}`); else feitos.push(parte(k, "csv"));
         }

@@ -187,10 +187,14 @@ async function atualizarCarteira(admin: SupabaseClient, portal: string, loja: st
   return n;
 }
 
-async function processar(admin: SupabaseClient, caminho: string, reler: boolean, dataRelatorio: string | null = null) {
+async function processar(admin: SupabaseClient, caminho: string, reler: boolean, dataRelatorio: string | null = null, daFila = false) {
   const cx = contexto(caminho);
   if (!/^[0-9a-f-]{36}$/.test(cx.portal)) return { erro: "caminho fora do padrão" };
-  const { data: ja } = await admin.from("loja_relatorios_lidos").select("arquivo").eq("arquivo", caminho).maybeSingle();
+  const { data: lido } = await admin.from("loja_relatorios_lidos").select("arquivo, motivo").eq("arquivo", caminho).maybeSingle();
+  // Parte na fila de leitura (motivo "fila: …"): só a fila lê, e conta como primeira leitura.
+  const naFila = !!lido && /^fila:/.test(lido.motivo ?? "");
+  const ja = naFila ? null : lido;
+  if (naFila && !daFila) return { na_fila: true };
   if (ja && !reler) return { ja_lido: true };
   const loja = await nomeDaLoja(admin, cx.portal, cx.loja);
   const blocos = await blocosDoArquivo(admin, caminho);
@@ -282,10 +286,10 @@ Deno.serve(async (req) => {
     if (!caminho) return json({ erro: "falta o caminho" }, 400);
     if (doBanco && !b?.esperar) {
       // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
-      EdgeRuntime.waitUntil(processar(admin, caminho, !!b?.reler, /^\d{4}-\d{2}-\d{2}$/.test(String(b?.data ?? "")) ? String(b.data) : null).catch((e) => console.error("relatorio-ler", caminho, e)));
+      EdgeRuntime.waitUntil(processar(admin, caminho, !!b?.reler, /^\d{4}-\d{2}-\d{2}$/.test(String(b?.data ?? "")) ? String(b.data) : null, !!b?.fila).catch((e) => console.error("relatorio-ler", caminho, e)));
       return json({ ok: true }, 202);
     }
-    return json(await processar(admin, caminho, !!b?.reler, /^\d{4}-\d{2}-\d{2}$/.test(String(b?.data ?? "")) ? String(b.data) : null));
+    return json(await processar(admin, caminho, !!b?.reler, /^\d{4}-\d{2}-\d{2}$/.test(String(b?.data ?? "")) ? String(b.data) : null, !!b?.fila));
   } catch (e) {
     return json({ erro: (e as Error).message }, 500);
   }

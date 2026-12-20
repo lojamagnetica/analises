@@ -13,8 +13,9 @@ export function BoletosMes({ portalId, lojas }: { portalId: string; lojas: strin
   const mes = mesDeHoje();
   const { dados, recarregar } = useDados(async () => {
     const [lista, plano] = await Promise.all([buscarBoletosMes(portalId, mes), buscarPlano(portalId, mes)]);
-    return { lista, meta: plano ? metaDoPlano(plano.dados) : null };
-  }, [portalId, mes]);
+    // Uma loja só (seletor): a meta é a dela; com as lojas juntas, a da empresa.
+    return { lista, meta: plano ? metaDoPlano(plano.dados, nomes.length === 1 ? nomes[0] : undefined) : null };
+  }, [portalId, mes, nomes.join("|")]);
   const [edit, setEdit] = useState<Record<string, { v: string; p: string }>>({});
   const [erro, setErro] = useState("");
   const [salvo, setSalvo] = useState("");

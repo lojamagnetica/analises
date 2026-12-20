@@ -7,7 +7,7 @@
 import { useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { Icone } from "@/components/Icone";
-import { useDados, useHub } from "@/lib/hub";
+import { useDados, useHub, useLojaFocoDe } from "@/lib/hub";
 import { haQuanto, dataHora } from "@/lib/formato";
 import {
   criarAcesso, desativar, ligarPessoa, linkDaVendedora, mudarTipo, novaSenha, pessoasDaLoja, registrosDaLoja, semEmail, timeDaLoja, tipoDe, TIPOS_ACESSO,
@@ -16,10 +16,15 @@ import {
 
 export function AcessosDaLoja({ portalId, loja, aoMudar }: { portalId: string; loja: string; aoMudar?: (texto: string) => void }) {
   const { equipe } = useHub();
+  // Loja marcada no seletor do topo: só o time dela (quem está sem loja trabalha nas duas) e os acessos dele.
+  const lojaMarcada = useLojaFocoDe(portalId);
   const { dados, recarregar } = useDados(async () => {
-    const [pessoas, registros, time] = await Promise.all([pessoasDaLoja(portalId), registrosDaLoja(portalId), timeDaLoja(portalId)]);
+    const [todas, registros, todoTime] = await Promise.all([pessoasDaLoja(portalId), registrosDaLoja(portalId), timeDaLoja(portalId)]);
+    const time = lojaMarcada ? todoTime.filter((p) => !(p as { loja?: string | null }).loja || (p as { loja?: string | null }).loja === lojaMarcada) : todoTime;
+    const ids = new Set(time.map((p) => p.id));
+    const pessoas = lojaMarcada ? todas.filter((p) => !p.equipe_id || ids.has(p.equipe_id)) : todas;
     return { pessoas, registros, time };
-  }, [portalId]);
+  }, [portalId, lojaMarcada]);
   const [res, setRes] = useState<Resultado | null>(null);
   const [erro, setErro] = useState("");
   const [ok, setOk] = useState("");

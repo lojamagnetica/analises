@@ -3,7 +3,7 @@
 import { moeda } from "@/lib/formato";
 import { fmtPa, indicadores, type Caixa } from "@/lib/caixa";
 import { buscarCaixa, mesDeHoje, nomeMes } from "@/lib/caixa";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { ranking } from "@/lib/envios";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
@@ -49,7 +49,9 @@ export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false 
 export function RankingDoMes({ compacto = false }: { compacto?: boolean }) {
   const { portal } = usePortal();
   const mes = mesDeHoje();
+  // A loja marcada no seletor: o ranking é só dela (com as lojas juntas, a empresa).
+  const [loja] = useLojaFoco();
   const { dados } = useDados(() => (portal.sem_equipe ? Promise.resolve([]) : buscarCaixa(portal.id, mes)), [portal.id, mes, portal.sem_equipe]);
   if (!dados) return <Carregando />;
-  return <RankingVendedoras lista={dados} titulo={`Ranking de vendas · ${nomeMes(mes)}`} minimo={2} compacto={compacto} />;
+  return <RankingVendedoras lista={loja ? dados.filter((c) => c.loja === loja) : dados} titulo={`Ranking de vendas · ${nomeMes(mes)}`} minimo={2} compacto={compacto} />;
 }

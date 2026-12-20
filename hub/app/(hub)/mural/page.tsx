@@ -43,6 +43,8 @@ export default function Mural() {
   const { portal, vendedora } = usePortal();
   const lojas = portal.lojas?.length ? portal.lojas : [""];
   const [loja, setLoja] = useLojaFoco(true);
+  // Loja marcada no seletor do topo: o mural é só dela; com as lojas juntas, um mural único para o time inteiro.
+  const [lojaMarcada] = useLojaFoco();
   // Portal com mais de uma loja: um mural só para todas (folhas, metas e calendário iguais para o time inteiro).
   const unico = lojas.length > 1;
   const chave = unico ? "" : loja;
@@ -70,8 +72,8 @@ export default function Mural() {
     <>
       <style>{CSS}</style>
       <Titulo titulo="Mural" sub={vendedora ? "As folhas da parede da loja: metas da semana, escala e calendário." : "As folhas para imprimir e colocar na parede. Edite o texto, copie ou imprima cada folha."} />
-      {unico && <p className="mudo mb" style={{ marginTop: 0 }}>Um mural só para as {lojas.length} lojas: as metas trazem as vendedoras de todas.</p>}
-      <NumerosDoMural portalId={portal.id} loja={unico ? "" : loja} />
+      {unico && !lojaMarcada && <p className="mudo mb" style={{ marginTop: 0 }}>Um mural só para as {lojas.length} lojas: as metas trazem as vendedoras de todas.</p>}
+      <NumerosDoMural portalId={portal.id} loja={unico && !lojaMarcada ? "" : loja} />
       <div className="secao">Recados e folhas da loja <small className="mudo" style={{ textTransform: "none", letterSpacing: 0 }}>· escritos por vocês</small></div>
       <div className={vendedora ? "mu-so-ler" : ""}>
       <div className="linha entre mb mu-edita">
@@ -140,8 +142,8 @@ export default function Mural() {
         </Folha>
       )}
 
-      <Metas portalId={portal.id} loja={loja} varias={lojas.length > 1} d={d} guardar={guardar} />
-      <EscalaDoMes portalId={portal.id} loja={loja} varias={lojas.length > 1} d={d} guardar={guardar} />
+      <Metas portalId={portal.id} loja={loja} varias={lojas.length > 1} soDaLoja={!!lojaMarcada} d={d} guardar={guardar} />
+      <EscalaDoMes portalId={portal.id} loja={loja} varias={lojas.length > 1} soDaLoja={lojaMarcada} d={d} guardar={guardar} />
       <Calendario portalId={portal.id} d={d} guardar={guardar} />
       <DiaDoConhecimento portalId={portal.id} loja={loja} varias={false} d={d} guardar={guardar} />
       {!!recarregar && null}
@@ -232,7 +234,7 @@ function EscalaA4({ children }: { children: React.ReactNode }) {
   );
 }
 
-function Metas({ portalId, loja, varias, d, guardar }: { portalId: string; loja: string; varias: boolean; d: DadosMural; guardar: (n: DadosMural) => void }) {
+function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { portalId: string; loja: string; varias: boolean; soDaLoja?: boolean; d: DadosMural; guardar: (n: DadosMural) => void }) {
   const [semana, setSemana] = useState(semanaDe(hoje()));
   const mes = semana.slice(0, 7);
   // Qual semana do mês é (1 = a primeira segunda-feira do mês).
@@ -248,7 +250,7 @@ function Metas({ portalId, loja, varias, d, guardar }: { portalId: string; loja:
   }, [portalId, semana]);
   const linhas = useMemo(() => {
     if (!dados) return [];
-    const todas = varias; // mural único: as vendedoras de todas as lojas na mesma folha
+    const todas = varias && !soDaLoja; // lojas juntas: mural único (as vendedoras de todas na mesma folha); loja marcada: só a dela
     const time = quemVende(dados.time.filter((p) => !varias || todas || !p.loja || p.loja === loja));
     const dp = dados.plano?.dados ?? {};
     // A meta de cada pessoa vem da meta da loja dela (com todas as lojas na folha, cada uma na sua).
@@ -290,7 +292,7 @@ function Metas({ portalId, loja, varias, d, guardar }: { portalId: string; loja:
     const calcL = auto(metaL, antesL);
     const linhaLoja = { id: "loja", nome: "Loja", loja: "", pa: paL, tkm: tkmL, fat: fatL, semanal: d.metas_semana?.[semana]?.loja ?? calcL, calculada: calcL, mensal: metaL, b: bolinha(paL, tkmL, d.pa, d.tkm) };
     return [linhaLoja, ...visiveis];
-  }, [dados, loja, varias, semana, mes, nSemana, d.pa, d.tkm, d.metas_todas, d.metas_semana]);
+  }, [dados, loja, varias, soDaLoja, semana, mes, nSemana, d.pa, d.tkm, d.metas_todas, d.metas_semana]);
   if (!dados) return <Carregando />;
   // Meta geral da loja no mês (do Planeje) e o que já vendeu no mês, pelo caixa.
   const metaLoja = metaDoPlano(dados.plano?.dados ?? {});
@@ -444,17 +446,18 @@ function DiaDoConhecimento({ portalId, loja, varias, d, guardar }: { portalId: s
 
 /** Escala do mês: uma linha por pessoa do time, uma coluna por dia. Tocar no dia troca: folga, só manhã, só tarde, férias.
  *  Embaixo, a conferência das regras da jornada (fim da escala 6x1 a partir de 16/12/2026), como na ferramenta Escala sem susto. */
-function EscalaDoMes({ portalId, varias, d, guardar }: { portalId: string; loja: string; varias: boolean; d: DadosMural; guardar: (n: DadosMural) => void }) {
+function EscalaDoMes({ portalId, varias, soDaLoja = "", d, guardar }: { portalId: string; loja: string; varias: boolean; soDaLoja?: string; d: DadosMural; guardar: (n: DadosMural) => void }) {
   const [mes, setMes] = useState(hoje().slice(0, 7));
   const lojaDaPessoa = useRef<Record<string, string>>({});
   const [editar, setEditar] = useState(false);
   const { dados: time } = useDados(async () => {
     const { data } = await supabaseBrowser().from("loja_equipe").select("nome, loja, funcao").eq("portal_id", portalId).eq("ativo", true).order("nome");
     // Todas as pessoas de todas as lojas do portal na mesma folha (com o nome da loja quando há mais de uma). Dona não entra.
-    const lista = ((data ?? []) as { nome: string; loja: string | null; funcao: string | null }[]).filter((p) => !ehDona(p.funcao));
+    // Loja marcada no seletor: só o time dela (quem está sem loja trabalha nas duas).
+    const lista = ((data ?? []) as { nome: string; loja: string | null; funcao: string | null }[]).filter((p) => !ehDona(p.funcao) && (!soDaLoja || !p.loja || p.loja === soDaLoja));
     lojaDaPessoa.current = Object.fromEntries(lista.map((p) => [p.nome, varias ? p.loja ?? "" : ""]));
     return lista.sort((x, y) => (x.loja ?? "").localeCompare(y.loja ?? "") || x.nome.localeCompare(y.nome)).map((p) => p.nome);
-  }, [portalId, varias]);
+  }, [portalId, varias, soDaLoja]);
   const [a, m] = mes.split("-").map(Number);
   const nDias = new Date(Date.UTC(a, m, 0)).getUTCDate();
   const dias = Array.from({ length: nDias }, (_, i) => String(i + 1).padStart(2, "0"));

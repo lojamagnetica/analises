@@ -126,10 +126,8 @@ function FechamentoCaixa() {
   const faltaAgora = (fat: number, vendas: number, pecas: number) => problemasDoCaixa({ dia: f.dia, faturamento: fat, vendas, pecas, pagamentos: Object.keys(pag).length ? pag : null, vendedoras: porPessoa ? linhasVend.filter((v) => v.faturamento || v.vendas || v.pecas) : null }, equipe.length > 0, !!portal.regras_caixa);
   // Dias do mês com número faltando ou que não bate (a loja corrige daqui).
   const comErro = dados.filter((c) => daLoja(c, filtro)).map((c) => ({ c, p: problemasDoCaixa(c, equipe.length > 0, !!portal.regras_caixa) })).filter((x) => x.p.length).sort((a, b) => b.c.dia.localeCompare(a.c.dia));
-  // Com várias lojas, só o time da loja escolhida (quem está sem loja trabalha nas duas;
-  // quem já vendeu nesta loja no mês continua aparecendo nela, mesmo cadastrada na outra).
-  const vendeuAqui = new Set(varias && f.loja ? dados.filter((c) => c.loja === f.loja).flatMap((c) => (c.vendedoras ?? []).map((v) => v.pessoa_id ?? "")) : []);
-  const doTime = equipe.filter((p) => !varias || !p.loja || !f.loja || p.loja === f.loja || vendeuAqui.has(p.id));
+  // Com várias lojas, só o time da loja escolhida (quem está sem loja trabalha nas duas; dono aparece em todas).
+  const doTime = equipe.filter((p) => !varias || !p.loja || !f.loja || p.loja === f.loja);
   // Primeiro nome; se duas pessoas têm o mesmo (Ana Lúcia e Ana Rita), vai o nome completo.
   const prim1 = (n: string) => n.trim().split(" ")[0];
   const nomeCurto = (n: string) => (equipe.filter((x) => prim1(x.nome) === prim1(n)).length > 1 ? n.trim() : prim1(n));

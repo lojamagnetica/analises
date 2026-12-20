@@ -17,7 +17,27 @@ export type Lead = {
   funil: string | null; temperatura: "quente" | "morno" | "frio" | null; prioridade: "alta" | "normal" | null;
   /** Quem precisa revisar (aplicação da consultoria, proposta de palestra): Camilla. */
   revisar_por: string | null; revisado_em: string | null;
+  cidade: string | null; bairro_zona: string | null; segmento: string | null;
+  /** Crivo da Camilla: só sai de Novo quando "Aprovada". Os leads antigos ficam sem crivo. */
+  crivo: "A validar" | "Aprovada" | "Vetada" | null; crivo_motivo: string | null;
 };
+export type Toque = { id: string; lead_id: string; data: string; canal: string; resumo: string | null; proximo_passo: string | null; proximo_contato: string | null; criado_por: string | null };
+export type FormularioRespondi = { form_id: string; funil: string; nome: string | null; ativo: boolean };
+
+export const SEGMENTOS = ["Multimarca dona-gestora", "Multimarca com gerentes", "Marca/franquia", "Grupo/rede", "Decisora (pessoa)"] as const;
+export const CRIVOS = ["A validar", "Aprovada", "Vetada"] as const;
+export const CANAIS_TOQUE = ["DM Instagram", "WhatsApp", "Comentário", "E-mail", "Ligação"] as const;
+export const AVISO_CRIVO = "lead ainda não passou no crivo da Camilla";
+/** Lead que ainda não pode sair de Novo (crivo existe e não é "Aprovada"). */
+export const travadoNoCrivo = (l: Pick<Lead, "crivo">) => !!l.crivo && l.crivo !== "Aprovada";
+const MULTIMARCA = /^Multimarca/;
+const zonaChave = (t: string | null) => (t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+/** Formação 2027.1: exclusividade por bairro/zona entre multimarcas. Devolve a loja que já fechou na mesma zona. */
+export function conflitoZona(leads: Lead[], l: Lead) {
+  if (l.funil !== "presencial" || !MULTIMARCA.test(l.segmento ?? "") || !zonaChave(l.bairro_zona)) return null;
+  const outro = leads.find((x) => x.id !== l.id && x.funil === "presencial" && x.etapa === "Fechou" && MULTIMARCA.test(x.segmento ?? "") && zonaChave(x.bairro_zona) === zonaChave(l.bairro_zona));
+  return outro ? (outro.loja || outro.nome) : null;
+}
 
 /** Funis que chegam pelo Respondi (mesmos nomes de respondi_funis). */
 export const FUNIS: Record<string, string> = {
@@ -29,14 +49,16 @@ export const FUNIS: Record<string, string> = {
 const SOCIAS = /^(camilla|claudia)\b/i;
 
 const sb = () => supabaseBrowser();
-const COLUNAS = "id, nome, loja, whatsapp, instagram, origem, etapa, valor_estimado, responsavel, proximo_contato, obs, motivo_perda, portal_id, created_at, etapa_em, indicado_por, funil, temperatura, prioridade, revisar_por, revisado_em";
+const COLUNAS = "id, nome, loja, whatsapp, instagram, origem, etapa, valor_estimado, responsavel, proximo_contato, obs, motivo_perda, portal_id, created_at, etapa_em, indicado_por, funil, temperatura, prioridade, revisar_por, revisado_em, cidade, bairro_zona, segmento, crivo, crivo_motivo";
 const txt = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max) || null;
 const num = (v: string | null) => { if (!v) return null; const n = Number(v.replace(/\./g, "").replace(",", ".")); return Number.isNaN(n) ? null : n; };
 
 export async function buscarLeads() {
-  const [{ data: leads }, { data: equipe }] = await Promise.all([
+  const [{ data: leads }, { data: equipe }, { data: toques }, { data: formularios }] = await Promise.all([
     sb().from("leads").select(COLUNAS).order("created_at", { ascending: false }).limit(1000),
     sb().from("perfis").select("id, nome").eq("papel", "equipe").order("nome"),
+    sb().from("leads_toques").select("id, lead_id, data, canal, resumo, proximo_passo, proximo_contato, criado_por").order("data", { ascending: false }).order("created_at", { ascending: false }).limit(5000),
+    sb().from("respondi_formularios").select("form_id, funil, nome, ativo").order("created_at"),
   ]);
   const lista = (leads ?? []) as Lead[];
   // Nome das lojas que indicaram, para o selo "indicada por".
@@ -44,7 +66,7 @@ export async function buscarLeads() {
   const { data: lojas } = ids.length ? await sb().from("portais").select("id, loja").in("id", ids) : { data: [] };
   const indicadoras = Object.fromEntries((lojas ?? []).map((p) => [p.id as string, p.loja as string]));
   const socias = ((equipe ?? []) as { id: string; nome: string | null }[]).filter((p) => SOCIAS.test((p.nome ?? "").trim()));
-  return { leads: lista, equipe: socias, indicadoras };
+  return { leads: lista, equipe: socias, indicadoras, toques: (toques ?? []) as Toque[], formularios: (formularios ?? []) as FormularioRespondi[] };
 }
 
 export async function buscarLead(id: string) {
@@ -60,9 +82,53 @@ export async function salvarLead(id: string | null, f: FormData, porNome: string
     nome, loja: txt(f, "loja", 200), whatsapp: txt(f, "whatsapp", 60), instagram: txt(f, "instagram", 200), origem: txt(f, "origem", 200),
     valor_estimado: num(txt(f, "valor_estimado", 30)), responsavel: txt(f, "responsavel", 100), proximo_contato: txt(f, "proximo_contato", 10),
     obs: txt(f, "obs", 4000), updated_at: new Date().toISOString(),
+    cidade: txt(f, "cidade", 120), bairro_zona: txt(f, "bairro_zona", 120),
+    segmento: (SEGMENTOS as readonly string[]).includes(String(f.get("segmento"))) ? String(f.get("segmento")) : null,
+    temperatura: ["quente", "morno", "frio"].includes(String(f.get("temperatura"))) ? String(f.get("temperatura")) : null,
+    prioridade: f.get("prioridade") === "alta" ? "alta" : "normal",
+    ...(f.has("funil") ? { funil: txt(f, "funil", 60) } : {}),
+    // O crivo só vem no formulário da Camilla.
+    ...(f.has("crivo") ? { crivo: (CRIVOS as readonly string[]).includes(String(f.get("crivo"))) ? String(f.get("crivo")) : null, crivo_motivo: txt(f, "crivo_motivo", 500) } : {}),
   };
-  const { error } = id ? await sb().from("leads").update(dados).eq("id", id) : await sb().from("leads").insert({ ...dados, criado_por: porNome });
+  const { data, error } = id ? await sb().from("leads").update(dados).eq("id", id).select("id") : await sb().from("leads").insert({ ...dados, criado_por: porNome }).select("id");
   if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui salvar. Recarregue a página e tente de novo.");
+}
+
+/** Crivo da Camilla direto no cartão: aprovar ou vetar (com o motivo). */
+export async function marcarCrivo(id: string, crivo: (typeof CRIVOS)[number], motivo?: string | null) {
+  const { data, error } = await sb().from("leads").update({ crivo, crivo_motivo: motivo?.trim().slice(0, 500) || null, updated_at: new Date().toISOString() }).eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui salvar o crivo. Recarregue a página e tente de novo.");
+}
+
+/** Toque com o lead (data, canal, resumo, próximo passo). Com "próximo contato", o lead passa a mostrar essa data. */
+export async function salvarToque(id: string | null, leadId: string, f: FormData, porNome: string) {
+  const canal = String(f.get("canal") ?? "");
+  if (!(CANAIS_TOQUE as readonly string[]).includes(canal)) throw new Error("Escolha o canal.");
+  const dados = { data: txt(f, "data", 10) ?? hojeChave(), canal, resumo: txt(f, "resumo", 2000), proximo_passo: txt(f, "proximo_passo", 500), proximo_contato: txt(f, "proximo_contato", 10) };
+  const { data, error } = id ? await sb().from("leads_toques").update(dados).eq("id", id).select("id") : await sb().from("leads_toques").insert({ ...dados, lead_id: leadId, criado_por: porNome }).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui salvar o toque. Recarregue a página e tente de novo.");
+}
+export async function excluirToque(id: string) {
+  const { data, error } = await sb().from("leads_toques").delete().eq("id", id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui excluir. Recarregue a página e tente de novo.");
+}
+
+/** Mapa formulário do Respondi → funil. */
+export async function salvarFormulario(formId: string, funil: string, nome: string | null, ativo: boolean) {
+  const id = formId.trim();
+  if (!/^[A-Za-z0-9_-]{4,40}$/.test(id)) throw new Error("O código do formulário é a parte final do link do Respondi (ex.: 5KUUbsp3).");
+  const { data, error } = await sb().from("respondi_formularios").upsert({ form_id: id, funil, nome: nome?.trim() || null, ativo }).select("form_id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui salvar o formulário.");
+}
+export async function excluirFormulario(formId: string) {
+  const { data, error } = await sb().from("respondi_formularios").delete().eq("form_id", formId).select("form_id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui excluir.");
 }
 
 /** A Camilla marca a aplicação/proposta como revisada. */
@@ -74,8 +140,9 @@ export async function marcarRevisado(id: string, revisado: boolean) {
 
 export async function moverLead(id: string, etapa: EtapaLead, motivo?: string) {
   const agora = new Date().toISOString();
-  const { error } = await sb().from("leads").update({ etapa, etapa_em: agora, updated_at: agora, motivo_perda: etapa === "Perdido" ? (motivo?.trim().slice(0, 300) || null) : null }).eq("id", id);
-  if (error) throw new Error(error.message);
+  const { data, error } = await sb().from("leads").update({ etapa, etapa_em: agora, updated_at: agora, motivo_perda: etapa === "Perdido" ? (motivo?.trim().slice(0, 300) || null) : null }).eq("id", id).select("id");
+  if (error) throw new Error(error.message.includes("crivo") ? AVISO_CRIVO : error.message);
+  if (!data?.length) throw new Error("Não consegui mover. Recarregue a página e tente de novo.");
 }
 
 /** Depois de registrar a venda: o lead fica como Fechou e guarda o portal criado. */

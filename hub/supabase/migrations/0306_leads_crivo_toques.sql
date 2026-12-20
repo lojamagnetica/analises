@@ -38,8 +38,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists leads_crivo on public.leads;
-create trigger leads_crivo before insert or update of etapa, crivo on public.leads for each row execute function public.leads_crivo();
+create or replace trigger leads_crivo before insert or update of etapa, crivo on public.leads for each row execute function public.leads_crivo();
 
 -- Visto/revisado fecha o aviso de lead novo: revisado fecha o da revisora; vetada fecha o de todas.
 create or replace function public.leads_crivo_avisos() returns trigger language plpgsql security definer set search_path = public as $$
@@ -53,8 +52,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists leads_crivo_avisos on public.leads;
-create trigger leads_crivo_avisos after update of crivo, revisado_em on public.leads for each row execute function public.leads_crivo_avisos();
+create or replace trigger leads_crivo_avisos after update of crivo, revisado_em on public.leads for each row execute function public.leads_crivo_avisos();
 
 -- 3. Toques: cada contato com o lead (data, canal, resumo, próximo passo). O último toque com data alimenta o "Próximo contato".
 create table if not exists public.leads_toques (
@@ -70,8 +68,7 @@ create table if not exists public.leads_toques (
 );
 create index if not exists leads_toques_lead on public.leads_toques (lead_id, data desc);
 alter table public.leads_toques enable row level security;
-drop policy if exists leads_toques_equipe on public.leads_toques;
-create policy leads_toques_equipe on public.leads_toques for all using (public.is_equipe()) with check (public.is_equipe());
+do $$ begin create policy leads_toques_equipe on public.leads_toques for all using (public.is_equipe()) with check (public.is_equipe()); exception when duplicate_object then null; end $$;
 grant select, insert, update, delete on public.leads_toques to authenticated;
 
 create or replace function public.leads_toque_proximo() returns trigger language plpgsql security definer set search_path = public as $$
@@ -81,8 +78,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists leads_toque_proximo on public.leads_toques;
-create trigger leads_toque_proximo after insert or update of proximo_contato on public.leads_toques for each row execute function public.leads_toque_proximo();
+create or replace trigger leads_toque_proximo after insert or update of proximo_contato on public.leads_toques for each row execute function public.leads_toque_proximo();
 
 -- 4. Mapa formulário do Respondi → funil (editável na página de Leads).
 create table if not exists public.respondi_formularios (
@@ -93,8 +89,7 @@ create table if not exists public.respondi_formularios (
   created_at timestamptz not null default now()
 );
 alter table public.respondi_formularios enable row level security;
-drop policy if exists respondi_formularios_equipe on public.respondi_formularios;
-create policy respondi_formularios_equipe on public.respondi_formularios for all using (public.is_equipe()) with check (public.is_equipe());
+do $$ begin create policy respondi_formularios_equipe on public.respondi_formularios for all using (public.is_equipe()) with check (public.is_equipe()); exception when duplicate_object then null; end $$;
 grant select, insert, update, delete on public.respondi_formularios to authenticated;
 insert into public.respondi_formularios (form_id, funil, nome) values
   ('5KUUbsp3', 'presencial', 'Formação 2027.1'),

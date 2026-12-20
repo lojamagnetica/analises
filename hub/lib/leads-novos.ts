@@ -4,7 +4,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 
 export type LeadNovo = {
   id: string; texto: string; link: string | null; created_at: string; lead_id: string | null;
-  lead: { nome: string; loja: string | null; whatsapp: string | null; funil: string | null; origem: string | null; temperatura: string | null; etapa: string | null } | null;
+  lead: { nome: string; loja: string | null; whatsapp: string | null; funil: string | null; origem: string | null; temperatura: string | null; etapa: string | null; crivo: string | null } | null;
 };
 const sb = () => supabaseBrowser();
 
@@ -12,7 +12,7 @@ const sb = () => supabaseBrowser();
 export async function buscarLeadsNovos(responsavel: string | null) {
   if (!responsavel) return [] as LeadNovo[];
   const { data } = await sb().from("equipe_lembretes")
-    .select("id, texto, link, created_at, lead_id, lead:leads(nome, loja, whatsapp, funil, origem, temperatura, etapa)")
+    .select("id, texto, link, created_at, lead_id, lead:leads(nome, loja, whatsapp, funil, origem, temperatura, etapa, crivo)")
     .eq("tipo", "lead_novo").eq("feito", false).eq("responsavel", responsavel).order("created_at", { ascending: false });
   return (data ?? []) as unknown as LeadNovo[];
 }
@@ -28,6 +28,8 @@ export async function contarMeusLeadsNovos() {
 
 /** Primeiro contato feito: o lead sai de Novo para Conversando (o banco fecha o aviso de todas) e o aviso fica feito. */
 export async function primeiroContato(l: LeadNovo) {
+  // Crivo: lead "A validar" (ou vetado) não sai de Novo; aqui só dá para marcar como visto.
+  if (l.lead?.crivo && l.lead.crivo !== "Aprovada") throw new Error("lead ainda não passou no crivo da Camilla");
   if (l.lead_id && (l.lead?.etapa ?? "Novo") === "Novo") {
     const { error } = await sb().from("leads").update({ etapa: "Conversando", etapa_em: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", l.lead_id).select("id");
     if (error) throw new Error(error.message);
@@ -35,5 +37,13 @@ export async function primeiroContato(l: LeadNovo) {
   const { data, error } = await sb().from("equipe_lembretes").update({ feito: true }).eq("id", l.id).select("id");
   if (error) throw new Error(error.message);
   if (!data?.length && !l.lead_id) throw new Error("Não consegui salvar. Recarregue a página e tente de novo.");
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("leads-novos"));
+}
+
+/** Visto: fecha só o aviso de quem está vendo (o lead continua onde está). */
+export async function marcarVisto(l: LeadNovo) {
+  const { data, error } = await sb().from("equipe_lembretes").update({ feito: true }).eq("id", l.id).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não consegui salvar. Recarregue a página e tente de novo.");
   if (typeof window !== "undefined") window.dispatchEvent(new Event("leads-novos"));
 }

@@ -120,16 +120,28 @@ function mesmaPessoa(nomeDoTime: string, nomeDoArquivo: string) {
   return partes.some((x) => x === prim || prim.startsWith(x) || x.startsWith(prim));
 }
 /** Junta o que o arquivo trouxe com o que já está lançado: só preenche o que falta. */
-function completar(atual: Record<string, unknown> | null, lido: Lido, equipe: { id: string; nome: string }[]) {
-  const semAc = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim().split(/\s+/)[0];
+type Pessoa = { id: string; nome: string; apelidos?: string[] | null };
+/** Nome completo ou apelido do cadastro primeiro; primeiro nome ou login só se uma pessoa só combinar (igual a acharPessoa em lib/caixa.ts). */
+function acharPessoa(time: Pessoa[], nomeDoArquivo: string) {
+  const cheio = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+  const prim = (t: string) => cheio(t).split(" ")[0] ?? "";
+  const nomes = (e: Pessoa) => [e.nome, ...(e.apelidos ?? [])].filter((x) => x && x.trim());
+  const alvo = cheio(nomeDoArquivo);
+  if (!alvo) return undefined;
+  const igual = time.find((e) => nomes(e).some((x) => cheio(x) === alvo));
+  if (igual) return igual;
+  const mesmos = time.filter((e) => nomes(e).some((x) => prim(x) === prim(alvo)));
+  if (mesmos.length === 1) return mesmos[0];
+  const parecidos = time.filter((e) => nomes(e).some((x) => mesmaPessoa(x, nomeDoArquivo)));
+  return parecidos.length === 1 ? parecidos[0] : undefined;
+}
+function completar(atual: Record<string, unknown> | null, lido: Lido, equipe: Pessoa[]) {
   const fat = n(atual?.faturamento) || n(lido.faturamento);
   const pagAtual = (atual?.pagamentos ?? null) as Record<string, number> | null;
   const pagLido = lido.pagamentos ? Object.fromEntries(Object.entries(lido.pagamentos).filter(([, v]) => n(v) > 0)) : null;
   const vendAtual = (atual?.vendedoras ?? null) as unknown[] | null;
   const vendLido = lido.vendedoras?.length ? lido.vendedoras.map((v) => {
-    // Nome igual; senão o login do sistema ("traz.mell" → Mellany), se só uma pessoa do time combinar.
-    const parecidos = equipe.filter((e) => mesmaPessoa(e.nome, v.nome));
-    const p = equipe.find((e) => semAc(e.nome) === semAc(v.nome)) ?? (parecidos.length === 1 ? parecidos[0] : undefined);
+    const p = acharPessoa(equipe, v.nome);
     return { pessoa_id: p?.id ?? null, nome: p ? p.nome : v.nome, faturamento: n(v.faturamento), vendas: n(v.vendas), pecas: n(v.pecas) };
   }) : null;
   return {
@@ -151,7 +163,7 @@ async function rodada(admin: SupabaseClient, desde?: string, portal?: string, su
   let feitos = 0;
   for (const p of portais ?? []) {
     const lojas: string[] = (p.lojas ?? []).length > 1 ? p.lojas : [""];
-    const { data: equipe } = await admin.from("loja_equipe").select("id, nome").eq("portal_id", p.id).eq("ativo", true);
+    const { data: equipe } = await admin.from("loja_equipe").select("id, nome, apelidos").eq("portal_id", p.id).eq("ativo", true);
     for (const loja of lojas) {
       const { data: dias } = await admin.storage.from(BALDE).list(`${p.id}/gestao/${pastaDaLoja(loja)}`);
       for (const d of (dias ?? []).map((x) => x.name).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x) && x >= de && x <= hoje())) {

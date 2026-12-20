@@ -1,6 +1,6 @@
 -- Fila de leitura dos relatórios grandes (20/12/2026): arquivo cortado em partes (drive-importar "dividir") entra com
 -- cada parte "na fila" (loja_relatorios_lidos.motivo = 'fila: …'). O gatilho de chegada não lê essas partes; este
--- passo do banco manda ler no máximo 3 por vez (mais que isso estoura o tempo do leitor) e tenta de novo até 3 vezes.
+-- passo do banco manda ler no máximo 4 por vez (mais que isso estoura o tempo do leitor) e tenta de novo até 3 vezes.
 set lock_timeout = '8s';
 
 create or replace function public.relatorios_fila_andar() returns integer
@@ -12,7 +12,7 @@ begin
   for r in
     select arquivo, motivo from public.loja_relatorios_lidos
     where motivo like 'fila:%' and (motivo not like 'fila: tentativa%' or lido_em <= now() - interval '4 minutes')
-    order by lido_em, arquivo limit greatest(0, 3 - lendo)
+    order by lido_em, arquivo limit greatest(0, 4 - lendo)
   loop
     tent := coalesce(substring(r.motivo from 'tentativa (\d+)')::int, 0);
     dt := substring(r.motivo from 'data (\d{4}-\d{2}-\d{2})');

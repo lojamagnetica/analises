@@ -86,7 +86,7 @@ await page.getByRole("button", { name: /Histórico e correções/ }).click();
 await page.locator("#itens-historico").waitFor();
 ok(await item("c5").getByRole("button", { name: "✓ Feito", exact: true }).count() === 0 && await item("c5").getByRole("button", { name: "Editar", exact: true }).count() === 1, "item já feito: editar, alterar a data, cancelar e excluir direto no item");
 await item("c5").getByRole("button", { name: "Alterar a data", exact: true }).click();
-await item("c5").locator('input[type="date"]').fill(dia(7));
+await item("c5").locator('input[type="date"]').fill(dia(1));
 await item("c5").getByPlaceholder("Por quê (opcional)").fill("Só metade das clientes foi cadastrada");
 await item("c5").getByRole("button", { name: "Confirmar a nova data" }).click();
 await page.waitForTimeout(800);

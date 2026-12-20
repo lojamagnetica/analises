@@ -133,6 +133,17 @@ export async function buscarDirecao(o: OpcoesDirecao) {
       lista.push({ chave: `pend_${x.chave}`, tipo: "dados", prazo: null, texto: x.texto, detalhe: x.detalhe, href: (x.onde ?? "/assistente/").replace(/\/(\?|$)/, "$1"), botao: "Resolver" });
   }
 
+  // Sua semana mostra só a semana: o plano e os combinados com prazo de hoje até o sábado (no domingo, a semana que começa).
+  // O que tem prazo no passado sai daqui (continua nos Ajustes da equipe, na ficha e no termômetro) e o que não tem prazo
+  // só entra quando vira ação da Leitura (o plano da semana), que já chega com a data. Caixa e relatórios não mudam.
+  const dow = new Date(`${hj}T12:00:00Z`).getUTCDay();
+  const fimDaSemana = somarDias(hj, dow === 0 ? 6 : 6 - dow);
+  const SO_DA_SEMANA = new Set(["combinado", "plano", "plano_mes", "planeje", "dados"]);
+  for (let i = lista.length - 1; i >= 0; i--) {
+    const x = lista[i];
+    if (SO_DA_SEMANA.has(x.tipo) && (!x.prazo || x.prazo < hj || x.prazo > fimDaSemana)) lista.splice(i, 1);
+  }
+
   // ── Clientes para chamar (Carteira): as listas de resgate com prazo que a gestora distribuiu ao time.
   // O pós-venda do dia fica no link de cada vendedora (não é tarefa da gestora no Início).
   const pendChamar = chamar.filter((c) => c.tipo !== "pos_venda" && c.tipo !== "aniversario" && (!c.ate || c.ate >= hj));

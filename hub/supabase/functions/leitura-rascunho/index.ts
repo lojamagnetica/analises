@@ -324,7 +324,10 @@ function conferirRegras(out: Saida, nums: Nums, agente: boolean): Divergencia[] 
   // Plano × premiação: a premiação cita outra meta da loja.
   const prem = nums.plano_do_mes?.premiacao ?? "";
   if (oficial && prem) {
-    const naPrem = [...prem.matchAll(/R\$\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?(\s?mil)?/gi)].map((m) => valorBR(m[1], m[2])).filter((v) => v >= oficial * 0.5 && v <= oficial * 1.5);
+    // Degraus acima da meta (meta 2, supermeta, desafio) e o que falta não são outra meta oficial.
+    const naPrem = [...prem.matchAll(/R\$\s?(\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?(\s?mil)?/gi)]
+      .filter((m) => !/(meta\s*[2-9]|super\s?meta|desafio|falta[m]?|restam?)[^.;\n]{0,25}$/i.test(prem.slice(Math.max(0, (m.index ?? 0) - 40), m.index ?? 0)) && !/^[^.;\n]{0,25}\(?meta\s*[2-9]/i.test(prem.slice((m.index ?? 0) + m[0].length, (m.index ?? 0) + m[0].length + 30)))
+      .map((m) => valorBR(m[1], m[2])).filter((v) => v >= oficial * 0.5 && v <= oficial * 1.5);
     const fora = naPrem.find((v) => !perto(v, oficial));
     if (fora) d.push({ tipo: "meta", trecho: prem.slice(0, 160), motivo: `Meta do plano (R$ ${oficial.toLocaleString("pt-BR")}) diferente da premiação (R$ ${Math.round(fora).toLocaleString("pt-BR")}): acerte a oficial antes de publicar.` });
   }

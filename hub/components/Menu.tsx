@@ -111,7 +111,7 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       id: "empresa", rotulo: "Empresa", icone: "home",
       itens: [
         { href: "/empresa", rotulo: "Painel da empresa", icone: "chart" },
-        { href: "/empresa/formacao", rotulo: "Formação Presencial", icone: "cal" },
+        { href: "/empresa/formacao", rotulo: "Formação 2027.1", icone: "cal" },
         { href: "/empresa/plano-2026", rotulo: "Plano de acompanhamento 2026", icone: "target" },
         { href: "/empresa/financeiro", rotulo: "Financeiro", icone: "calc" },
         // Produtos tem o atalho para os Planos (o que cada plano inclui).

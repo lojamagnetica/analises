@@ -149,12 +149,12 @@ function Recebimento() {
   );
 }
 
-/** As inscritas da Formação Presencial ficam na área do evento (uma lista só). */
+/** As inscritas da Formação 2027.1 ficam na área do evento (uma lista só). */
 function Inscritos() {
   return (
     <div className="card mb linha entre">
-      <span><b>Inscritas da Formação Presencial (Recife)</b><br /><small className="mudo">A lista, os pagamentos e o planejamento ficam na área do evento.</small></span>
-      <Link className="btn s peq" href="/empresa/formacao">Abrir a Formação Presencial</Link>
+      <span><b>Inscritas da Formação — Gestão de Loja Magnética 2027.1 (Recife)</b><br /><small className="mudo">A lista, os pagamentos e o planejamento ficam na área do evento.</small></span>
+      <Link className="btn s peq" href="/empresa/formacao">Abrir a Formação 2027.1</Link>
     </div>
   );
 }

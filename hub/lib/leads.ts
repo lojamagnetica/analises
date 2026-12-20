@@ -21,7 +21,7 @@ export type Lead = {
 
 /** Funis que chegam pelo Respondi (mesmos nomes de respondi_funis). */
 export const FUNIS: Record<string, string> = {
-  lista_fundadora: "Lista Fundadora", presencial: "Formação Presencial", consultoria: "Consultoria",
+  lista_fundadora: "Lista Fundadora", presencial: "Formação 2027.1", consultoria: "Consultoria",
   palestras: "Palestras para marcas", direct: "Palavra-chave do direct", isca: "Isca",
   evento_online: "Evento online", mentoria_turma: "Turma nova da Mentoria", historico: "Histórico do Respondi",
 };

@@ -94,12 +94,32 @@ async function arquivosDaSemana(admin: SupabaseClient, portalId: string, de: str
   // Primeiro vendas por produto, depois estoque e crediário.
   const ordem = (a: Arq) => grupos.findIndex((g) => g.includes(a.slot)) + 1 || 9;
   escolhidos.sort((x, y) => ordem(x) - ordem(y) || y.subiu.localeCompare(x.subiu));
+  // Relatório grande que já virou dado (lido em partes, ou lido e pesado) não vai inteiro para o agente:
+  // o número já chega organizado (estoque vigente, crediário, produtos) e o PDF gigante estoura o tempo.
+  const { data: lidos } = await admin.from("loja_relatorios_lidos").select("arquivo, motivo, linhas").eq("portal_id", portalId);
+  const lido = new Map((lidos ?? []).map((x) => [x.arquivo as string, x as { motivo: string | null; linhas: number | null }]));
   for (const a of escolhidos) {
     if (blocos.length >= 12 || bytes > 12 * 1024 * 1024) break;
-    const { data: b } = await admin.storage.from(BALDE).download(a.caminho);
-    if (!b || b.size > 8 * 1024 * 1024) continue;
+    const info = lido.get(a.caminho);
+    if (/_parte\d{2}\.[a-z]+$/i.test(a.caminho)) continue;
     const nome = a.caminho.split("/").slice(-2).join("/"), baixo = nome.toLowerCase();
     const rotulo = `${SLOT_TITULO[a.slot] ?? a.slot} · enviado em ${dm(a.subiu)}${a.daSemana ? "" : " (relatório anterior à semana: cite com a data, sem urgência emprestada)"}`;
+    const jaLido = async () => {
+      let produtos = "";
+      if (a.slot === "mais_vendidos" || a.slot === "lista_vendas") {
+        const { data: it } = await admin.from("loja_itens_vendidos").select("produto, quantidade, valor").eq("portal_id", portalId).gte("dia", soma(ate, -35)).lte("dia", ate).limit(5000);
+        const soma2 = new Map<string, { q: number; v: number }>();
+        for (const x of it ?? []) { const k = String(x.produto); const t = soma2.get(k) ?? { q: 0, v: 0 }; t.q += Number(x.quantidade) || 0; t.v += Number(x.valor) || 0; soma2.set(k, t); }
+        const top = [...soma2.entries()].sort((x, y) => y[1].v - x[1].v).slice(0, 40);
+        if (top.length) produtos = `\nProdutos que mais venderam nos 35 dias até ${dm(ate)} (produto · peças · R$): ${top.map(([k, t]) => `${k} · ${t.q} · ${Math.round(t.v)}`).join("; ")}`;
+      }
+      blocos.push({ type: "text", text: `Relatório: ${rotulo}. Já foi lido pelo Hub (arquivo grande): use os números organizados (estoque vigente e crediário abaixo${produtos ? ", produtos aqui" : ""}) e cite este relatório com a data.${produtos}` });
+      nomes.push(rotulo);
+    };
+    if (/^Grande demais|^corte:/.test(info?.motivo ?? "")) { await jaLido(); continue; }
+    const { data: b } = await admin.storage.from(BALDE).download(a.caminho);
+    if (!b || b.size > 8 * 1024 * 1024) continue;
+    if (b.size > 400 * 1024 && (info?.linhas ?? 0) > 0) { await jaLido(); continue; }
     const buf = new Uint8Array(await b.arrayBuffer());
     const b64 = () => { let x = ""; for (let i = 0; i < buf.length; i += 0x8000) x += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(x); };
     if (baixo.endsWith(".pdf")) { blocos.push({ type: "text", text: `Relatório: ${rotulo}` }); blocos.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64() }, title: rotulo }); }

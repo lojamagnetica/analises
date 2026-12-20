@@ -33,7 +33,8 @@ export function VencidosDaLoja({ portalId, vencidos }: { portalId: string; venci
             ))}
             <div className="mt">
               {g.tipo === "plano" && <button type="button" className="btn s peq" onClick={() => abrirPortal(portalId, "/plano")}>Abrir o Plano de Ação da loja</button>}
-              {g.tipo === "combinado" && <Link className="btn s peq" href={`/equipe/loja?id=${portalId}`}>Ver os combinados na ficha</Link>}
+              {/* Abre a ficha na aba Resumo, já no bloco dos combinados (na própria ficha, só rola até ele). */}
+              {g.tipo === "combinado" && <Link className="btn s peq" href={`/equipe/loja?id=${portalId}&aba=resumo#ficha-combinados`} onClick={() => { if (window.location.pathname.includes("/equipe/loja") && new URLSearchParams(window.location.search).get("id") === portalId) setTimeout(() => window.dispatchEvent(new HashChangeEvent("hashchange")), 100); }}>Ver os combinados na ficha</Link>}
               {g.tipo === "reuniao" && <Link className="btn s peq" href={`/equipe/portal?id=${portalId}#reunioes`}>Abrir as reuniões da loja</Link>}
             </div>
           </details>

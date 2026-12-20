@@ -95,6 +95,8 @@ const SLOT_FRENTE: Record<string, Frente> = { estoque_linha: "estoque", estoque_
  *  REGRA GERAL: relatório que o caixa já trouxe (derivados: mais vendidos, produtos vendidos, estoque por marca) nunca se cobra. */
 export function esperaRelatorio(fontes: Record<Frente, Fonte> | null | undefined, slot: string, derivados?: { itens?: Record<string, unknown> } | null) {
   if (derivados?.itens?.[slot]) return false;
+  // Relatório que repete outro que a loja já manda não se cobra (o contas a receber do mês = o crediário da semana).
+  if (REPETE[slot]) return false;
   // O que depende do detalhe de produto só se espera onde o sistema da loja produz esse detalhe (mapa de fontes):
   // nas outras, é fonte parcial (o Hub lê o que o caixa traz), nunca pendência.
   if (fonteParcialDeProduto(fontes, slot)) return false;
@@ -103,6 +105,8 @@ export function esperaRelatorio(fontes: Record<Frente, Fonte> | null | undefined
   const fo = fontes[f];
   return !fo.registrado || (fo.estado !== "manual" && fo.estado !== "nao_se_aplica");
 }
+/** Relatórios do mês que repetem um da semana: atendidos por ele, nunca cobrados de novo. */
+export const REPETE: Record<string, string> = { contas_receber: "Crediário atualizado (o da semana)" };
 /** Relatórios que só existem com o detalhe de produto (o que vendeu, item a item, e o estoque por marca). */
 export const SLOTS_DE_PRODUTO = ["mais_vendidos", "lista_vendas", "estoque_marca"];
 /** A loja não tem o detalhe de produto (o mapa não diz "automático" em Produtos vendidos): esses relatórios ficam como

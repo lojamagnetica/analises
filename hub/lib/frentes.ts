@@ -7,7 +7,7 @@ import { hoje, moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
-import { campeoes, detalheCobre, fraseEmLeitura, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+import { campeoes, detalheCobre, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
 const sb = () => supabaseBrowser();
 const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -148,14 +148,60 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
 }
 
 /** Frente Estoque: a foto mais recente, os parados e os campeões (para a página Estoque). */
-export async function buscarEstoqueDetalhe(portalId: string, loja = "") {
+/** Os envios de estoque da loja e o que o Hub fez com cada um (recebido → em leitura → foto gerada, ou o motivo). */
+export type EnvioEstoque = { nome: string; em: string; estado: "recebido" | "lendo" | "gerada" | "falhou"; texto: string };
+async function enviosDeEstoque(portalId: string, loja: string, lojas: string[]): Promise<EnvioEstoque[]> {
+  const slug = (l: string) => (l.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "geral");
+  const pastas = loja ? [slug(loja)] : lojas.length ? lojas.map(slug) : ["geral"];
+  const { data } = await sb().rpc("envios_quem", { p_portal: portalId, p_prefixos: pastas.map((p) => `${portalId}/gestao/${p}/`) });
+  const arqs = ((data ?? []) as { caminho: string; em: string }[])
+    .filter((q) => /\/estoque_(linha|marca)__/.test(q.caminho) && !q.caminho.endsWith(".txt") && !/_parte\d{2}\.[a-z]+$/i.test(q.caminho))
+    .sort((x, y) => y.em.localeCompare(x.em)).slice(0, 4);
+  if (!arqs.length) return [];
+  const [{ data: lidos }, { data: fotos }, { data: partes }] = await Promise.all([
+    sb().from("loja_relatorios_lidos").select("arquivo, legivel, motivo").in("arquivo", arqs.map((a) => a.caminho)),
+    sb().from("loja_estoque_foto").select("arquivo, data, valor_custo, pecas, completa, partes_lidas, partes_total, partes_falhas").in("arquivo", arqs.map((a) => a.caminho)),
+    sb().from("loja_estoque_foto").select("arquivo, data, valor_custo, pecas, completa, partes_lidas, partes_total, partes_falhas").in("arquivo", arqs.map((a) => a.caminho.replace(/\.[a-z0-9]+$/i, ""))),
+  ]);
+  const lido = new Map(((lidos ?? []) as { arquivo: string; legivel: boolean; motivo: string | null }[]).map((x) => [x.arquivo, x]));
+  type F = { arquivo: string; data: string; valor_custo: number | null; pecas: number | null; completa: boolean; partes_lidas: number; partes_total: number; partes_falhas: number };
+  const foto = new Map([...((fotos ?? []) as F[]), ...((partes ?? []) as F[])].map((f) => [f.arquivo, f]));
+  const dm = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
+  return arqs.map((a) => {
+    const nome = (a.caminho.split("/").pop() ?? "").split("__").slice(1).join("__").replace(/^\d{13}-/, "");
+    const f = foto.get(a.caminho) ?? foto.get(a.caminho.replace(/\.[a-z0-9]+$/i, ""));
+    const x = lido.get(a.caminho);
+    if (f && f.completa) return { nome, em: a.em, estado: "gerada" as const, texto: `Foto gerada: estoque de ${dm(f.data)}${f.valor_custo != null ? `, ${moeda(Number(f.valor_custo))} a custo` : ""}${f.pecas != null ? `, ${Number(f.pecas).toLocaleString("pt-BR")} peças` : ""}.` };
+    if (f && !f.completa) return { nome, em: a.em, estado: f.partes_falhas ? "falhou" as const : "lendo" as const, texto: f.partes_falhas ? `${f.partes_falhas} parte(s) não abriram: a equipe vai pedir o arquivo de novo.` : `Em leitura: ${f.partes_lidas} de ${f.partes_total} partes.` };
+    if (!x || /^(fila|corte):/.test(x.motivo ?? "")) return { nome, em: a.em, estado: x ? "lendo" as const : "recebido" as const, texto: x ? "Em leitura: o Hub está lendo os números." : "Recebido: a leitura começa em instantes." };
+    if (!x.legivel) return { nome, em: a.em, estado: "falhou" as const, texto: `Não deu para ler: ${x.motivo ?? "mande de novo nos Envios"}` };
+    return { nome, em: a.em, estado: "gerada" as const, texto: x.motivo ?? "Lido." };
+  });
+}
+
+/** Frente Estoque: a foto vigente (ou uma anterior, pelo histórico), os parados, os campeões, o histórico de fotos
+ *  por data e o estado dos envios (para a página Estoque). escolhida: id de uma foto anterior para rever. */
+export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhida = "", lojas: string[] = []) {
   const hj = hoje();
-  const [fontes, venda, fotos, itens, manual] = await Promise.all([
+  const [fontes, venda, { data: brutas }, itens, manual, envios] = await Promise.all([
     buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined),
-    buscarEstoqueVigente(portalId, loja),
+    sb().from("loja_estoque_foto").select("id, loja, data, criado_em, valor_custo, valor_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
+      .eq("portal_id", portalId).order("data", { ascending: false }).limit(80),
     porLoja(sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId), loja).gte("dia", dias(hj, -90)).limit(5000),
     buscarManual(portalId, "estoque"),
+    enviosDeEstoque(portalId, loja, lojas).catch(() => [] as EnvioEstoque[]),
   ]);
+  const todas = (brutas ?? []) as FotoComPartes[];
+  // Histórico por data: as fotos completas da loja marcada (ou da única loja); a vigente primeiro.
+  const chaves = [...new Set(todas.map((f) => (f.loja ?? "").trim()))];
+  const daLoja = loja ? (chaves.includes(loja) ? loja : "") : (chaves.filter((c) => c).length === 1 ? chaves.find((c) => c)! : chaves.length === 1 ? "" : null);
+  const historico = daLoja == null ? [] : todas.filter((f) => f.completa !== false && (f.loja ?? "").trim() === daLoja)
+    .sort((a, b) => b.data.localeCompare(a.data) || (b.criado_em ?? "").localeCompare(a.criado_em ?? ""))
+    .map((f) => ({ id: f.id, data: f.data, valor_custo: f.valor_custo, valor_venda: f.valor_venda, pecas: f.pecas }));
+  // Rever uma foto anterior: o resumo vale como se ela fosse a vigente (a anterior dela vira a base da variação).
+  const corte = escolhida ? historico.findIndex((h) => h.id === escolhida) : -1;
+  const usar = corte > 0 ? todas.filter((f) => (f.loja ?? "").trim() !== daLoja || historico.slice(corte).some((h) => h.id === f.id)) : todas;
+  const fotos = estoqueVigente(usar, loja);
   const lista = fotos.fotos;
   const resumo = resumoEstoque(lista, venda.media);
   const vendidos = (itens.data ?? []) as ItemVendido[];
@@ -164,7 +210,8 @@ export async function buscarEstoqueDetalhe(portalId: string, loja = "") {
     const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").in("foto_id", lista[0].ids);
     par = parados((pos ?? []) as Posicao[], vendidos, hj, 60, lista[0].pecas ?? null);
   }
-  return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, foto: lista[0] ?? null, emLeitura: fotos.emLeitura, manual: manual[0] ?? null, media: venda.media, parados: par, campeoes: vendidos.length ? campeoes(vendidos, hj, 30, 10) : [], temDetalhe: vendidos.length > 0 };
+  return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, foto: lista[0] ?? null, emLeitura: corte > 0 ? [] : fotos.emLeitura, manual: manual[0] ?? null, media: venda.media, parados: par, campeoes: vendidos.length ? campeoes(vendidos, hj, 30, 10) : [], temDetalhe: vendidos.length > 0,
+    historico, vendoAnterior: corte > 0, envios, porLojaPede: daLoja == null };
 }
 
 /** Frente Crediário: a foto mais recente e quem está em atraso (para a página Clientes). */

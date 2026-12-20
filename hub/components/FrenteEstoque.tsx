@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Carregando, useDados } from "@/lib/hub";
 import { moeda } from "@/lib/formato";
 import { buscarEstoqueDetalhe } from "@/lib/frentes";
+import { fraseEmLeitura } from "@/lib/numeros-calculo";
 import { FRENTES } from "@/lib/fontes";
 import { SeloFonte } from "@/components/QuatroFrentes";
 
@@ -26,7 +27,7 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
       {r.valor != null ? (
         <>
           <div className="frente-numero">{moeda(r.valor)}{r.meses != null && <small className="frente-sub"> = {meses(r.meses)} {r.meses >= 1.5 ? "meses" : "mês"} de venda</small>}</div>
-          <p className="frente-frase">{r.base === "custo" ? "A preço de custo" : "A preço de venda"}, pela foto de {r.data?.split("-").reverse().join("/")}.{r.variacao != null ? ` ${r.variacao < 0 ? "Caiu" : "Subiu"} ${moeda(Math.abs(r.variacao))} desde a foto anterior.` : ""}</p>
+          <p className="frente-frase">{r.base === "custo" ? "A preço de custo" : "A preço de venda"}, pela foto de {r.data?.split("-").reverse().join("/")}{(d.foto?.lojas.length ?? 0) > 1 ? ` (${d.foto!.lojas.map((x) => `${x.loja}: ${x.data.split("-").reverse().join("/")}`).join(" · ")})` : ""}.{r.variacao != null ? ` ${r.variacao < 0 ? "Caiu" : "Subiu"} ${moeda(Math.abs(r.variacao))} desde a foto anterior.` : ""}</p>
           {d.foto && (
             <p className="frente-frase" style={{ marginTop: 4 }}>
               Relatório de {d.foto.data.split("-").reverse().join("/")}:{" "}
@@ -38,8 +39,15 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
         </>
       ) : d.manual ? (
         <div className="frente-numero">{moeda(Number(d.manual.valor))}<small className="frente-sub"> à mão, semana de {d.manual.semana.split("-").reverse().join("/")}</small></div>
-      ) : (
+      ) : d.emLeitura.length ? null : (
         <p className="frente-frase">Para esta parte funcionar, falta o relatório de estoque. {FRENTES.find((f) => f.id === "estoque")?.ativar} <Link className="link-loja" href="/envios">Enviar o relatório</Link></p>
+      )}
+      {d.emLeitura.length > 0 && (
+        // Relatório mais novo ainda sendo lido em partes: o número acima é a última foto completa.
+        <div className="aviso mt">
+          {fraseEmLeitura(d.emLeitura).replace(/^./, (c) => c.toUpperCase())}.{" "}
+          {r.valor != null ? "O número acima continua sendo o da última foto completa até a última parte ser lida." : "O número aparece quando a última parte for lida."}
+        </div>
       )}
       <div className="grade g2 mt">
         <div>

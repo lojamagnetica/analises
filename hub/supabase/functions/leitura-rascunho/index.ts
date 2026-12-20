@@ -58,6 +58,21 @@ const SLOT_TITULO: Record<string, string> = {
 };
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 
+/** Estoque vigente (igual a estoqueVigente em lib/numeros-calculo.ts): só foto COMPLETA (relatório em partes ainda em
+ *  leitura não entra pela metade); com várias lojas, soma a última foto completa de cada uma, com a base mais antiga. */
+// deno-lint-ignore no-explicit-any
+function estoqueVigenteDe(fotos: any[]) {
+  const ult = new Map<string, Record<string, unknown>>();
+  for (const f of fotos) { const k = String(f.loja ?? "").trim(); if (f.completa !== false && !ult.has(k)) ult.set(k, f); }
+  const lista = [...ult.entries()].filter(([k]) => k || ult.size === 1).map(([, f]) => f);
+  if (!lista.length) return null;
+  const s = (c: string) => { const v = lista.map((f) => f[c]).filter((x) => x != null); return v.length ? v.reduce((t: number, x) => t + Number(x), 0) : null; };
+  const emLeitura = fotos.filter((f) => f.completa === false && !fotos.some((g) => g.completa !== false && String(g.loja ?? "") === String(f.loja ?? "") && g.data >= f.data))
+    .map((f) => `${f.loja ? `${f.loja}: ` : ""}relatório de ${f.data} em leitura, ${f.partes_lidas} de ${f.partes_total} partes`);
+  return { data: lista.map((f) => String(f.data)).sort()[0], valor_custo: s("valor_custo"), valor_venda: s("valor_venda"), pecas: s("pecas"), produtos: s("produtos"),
+    lojas: lista.map((f) => ({ loja: f.loja ?? "", data: f.data })), arquivo: lista.length === 1 ? lista[0].arquivo : null, em_leitura: emLeitura };
+}
+
 /** Os relatórios para o agente ler, cada um com a data em que a loja mandou:
  *  os da semana (pasta da semana e do mês subidos na semana) e, quando a semana não trouxe, o MAIS RECENTE de vendas por produto,
  *  de estoque e de crediário (padrão novo: "pelo relatório de [data]…"). Nunca o arquivo do caixa (os números já vêm do caixa). */
@@ -160,8 +175,9 @@ async function crediarioEConteudo(admin: SupabaseClient, portalId: string, de: s
   } : null;
   // Estoque vigente: a foto do relatório de estoque mais recente (qualquer via: portal, rotina, Drive), até o fim da semana.
   // É a fonte única do número de estoque; o que a loja digitou nos Dados da loja nunca entra aqui.
-  const { data: fotoE } = await admin.from("loja_estoque_foto").select("data, pecas, produtos, valor_custo, valor_venda").eq("portal_id", portalId).lte("data", soma(ate, 1)).order("data", { ascending: false }).limit(1).maybeSingle();
-  return { crediario, conteudo, estoque: fotoE ?? null };
+  const { data: fotosE } = await admin.from("loja_estoque_foto").select("loja, data, pecas, produtos, valor_custo, valor_venda, completa, partes_total, partes_lidas")
+    .eq("portal_id", portalId).lte("data", soma(ate, 1)).order("data", { ascending: false }).limit(60);
+  return { crediario, conteudo, estoque: estoqueVigenteDe(fotosE ?? []) };
 }
 
 /** As regras do caixa que a loja respondeu (como cada forma de pagamento ou lançamento do sistema dela conta). */

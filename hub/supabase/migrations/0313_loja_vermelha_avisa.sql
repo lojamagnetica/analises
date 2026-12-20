@@ -38,7 +38,9 @@ begin
     end if;
   end if;
   select * into ant from loja_termometro_regra where portal_id = p;
-  v_desde := case when v_cor = 'Vermelho' and coalesce(ant.cor, '') = 'Vermelho' then ant.desde when v_cor = 'Vermelho' then now() end;
+  -- Desde: o dia em que o segundo combinado venceu (quando a regra passou a dar vermelho).
+  v_desde := case when v_cor = 'Vermelho' and coalesce(ant.cor, '') = 'Vermelho' and ant.desde is not null then ant.desde
+    when v_cor = 'Vermelho' then (((comb->1->>'desde')::date + 1)::timestamp at time zone 'America/Recife') end;
   insert into loja_termometro_regra (portal_id, cor, desde, motivos, avisado_em, atualizado_em)
   values (p, v_cor, v_desde, mot, case when v_cor = 'Vermelho' then ant.avisado_em end, now())
   on conflict (portal_id) do update set cor = excluded.cor, desde = excluded.desde, motivos = excluded.motivos, avisado_em = excluded.avisado_em, atualizado_em = now();
@@ -48,7 +50,7 @@ begin
     select loja into v_loja from portais where id = p;
     select id into camilla from perfis where papel = 'equipe' and nome ilike 'Camilla%' limit 1;
     select string_agg(x->>'texto', '; ') into lista from (select x from jsonb_array_elements(mot) x limit 4) t;
-    texto := '🔴 Loja vermelha: ' || coalesce(v_loja, 'loja') || ' · ' || n || ' combinados da loja vencidos'
+    texto := '🔴 Loja vermelha: ' || coalesce(v_loja, 'loja') || ' · ' || n || ' combinados da loja vencidos · vermelha desde ' || to_char(v_desde at time zone 'America/Recife', 'DD/MM')
       || case when manual is not null and manual <> 'Vermelho' then ' · ATENÇÃO: a ficha está marcada à mão como ' || manual || ' (diverge da regra)' else '' end
       || '. Motivos: ' || coalesce(lista, '—');
     if camilla is not null then

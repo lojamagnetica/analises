@@ -117,7 +117,9 @@ Deno.serve(async (req) => {
       const base = d.destino.replace(/\.[^./]+$/, "");
       const parte = (i: number, ext: string) => `${base}_parte${String(i + 1).padStart(2, "0")}.${ext}`;
       const portalId = d.destino.split("/")[0];
-      const naFila = (c: string) => admin.from("loja_relatorios_lidos").upsert({ arquivo: c, portal_id: portalId, tipo: "outro", legivel: true, motivo: `fila: aguardando leitura${d.data ? ` · data ${d.data}` : ""}`, linhas: 0, lido_em: new Date().toISOString() });
+      const naFila = (c: string) => admin.from("loja_relatorios_lidos").upsert({ arquivo: c, portal_id: portalId, tipo: "outro", legivel: true, motivo: `fila: aguardando leitura${d.data ? ` · data ${d.data}` : ""}`, linhas: 0, lido_em: new Date().toISOString() }, { onConflict: "arquivo", ignoreDuplicates: true });
+      // O original fica marcado como "lido em partes" (sai da fila de cortes).
+      const cortado = () => d.de ? admin.from("loja_relatorios_lidos").upsert({ arquivo: d.de, portal_id: portalId, tipo: "outro", legivel: true, motivo: "Grande demais para ler de uma vez: lido em partes (arquivos _parteNN).", linhas: 0, lido_em: new Date().toISOString() }) : Promise.resolve();
       if (/\.pdf$/i.test(nomeOrig) || (buf[0] === 0x25 && buf[1] === 0x50)) {
         const doc = await PDFDocument.load(buf, { updateMetadata: false, ignoreEncryption: true });
         const total = doc.getPageCount(), passo = Math.max(5, Math.min(200, d.paginas ?? 40));
@@ -130,6 +132,7 @@ Deno.serve(async (req) => {
           const { error } = await admin.storage.from("relatorios").upload(parte(k, "pdf"), bytes, { contentType: "application/pdf", upsert: false });
           if (error) erros.push(`${parte(k, "pdf")}: ${error.message}`); else feitos.push(parte(k, "pdf"));
         }
+        await cortado();
         return json({ ok: true, paginas: total, feitos, erros });
       }
       const wb = XLSX.read(buf, { type: "array" });
@@ -147,6 +150,7 @@ Deno.serve(async (req) => {
           if (error) erros.push(`${parte(k, "csv")}: ${error.message}`); else feitos.push(parte(k, "csv"));
         }
       }
+      await cortado();
       return json({ ok: true, feitos, erros });
     }
     for (const c of corpo.copiar ?? []) {

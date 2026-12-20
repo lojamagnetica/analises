@@ -65,7 +65,7 @@ export function ArquivosDoCaixa({ portalId, dia, loja, soEnviar = false }: { por
       </div>
       {/* Loja com mais de uma marca: deixa claro para qual loja o arquivo vai (MILA, 15/12/2026). */}
       {loja && <div className="aviso mt" style={{ fontSize: "var(--fs-texto)" }}>Você está enviando o caixa da <b>{loja.toUpperCase()}</b>. É outra loja? Troque a loja no formulário acima antes de subir.</div>}
-      <p className="ajuda" style={{ margin: "4px 0 0" }}>Já fecha o caixa no sistema? Então é só subir até 3 arquivos do fechamento do dia (PDF, Excel ou foto) com todas as informações: não precisa digitar nada, e o dia conta como enviado. Suba sempre a lista de vendas com o nome das clientes: é dela que sai o pós-venda das vendedoras. Não tem sistema? Digite os números no formulário acima.</p>
+      <p className="ajuda" style={{ margin: "4px 0 0" }}>Já fecha o caixa no sistema? Então é só subir até 3 arquivos do fechamento do dia (PDF, Excel ou foto) com todas as informações: o Hub lê e lança o dia sozinho. O dia só conta como feito quando os números entram no Hub (com a data, a hora e quem lançou); enquanto isso, aparece como &quot;arquivo enviado, aguardando lançar&quot;. Suba sempre a lista de vendas com o nome das clientes: é dela que sai o pós-venda das vendedoras. Não tem sistema? Digite os números no formulário acima.</p>
       {SLOTS.map((s) => {
         const e = dados.find((x) => x.slot === s.chave);
         return (

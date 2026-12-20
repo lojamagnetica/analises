@@ -10,7 +10,7 @@ export type Obrigacao = {
   feitoEm?: string | null; feitoPor?: string | null; detalhe?: string | null; quem: "dono" | "operador"; slot?: string; dia?: string;
 };
 
-export type DiaCaixa = { dia: string; lancado: boolean; passou: boolean; hoje: boolean; feriado: string | null; problemas?: string[] };
+export type DiaCaixa = { dia: string; lancado: boolean; soArquivo?: boolean; passou: boolean; hoje: boolean; feriado: string | null; problemas?: string[] };
 export type Feito = { em: string; por: string | null };
 export type Entrada = {
   hoje: string; segunda: string; mesFechado: string;
@@ -38,7 +38,7 @@ export function montarObrigacoes(e: Entrada): Obrigacao[] {
     out.push({
       chave: `caixa_${d.dia}`, frequencia: "diario", titulo: "Fechamento do caixa, com a venda por vendedora", prazo: d.dia, dia: d.dia,
       estado: estadoDe(d.lancado, d.dia, e.hoje), feitoEm: f?.em ?? null, feitoPor: f?.por ?? null, quem: e.quemCaixa,
-      detalhe: d.lancado && semVendedora ? "Lançado sem a venda por vendedora" : null,
+      detalhe: d.lancado && semVendedora ? "Lançado sem a venda por vendedora" : !d.lancado && d.soArquivo ? "Arquivo enviado, aguardando lançar: os números ainda não entraram no Hub" : null,
     });
   }
   for (const r of e.semanais) {

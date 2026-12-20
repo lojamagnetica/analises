@@ -6,7 +6,7 @@ import { useState } from "react";
 import { BASE } from "@/lib/config";
 import { Icone } from "@/components/Icone";
 import { estiloCapa } from "@/lib/capa";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje, moeda } from "@/lib/formato";
 import { listarEnvios, RELATORIOS_SEMANA, semanaAtual } from "@/lib/rotina";
 import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
@@ -60,15 +60,18 @@ function NumerosDaSemana() {
  *  Loja sem a Gestão no menu (usa o próprio sistema): manda os números da semana num card só. */
 export function CaixaDaSemana() {
   const { portal, soCaixa, lojaTravada } = usePortal();
+  // Com uma loja escolhida no topo, o caixa da semana é só dela; "As duas lojas" mostra as duas juntas.
+  const [lojaFoco] = useLojaFoco();
+  const daLoja = lojaTravada || lojaFoco;
   const semGestao = (portal.menu_oculto ?? []).includes("gestao");
   const { dados: tudo } = useDados(async () => {
     if (semGestao) return null;
     // Os relatórios da semana (estoque e crediário), de qualquer loja do portal.
-    const lojas = lojaTravada ? [lojaTravada] : portal.lojas?.length > 1 ? portal.lojas : [""];
-    const [fontes, dias, anterior, lida, ...envios] = await Promise.all([buscarFontes(portal.id).catch(() => null), caixaDaSemana(portal.id, undefined, lojaTravada), caixaDaSemana(portal.id, semanaPassada(), lojaTravada), buscarLeitura(portal.id, false).catch(() => null),
+    const lojas = daLoja ? [daLoja] : portal.lojas?.length > 1 ? portal.lojas : [""];
+    const [fontes, dias, anterior, lida, ...envios] = await Promise.all([buscarFontes(portal.id).catch(() => null), caixaDaSemana(portal.id, undefined, daLoja), caixaDaSemana(portal.id, semanaPassada(), daLoja), buscarLeitura(portal.id, false).catch(() => null),
       ...lojas.map((l) => listarEnvios(portal.id, l, semanaAtual()).catch(() => []))]);
     return { fontes, dias, anterior, publicadaEm: lida?.leitura?.tipo === "aviso" ? null : lida?.leitura?.publicada_em ?? lida?.leitura?.updated_at ?? null, slots: new Set(envios.flat().map((e) => e.slot)) };
-  }, [portal.id, semGestao, lojaTravada]);
+  }, [portal.id, semGestao, daLoja]);
   if (semGestao) return <NumerosDaSemana />;
   if (!tudo) return null;
   const dados = tudo.dias;
@@ -115,7 +118,7 @@ export function CaixaDaSemana() {
           <b>Caixa desta semana</b>
           <div className="linha" style={{ gap: 6, marginTop: 6 }}>
             {dados.map((d, i) => (
-              <span key={d.dia} title={d.feriado ? `${dia(d.dia)} · ${d.feriado} (não precisa lançar)` : d.soArquivo ? `${dia(d.dia)} · arquivos enviados; os números ainda não estão no Hub` : dia(d.dia)} style={{ textAlign: "center", fontSize: "var(--fs-legenda)", width: 34 }}>
+              <span key={d.dia} title={d.feriado ? `${dia(d.dia)} · ${d.feriado} (não precisa lançar)` : d.soArquivo ? `${dia(d.dia)} · arquivo enviado, aguardando lançar: os números ainda não entraram no Hub` : dia(d.dia)} style={{ textAlign: "center", fontSize: "var(--fs-legenda)", width: 34 }}>
                 <span style={{ display: "block", width: 22, height: 22, margin: "0 auto 2px", borderRadius: 11, lineHeight: "22px", fontSize: "var(--fs-legenda)",
                   background: d.problemas.length ? "var(--orange)" : d.lancado ? "var(--feito)" : d.feriado ? "var(--soft)" : d.passou ? "var(--red)" : "var(--soft)", color: d.lancado || (d.passou && !d.feriado) ? "var(--sobre-acento)" : "var(--text)", border: d.hoje ? "2px solid var(--ink)" : "none" }}>
                   {d.problemas.length ? "?" : d.soArquivo ? <Icone nome="clip" tamanho={12} /> : d.lancado ? "✓" : d.feriado ? "F" : d.passou ? "!" : ""}

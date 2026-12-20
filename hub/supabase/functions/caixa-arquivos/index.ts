@@ -23,7 +23,7 @@ const hoje = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife"
 const soma = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 /** O mesmo nome de pasta do Hub (lib/rotina.ts pastaDaLoja). */
 const pastaDaLoja = (loja: string) => (loja.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "geral");
-const FORMAS = ["pix", "credito", "debito", "dinheiro", "crediario"] as const;
+const FORMAS = ["pix", "credito", "debito", "dinheiro", "cheque", "crediario"] as const;
 
 export type Lido = {
   achou: boolean; faturamento: number | null; vendas: number | null; pecas: number | null;
@@ -43,7 +43,7 @@ const ESQUEMA = {
 };
 const INSTRUCOES = `Você lê os arquivos do fechamento de caixa de UM dia de uma loja de moda (relatórios do sistema, fotos de cupom, planilhas).
 Tire só o que está escrito, sem estimar: faturamento do dia (R$), número de vendas (cupons/atendimentos), peças vendidas,
-quanto entrou em cada forma de pagamento (pix, credito, debito, dinheiro, crediario; crediário inclui promissória/fiado; 0 quando não houver)
+quanto entrou em cada forma de pagamento (pix, credito, debito, dinheiro, cheque, crediario; crediário inclui promissória/fiado; 0 quando não houver)
 e, se o arquivo mostrar, a venda de cada vendedora (nome, faturamento, vendas, peças).
 Regra geral (quando a loja não tiver regra própria para o item): voucher, vale-troca, saldo de troca e crédito de devolução NÃO são recebimento: não entram em nenhuma forma de pagamento
 e saem do faturamento (se o relatório só mostrar o total com o voucher dentro, desconte o voucher e diga isso em observacao).

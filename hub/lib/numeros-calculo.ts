@@ -52,12 +52,18 @@ export function mediaMensal(caixa: { dia: string; faturamento: number }[], hoje:
 
 // ───── Estoque ─────
 export type FotoEstoque = { data: string; valor_custo: number | null; valor_venda: number | null; pecas: number | null };
-export type ResumoEstoque = { valor: number | null; base: "custo" | "venda" | null; meses: number | null; variacao: number | null; data: string | null };
+export type ResumoEstoque = { valor: number | null; base: "custo" | "venda" | null; meses: number | null; variacao: number | null; data: string | null;
+  /** Os dois preços da mesma foto, sempre lado a lado na tela (null = não veio no relatório). */
+  custo: number | null; venda: number | null; varCusto: number | null; varVenda: number | null };
+/** "Preço de custo R$ X · Preço de venda R$ Y": o estoque sempre com os dois valores, sem etiqueta de base. */
+export function doisPrecos(custo: number | null, venda: number | null, fmt: (v: number) => string) {
+  return `Preço de custo ${custo != null ? fmt(custo) : "não veio no relatório"} · Preço de venda ${venda != null ? fmt(venda) : "não veio no relatório"}`;
+}
 /** Estoque hoje = R$ X = Y meses de venda. Meses pela venda (preço de venda) ou, sem ele, pelo custo (aproximado). */
 export function resumoEstoque(fotos: FotoEstoque[], vendaMediaMes: number | null): ResumoEstoque {
   // Só vale a foto que trouxe valor (a custo ou a venda): um relatório só com peças não apaga o número da foto anterior.
   const [a, b] = [...fotos].filter((f) => f.valor_custo != null || f.valor_venda != null).sort((x, y) => y.data.localeCompare(x.data));
-  if (!a) return { valor: null, base: null, meses: null, variacao: null, data: null };
+  if (!a) return { valor: null, base: null, meses: null, variacao: null, data: null, custo: null, venda: null, varCusto: null, varVenda: null };
   const base = a.valor_custo != null ? "custo" : a.valor_venda != null ? "venda" : null;
   const valor = base === "custo" ? Number(a.valor_custo) : base === "venda" ? Number(a.valor_venda) : null;
   const paraMeses = a.valor_venda != null ? Number(a.valor_venda) : valor;
@@ -66,6 +72,10 @@ export function resumoEstoque(fotos: FotoEstoque[], vendaMediaMes: number | null
     valor, base, data: a.data,
     meses: paraMeses != null && vendaMediaMes ? paraMeses / vendaMediaMes : null,
     variacao: valor != null && ant != null ? valor - Number(ant) : null,
+    custo: a.valor_custo != null ? Number(a.valor_custo) : null,
+    venda: a.valor_venda != null ? Number(a.valor_venda) : null,
+    varCusto: a.valor_custo != null && b?.valor_custo != null ? Number(a.valor_custo) - Number(b.valor_custo) : null,
+    varVenda: a.valor_venda != null && b?.valor_venda != null ? Number(a.valor_venda) - Number(b.valor_venda) : null,
   };
 }
 /** Foto de estoque com a leitura das partes (relatório grande entra em partes; ver migração 0310). */
@@ -130,7 +140,8 @@ export function parados(posicao: Posicao[], vendidos: ItemVendido[], hoje: strin
     .sort((a, b) => b.valor - a.valor);
   const pecasPos = posicao.reduce((t, p) => t + Math.max(0, Number(p.quantidade ?? 0)), 0);
   const cobertura = pecasDoRelatorio && pecasDoRelatorio > 0 ? Math.min(1, pecasPos / Number(pecasDoRelatorio)) : 1;
-  return { lista, soma: lista.reduce((t, p) => t + p.valor, 0), base: posicao.some((p) => p.custo != null) ? "custo" as const : "venda" as const,
+  const somaDe = (k: "custo" | "venda") => lista.some((p) => p[k] != null) ? lista.reduce((t, p) => t + (p.quantidade ?? 0) * (Number(p[k]) || 0), 0) : null;
+  return { lista, soma: lista.reduce((t, p) => t + p.valor, 0), somaCusto: somaDe("custo"), somaVenda: somaDe("venda"), base: posicao.some((p) => p.custo != null) ? "custo" as const : "venda" as const,
     cobertura, parcial: cobertura < COBERTURA_MINIMA, produtosLidos: posicao.length };
 }
 /** Campeões: os mais vendidos (em valor) nos últimos X dias. */

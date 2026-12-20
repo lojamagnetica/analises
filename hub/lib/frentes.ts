@@ -7,7 +7,7 @@ import { hoje, moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
-import { detalheCobre, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+import { detalheCobre, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
 const sb = () => supabaseBrowser();
 const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -100,8 +100,8 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
     }
     cards.push(est.valor != null ? {
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: fontes.estoque.estado === "sem_fonte" ? "automatico" : fontes.estoque.estado,
-      numero: moeda(est.valor),
-      frase: `${est.base === "custo" ? "A custo" : "A preço de venda"}${est.meses != null ? ` = ${meses(est.meses)} ${est.meses >= 1.5 ? "meses" : "mês"} de venda` : ""}.${est.variacao != null ? ` ${est.variacao < 0 ? "Caiu" : "Subiu"} ${moeda(Math.abs(est.variacao))} desde a foto anterior.` : ""}${parTxt}${lendo}`,
+      numero: `${est.custo != null ? moeda(est.custo) : "—"} · ${est.venda != null ? moeda(est.venda) : "—"}`,
+      frase: `${doisPrecos(est.custo, est.venda, moeda)}${est.meses != null ? `. Dá ${meses(est.meses)} ${est.meses >= 1.5 ? "meses" : "mês"} de venda` : ""}.${est.varCusto != null && est.varCusto !== 0 ? ` O preço de custo ${est.varCusto < 0 ? "caiu" : "subiu"} ${moeda(Math.abs(est.varCusto))} desde a foto anterior.` : est.varVenda != null && est.varVenda !== 0 ? ` O preço de venda ${est.varVenda < 0 ? "caiu" : "subiu"} ${moeda(Math.abs(est.varVenda))} desde a foto anterior.` : ""}${parTxt}${lendo}`,
       detalhe: [`Foto de ${est.data?.split("-").reverse().join("/")}${(fotosE.fotos[0]?.lojas.length ?? 0) > 1 ? ` (${fotosE.fotos[0].lojas.map((x) => `${x.loja} ${x.data.split("-").reverse().slice(0, 2).join("/")}`).join(", ")})` : ""}`].filter(Boolean).join(" · "),
     } : ult ? {
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: "manual", manual: true,
@@ -159,18 +159,18 @@ async function enviosDeEstoque(portalId: string, loja: string, lojas: string[]):
   if (!arqs.length) return [];
   const [{ data: lidos }, { data: fotos }, { data: partes }] = await Promise.all([
     sb().from("loja_relatorios_lidos").select("arquivo, legivel, motivo").in("arquivo", arqs.map((a) => a.caminho)),
-    sb().from("loja_estoque_foto").select("arquivo, data, valor_custo, pecas, completa, partes_lidas, partes_total, partes_falhas").in("arquivo", arqs.map((a) => a.caminho)),
-    sb().from("loja_estoque_foto").select("arquivo, data, valor_custo, pecas, completa, partes_lidas, partes_total, partes_falhas").in("arquivo", arqs.map((a) => a.caminho.replace(/\.[a-z0-9]+$/i, ""))),
+    sb().from("loja_estoque_foto").select("arquivo, data, valor_custo, valor_venda, pecas, completa, partes_lidas, partes_total, partes_falhas").in("arquivo", arqs.map((a) => a.caminho)),
+    sb().from("loja_estoque_foto").select("arquivo, data, valor_custo, valor_venda, pecas, completa, partes_lidas, partes_total, partes_falhas").in("arquivo", arqs.map((a) => a.caminho.replace(/\.[a-z0-9]+$/i, ""))),
   ]);
   const lido = new Map(((lidos ?? []) as { arquivo: string; legivel: boolean; motivo: string | null }[]).map((x) => [x.arquivo, x]));
-  type F = { arquivo: string; data: string; valor_custo: number | null; pecas: number | null; completa: boolean; partes_lidas: number; partes_total: number; partes_falhas: number };
+  type F = { arquivo: string; data: string; valor_custo: number | null; valor_venda: number | null; pecas: number | null; completa: boolean; partes_lidas: number; partes_total: number; partes_falhas: number };
   const foto = new Map([...((fotos ?? []) as F[]), ...((partes ?? []) as F[])].map((f) => [f.arquivo, f]));
   const dm = (d: string) => d.split("-").reverse().slice(0, 2).join("/");
   return arqs.map((a) => {
     const nome = (a.caminho.split("/").pop() ?? "").split("__").slice(1).join("__").replace(/^\d{13}-/, "");
     const f = foto.get(a.caminho) ?? foto.get(a.caminho.replace(/\.[a-z0-9]+$/i, ""));
     const x = lido.get(a.caminho);
-    if (f && f.completa) return { nome, em: a.em, estado: "gerada" as const, texto: `Foto gerada: estoque de ${dm(f.data)}${f.valor_custo != null ? `, ${moeda(Number(f.valor_custo))} a custo` : ""}${f.pecas != null ? `, ${Number(f.pecas).toLocaleString("pt-BR")} peças` : ""}.` };
+    if (f && f.completa) return { nome, em: a.em, estado: "gerada" as const, texto: `Foto gerada: estoque de ${dm(f.data)}${f.valor_custo != null || f.valor_venda != null ? `, ${doisPrecos(f.valor_custo != null ? Number(f.valor_custo) : null, f.valor_venda != null ? Number(f.valor_venda) : null, moeda).replace("Preço de custo", "preço de custo")}` : ""}${f.pecas != null ? `, ${Number(f.pecas).toLocaleString("pt-BR")} peças` : ""}.` };
     if (f && !f.completa) return { nome, em: a.em, estado: f.partes_falhas ? "falhou" as const : "lendo" as const, texto: f.partes_falhas ? `${f.partes_falhas} parte(s) não abriram: a equipe vai pedir o arquivo de novo.` : `Em leitura: ${f.partes_lidas} de ${f.partes_total} partes.` };
     if (!x || /^(fila|corte):/.test(x.motivo ?? "")) return { nome, em: a.em, estado: x ? "lendo" as const : "recebido" as const, texto: x ? "Em leitura: o Hub está lendo os números." : "Recebido: a leitura começa em instantes." };
     if (!x.legivel) return { nome, em: a.em, estado: "falhou" as const, texto: `Não deu para ler: ${x.motivo ?? "mande de novo nos Envios"}` };

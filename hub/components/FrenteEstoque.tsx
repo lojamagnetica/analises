@@ -9,7 +9,14 @@ import { hoje, moeda } from "@/lib/formato";
 import { CampeoesPorCategoria } from "@/components/CampeoesPorCategoria";
 import { somarDias } from "@/lib/acoes-mes";
 import { buscarEstoqueDetalhe } from "@/lib/frentes";
-import { fraseEmLeitura } from "@/lib/numeros-calculo";
+import { doisPrecos, fraseEmLeitura } from "@/lib/numeros-calculo";
+
+// Variação desde a foto anterior, nos dois preços.
+const varTxt = (c: number | null, v: number | null) => {
+  const um = (rot: string, x: number | null) => (x != null && x !== 0 ? `${rot} ${x < 0 ? "caiu" : "subiu"} ${moeda(Math.abs(x))}` : "");
+  const t = [um("o preço de custo", c), um("o preço de venda", v)].filter(Boolean).join(" e ");
+  return t ? ` Desde a foto anterior, ${t}.` : "";
+};
 import { FRENTES } from "@/lib/fontes";
 import { SeloFonte } from "@/components/QuatroFrentes";
 
@@ -36,14 +43,17 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
       </div>
       {r.valor != null ? (
         <>
-          <div className="frente-numero">{moeda(r.valor)}{r.meses != null && <small className="frente-sub"> = {meses(r.meses)} {r.meses >= 1.5 ? "meses" : "mês"} de venda</small>}</div>
-          <p className="frente-frase">{r.base === "custo" ? "A preço de custo" : "A preço de venda"}, pela foto de {r.data?.split("-").reverse().join("/")}{(d.foto?.lojas.length ?? 0) > 1 ? ` (${d.foto!.lojas.map((x) => `${x.loja}: ${x.data.split("-").reverse().join("/")}`).join(" · ")})` : ""}.{r.variacao != null ? ` ${r.variacao < 0 ? "Caiu" : "Subiu"} ${moeda(Math.abs(r.variacao))} desde a foto anterior.` : ""}</p>
+          <div className="frente-numero estoque-dois-precos">
+            <span><small className="frente-sub">Preço de custo</small> {r.custo != null ? moeda(r.custo) : <small className="mudo">não veio no relatório</small>}</span>
+            <span><small className="frente-sub">Preço de venda</small> {r.venda != null ? moeda(r.venda) : <small className="mudo">não veio no relatório</small>}</span>
+          </div>
+          <div>{r.meses != null && <small className="frente-sub">Dá {meses(r.meses)} {r.meses >= 1.5 ? "meses" : "mês"} de venda</small>}</div>
+          <p className="frente-frase">Pela foto de {r.data?.split("-").reverse().join("/")}{(d.foto?.lojas.length ?? 0) > 1 ? ` (${d.foto!.lojas.map((x) => `${x.loja}: ${x.data.split("-").reverse().join("/")}`).join(" · ")})` : ""}.{varTxt(r.varCusto, r.varVenda)}</p>
           {d.foto && (
             <p className="frente-frase" style={{ marginTop: 4 }}>
               Relatório de {d.foto.data.split("-").reverse().join("/")}:{" "}
               {[d.foto.pecas != null ? `${Number(d.foto.pecas).toLocaleString("pt-BR")} peças` : "",
-                d.foto.valor_venda != null ? `${centavos(Number(d.foto.valor_venda))} a preço de venda` : "",
-                d.foto.valor_custo != null ? `${centavos(Number(d.foto.valor_custo))} a custo` : ""].filter(Boolean).join(" · ")}.
+                doisPrecos(d.foto.valor_custo != null ? Number(d.foto.valor_custo) : null, d.foto.valor_venda != null ? Number(d.foto.valor_venda) : null, centavos)].filter(Boolean).join(" · ")}.
             </p>
           )}
         </>
@@ -96,7 +106,7 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
           {d.parados?.parcial ? <p className="aviso" style={{ margin: "4px 0 0" }}>Aguardando a leitura completa do estoque: {Math.round(d.parados.cobertura * 100)}% das peças da lista já lidas. Os parados aparecem quando a lista inteira estiver lida.</p>
           : d.parados ? (d.parados.lista.length ? (
             <>
-              <p className="frente-frase">{d.parados.lista.length} {d.parados.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} {moeda(d.parados.soma)} {d.parados.base === "custo" ? "a custo" : "a preço de venda"}.</p>
+              <p className="frente-frase">{d.parados.lista.length} {d.parados.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} {doisPrecos(d.parados.somaCusto, d.parados.somaVenda, moeda).replace("Preço de custo", "preço de custo")}.</p>
               <ol className="lista-curta">{d.parados.lista.slice(0, 8).map((p) => <li key={p.produto + (p.codigo ?? "")}>{p.produto} <small className="mudo">· {p.quantidade} un. · {moeda(p.valor)}</small></li>)}</ol>
             </>
           ) : <p className="frente-frase">Nenhum produto parado: tudo o que está no estoque vendeu nos últimos 60 dias.</p>)

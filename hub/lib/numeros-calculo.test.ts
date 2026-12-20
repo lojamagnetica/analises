@@ -18,6 +18,8 @@ assert.equal(mediaMensal([{ dia: "2026-10-05", faturamento: 100 }, { dia: "2026-
 const e = resumoEstoque([{ data: "2026-12-14", valor_custo: 60000, valor_venda: 120000, pecas: 900 }, { data: "2026-12-07", valor_custo: 65000, valor_venda: null, pecas: 950 }], 40000);
 assert.equal(e.valor, 60000); assert.equal(e.base, "custo"); assert.equal(e.meses, 3); assert.equal(e.variacao, -5000);
 assert.equal(resumoEstoque([], 1000).valor, null);
+// Foto mais nova sem valor (só peças) não apaga o número da anterior.
+assert.equal(resumoEstoque([{ data: "2026-12-19", valor_custo: null, valor_venda: null, pecas: 900 }, { data: "2026-12-14", valor_custo: 60000, valor_venda: null, pecas: 950 }], 40000).valor, 60000);
 
 // Parados e campeões.
 const pos = [{ produto: "Vestido A", codigo: "1", quantidade: 3, custo: 50, venda: 120, ultima_entrada: null }, { produto: "Calça B", codigo: "2", quantidade: 2, custo: 80, venda: 200, ultima_entrada: null }];
@@ -60,5 +62,8 @@ console.log("numeros-calculo: ok");
   assert.equal(so.fotos.length, 0);
   assert.equal(so.emLeitura[0].total, 9);
   assert.match(fraseEmLeitura(so.emLeitura), /em leitura, 3 de 9 partes/);
+  // Foto completa mais nova só com peças (sem valor) não apaga o número da anterior.
+  const semValor = { ...f("a4", "A", "2026-12-19", 0), valor_custo: null };
+  assert.equal(estoqueVigente([...todas, semValor], "A").fotos[0].valor_custo, 120);
 }
 console.log("estoque vigente: ok");

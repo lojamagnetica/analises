@@ -32,12 +32,13 @@ const banco = await simular(page, {
   },
   rpc: {
     // O mesmo que combinado_corrigir faz no banco.
-    combinado_corrigir: ({ p_id, p_acao, p_motivo, p_prazo }, b) => {
+    combinado_corrigir: ({ p_id, p_acao, p_motivo, p_prazo, p_texto }, b) => {
       const c = b.tabelas.loja_combinados.find((x) => x.id === p_id);
       if (p_acao === "cancelar" && !(p_motivo ?? "").trim()) throw new Error("Escreva o motivo do cancelamento.");
-      const para = { feito: "feito", cancelar: "cancelado", reagendar: "aberto", excluir: "excluido" }[p_acao];
-      const h = { em: new Date().toISOString(), por: "Camilla Teste", acao: c.status === "feito" && p_acao !== "feito" ? "feito_desfeito" : p_acao, de: c.status, para, motivo: p_motivo || undefined, prazo_antes: c.prazo, prazo_novo: p_acao === "reagendar" ? p_prazo : undefined, feito_em_antes: c.status === "feito" ? c.feito_em : undefined };
-      Object.assign(c, { status: para, prazo: p_acao === "reagendar" ? p_prazo : c.prazo, feito_em: p_acao === "feito" ? new Date().toISOString() : c.feito_em, historico: [...(c.historico ?? []), h] });
+      const para = { feito: "feito", cancelar: "cancelado", reagendar: "aberto", excluir: "excluido", editar: c.status }[p_acao];
+      const h = { em: new Date().toISOString(), por: "Camilla Teste", acao: p_acao === "editar" ? "editado" : c.status === "feito" && p_acao !== "feito" ? "feito_desfeito" : p_acao,
+        texto_antes: p_acao === "editar" ? c.texto : undefined, texto_novo: p_acao === "editar" ? p_texto : undefined, de: c.status, para, motivo: p_motivo || undefined, prazo_antes: c.prazo, prazo_novo: p_acao === "reagendar" ? p_prazo : undefined, feito_em_antes: c.status === "feito" ? c.feito_em : undefined };
+      Object.assign(c, { texto: p_acao === "editar" ? p_texto : c.texto, status: para, prazo: p_acao === "reagendar" ? p_prazo : c.prazo, feito_em: p_acao === "feito" ? new Date().toISOString() : c.feito_em, historico: [...(c.historico ?? []), h] });
       return h;
     },
   },
@@ -54,7 +55,7 @@ const item = (id) => page.locator(`[data-item="${id}"]`);
 ok(await page.locator('[data-item="c9"]').count() === 0, "filtrado pela loja vinda do link");
 const t = await item("c1").innerText();
 ok(/De quem/.test(t) && /Loja/.test(t) && /Prazo/.test(t) && /Próximo passo/.test(t) && /Vencido/.test(t), "cada item diz o que é, de quem, prazo, status e próximo passo");
-for (const b of ["✓ Feito", "Cancelar", "Reagendar", "Excluir"]) ok(await item("c1").getByRole("button", { name: b, exact: true }).count() === 1, `saída: ${b}`);
+for (const b of ["✓ Feito", "Editar", "Alterar a data", "Cancelar", "Excluir"]) ok(await item("c1").getByRole("button", { name: b, exact: true }).count() === 1, `saída: ${b}`);
 await item("c1").getByRole("button", { name: "Cancelar", exact: true }).click();
 await page.screenshot({ path: `${PRINTS}/ajustar-4-saidas.png`, fullPage: true });
 await item("c1").getByRole("button", { name: "Confirmar o cancelamento" }).click();
@@ -64,11 +65,16 @@ await item("c1").getByRole("button", { name: "Confirmar o cancelamento" }).click
 await page.waitForTimeout(800);
 ok(c("c1").status === "cancelado" && c("c1").historico.at(-1).motivo.startsWith("A loja"), "cancelado com o motivo registrado");
 ok(await item("c1").count() === 0, "saiu da lista sem precisar de feito");
-await item("c2").getByRole("button", { name: "Reagendar", exact: true }).click();
-await item("c2").locator('input[type="date"]').fill(dia(10));
-await item("c2").getByRole("button", { name: "Confirmar o novo prazo" }).click();
+await item("c2").getByRole("button", { name: "Editar", exact: true }).click();
+await item("c2").getByLabel("Texto do item").fill("Mandar a lista de estoque das duas lojas");
+await item("c2").getByRole("button", { name: "Salvar o texto" }).click();
 await page.waitForTimeout(800);
-ok(c("c2").prazo === dia(10) && c("c2").status === "aberto" && c("c2").historico.at(-1).prazo_antes === dia(3), "reagendado com o prazo antigo guardado");
+ok(c("c2").texto === "Mandar a lista de estoque das duas lojas" && c("c2").historico.at(-1).texto_antes === "Mandar a lista de estoque" && c("c2").status === "aberto", "editar o texto, com o texto antigo no histórico");
+await item("c2").getByRole("button", { name: "Alterar a data", exact: true }).click();
+await item("c2").locator('input[type="date"]').fill(dia(10));
+await item("c2").getByRole("button", { name: "Confirmar a nova data" }).click();
+await page.waitForTimeout(800);
+ok(c("c2").prazo === dia(10) && c("c2").status === "aberto" && c("c2").historico.at(-1).prazo_antes === dia(3), "data alterada, com o prazo antigo guardado");
 await item("c4").getByRole("button", { name: "Excluir", exact: true }).click();
 await page.waitForTimeout(800);
 ok(c("c4").status === "excluido" && c("c4").historico.length === 1, "excluído vira registro (nada apagado)");
@@ -78,11 +84,11 @@ ok(c("c3").status === "feito", "feito de verdade, com confirmação");
 // Histórico: desfazer um feito antigo.
 await page.getByRole("button", { name: /Histórico e correções/ }).click();
 await page.locator("#itens-historico").waitFor();
-await item("c5").getByText("Desfazer o feito").click();
-await item("c5").getByRole("button", { name: "Desfazer · reagendar" }).click();
+ok(await item("c5").getByRole("button", { name: "✓ Feito", exact: true }).count() === 0 && await item("c5").getByRole("button", { name: "Editar", exact: true }).count() === 1, "item já feito: editar, alterar a data, cancelar e excluir direto no item");
+await item("c5").getByRole("button", { name: "Alterar a data", exact: true }).click();
 await item("c5").locator('input[type="date"]').fill(dia(7));
 await item("c5").getByPlaceholder("Por quê (opcional)").fill("Só metade das clientes foi cadastrada");
-await item("c5").getByRole("button", { name: "Confirmar o novo prazo" }).click();
+await item("c5").getByRole("button", { name: "Confirmar a nova data" }).click();
 await page.waitForTimeout(800);
 const h = c("c5").historico.at(-1);
 ok(c("c5").status === "aberto" && h.acao === "feito_desfeito" && h.de === "feito" && h.para === "aberto" && h.por === "Camilla Teste" && h.feito_em_antes, "feito desfeito e reagendado, com quem, quando e de/para");

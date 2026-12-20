@@ -1,8 +1,8 @@
 "use client";
 
 // Ajustes da sua semana (só a equipe; a loja nunca vê). Fica em Leituras da semana, abaixo da análise de cada loja. Status tem que ser verdade: "Feito" só com a entrega real.
-// Cada item em aberto tem 4 saídas reais (feito, cancelar com motivo, reagendar, excluir) e o histórico mostra o que
-// já foi marcado, com "Desfazer o feito" para um feito que não foi entrega. Toda correção vira um registro novo.
+// Todo item (em aberto ou já marcado) tem as saídas reais: feito, editar, alterar a data, cancelar com motivo e excluir.
+// Num item já feito, alterar a data, cancelar ou excluir registra que o feito foi desfeito. Toda mudança vira registro novo.
 // Sem cópia: cada saída grava na linha do próprio combinado (combinado_corrigir), a mesma que a Sua semana, o portal
 // da loja, a ficha, o termômetro e a CS leem. Ajustou aqui, mudou em todos esses lugares.
 import { useState } from "react";
@@ -14,36 +14,51 @@ import { exibirLoja } from "@/lib/nome-loja";
 import { nomeQuem } from "@/lib/combinados";
 import { CLASSE_STATUS, NOME_STATUS, buscarItens, corrigir, linhaDoTempo, proximoPasso, type Acao, type Item } from "@/lib/ajustar";
 
-type Aberta = { id: string; acao: Acao; desfazer?: boolean } | null;
+type Aberta = { id: string; acao: Acao } | null;
 
-function Saidas({ i, desfazer, aberta, setAberta, feito }: { i: Item; desfazer?: boolean; aberta: Aberta; setAberta: (a: Aberta) => void; feito: () => void }) {
+/** As saídas de um item, em qualquer status (em aberto ou já marcado): Feito, Editar, Alterar a data, Cancelar e Excluir. */
+function Saidas({ i, aberta, setAberta, feito }: { i: Item; aberta: Aberta; setAberta: (a: Aberta) => void; feito: () => void }) {
   const [motivo, setMotivo] = useState("");
   const [prazo, setPrazo] = useState("");
+  const [texto, setTexto] = useState(i.texto);
   const [erro, setErro] = useState("");
   const [ocupado, setOcupado] = useState(false);
-  const minha = aberta?.id === i.id && !!aberta.desfazer === !!desfazer ? aberta : null;
+  const minha = aberta?.id === i.id ? aberta : null;
+  const eraFeito = i.status === "feito";
   const ir = async (acao: Acao) => {
     setErro("");
     if (acao === "cancelar" && !motivo.trim()) { setErro("Escreva o motivo do cancelamento."); return; }
-    if (acao === "reagendar" && !prazo) { setErro("Escolha o novo prazo."); return; }
+    if (acao === "reagendar" && !prazo) { setErro("Escolha a nova data."); return; }
+    if (acao === "editar" && (!texto.trim() || texto.trim() === i.texto)) { setErro(texto.trim() ? "O texto não mudou." : "O texto não pode ficar vazio."); return; }
     if (acao === "feito" && !(await confirmar("Marcar como feito? Use só quando a entrega foi feita de verdade.", "Sim, foi entregue"))) return;
-    if (acao === "excluir" && !(await confirmar(`Excluir "${i.texto.slice(0, 80)}"? Some de todas as telas; a correção fica registrada no histórico.`, "Sim, excluir"))) return;
+    if (acao === "excluir" && !(await confirmar(`Excluir "${i.texto.slice(0, 80)}"? Some de todas as telas; a exclusão fica registrada no histórico.`, "Sim, excluir"))) return;
     setOcupado(true);
-    try { await corrigir(i.id, acao, motivo, prazo); setAberta(null); setMotivo(""); setPrazo(""); feito(); } catch (e) { setErro((e as Error).message); }
+    try { await corrigir(i.id, acao, motivo, prazo, texto); setAberta(null); setMotivo(""); setPrazo(""); feito(); } catch (e) { setErro((e as Error).message); }
     setOcupado(false);
   };
   const botao = (acao: Acao, rotulo: string, cls = "s") => (
     <button type="button" className={`btn ${cls} peq`} disabled={ocupado} aria-pressed={minha?.acao === acao}
-      onClick={() => (acao === "feito" || acao === "excluir" ? (setAberta({ id: i.id, acao, desfazer }), ir(acao)) : setAberta(minha?.acao === acao ? null : { id: i.id, acao, desfazer }))}>{rotulo}</button>
+      onClick={() => (acao === "feito" || acao === "excluir" ? (setAberta({ id: i.id, acao }), ir(acao)) : setAberta(minha?.acao === acao ? null : { id: i.id, acao }))}>{rotulo}</button>
   );
   return (
     <div className="ajustar-saidas">
       <div className="linha" style={{ gap: 6, flexWrap: "wrap" }}>
-        {!desfazer && botao("feito", "✓ Feito", "p")}
-        {botao("cancelar", desfazer ? "Desfazer · cancelar" : "Cancelar")}
-        {botao("reagendar", desfazer ? "Desfazer · reagendar" : "Reagendar")}
-        {botao("excluir", desfazer ? "Desfazer · excluir" : "Excluir")}
+        {!eraFeito && botao("feito", "✓ Feito", "p")}
+        {botao("editar", "Editar")}
+        {botao("reagendar", "Alterar a data")}
+        {i.status !== "cancelado" && botao("cancelar", "Cancelar")}
+        {botao("excluir", "Excluir")}
       </div>
+      {eraFeito && <p className="ajuda" style={{ margin: "6px 0 0" }}>Este item está como feito. Se ele não foi entregue de verdade, alterar a data, cancelar ou excluir registra que o feito foi desfeito, sem apagar o feito original.</p>}
+      {minha?.acao === "editar" && (
+        <div className="mt" style={{ display: "grid", gap: 6 }}>
+          <textarea autoFocus rows={Math.max(2, Math.ceil(texto.length / 95))} value={texto} onChange={(e) => setTexto(e.target.value)} aria-label="Texto do item" />
+          <div className="linha" style={{ gap: 6 }}>
+            <button type="button" className="btn p peq" disabled={ocupado} onClick={() => ir("editar")}>Salvar o texto</button>
+            <button type="button" className="btn s peq" onClick={() => { setTexto(i.texto); setAberta(null); }}>Desistir</button>
+          </div>
+        </div>
+      )}
       {minha?.acao === "cancelar" && (
         <div className="linha mt" style={{ gap: 6, flexWrap: "wrap" }}>
           <input type="text" autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Motivo do cancelamento (obrigatório)" style={{ flex: 1, minWidth: 220 }} />
@@ -52,10 +67,10 @@ function Saidas({ i, desfazer, aberta, setAberta, feito }: { i: Item; desfazer?:
       )}
       {minha?.acao === "reagendar" && (
         <div className="linha mt" style={{ gap: 6, flexWrap: "wrap", alignItems: "center" }}>
-          <label className="mudo">Novo prazo</label>
+          <label className="mudo">Nova data</label>
           <input type="date" value={prazo} min={hoje()} onChange={(e) => setPrazo(e.target.value)} />
           <input type="text" value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Por quê (opcional)" style={{ flex: 1, minWidth: 180 }} />
-          <button type="button" className="btn p peq" disabled={ocupado} onClick={() => ir("reagendar")}>Confirmar o novo prazo</button>
+          <button type="button" className="btn p peq" disabled={ocupado} onClick={() => ir("reagendar")}>Confirmar a nova data</button>
         </div>
       )}
       {erro && <p className="aviso" style={{ color: "var(--red)", margin: "6px 0 0" }}>{erro}</p>}
@@ -144,13 +159,7 @@ export function AjustesDaSemana({ portalId }: { portalId?: string }) {
                   <ol className="ajustar-tempo">
                     {tempo.map((t, k) => <li key={k} className={t.correcao ? "correcao" : undefined}><small className="mudo">{dataCurta(t.em.slice(0, 10))}</small> {t.texto}</li>)}
                   </ol>
-                  {i.status === "feito" && (
-                    <details className="mt">
-                      <summary style={{ cursor: "pointer" }}><b>Desfazer o feito</b> <small className="mudo">(não foi entregue de verdade)</small></summary>
-                      <p className="ajuda" style={{ margin: "6px 0" }}>O feito original continua no histórico; a correção entra como um registro novo, com você, a data e o novo status.</p>
-                      <Saidas i={i} desfazer aberta={aberta} setAberta={setAberta} feito={recarregar} />
-                    </details>
-                  )}
+                  {i.status !== "excluido" && <div className="mt"><Saidas i={i} aberta={aberta} setAberta={setAberta} feito={recarregar} /></div>}
                 </div>
               );
             })}

@@ -4,12 +4,12 @@
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 
-export type Registro = { em: string; por: string; acao: string; de?: string; para?: string; motivo?: string; prazo_antes?: string | null; prazo_novo?: string | null; feito_em_antes?: string | null };
+export type Registro = { em: string; por: string; acao: string; texto_antes?: string; texto_novo?: string; de?: string; para?: string; motivo?: string; prazo_antes?: string | null; prazo_novo?: string | null; feito_em_antes?: string | null };
 export type Item = {
   id: string; portal_id: string; loja: string; texto: string; quem: string; prazo: string | null; status: string;
   link: string | null; created_at: string; criado_por: string | null; feito_em: string | null; feito_por: string | null; historico: Registro[] | null;
 };
-export type Acao = "feito" | "cancelar" | "reagendar" | "excluir";
+export type Acao = "feito" | "cancelar" | "reagendar" | "excluir" | "editar";
 
 export const NOME_STATUS: Record<string, string> = { aberto: "Em aberto", feito: "Feito", cancelado: "Cancelado", excluido: "Excluído", substituido: "Substituído", rascunho: "Rascunho" };
 export const CLASSE_STATUS: Record<string, string> = { aberto: "andamento", feito: "feito", cancelado: "espera", excluido: "erro", substituido: "espera", rascunho: "espera" };
@@ -36,8 +36,8 @@ export async function buscarItens(portalId?: string): Promise<{ abertos: Item[];
   };
 }
 
-export async function corrigir(id: string, acao: Acao, motivo = "", prazo = ""): Promise<void> {
-  const { error } = await supabaseBrowser().rpc("combinado_corrigir", { p_id: id, p_acao: acao, p_motivo: motivo || null, p_prazo: prazo || null });
+export async function corrigir(id: string, acao: Acao, motivo = "", prazo = "", texto = ""): Promise<void> {
+  const { error } = await supabaseBrowser().rpc("combinado_corrigir", { p_id: id, p_acao: acao, p_motivo: motivo || null, p_prazo: prazo || null, p_texto: acao === "editar" ? texto : null });
   if (error) throw new Error(error.message);
 }
 
@@ -61,7 +61,8 @@ export function linhaDoTempo(i: Item): { em: string; texto: string; correcao?: b
     const para = h.para ? NOME_STATUS[h.para] ?? h.para : "";
     const prazo = h.prazo_novo ? ` · novo prazo ${h.prazo_novo.split("-").reverse().join("/")}` : "";
     const motivo = h.motivo ? ` · motivo: ${h.motivo}` : "";
-    if (h.acao === "feito_desfeito") out.push({ em: h.em, texto: `Feito desfeito por ${h.por}: de ${de} para ${para}${prazo}${motivo}`, correcao: true });
+    if (h.acao === "editado") out.push({ em: h.em, texto: `Texto editado por ${h.por}. Antes: "${h.texto_antes ?? ""}"`, correcao: true });
+    else if (h.acao === "feito_desfeito") out.push({ em: h.em, texto: `Feito desfeito por ${h.por}: de ${de} para ${para}${prazo}${motivo}`, correcao: true });
     else if (h.de || h.para) out.push({ em: h.em, texto: `${h.por}: de ${de} para ${para}${prazo}${motivo}` });
     else out.push({ em: h.em, texto: `${h.por}: ${h.acao}${h.prazo_novo ? ` · novo prazo ${h.prazo_novo.split("-").reverse().join("/")}` : ""}${motivo}` });
   }

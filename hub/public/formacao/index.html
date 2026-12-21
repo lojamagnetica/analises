@@ -173,9 +173,20 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
 .card-invest .parc{font-family:PM;font-size:14px;letter-spacing:4px;text-transform:uppercase;color:var(--m2);margin-top:6px}
 .card-invest .cta2.form{display:block;margin:16px auto 0;width:fit-content;font-size:12px}
 .card-invest .preco{white-space:nowrap}
-@media(max-width:860px){.card-invest .preco{font-size:clamp(54px,17vw,84px)}}
+@media(max-width:860px){.card-invest .preco{font-size:clamp(40px,12.5vw,66px)}}
+.urg{display:inline-flex;align-items:center;gap:10px;margin:4px 0 6px;padding:9px 16px;border:1px solid rgba(255,122,42,.7);border-radius:999px;color:var(--m);font-size:15px;box-shadow:0 0 22px rgba(255,90,31,.3)}
+.urg .ponto{flex:none}
+.promo{margin:8px 0 16px;font-size:16px;color:var(--m)}
+.promo b{color:var(--m)}
+.qtd-t{font-family:PM;font-size:13px;letter-spacing:3px;text-transform:uppercase;color:var(--m2);margin:18px 0 10px}
+.qtd{display:flex;gap:10px;justify-content:center;margin-bottom:14px}
+.qtd button{width:52px;height:52px;border-radius:8px;border:1px solid var(--lar);background:transparent;color:var(--m);font-family:F;font-size:22px;cursor:pointer;transition:all .2s}
+.qtd button:hover{border-color:rgba(255,122,42,.9)}
+.qtd button.on{background:var(--grad);color:#fff;border-color:transparent;box-shadow:0 0 0 1px rgba(255,122,42,.6),0 6px 24px rgba(255,90,31,.45)}
+.card-invest .desc{margin:6px 0 4px;font-size:15px;color:var(--m);font-weight:600}
+.card-invest .por{min-height:1.4em}
 </style></head><body>
-<div class="topbar"><div class="marq"><span>Turma única · 20 vagas · Terça, 26/01/2027 · Coworking do RioMar · Recife · Gestão por produtividade e eficiência · </span><span>Turma única · 20 vagas · Terça, 26/01/2027 · Coworking do RioMar · Recife · Gestão por produtividade e eficiência · </span></div></div>
+<div class="topbar"><div class="marq"><span>Restam 12 das 20 vagas · A partir da 2ª pessoa, R$ 100 de desconto · Terça, 26/01/2027 · Coworking do RioMar · Recife · </span><span>Restam 12 das 20 vagas · A partir da 2ª pessoa, R$ 100 de desconto · Terça, 26/01/2027 · Coworking do RioMar · Recife · </span></div></div>
 
 <header class="hero">
   <div class="brilho"></div>
@@ -184,10 +195,13 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
       <div class="selo-ed"><span class="ponto"></span>Edição presencial · Recife · 2027.1</div>
       <h1>Formação —<br>Gestão de Loja<br><span class="neon">Magnética</span> 2027.1</h1>
       <p class="sub">Com a gestão formada para sustentar padrão.</p>
+      <div class="urg"><span class="ponto"></span><b>Restam 12 das 20 vagas</b></div>
+      <p class="promo">Leve mais gente da sua loja: <b>a partir da 2ª pessoa, R$ 100 de desconto em cada ingresso.</b></p>
+
       <p class="lead">Gestão por produtividade e eficiência: o dia em que a loja aprende a <b>render mais por hora</b> — inclusive quando a dona não está.</p>
       <div class="cont" id="contagem"><div><b data-k="d">--</b><small>dias</small></div><div><b data-k="h">--</b><small>horas</small></div><div><b data-k="m">--</b><small>min</small></div><div class="ate">até a turma<br>de 26/01</div></div>
       <a class="cta grande-cta" href="#investimento">Quero garantir minha vaga <span>→</span></a>
-      <p class="miudo">6x de R$ 99,50 sem juros · coffee break o dia todo, apostila e certificado inclusos</p>
+      <p class="miudo">6x de R$ 99,50 sem juros por pessoa · coffee break o dia todo, apostila e certificado inclusos</p>
     </div>
     <div class="hero-f">
       <div class="aro"></div>
@@ -341,20 +355,29 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
     <details open><summary>"Vale o investimento por um dia só?"</summary><p>Um dia é o formato — não é o tamanho do que você leva. Você volta com checklist de padrão, plano de desenvolvimento do time, pauta e gestão de carteira montados e corrigidos. Isso roda na loja todos os dias do ano, não só no dia 26.</p></details>
     <details><summary>"Não tenho quem me substitua na loja por um dia."</summary><p>Se a loja não anda um único dia sem você, esse é exatamente o problema que a formação resolve. E o dia foi escolhido de propósito: terça-feira, começo de semana, fora do fluxo de sexta e sábado, no mês em que a loja organiza o ano.</p></details>
     <details><summary>"E se eu formar a gerente e ela for embora?"</summary><p>As ferramentas ficam na loja: se a gerente sair, a próxima assume com o material pronto. Quem recebe formação, autonomia e critério costuma ficar. O risco maior é não formar ninguém e continuar com a operação inteira na sua cabeça.</p></details>
-    <details><summary>"Tenho mais de uma loja ou sou de uma marca."</summary><p>Você inscreve quantas gerentes fizerem sentido pra sua operação. Condições especiais para blocos de vagas da mesma marca — fale com o comercial.</p></details>
-    <details><summary>"Como funciona a inscrição?"</summary><p>Você garante a vaga direto pelo botão "Garantir minha vaga em 6x", no cartão de crédito em até 6x sem juros. Prefere falar antes? Preencha o formulário (menos de 2 minutos) e o comercial entra em contato com você. A vaga só fica garantida com o pagamento.</p></details>
+    <details><summary>"Tenho mais de uma loja ou sou de uma marca."</summary><p>Você inscreve quantas pessoas fizerem sentido pra sua operação, até 5 numa compra só, e do 2º ingresso em diante cada um tem R$ 100 de desconto. Para mais de 5 vagas da mesma marca, fale com o comercial.</p></details>
+    <details><summary>"Como funciona a inscrição?"</summary><p>Você escolhe quantas pessoas vão, vê o total com o desconto e garante as vagas direto pelo botão "Garantir minha vaga em 6x", no cartão de crédito em até 6x sem juros, tudo numa única compra. Prefere falar antes? Preencha o formulário (menos de 2 minutos) e o comercial entra em contato com você. A vaga só fica garantida com o pagamento.</p></details>
   </div>
 </section>
 
 <section class="invest" id="investimento">
   <div class="wrap">
     <div class="card-invest">
-      <div class="faixa-top">Turma única · 20 vagas</div>
+      <div class="faixa-top">Turma única · 20 vagas · restam 12</div>
       <div class="nome">Formação — Gestão de Loja Magnética 2027.1</div>
       <div class="por">Investimento</div>
+      <div class="qtd-t">Quantas pessoas da sua loja vão?</div>
+      <div class="qtd" id="qtd" role="group" aria-label="Quantidade de pessoas">
+        <button type="button" data-n="1" class="on" aria-pressed="true">1</button>
+        <button type="button" data-n="2" aria-pressed="false">2</button>
+        <button type="button" data-n="3" aria-pressed="false">3</button>
+        <button type="button" data-n="4" aria-pressed="false">4</button>
+        <button type="button" data-n="5" aria-pressed="false">5</button>
+      </div>
       <div class="parc">6x de</div>
-      <div class="preco">R$ 99,50</div>
-      <div class="por">sem juros · por pessoa</div>
+      <div class="preco" id="preco-parc">R$ 99,50</div>
+      <div class="por" id="preco-tot">sem juros · total R$ 597,00 · 1 pessoa</div>
+      <div class="desc" id="preco-desc">A partir do 2º ingresso, R$ 100 de desconto em cada um</div>
       <ul class="lista">
         <li>8 horas de formação presencial</li>
         <li>Coffee break durante todo o evento</li>
@@ -362,9 +385,9 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
         <li>Certificado de formação</li>
         <li>Turma de 20, com correção individual do material</li>
       </ul>
-      <a class="cta grande-cta" href="https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-DKpkqYkV10-597,00" target="_blank" rel="noopener">Garantir minha vaga em 6x <span>→</span></a>
+      <a class="cta grande-cta" id="btn-comprar" href="https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-DKpkqYkV10-597,00" target="_blank" rel="noopener">Garantir minha vaga em 6x <span>→</span></a>
       <a class="cta2 form" href="https://form.respondi.app/5KUUbsp3" target="_blank" rel="noopener">Prefiro me inscrever pelo formulário</a>
-      <p class="mudo pequeno">Dona, gerente ou as duas juntas: a loja pode inscrever 1 ou 2 pessoas.</p>
+      <p class="mudo pequeno">Dona, gerentes, a equipe toda: escolha quantas pessoas vão e feche tudo numa compra só. Mais de 5? Fale com o comercial.</p>
       <a class="cta2" href="https://wa.me/5581992048658?text=Oi%21%20Quero%20saber%20mais%20sobre%20a%20Forma%C3%A7%C3%A3o%202027.1%20em%20Recife." target="_blank" rel="noopener">Falar com o comercial</a>
     </div>
   </div>
@@ -372,9 +395,24 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
 
 <footer><div class="wrap">Formação — Gestão de Loja Magnética 2027.1 · Edição Recife · 26/01/2027<br>© Método Loja Magnética · Camilla Ribeiro</div></footer>
 
-<a class="barra-cel" href="#investimento"><span><b>6x R$ 99,50</b> · 20 vagas</span><span class="b">Garantir vaga →</span></a>
+<a class="barra-cel" href="#investimento"><span><b>6x R$ 99,50</b> · restam 12 vagas</span><span class="b">Garantir vaga →</span></a>
 
 <script>
+// seletor de pessoas: 1º ingresso R$ 597, do 2º em diante R$ 497 (R$ 100 de desconto); um link da InfinitePay por quantidade
+(function(){var L={1:["https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-DKpkqYkV10-597,00",597],
+2:["https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-Z2HluYlbQ3-1094,00",1094],
+3:["https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-ZIjroSwODq-1591,00",1591],
+4:["https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-k1CPxHFRVo-2088,00",2088],
+5:["https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-KEqR0tOcB5-2585,00",2585]};
+var box=document.getElementById("qtd");if(!box)return;
+function br(v){return v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function pick(n){var d=L[n],tot=d[1];
+document.getElementById("btn-comprar").href=d[0];
+document.getElementById("preco-parc").textContent="R$ "+br(Math.round(tot/6*100)/100);
+document.getElementById("preco-tot").textContent="sem juros · total R$ "+br(tot)+" · "+n+(n==1?" pessoa":" pessoas");
+document.getElementById("preco-desc").textContent=n==1?"A partir do 2º ingresso, R$ 100 de desconto em cada um":"Desconto de R$ 100 por ingresso a partir do 2º: você economiza R$ "+br(100*(n-1)).replace(",00","");
+box.querySelectorAll("button").forEach(function(b){var on=+b.dataset.n===n;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});}
+box.addEventListener("click",function(e){var b=e.target.closest("button");if(b)pick(+b.dataset.n);});})();
 // contagem até 26/01/2027 9h (Recife)
 (function(){var alvo=new Date("2027-01-26T09:00:00-03:00").getTime();var el=document.getElementById("contagem");if(!el)return;
 function t(){var d=Math.max(0,alvo-Date.now());var dd=Math.floor(d/864e5),hh=Math.floor(d%864e5/36e5),mm=Math.floor(d%36e5/6e4);

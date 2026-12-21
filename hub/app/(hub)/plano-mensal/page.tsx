@@ -7,7 +7,7 @@ import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Titulo } from "@/components/Titulo";
 import { avisar, confirmar } from "@/components/Confirmar";
-import { Carregando, useDados, useHub, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useHub, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, moeda } from "@/lib/formato";
 import { buscarCaixa, mesValido, nomeMes, somar, somarMes } from "@/lib/caixa";
 import { metaDoPlano } from "@/lib/plano-mes";
@@ -31,20 +31,22 @@ function PlanoMensal() {
   const q = useSearchParams().get("m");
   const mes = mesValido(q) ? q : mesAberto();
   const passado = mesPassado(mes);
+  // Trava de loja: com uma loja marcada no topo, foco, meta, vendido e itens são só dela; "as lojas juntas" é a empresa.
+  const [loja] = useLojaFoco();
   const { dados, recarregar } = useDados(async () => {
     const [itens, decisoes, linha, foco, caixa, checklist, montado] = await Promise.all([
-      buscarItens(portal.id, mes),
-      buscarDecisoes(portal.id, mes),
+      buscarItens(portal.id, mes, loja),
+      buscarDecisoes(portal.id, mes, loja),
       buscarMesDoPlano(portal.id, mes),
-      buscarContratoFoco(portal.id).catch(() => null),
-      buscarCaixa(portal.id, mes).catch(() => []),
+      buscarContratoFoco(portal.id, loja).catch(() => null),
+      buscarCaixa(portal.id, mes).then((c) => (loja ? c.filter((x) => x.loja === loja) : c)).catch(() => []),
       equipe ? checklistDoMes(portal.id, mes).catch(() => []) : Promise.resolve([]),
       equipe ? Promise.resolve(true) : planoMontado(portal.id).catch(() => false),
     ]);
     return { itens, decisoes, linha, foco, caixa, checklist, montado };
-  }, [portal.id, mes, equipe]);
+  }, [portal.id, mes, equipe, loja]);
   if (!dados) return <Carregando />;
-  const meta = dados.linha?.dados ? metaDoPlano(dados.linha.dados) : null;
+  const meta = dados.linha?.dados ? metaDoPlano(dados.linha.dados, loja) : null;
   const vendido = dados.caixa.length ? somar(dados.caixa as Parameters<typeof somar>[0]).faturamento : null;
   const { frentes, semFrente } = porFrente(dados.itens);
   const fechado = !!dados.linha?.fechado_em;
@@ -65,7 +67,7 @@ function PlanoMensal() {
 
   return (
     <>
-      <Titulo titulo={`Plano Mensal — ${nomeMes(mes)}`} aba="Plano Mensal"
+      <Titulo titulo={`Plano Mensal — ${nomeMes(mes)}${loja ? ` · ${loja}` : ""}`} aba="Plano Mensal"
         sub="O plano do mês da sua loja: o foco, a meta, e os marcos e tarefas de cada frente. É daqui que sai a sua lista da semana no Início." />
       <div className="linha entre mb" style={{ gap: 8, flexWrap: "wrap" }}>
         <div className="linha" style={{ gap: 6 }}>
@@ -125,8 +127,8 @@ function PlanoMensal() {
           <div key={f.id} className="card card-borda" style={{ ["--c" as string]: f.cor }}>
             <b>{f.nome}</b>
             {f.itens.length === 0 && <p className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Nada nesta frente ainda.</p>}
-            {f.itens.map((i) => <LinhaItem key={i.id} item={i} soLeitura={soLeitura} equipe={equipe} quem={quem} aoMudar={recarregar} />)}
-            {!soLeitura && <NovoItem portalId={portal.id} mes={mes} frente={f.id} quem={quem} aoIncluir={recarregar} />}
+            {f.itens.map((i) => <LinhaItem key={i.id} item={i} soLeitura={soLeitura} equipe={equipe} quem={quem} aoMudar={recarregar} lojaFoco={loja} />)}
+            {!soLeitura && <NovoItem portalId={portal.id} mes={mes} frente={f.id} quem={quem} loja={loja} aoIncluir={recarregar} />}
           </div>
         ))}
       </div>
@@ -164,7 +166,7 @@ function Fechamento(p: { itens: ItemMes[]; meta: number | null; vendido: number 
   );
 }
 
-function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar }: { item: ItemMes; soLeitura: boolean; equipe: boolean; quem: string; aoMudar: () => void }) {
+function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar, lojaFoco = "" }: { item: ItemMes; soLeitura: boolean; equipe: boolean; quem: string; aoMudar: () => void; lojaFoco?: string }) {
   const feito = i.status === "feito";
   const tira = async () => { if (!(await confirmar("Tirar este item do plano do mês?"))) return; try { await apagarItem(i.id); aoMudar(); } catch (e) { avisar((e as Error).message); } };
   return (
@@ -174,6 +176,9 @@ function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar }: { item: ItemMe
       <div style={{ flex: 1 }}>
         <div style={{ textDecoration: feito ? "line-through" : undefined }}>{i.tipo === "marco" && <span className="selo andamento">marco</span>} {i.texto}</div>
         <small className="mudo">{[i.responsavel, i.prazo && `até ${dia(i.prazo).slice(0, 5)}`].filter(Boolean).join(" · ")}</small>
+        {/* De qual loja é o item: na visão das lojas juntas, o nome da loja; na de uma loja, o que vale para as duas. */}
+        {!lojaFoco && i.loja && <div><span className="selo andamento">{i.loja}</span></div>}
+        {lojaFoco && !i.loja && <div><span className="selo espera">das lojas juntas</span></div>}
         {i.vindo_do_plano_anterior && <div><span className="selo espera">vindo do plano anterior</span></div>}
         {["reagendado", "mudado", "encerrado"].includes(i.status) && <div><span className="selo espera">{i.status}</span></div>}
       </div>
@@ -182,7 +187,7 @@ function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar }: { item: ItemMe
   );
 }
 
-function NovoItem({ portalId, mes, frente, quem, aoIncluir }: { portalId: string; mes: string; frente: Frente; quem: string; aoIncluir: () => void }) {
+function NovoItem({ portalId, mes, frente, quem, loja, aoIncluir }: { portalId: string; mes: string; frente: Frente; quem: string; loja: string; aoIncluir: () => void }) {
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState({ texto: "", responsavel: "", prazo: "", tipo: "tarefa" as "tarefa" | "marco" });
   if (!aberto) return <button className="btn s peq mt" type="button" onClick={() => setAberto(true)}>+ Incluir</button>;
@@ -190,7 +195,7 @@ function NovoItem({ portalId, mes, frente, quem, aoIncluir }: { portalId: string
     <form className="mt" onSubmit={async (e) => {
       e.preventDefault();
       if (!f.texto.trim()) return;
-      try { await incluirItem({ portal_id: portalId, mes, frente, tipo: f.tipo, texto: f.texto, responsavel: f.responsavel, prazo: f.prazo || null, criado_por: quem }); setF({ texto: "", responsavel: "", prazo: "", tipo: "tarefa" }); setAberto(false); aoIncluir(); }
+      try { await incluirItem({ portal_id: portalId, mes, frente, tipo: f.tipo, texto: f.texto, responsavel: f.responsavel, prazo: f.prazo || null, criado_por: quem, loja: loja || null }); setF({ texto: "", responsavel: "", prazo: "", tipo: "tarefa" }); setAberto(false); aoIncluir(); }
       catch (er) { avisar((er as Error).message); }
     }}>
       <input placeholder="O que fazer" value={f.texto} onChange={(e) => setF({ ...f, texto: e.target.value })} />
@@ -200,7 +205,7 @@ function NovoItem({ portalId, mes, frente, quem, aoIncluir }: { portalId: string
         <option value="tarefa">Tarefa</option><option value="marco">Marco do mês</option>
       </select>
       <div className="linha mt" style={{ gap: 6 }}>
-        <button className="btn p peq" type="submit">Incluir</button>
+        <button className="btn p peq" type="submit">{loja ? `Incluir na ${loja}` : "Incluir"}</button>
         <button className="btn s peq" type="button" onClick={() => setAberto(false)}>Cancelar</button>
       </div>
     </form>

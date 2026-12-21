@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Icone } from "@/components/Icone";
+import { FotosAutomaticas } from "@/components/FotosAutomaticas";
 import { AjustesDoModelo } from "@/components/AjustesDoModelo";
 import { PreviaModelo, MARCA_EXEMPLO } from "@/components/PreviaModelo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
@@ -154,6 +155,7 @@ export default function ModelosParaRevisar() {
     <>
       <Titulo titulo="Modelos para revisar" sub="Designs validados que viraram modelo. Compare o original com o modelo montado: aprovado, entra na biblioteca das lojas na pasta do segmento e com o objetivo escolhido." />
       <Subir feito={(aba) => { recarregar(); setVer(aba); }} />
+      <FotosAutomaticas />
       <div className="chips mb">
         <button type="button" className={`chip${ver === "prontos" ? " escolhido" : ""}`} onClick={() => setVer("prontos")}>Prontos para revisar · {prontos.length}</button>
         <button type="button" className={`chip${ver === "nao" ? " escolhido" : ""}`} onClick={() => setVer("nao")}>Não reproduzíveis, aguardando decisão · {nao.length}</button>

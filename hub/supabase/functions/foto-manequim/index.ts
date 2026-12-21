@@ -14,7 +14,6 @@ const CHAVE = Deno.env.get("ANTHROPIC_API_KEY");
 const GOOGLE = Deno.env.get("GEMINI_API_KEY");
 const MODELO = "claude-opus-5-5";
 const MODELO_FOTO = Deno.env.get("FOTO_MODELO") || "gemini-3-pro-image";
-const POR_DIA = Number(Deno.env.get("FOTO_POR_DIA") || 30); // gerações por loja em 24 h (cada uma custa)
 const CREME = "#FEFAF1";
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -62,6 +61,24 @@ Background: one single flat solid color, exactly ${fundo}, edge to edge: no grad
 ${corrigir.length ? `A previous attempt got these points wrong. Match the source photo on them:\n- ${corrigir.join("\n- ")}` : ""}`;
 }
 
+/** A cota de fotos automáticas (hub_config `fotos_tratadas`): por loja no mês, com exceção por loja, e o teto do Hub inteiro.
+ *  Refazer conta: cada imagem gerada custa. O mês vira à meia-noite de Recife (UTC-3). */
+// deno-lint-ignore no-explicit-any
+async function cotaDoMes(admin: any, portalId: string) {
+  const { data: cfg, error: e0 } = await admin.from("hub_config").select("valor").eq("chave", "fotos_tratadas").maybeSingle();
+  const v = (cfg?.valor ?? {}) as { por_loja?: number; lojas?: Record<string, number>; teto?: number };
+  const limite = Number(v.lojas?.[portalId] ?? v.por_loja ?? 30), teto = Number(v.teto ?? 810);
+  const agora = new Date(Date.now() - 3 * 36e5);
+  const inicio = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1, 3)).toISOString();
+  const contar = () => admin.from("loja_fotos_peca_uso").select("id", { count: "exact", head: true }).gte("created_at", inicio);
+  const [loja, hub] = await Promise.all([contar().eq("portal_id", portalId), contar()]);
+  // Sem conseguir contar, não gera: o gasto nunca corre sem controle.
+  if (e0 || loja.error || hub.error) throw new Error("não contou a cota");
+  const sobra = Math.min(limite - (loja.count ?? 0), teto - (hub.count ?? 0));
+  return { restam: Math.max(0, sobra), passou: sobra < 0 };
+}
+const SEM_COTA = "As fotos automáticas deste mês acabaram.";
+
 /** A imagem final da resposta do Google (as dos passos de rascunho ficam de fora). */
 // deno-lint-ignore no-explicit-any
 function imagemDaResposta(r: any): { data: string; tipo: string } | null {
@@ -78,7 +95,14 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ erro: "método não permitido" }, 405);
   const usuario = createClient(URL, ANON, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
   const corpo = await req.json().catch(() => ({}));
-  if (corpo.consulta) return json({ ligado: !!(GOOGLE && CHAVE) });
+  const admin = createClient(URL, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
+  if (corpo.consulta) {
+    if (!GOOGLE || !CHAVE) return json({ ligado: false });
+    const { data: pode } = await usuario.rpc("pode_ver", { p: corpo.portal_id ?? null });
+    if (pode !== true) return json({ ligado: false });
+    try { return json({ ligado: true, restam: (await cotaDoMes(admin, String(corpo.portal_id))).restam }); }
+    catch { return json({ ligado: true, restam: 0 }); }
+  }
   if (!GOOGLE || !CHAVE) return json({ erro: "O tratamento da foto ainda não está ligado." }, 412);
 
   // A linha só vem se quem chamou pode ver esta loja (RLS).
@@ -88,17 +112,12 @@ Deno.serve(async (req) => {
   if (!original || original.length > 8_000_000) return json({ erro: "A foto está grande demais." }, 413);
   const corrigir = (Array.isArray(corpo.corrigir) ? corpo.corrigir : []).slice(0, 6).map((x: unknown) => String(x).slice(0, 200));
 
-  const admin = createClient(URL, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
-  const desde = new Date(Date.now() - 864e5).toISOString();
-  const { count, error: erroUso } = await admin.from("loja_fotos_peca_uso").select("id", { count: "exact", head: true }).eq("portal_id", foto.portal_id).gte("created_at", desde);
-  if (erroUso) return json({ erro: "Não consegui tratar a foto agora." }, 500);
-  if ((count ?? 0) >= POR_DIA) return json({ erro: "Sua loja chegou ao limite de fotos tratadas de hoje. Amanhã libera de novo; por enquanto, use a original." }, 429);
-
   const { data: kit } = await admin.from("loja_marca_kit").select("identidade").eq("portal_id", foto.portal_id).maybeSingle();
   const cor = String((kit?.identidade as { fundo_produto?: string } | null)?.fundo_produto ?? "");
   const fundo = /^#[0-9a-f]{6}$/i.test(cor) ? cor.toUpperCase() : CREME;
 
   try {
+    if ((await cotaDoMes(admin, foto.portal_id)).restam < 1) return json({ erro: SEM_COTA, sem_cota: true }, 429);
     const antes = await perguntar(ESQUEMA_ANTES, [
       imagem(original),
       { type: "text", text: `Esta foto foi enviada por uma loja de moda para virar foto de produto com efeito manequim invisível, sem mudar nada na peça.
@@ -108,6 +127,13 @@ Deno.serve(async (req) => {
 "detalhes": em inglês, tudo o que não pode mudar: cor exata, estampa e onde ficam os motivos, formato do decote, mangas, comprimento, fechamentos, botões (quantos), costuras, aplicações, tecido.` },
     ]);
     if (!antes.serve) return json({ ok: false, recusa: antes.motivo || "Tire a foto com a peça inteira aparecendo." });
+
+    // Reserva a vaga antes de gerar e confere de novo: duas fotos ao mesmo tempo não passam da cota.
+    const { data: vaga, error: erroVaga } = await admin.from("loja_fotos_peca_uso").insert({ portal_id: foto.portal_id, foto_id: foto.id, modelo: MODELO_FOTO }).select("id").single();
+    if (erroVaga || !vaga) throw new Error("não reservou a vaga");
+    const devolver = () => admin.from("loja_fotos_peca_uso").delete().eq("id", vaga.id);
+    const cota = await cotaDoMes(admin, foto.portal_id);
+    if (cota.passou) { await devolver(); return json({ erro: SEM_COTA, sem_cota: true }, 429); }
 
     const resp = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
       method: "POST",
@@ -120,11 +146,11 @@ Deno.serve(async (req) => {
       }),
     });
     if (!resp.ok) {
+      await devolver(); // não gerou: não gasta a cota
       console.error("google", resp.status, (await resp.text()).slice(0, 500));
       return json({ erro: "O serviço de imagem não respondeu. Tente de novo em alguns minutos ou use a original." }, 502);
     }
     const gerada = imagemDaResposta(await resp.json());
-    await admin.from("loja_fotos_peca_uso").insert({ portal_id: foto.portal_id, foto_id: foto.id, modelo: MODELO_FOTO });
     if (!gerada) return json({ erro: "A imagem não saiu desta vez. Toque em Refazer ou use a original." }, 502);
 
     // A conferência que falha não derruba a foto: a loja é avisada de que precisa comparar sozinha.
@@ -138,7 +164,7 @@ Deno.serve(async (req) => {
       diferencas = depois.diferencas.slice(0, 6);
     } catch (e) { console.error("conferência", (e as Error).message); conferida = false; }
     await admin.from("loja_fotos_peca").update({ fundo, diferencas, updated_at: new Date().toISOString() }).eq("id", foto.id);
-    return json({ ok: true, imagem: gerada.data, tipo: gerada.tipo, fundo, diferencas, conferida });
+    return json({ ok: true, imagem: gerada.data, tipo: gerada.tipo, fundo, diferencas, conferida, restam: cota.restam });
   } catch (e) {
     console.error("foto-manequim", (e as Error).message);
     return json({ erro: "Não consegui tratar a foto agora. Tente de novo ou use a original." }, 500);

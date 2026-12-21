@@ -1,6 +1,7 @@
 // Teste de tela: foto da peça no card (manequim invisível). Ao subir uma foto comum, o Hub mostra a tratada ao lado da
 // original; nada entra no card antes da escolha. Confere aprovar, refazer, manter a original, cancelar, foto recusada,
 // peça já tratada, fundo da marca e o Hub com o tratamento desligado (a foto entra como sempre entrou).
+// Cota do mês: mostra quantas faltam e, quando acaba, segue pelo ChatGPT da lojista.
 // Rode com o `next dev` ligado: node testes/foto-peca.mjs [porta] [pasta-dos-prints] [foto-original] [foto-tratada]
 import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
@@ -23,7 +24,7 @@ const original = ANTES ? readFileSync(ANTES) : Buffer.from(await desenho("#8a8f9
 const tratadaB64 = DEPOIS ? readFileSync(DEPOIS).toString("base64") : await desenho("#f1ead8", "#7a1e2a", 60);
 await pinta.close();
 
-async function abrir({ ligado = true, viewport } = {}) {
+async function abrir({ ligado = true, restam = 5, viewport } = {}) {
   const ctx = await browser.newContext(viewport ?? { viewport: { width: 1360, height: 900 } });
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
@@ -39,11 +40,11 @@ async function abrir({ ligado = true, viewport } = {}) {
     if (r.request().method() === "OPTIONS") return r.fulfill({ status: 200, headers: cors });
     const json = (c, status = 200) => r.fulfill({ status, contentType: "application/json", headers: cors, body: JSON.stringify(c) });
     const c = JSON.parse(r.request().postData());
-    if (c.consulta) return json({ ligado });
+    if (c.consulta) return json({ ligado, restam });
     pedidos.push(c);
     const p = servico.proxima; servico.proxima = null;
     if (p) return json(p.corpo, p.status ?? 200);
-    return json({ ok: true, imagem: tratadaB64, tipo: "image/jpeg", fundo: "#FEFAF1", diferencas: [], conferida: true });
+    return json({ ok: true, imagem: tratadaB64, tipo: "image/jpeg", fundo: "#FEFAF1", diferencas: [], conferida: true, restam: Math.max(0, restam - pedidos.length) });
   });
   await page.route(`${URL_SUPABASE}/storage/v1/object/**`, async (r) => {
     const req = r.request(), json = (c) => r.fulfill({ contentType: "application/json", headers: cors, body: JSON.stringify(c) });
@@ -73,6 +74,7 @@ async function abrir({ ligado = true, viewport } = {}) {
   ok([...t.subidos.keys()].length === 1 && t.fotos()[0].original.includes("/pecas/"), "a original fica guardada no cadastro da peça");
   ok(t.fotos()[0].escolha === "pendente" && !t.fotos()[0].tratada, "sem o ok da loja, a tratada não é salva");
   ok(await t.imagem() === vazio, "sem o ok da loja, o card não muda");
+  ok(await t.caixa.getByText("Você ainda tem 4 fotos automáticas este mês.").count() === 1, "a loja vê quantas fotos automáticas ainda tem");
   if (PRINTS) await t.page.screenshot({ path: `${PRINTS}/previa-computador.png` });
   const acabada = await t.caixa.getByAltText("Foto tratada").evaluate(async (im) => {
     const c = document.createElement("canvas"); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext("2d"); x.drawImage(im, 0, 0);
@@ -84,7 +86,7 @@ async function abrir({ ligado = true, viewport } = {}) {
   if (!DEPOIS) ok(Math.abs(acabada.esquerda - acabada.direita) < 12, "a peça fica no centro");
   ok(Math.abs(acabada.proporcao - 0.8) < 0.001, "todas as fotos no mesmo tamanho (4:5)");
 
-  t.servico.proxima = { corpo: { ok: true, imagem: tratadaB64, tipo: "image/jpeg", fundo: "#FEFAF1", diferencas: ["O decote era redondo e ficou em V"], conferida: true } };
+  t.servico.proxima = { corpo: { ok: true, imagem: tratadaB64, tipo: "image/jpeg", fundo: "#FEFAF1", diferencas: ["O decote era redondo e ficou em V"], conferida: true, restam: 3 } };
   await t.botao("Refazer").click();
   await t.caixa.getByText("O decote era redondo e ficou em V").waitFor();
   ok(t.pedidos.length === 2, "refazer gera outra foto e mostra o que pode ter mudado na peça");
@@ -134,6 +136,28 @@ async function abrir({ ligado = true, viewport } = {}) {
   const cabe = await t.caixa.evaluate((e) => e.scrollWidth <= window.innerWidth + 1);
   ok(cabe, "no celular, as duas fotos cabem na largura");
   if (PRINTS) await t.page.screenshot({ path: `${PRINTS}/previa-celular.png` });
+  await t.ctx.close();
+}
+{
+  const t = await abrir({ restam: 0, viewport: devices["iPhone 13"] });
+  const vazio = await t.imagem();
+  await t.subir(); await t.caixa.getByText("As fotos automáticas deste mês acabaram.").waitFor();
+  ok(t.pedidos.length === 0 && await t.botao("Refazer").count() === 0, "cota acabou: não gera (nem cobra) mais nenhuma foto");
+  await t.botao("Copiar o pedido").waitFor();
+  if (PRINTS) await t.page.screenshot({ path: `${PRINTS}/cota-celular.png` });
+  await t.caixa.getByLabel("Foto pronta do ChatGPT").setInputFiles({ name: "chatgpt.jpg", mimeType: "image/jpeg", buffer: Buffer.from(tratadaB64, "base64") });
+  await t.botao("Aprovar a tratada").waitFor();
+  ok(await t.caixa.getByText("Compare as duas fotos").count() === 1 || await t.caixa.getByText("Confira antes de aprovar").count() === 1, "a foto do ChatGPT passa pela mesma prévia");
+  await t.botao("Aprovar a tratada").click(); await t.caixa.waitFor({ state: "detached" }); await t.page.waitForTimeout(400);
+  ok(t.fotos()[0].escolha === "tratada" && await t.imagem() !== vazio, "aprovada, a foto do ChatGPT entra no card");
+  await t.ctx.close();
+}
+{
+  // A cota acaba entre abrir e gerar (outra pessoa da loja usou a última).
+  const t = await abrir({ restam: 1 });
+  t.servico.proxima = { status: 429, corpo: { erro: "As fotos automáticas deste mês acabaram.", sem_cota: true } };
+  await t.subir(); await t.caixa.getByText("As fotos automáticas deste mês acabaram.").waitFor();
+  ok(true, "cota acabou no meio: segue pelo ChatGPT");
   await t.ctx.close();
 }
 {

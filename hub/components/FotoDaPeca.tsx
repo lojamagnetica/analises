@@ -8,13 +8,14 @@
  */
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Copiar } from "@/components/Copiar";
 import { avisar, confirmar, perguntar } from "@/components/Confirmar";
 import { useHub } from "@/lib/hub";
-import { baixarFoto, escolherFoto, excluirPeca, guardarOriginal, listarPecas, renomearPeca, tratamentoLigado, tratarFoto, type FotoPeca, type Tratada } from "@/lib/foto-peca";
+import { acabarFeitaFora, baixarFoto, escolherFoto, excluirPeca, fundoDaLoja, guardarOriginal, listarPecas, pedidoChatGPT, renomearPeca, situacaoDoTratamento, tratarFoto, type FotoPeca, type Tratada } from "@/lib/foto-peca";
 
-type Pedido = { portalId: string; arquivo?: File; fim: (f: File | null) => void };
+type Pedido = { portalId: string; arquivo?: File; restam: number; fim: (f: File | null) => void };
 let ouvinte: ((p: Pedido | null) => void) | null = null;
-const abrirCaixa = (portalId: string, arquivo?: File) => new Promise<File | null>((fim) => (ouvinte ? ouvinte({ portalId, arquivo, fim }) : fim(arquivo ?? null)));
+const abrirCaixa = (portalId: string, arquivo?: File, restam = 0) => new Promise<File | null>((fim) => (ouvinte ? ouvinte({ portalId, arquivo, restam, fim }) : fim(arquivo ?? null)));
 
 /** Lugares do card que pedem gente ou ambiente: a foto entra como veio. */
 const SEM_TRATAR = /corpo|modelo|equipe|fachada|cliente|ambiente|cen[áa]rio|vitrine|pessoa|loja/i;
@@ -28,8 +29,11 @@ function usePortalDaFoto() {
 
 export function useTratarFoto() {
   const portalId = usePortalDaFoto();
-  return async (f: File, rotulo = ""): Promise<File | null> =>
-    !portalId || SEM_TRATAR.test(rotulo) || !(await tratamentoLigado()) ? f : abrirCaixa(portalId, f);
+  return async (f: File, rotulo = ""): Promise<File | null> => {
+    if (!portalId || SEM_TRATAR.test(rotulo)) return f;
+    const s = await situacaoDoTratamento(portalId);
+    return s.ligado ? abrirCaixa(portalId, f, s.restam) : f;
+  };
 }
 
 /** "Usar uma peça já tratada": abre as fotos aprovadas da loja. Só aparece com o tratamento ligado. */
@@ -37,7 +41,7 @@ export function MinhasPecas({ rotulo = "", aoEscolher }: { rotulo?: string; aoEs
   const portalId = usePortalDaFoto();
   const [tem, setTem] = useState(false);
   const pula = !portalId || SEM_TRATAR.test(rotulo);
-  useEffect(() => { if (!pula) tratamentoLigado().then(setTem); }, [pula]);
+  useEffect(() => { if (!pula) situacaoDoTratamento(portalId!).then((s) => setTem(s.ligado)); }, [pula, portalId]);
   if (pula || !tem) return null;
   return <button type="button" className="btn s peq" style={{ marginTop: 6 }} onClick={async () => { const f = await abrirCaixa(portalId!); if (f) aoEscolher(f); }}>Usar uma peça já tratada</button>;
 }
@@ -50,7 +54,7 @@ export function CaixaDaFoto() {
   return (
     <div role="dialog" aria-modal="true" aria-label={p.arquivo ? "Foto da peça" : "Suas peças"} className="foto-fundo">
       <div className="foto-caixa card">
-        {p.arquivo ? <Tratar portalId={p.portalId} arquivo={p.arquivo} fim={fim} /> : <Pecas portalId={p.portalId} fim={fim} />}
+        {p.arquivo ? <Tratar portalId={p.portalId} arquivo={p.arquivo} cota={p.restam} fim={fim} /> : <Pecas portalId={p.portalId} fim={fim} />}
       </div>
     </div>
   );
@@ -58,13 +62,18 @@ export function CaixaDaFoto() {
 
 const quadro = { width: "100%", aspectRatio: "4 / 5", objectFit: "contain" as const, borderRadius: 10, border: "1px solid var(--line)", display: "block" };
 
-function Tratar({ portalId, arquivo, fim }: { portalId: string; arquivo: File; fim: (f: File | null) => void }) {
+function Tratar({ portalId, arquivo, cota, fim }: { portalId: string; arquivo: File; cota: number; fim: (f: File | null) => void }) {
   const [antes] = useState(() => URL.createObjectURL(arquivo));
   const [depois, setDepois] = useState("");
   const [r, setR] = useState<Tratada | null>(null);
   const [recusa, setRecusa] = useState("");
   const [erro, setErro] = useState("");
-  const [fazendo, setFazendo] = useState(true);
+  const [fazendo, setFazendo] = useState(cota > 0);
+  const [restam, setRestam] = useState(cota);
+  // Passou da cota do mês: a loja faz no ChatGPT dela e sobe o resultado aqui.
+  const [fora, setFora] = useState(cota < 1);
+  const [fundo, setFundo] = useState("");
+  useEffect(() => { fundoDaLoja(portalId).then(setFundo).catch(() => setFundo("#FEFAF1")); }, [portalId]);
   const [salvando, setSalvando] = useState(false);
   const cadastro = useRef<Promise<FotoPeca> | null>(null);
   const vivo = useRef(true);
@@ -77,16 +86,23 @@ function Tratar({ portalId, arquivo, fim }: { portalId: string; arquivo: File; f
     try {
       const x = await tratarFoto(await guardar(), arquivo, corrigir);
       if (!vivo.current) return;
-      if ("recusa" in x) { setR(null); setDepois(""); setRecusa(x.recusa); }
-      else { setR(x); setDepois(URL.createObjectURL(x.imagem)); }
+      if ("semCota" in x) { setRestam(0); setFora(true); }
+      else if ("recusa" in x) { setR(null); setDepois(""); setRecusa(x.recusa); }
+      else { setR(x); setRestam(x.restam ?? 0); setDepois(URL.createObjectURL(x.imagem)); }
     } catch (e) { if (vivo.current) setErro((e as Error).message); }
     if (vivo.current) setFazendo(false);
   };
   useEffect(() => {
     vivo.current = true;
-    if (!comecou.current) { comecou.current = true; tratar(); }
+    if (!comecou.current) { comecou.current = true; if (cota > 0) tratar(); }
     return () => { vivo.current = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const subirFeita = async (f: File) => {
+    setErro("");
+    try { const x = await acabarFeitaFora(f, fundo); setR(x); setRecusa(""); setDepois(URL.createObjectURL(x.imagem)); }
+    catch (e) { setErro((e as Error).message); }
+  };
 
   const usar = async (tratada: Blob | null) => {
     setSalvando(true); setErro("");
@@ -117,10 +133,26 @@ function Tratar({ portalId, arquivo, fim }: { portalId: string; arquivo: File; f
           <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{r.diferencas.map((d) => <li key={d}>{d}</li>)}</ul></div>
       ) : <p className="mudo mt" style={{ marginBottom: 0 }}>{r.conferida ? "O Hub comparou as duas fotos e não achou diferença na peça. Confira você também a cor, a estampa e os detalhes." : "Compare as duas fotos: a cor, a estampa e os detalhes da peça precisam estar iguais."}</p>)}
       {!fazendo && recusa && <div className="aviso mt"><b>Esta foto não dá para tratar.</b> {recusa}</div>}
+      {!fazendo && fora && (
+        <div className="card mt" style={{ padding: 14 }}>
+          <b>{restam < 1 ? "As fotos automáticas deste mês acabaram." : "Fazer no seu ChatGPT"}</b>
+          <p style={{ margin: "4px 0 8px" }}>{restam < 1 ? "Você pode continuar pelo seu ChatGPT:" : "Assim você não gasta a sua cota:"}</p>
+          <ol style={{ margin: "0 0 10px", paddingLeft: 20 }}>
+            <li>Copie o pedido pronto.</li><li>No ChatGPT, mande a foto da peça e cole o pedido.</li><li>Baixe a imagem e suba aqui. O Hub acerta o fundo da sua marca e centraliza a peça.</li>
+          </ol>
+          <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
+            {fundo && <Copiar texto={pedidoChatGPT(fundo)} rotulo="Copiar o pedido" />}
+            <a className="btn s peq" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">Abrir o ChatGPT</a>
+            {fundo && <label className="btn s peq" style={{ cursor: "pointer" }}>Subir a foto pronta
+              <input type="file" accept="image/*" hidden aria-label="Foto pronta do ChatGPT" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) subirFeita(f); }} /></label>}
+          </div>
+        </div>
+      )}
+      {!fazendo && !fora && <p className="mudo mt" style={{ marginBottom: 0 }}>{restam < 1 ? "Esta foi a última foto automática do mês." : restam === 1 ? "Você ainda tem 1 foto automática este mês." : `Você ainda tem ${restam} fotos automáticas este mês.`} Refazer usa uma. <button type="button" style={{ background: "none", border: 0, padding: 0, font: "inherit", textDecoration: "underline", cursor: "pointer" }} onClick={() => setFora(true)}>Fazer no meu ChatGPT</button></p>}
       {erro && <div className="aviso mt" role="alert">{erro}</div>}
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
         {r && !fazendo && <button type="button" className="btn p" disabled={salvando} onClick={() => usar(r.imagem)}>{salvando ? "Salvando…" : "Aprovar a tratada"}</button>}
-        {!fazendo && !recusa && <button type="button" className="btn s" disabled={salvando} onClick={() => tratar(r?.diferencas ?? [])}>Refazer</button>}
+        {!fazendo && !recusa && restam > 0 && <button type="button" className="btn s" disabled={salvando} onClick={() => tratar(r?.diferencas ?? [])}>Refazer</button>}
         <button type="button" className="btn s" disabled={salvando} onClick={() => usar(null)}>Manter a original</button>
         <button type="button" className="btn s" disabled={salvando} onClick={() => fim(null)}>{recusa ? "Escolher outra foto" : "Cancelar"}</button>
       </div>

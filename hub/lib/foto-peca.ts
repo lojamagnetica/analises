@@ -6,8 +6,9 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { acertarFundo, cortada, encaixar } from "@/lib/foto-peca-calculo";
 
 export type FotoPeca = { id: string; portal_id: string; nome: string; original: string; tratada: string | null; escolha: "pendente" | "tratada" | "original"; created_at: string };
-export type Tratada = { imagem: Blob; diferencas: string[]; conferida: boolean };
-export type Resposta = Tratada | { recusa: string };
+export type Tratada = { imagem: Blob; diferencas: string[]; conferida: boolean; restam?: number };
+export type Resposta = Tratada | { recusa: string } | { semCota: true };
+export type Situacao = { ligado: boolean; restam: number };
 
 /** Fundo de produto quando a loja ainda não escolheu o dela na marca. */
 export const FUNDO_PRODUTO = "#FEFAF1";
@@ -15,12 +16,34 @@ const BALDE = "relatorios";
 const LIMITE = 25 * 1024 * 1024;
 const sb = () => supabaseBrowser();
 
-let ligado: Promise<boolean> | null = null;
-/** O tratamento está ligado? Sem a chave do serviço de imagem, a foto entra no card como sempre entrou. */
-export function tratamentoLigado() {
-  ligado ??= sb().functions.invoke("foto-manequim", { body: { consulta: true } })
-    .then(({ data, error }) => { if (error) ligado = null; return !error && data?.ligado === true; }).catch(() => { ligado = null; return false; });
-  return ligado;
+/** O tratamento está ligado e quantas fotos automáticas a loja ainda tem no mês?
+ *  Sem a chave do serviço de imagem, a foto entra no card como sempre entrou. */
+export async function situacaoDoTratamento(portalId: string): Promise<Situacao> {
+  try {
+    const { data, error } = await sb().functions.invoke("foto-manequim", { body: { consulta: true, portal_id: portalId } });
+    return { ligado: !error && data?.ligado === true, restam: Number(data?.restam ?? 0) };
+  } catch { return { ligado: false, restam: 0 }; }
+}
+
+/** O pedido pronto para a lojista fazer no ChatGPT dela, depois da cota do mês. */
+export const pedidoChatGPT = (fundo: string) => `Transforme a foto que estou mandando numa foto de produto com efeito manequim invisível (ghost mannequin).
+A peça deve parecer vestida num manequim invisível: com volume nos ombros, no busto, na cintura e no caimento, e com a parte de dentro do decote aparecendo.
+Tire a pessoa, o cabide, o manequim e tudo o que estiver em volta.
+NÃO MUDE NADA NA PEÇA: mesma cor, mesma estampa no mesmo lugar, mesmo decote, mesmas mangas, mesmo comprimento, mesmos botões, costuras, detalhes e tecido. Não invente etiqueta, logo ou texto.
+Peça inteira, de frente, no centro, com espaço em volta e luz suave.
+Fundo liso de uma cor só, ${fundo}, sem sombra e sem degradê.
+Imagem em pé, na proporção 4:5.`;
+
+export async function fundoDaLoja(portalId: string) {
+  const { data } = await sb().from("loja_marca_kit").select("identidade").eq("portal_id", portalId).maybeSingle();
+  const cor = (data?.identidade as { fundo_produto?: string } | null)?.fundo_produto ?? "";
+  return /^#[0-9a-f]{6}$/i.test(cor) ? cor : FUNDO_PRODUTO;
+}
+
+/** A foto que a lojista fez no ChatGPT: mesmo acabamento da automática (fundo da marca, centro e margem). */
+export async function acabarFeitaFora(f: File, fundo: string): Promise<Tratada> {
+  const r = await acabar(f, fundo);
+  return { imagem: r.imagem, diferencas: r.cortada ? ["A peça ficou cortada na borda da foto"] : [], conferida: false };
 }
 
 const abrir = (b: Blob) => new Promise<HTMLImageElement>((ok, falha) => {
@@ -74,13 +97,14 @@ export async function tratarFoto(foto: FotoPeca, f: File, corrigir: string[] = [
   const { data, error } = await sb().functions.invoke("foto-manequim", { body: { foto_id: foto.id, imagem: await paraTratar(f), corrigir } });
   if (error) {
     const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    if (corpo?.sem_cota) return { semCota: true };
     throw new Error(corpo?.erro ?? "Não consegui tratar a foto agora. Tente de novo ou use a original.");
   }
   if (data?.recusa) return { recusa: String(data.recusa) };
   if (!data?.imagem) throw new Error(data?.erro ?? "A imagem não saiu desta vez.");
   const bruto = Uint8Array.from(atob(data.imagem), (c) => c.charCodeAt(0));
   const r = await acabar(new Blob([bruto], { type: data.tipo ?? "image/png" }), data.fundo ?? FUNDO_PRODUTO);
-  return { imagem: r.imagem, diferencas: [...(data.diferencas ?? []), ...(r.cortada ? ["A peça ficou cortada na borda da foto"] : [])], conferida: data.conferida !== false };
+  return { imagem: r.imagem, diferencas: [...(data.diferencas ?? []), ...(r.cortada ? ["A peça ficou cortada na borda da foto"] : [])], conferida: data.conferida !== false, restam: Number(data.restam ?? 0) };
 }
 
 /** A escolha da loja. A tratada só é guardada aqui, depois do ok dela. */

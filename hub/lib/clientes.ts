@@ -400,8 +400,23 @@ async function ok<T extends { error: { message: string } | null }>(p: PromiseLik
 
 const COLUNAS = "id, portal_id, loja, nome, whatsapp, aniversario, ultima_compra, n_compras, total, vendedora, obs, contato_em, created_at";
 
-/** Todas as clientes do portal (o banco entrega de mil em mil). */
-export async function buscarClientes(portalId: string): Promise<Cliente[]> {
+/** Clientes que estão numa ação com link em andamento (ex.: Drop de Verão): nesses dias só a ação manda mensagem. */
+export async function clientesEmAcao(portalId: string): Promise<Set<string>> {
+  const hj = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Recife" });
+  const { data: acoes } = await sb().from("loja_acao_link").select("id, inicio, fim").eq("portal_id", portalId).eq("ativo", true);
+  const vale = ((acoes ?? []) as { id: string; inicio: string | null; fim: string | null }[]).filter((a) => (!a.inicio || a.inicio <= hj) && (!a.fim || hj <= a.fim)).map((a) => a.id);
+  if (!vale.length) return new Set();
+  const { data } = await sb().from("loja_acao_clientes").select("cliente_id").in("acao_id", vale).limit(10000);
+  return new Set(((data ?? []) as { cliente_id: string }[]).map((x) => x.cliente_id));
+}
+
+/** Todas as clientes do portal (o banco entrega de mil em mil). Com foraDeAcao, sem as que estão numa ação com link em andamento
+ *  (listas de envio das vendedoras: ninguém recebe mensagem em dobro). */
+export async function buscarClientes(portalId: string, opcoes: { foraDeAcao?: boolean } = {}): Promise<Cliente[]> {
+  if (opcoes.foraDeAcao) {
+    const [todas, emAcao] = await Promise.all([buscarClientes(portalId), clientesEmAcao(portalId).catch(() => new Set<string>())]);
+    return todas.filter((c) => !emAcao.has(c.id));
+  }
   const todas: Cliente[] = [];
   for (let de = 0; ; de += 1000) {
     const r = await sb().from("loja_clientes").select(COLUNAS).eq("portal_id", portalId).order("nome").order("id").range(de, de + 999);

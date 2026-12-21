@@ -232,11 +232,11 @@ export async function ligarFunil(funil: string, ativo: boolean) {
 }
 
 // ----- Inscritos da Formação Gerencial Presencial -----
-export const STATUS_INSCRITO = ["Aguardando contato", "Link enviado", "Pago", "Vaga confirmada", "Cancelada"] as const;
-export type Inscrito = { id: string; evento: string; lead_id: string | null; nome: string; whatsapp: string | null; loja: string | null; cidade: string | null; pessoas: number | null; status: string; obs: string | null; created_at: string };
+export const STATUS_INSCRITO = ["Aguardando contato", "Link enviado", "Cadastro feito", "Pago", "Vaga confirmada", "Cancelada"] as const;
+export type Inscrito = { id: string; evento: string; lead_id: string | null; nome: string; whatsapp: string | null; loja: string | null; cidade: string | null; pessoas: number | null; status: string; obs: string | null; created_at: string; funcao?: string | null; autoriza_stories?: boolean | null };
 
 export async function buscarInscritos() {
-  const { data } = await supabaseBrowser().from("formacao_inscritos").select("id, evento, lead_id, nome, whatsapp, loja, cidade, pessoas, status, obs, created_at").order("created_at", { ascending: false });
+  const { data } = await supabaseBrowser().from("formacao_inscritos").select("id, evento, lead_id, nome, whatsapp, loja, cidade, pessoas, status, obs, created_at, funcao, autoriza_stories").order("created_at", { ascending: false });
   return (data ?? []) as Inscrito[];
 }
 export async function mudarInscrito(id: string, campos: Partial<Pick<Inscrito, "status" | "obs" | "nome" | "whatsapp" | "loja" | "cidade" | "pessoas">>) {

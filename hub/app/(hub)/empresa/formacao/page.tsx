@@ -17,7 +17,7 @@ import {
 } from "@/lib/formacao";
 
 const SELO_ESTADO: Record<string, string> = { "Planejamento": "espera", "Inscrições abertas": "andamento", "Encerrado": "alerta", "Realizado": "feito" };
-const SELO_INSCRITA: Record<string, string> = { "Aguardando contato": "alerta", "Link enviado": "andamento", "Pago": "feito", "Vaga confirmada": "feito", "Cancelada": "erro" };
+const SELO_INSCRITA: Record<string, string> = { "Aguardando contato": "alerta", "Link enviado": "andamento", "Cadastro feito": "andamento", "Pago": "feito", "Vaga confirmada": "feito", "Cancelada": "erro" };
 const ocupa = (i: Inscrito) => (i.status === "Pago" || i.status === "Vaga confirmada" ? i.pessoas || 1 : 0);
 
 /* ---------- 1. Visão geral ---------- */
@@ -212,7 +212,7 @@ function Inscritas({ ev, inscritas, funilLigado, recarregar }: { ev: Evento; ins
               ) : (
                 <tr key={i.id} style={{ opacity: i.status === "Cancelada" ? 0.55 : 1 }}>
                   <td><b>{i.nome}</b><div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{i.whatsapp ?? "sem WhatsApp"} · {dataCurta(i.created_at)}</div></td>
-                  <td>{i.loja || <span className="mudo">—</span>}<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{i.cidade ?? ""}</div></td>
+                  <td>{i.loja || <span className="mudo">—</span>}<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{[i.funcao, i.cidade].filter(Boolean).join(" · ")}</div>{i.autoriza_stories != null && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{i.autoriza_stories ? "Autorizou postar nos Stories" : "Não autorizou postar nos Stories"}</div>}</td>
                   <td>{i.pessoas ?? 1}</td>
                   <td>
                     <select aria-label={`Pagamento de ${i.nome}`} value={i.status} onChange={(e) => fazer(() => mudarInscrito(i.id, { status: e.target.value }))}>{STATUS_INSCRITO.map((s) => <option key={s}>{s}</option>)}</select>

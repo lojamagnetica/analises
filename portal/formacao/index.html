@@ -186,7 +186,7 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
 .card-invest .desc{margin:6px 0 4px;font-size:15px;color:var(--m);font-weight:600}
 .card-invest .por{min-height:1.4em}
 </style></head><body>
-<div class="topbar"><div class="marq"><span>Restam 12 das 20 vagas · A partir da 2ª pessoa, R$ 100 de desconto · Terça, 26/01/2027 · Coworking do RioMar · Recife · </span><span>Restam 12 das 20 vagas · A partir da 2ª pessoa, R$ 100 de desconto · Terça, 26/01/2027 · Coworking do RioMar · Recife · </span></div></div>
+<div class="topbar"><div class="marq"><span>Restam <i data-restam style="font-style:normal">12</i> das 20 vagas · A partir da 2ª pessoa, R$ 100 de desconto · Terça, 26/01/2027 · Coworking do RioMar · Recife · </span><span>Restam <i data-restam style="font-style:normal">12</i> das 20 vagas · A partir da 2ª pessoa, R$ 100 de desconto · Terça, 26/01/2027 · Coworking do RioMar · Recife · </span></div></div>
 
 <header class="hero">
   <div class="brilho"></div>
@@ -195,7 +195,7 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
       <div class="selo-ed"><span class="ponto"></span>Edição presencial · Recife · 2027.1</div>
       <h1>Formação —<br>Gestão de Loja<br><span class="neon">Magnética</span> 2027.1</h1>
       <p class="sub">Com a gestão formada para sustentar padrão.</p>
-      <div class="urg"><span class="ponto"></span><b>Restam 12 das 20 vagas</b></div>
+      <div class="urg"><span class="ponto"></span><b>Restam <i data-restam style="font-style:normal">12</i> das 20 vagas</b></div>
       <p class="promo">Leve mais gente da sua loja: <b>a partir da 2ª pessoa, R$ 100 de desconto em cada ingresso.</b></p>
 
       <p class="lead">Gestão por produtividade e eficiência: o dia em que a loja aprende a <b>render mais por hora</b> — inclusive quando a dona não está.</p>
@@ -363,7 +363,7 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
 <section class="invest" id="investimento">
   <div class="wrap">
     <div class="card-invest">
-      <div class="faixa-top">Turma única · 20 vagas · restam 12</div>
+      <div class="faixa-top">Turma única · 20 vagas · restam <i data-restam style="font-style:normal">12</i></div>
       <div class="nome">Formação — Gestão de Loja Magnética 2027.1</div>
       <div class="por">Investimento</div>
       <div class="qtd-t">Quantas pessoas da sua loja vão?</div>
@@ -387,6 +387,7 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
       </ul>
       <a class="cta grande-cta" id="btn-comprar" href="https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-DKpkqYkV10-597,00" target="_blank" rel="noopener">Garantir minha vaga em 6x <span>→</span></a>
       <a class="cta2 form" href="https://form.respondi.app/5KUUbsp3" target="_blank" rel="noopener">Prefiro me inscrever pelo formulário</a>
+      <p class="mudo pequeno pago">Já pagou? <a href="/analises/portal/formacao/obrigada/" style="color:inherit;text-decoration:underline">Faça o cadastro de quem vai</a></p>
       <p class="mudo pequeno">Dona, gerentes, a equipe toda: escolha quantas pessoas vão e feche tudo numa compra só. Mais de 5? Fale com o comercial.</p>
       <a class="cta2" href="https://wa.me/5581992048658?text=Oi%21%20Quero%20saber%20mais%20sobre%20a%20Forma%C3%A7%C3%A3o%202027.1%20em%20Recife." target="_blank" rel="noopener">Falar com o comercial</a>
     </div>
@@ -395,7 +396,7 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
 
 <footer><div class="wrap">Formação — Gestão de Loja Magnética 2027.1 · Edição Recife · 26/01/2027<br>© Método Loja Magnética · Camilla Ribeiro</div></footer>
 
-<a class="barra-cel" href="#investimento"><span><b>6x R$ 99,50</b> · restam 12 vagas</span><span class="b">Garantir vaga →</span></a>
+<a class="barra-cel" href="#investimento"><span><b>6x R$ 99,50</b> · restam <i data-restam style="font-style:normal">12</i> vagas</span><span class="b">Garantir vaga →</span></a>
 
 <script>
 // seletor de pessoas: 1º ingresso R$ 597, do 2º em diante R$ 497 (R$ 100 de desconto); um link da InfinitePay por quantidade
@@ -405,14 +406,25 @@ footer{border-top:1px solid var(--l);padding:36px 0 110px;font-size:13px;color:v
 4:["https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-k1CPxHFRVo-2088,00",2088],
 5:["https://link.infinitepay.io/camilla-santos-40q/VC1DLTYtSQ-KEqR0tOcB5-2585,00",2585]};
 var box=document.getElementById("qtd");if(!box)return;
+var restam=12,atual=1;
 function br(v){return v.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2});}
-function pick(n){var d=L[n],tot=d[1];
+function pick(n){atual=n;var d=L[n],tot=d[1];
 document.getElementById("btn-comprar").href=d[0];
 document.getElementById("preco-parc").textContent="R$ "+br(Math.round(tot/6*100)/100);
 document.getElementById("preco-tot").textContent="sem juros · total R$ "+br(tot)+" · "+n+(n==1?" pessoa":" pessoas");
 document.getElementById("preco-desc").textContent=n==1?"A partir do 2º ingresso, R$ 100 de desconto em cada um":"Desconto de R$ 100 por ingresso a partir do 2º: você economiza R$ "+br(100*(n-1)).replace(",00","");
 box.querySelectorAll("button").forEach(function(b){var on=+b.dataset.n===n;b.classList.toggle("on",on);b.setAttribute("aria-pressed",on);});}
-box.addEventListener("click",function(e){var b=e.target.closest("button");if(b)pick(+b.dataset.n);});})();
+box.addEventListener("click",function(e){var b=e.target.closest("button");if(b&&!b.disabled)pick(+b.dataset.n);});
+// vagas de verdade: o banco soma as pagas e as com cadastro feito; passou do limite, a opção some e, com 0, a venda fecha
+function aplicar(r){restam=r;document.querySelectorAll("[data-restam]").forEach(function(e){e.textContent=r;});
+box.querySelectorAll("button").forEach(function(b){var off=+b.dataset.n>r;b.disabled=off;b.style.opacity=off?".3":"";b.style.cursor=off?"not-allowed":"";});
+if(r<=0){box.style.display="none";var t=document.querySelector(".qtd-t");if(t)t.style.display="none";
+var bt=document.getElementById("btn-comprar");bt.href="https://wa.me/5581992048658?text=Oi%21%20As%20vagas%20da%20Forma%C3%A7%C3%A3o%202027.1%20esgotaram.%20Quero%20entrar%20na%20lista%20de%20espera.";bt.firstChild.textContent="Entrar na lista de espera ";
+document.getElementById("preco-desc").textContent="Vagas esgotadas.";document.getElementById("preco-tot").textContent="Turma de 26/01 completa";document.getElementById("preco-parc").textContent="Esgotado";var pc=document.querySelector(".card-invest .parc");if(pc)pc.style.display="none";}
+else if(atual>r)pick(r);}
+try{fetch("https://gnbjberxugnqzbxvzinh.supabase.co/rest/v1/rpc/formacao_vagas",{method:"POST",headers:{"Content-Type":"application/json",apikey:"sb_publishable_-WnGTNVW70PVeF_8FvNdCA_7i9BKOyn"},body:"{}"})
+.then(function(r){return r.json()}).then(function(j){if(j&&typeof j.restam==="number")aplicar(j.restam);}).catch(function(){});}catch(e){}
+})();
 // contagem até 26/01/2027 9h (Recife)
 (function(){var alvo=new Date("2027-01-26T09:00:00-03:00").getTime();var el=document.getElementById("contagem");if(!el)return;
 function t(){var d=Math.max(0,alvo-Date.now());var dd=Math.floor(d/864e5),hh=Math.floor(d%864e5/36e5),mm=Math.floor(d%36e5/6e4);

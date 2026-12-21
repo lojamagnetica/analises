@@ -12,7 +12,7 @@ import { buscarClientes } from "@/lib/clientes";
 import { SITE_HUB } from "@/lib/config";
 
 type Acao = { id: string; nome: string; slug: string; token: string; inicio: string | null; fim: string | null; criterio: string | null; mensagens: string[] };
-type Linha = { id: string; cliente_id: string; ordem: number; contatada_em: string | null; contatada_por: string | null; opcao: number | null; respondeu_em: string | null };
+type Linha = { id: string; cliente_id: string | null; nome: string | null; whatsapp: string | null; ordem: number; contatada_em: string | null; contatada_por: string | null; opcao: number | null; respondeu_em: string | null };
 
 const sb = () => supabaseBrowser();
 const dm = (d: string | null) => (d ? d.slice(0, 10).split("-").reverse().slice(0, 2).join("/") : "");
@@ -25,7 +25,7 @@ export default function AcoesComLink() {
     const { data: acoes, error } = await sb().from("loja_acao_link").select("id, nome, slug, token, inicio, fim, criterio, mensagens").eq("portal_id", portal.id).eq("ativo", true).order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     const ids = (acoes ?? []).map((a) => a.id as string);
-    const { data: linhas } = ids.length ? await sb().from("loja_acao_clientes").select("id, acao_id, cliente_id, ordem, contatada_em, contatada_por, opcao, respondeu_em").in("acao_id", ids).order("ordem").limit(10000) : { data: [] };
+    const { data: linhas } = ids.length ? await sb().from("loja_acao_clientes").select("id, acao_id, cliente_id, nome, whatsapp, ordem, contatada_em, contatada_por, opcao, respondeu_em").in("acao_id", ids).order("ordem").limit(10000) : { data: [] };
     const clientes = await buscarClientes(portal.id);
     return { acoes: (acoes ?? []) as Acao[], linhas: (linhas ?? []) as (Linha & { acao_id: string })[], clientes };
   }, [portal.id]);
@@ -52,19 +52,20 @@ export default function AcoesComLink() {
               <span><b>{linhas.filter((l) => l.contatada_em).length}</b> contatadas</span>
               <span><b>{linhas.filter((l) => l.respondeu_em).length}</b> responderam</span>
             </div>
-            <IncluirClientes acao={a} clientes={dados.clientes} jaNaLista={new Set(linhas.map((l) => l.cliente_id))} ordemFinal={linhas.length} portalId={portal.id} aoMudar={recarregar} />
+            <IncluirClientes acao={a} clientes={dados.clientes} jaNaLista={new Set(linhas.map((l) => l.cliente_id).filter((x): x is string => !!x))} ordemFinal={linhas.length} portalId={portal.id} aoMudar={recarregar} />
             {linhas.length > 0 && (
               <div className="tabela-wrap mt">
                 <table className="tabela">
                   <thead><tr><th>#</th><th>Cliente</th><th>WhatsApp</th><th>Andamento</th><th></th></tr></thead>
                   <tbody>{linhas.map((l, n) => {
-                    const c = porId.get(l.cliente_id);
+                    const c = l.cliente_id ? porId.get(l.cliente_id) : undefined;
+                    const nome = l.nome ?? c?.nome; const whats = l.whatsapp ?? c?.whatsapp;
                     return (
                       <tr key={l.id}>
-                        <td>{n + 1}</td><td>{c?.nome ?? "—"}</td><td>{c?.whatsapp || "sem WhatsApp"}</td>
+                        <td>{n + 1}</td><td>{nome ?? "—"}</td><td>{whats || "sem WhatsApp"}</td>
                         <td>{l.respondeu_em ? "respondeu" : l.contatada_em ? `contatada ${dm(l.contatada_em)}${l.opcao ? ` · opção ${l.opcao}` : ""}${l.contatada_por ? ` · ${l.contatada_por}` : ""}` : "a contatar"}</td>
                         <td><button className="btn s peq" type="button" aria-label="Tirar da lista" onClick={async () => {
-                          if (!(await confirmar(`Tirar ${c?.nome ?? "esta cliente"} da lista de ${a.nome}?`, "Sim, tirar"))) return;
+                          if (!(await confirmar(`Tirar ${nome ?? "esta cliente"} da lista de ${a.nome}?`, "Sim, tirar"))) return;
                           const { data, error } = await sb().from("loja_acao_clientes").delete().eq("id", l.id).select("id");
                           if (error || !data?.length) avisar(error?.message ?? "Não tirou: nada mudou no banco."); else recarregar();
                         }}>✕</button></td>

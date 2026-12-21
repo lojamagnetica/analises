@@ -17,7 +17,7 @@ const PASSO = 50;
 export default function AcoesPorTipo() {
   const { portal, equipe } = usePortal();
   const { dados } = useDados(async () => {
-    const [cs, m] = await Promise.all([buscarClientes(portal.id), buscarMetodoClientes()]);
+    const [cs, m] = await Promise.all([buscarClientes(portal.id, { foraDeAcao: true }), buscarMetodoClientes()]);
     return { cs, m };
   }, [portal.id]);
   const [tipo, setTipo] = useState<Tipo>("Nova");

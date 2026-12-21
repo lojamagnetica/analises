@@ -18,7 +18,7 @@ type Filtro = "todas" | "falta" | "mandei";
 export default function Resgate() {
   const { portal, equipe } = usePortal();
   const { dados } = useDados(async () => {
-    const [cs, m] = await Promise.all([buscarClientes(portal.id), buscarMetodoClientes()]);
+    const [cs, m] = await Promise.all([buscarClientes(portal.id, { foraDeAcao: true }), buscarMetodoClientes()]);
     return { cs, m };
   }, [portal.id]);
   // Alterações feitas aqui entram na hora, sem buscar a base inteira de novo.

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { acertarFundo, cortada, corHex, encaixar, type Pixels } from "./foto-peca-calculo.ts";
+import { acertarFundo, corDoFundo, cortada, corHex, encaixar, fundoLiso, recortar, type Pixels } from "./foto-peca-calculo.ts";
 
 const W = 200, H = 250;
 /** Foto de mentira: fundo num tom puxado (com degradê leve) e uma "peça" fora do centro. */
@@ -42,4 +42,33 @@ assert.equal(cortada({ x: 30, y: 40, w: 60, h: 210 }, W, H), true, "encosta emba
 const e = encaixar({ x: 30, y: 40, w: 60, h: 140 }, 1080, 1350);
 assert.ok(Math.abs(e.x + e.w / 2 - 540) < 1e-6 && Math.abs(e.y + e.h / 2 - 675) < 1e-6, "no centro");
 assert.ok(Math.abs(e.y - 108) < 1e-6 && e.x >= 86.4, "margem padrão");
+
+// ── Peça solta (modelos com várias peças)
+const liso = (peca: [number, number, number], fundo: [number, number, number] = [254, 250, 241]): Pixels => {
+  const data = new Uint8ClampedArray(W * H * 4);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const dentro = i >= 30 && i < 90 && j >= 40 && j < 180, vao = i >= 50 && i < 70 && j >= 50 && j < 80;
+    const beira = dentro && !vao && i === 30; // beirada misturada, meio peça e meio fundo
+    data.set([...(beira ? peca.map((v, c) => (v + fundo[c]) / 2) : dentro && !vao ? peca : fundo), 255], (j * W + i) * 4);
+  }
+  return { data, width: W, height: H };
+};
+const alfa = (f: Pixels, i: number, j: number) => f.data[(j * W + i) * 4 + 3];
+for (const [nome, cor] of [["escura", [40, 20, 25]], ["branca", [255, 255, 255]]] as [string, [number, number, number]][]) {
+  const p = liso(cor);
+  const cx = recortar(p, "#FEFAF1")!;
+  assert.ok(cx.x >= 30 && cx.x <= 31 && cx.y === 40 && cx.h === 140, `${nome}: caixa da peça`);
+  assert.equal(alfa(p, 5, 5), 0, `${nome}: o fundo sai`);
+  assert.equal(alfa(p, 60, 65), 0, `${nome}: o vão da alça sai`);
+  assert.equal(alfa(p, 60, 120), 255, `${nome}: a peça fica inteira`);
+  assert.deepEqual(px(p, 60, 120), cor, `${nome}: a cor não muda`);
+}
+const beirada = liso([40, 20, 25]); recortar(beirada, "#FEFAF1");
+assert.ok(Math.abs(alfa(beirada, 30, 120) - 128) < 12, "beirada meio transparente");
+assert.deepEqual(px(beirada, 30, 120), [40, 20, 25], "sem halo da cor do fundo");
+assert.equal(corDoFundo(liso([1, 2, 3])), "#fefaf1");
+assert.equal(fundoLiso(liso([1, 2, 3])), true);
+assert.equal(fundoLiso(liso([200, 200, 200], [60, 60, 60])), false, "fundo escuro não é foto de fornecedor");
+assert.equal(corDoFundo(r), null, "coisa no canto: não é fundo liso");
+
 console.log("foto-peca-calculo ok");

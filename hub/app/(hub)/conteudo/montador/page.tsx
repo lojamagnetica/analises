@@ -4,6 +4,7 @@ import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
+import { CARROSSEL_DE_LOOKS, CarrosselDeLooks } from "@/components/CarrosselDeLooks";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { MinhasPecas, useTratarFoto } from "@/components/FotoDaPeca";
 import { CamadasCanvas } from "@/components/CamadasCanvas";
@@ -485,11 +486,16 @@ function Biblioteca({ pastaInicial, equipe, kit }: { pastaInicial: string; equip
   const [erro, setErro] = useState("");
   useEffect(() => { listarDesigns(!equipe).then((l) => setLista(l.filter((d) => !d.categoria && (d.situacao ?? "aprovado") === "aprovado"))).catch((e) => { setErro((e as Error).message); setLista([]); }); }, [equipe]);
   const chave = kit ? "kit" : "hub";
+  // O modelo já com a marca da loja, pronto para o editor.
+  const vestir = async (d: Design): Promise<Modelo> => {
+    const m = comoModelo(d), arquivo = `bib:${d.id}:${chave}`;
+    guardarHtml(arquivo, vestirHtml(await htmlDoModelo(m), kit));
+    return { ...m, arquivo };
+  };
   const abrir = async (d: Design) => {
     setErro("");
     try {
-      const m = comoModelo(d);
-      guardarHtml(`bib:${d.id}:${chave}`, vestirHtml(await htmlDoModelo(m), kit));
+      await vestir(d);
       setAberto(d);
       setTimeout(() => document.getElementById("biblioteca-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch (e) { setErro((e as Error).message); }
@@ -531,7 +537,9 @@ function Biblioteca({ pastaInicial, equipe, kit }: { pastaInicial: string; equip
       {aberto && (
         <div id="biblioteca-editor" className="mt">
           <div className="secao">{aberto.nome}</div>
-          <ModeloEditor key={`${aberto.id}:${chave}`} modelo={{ ...comoModelo(aberto), arquivo: `bib:${aberto.id}:${chave}` }} rotuloSalvar="Baixar" aoFechar={() => setAberto(null)} />
+          {aberto.grupo === CARROSSEL_DE_LOOKS
+            ? <CarrosselDeLooks key={`${aberto.id}:${chave}`} inicial={aberto} opcoes={lista.filter((d) => d.colecao === aberto.colecao)} preparar={vestir} aoFechar={() => setAberto(null)} />
+            : <ModeloEditor key={`${aberto.id}:${chave}`} modelo={{ ...comoModelo(aberto), arquivo: `bib:${aberto.id}:${chave}` }} rotuloSalvar="Baixar" aoFechar={() => setAberto(null)} />}
         </div>
       )}
     </section>

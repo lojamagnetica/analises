@@ -427,8 +427,13 @@ async function levarFontesParaPagina(doc: Document) {
 }
 
 /** Gera o PNG do card com os valores. */
-export async function gerarImagem(m: Modelo, v: Valores): Promise<Blob> {
-  const html = trocarCores(await htmlDoModelo(m), lerCores(v));
+/** Lugares de peça solta (data-peca): a foto entra sem fundo, por cima das outras. */
+export const lugaresDePeca = (html: string) => Array.from(html.matchAll(/<[^>]*\sdata-peca[^>]*>/g)).map((t) => t[0].match(/data-campo="([^"]+)"/)?.[1] ?? "").filter(Boolean);
+/** Lugar de peça que a loja não preencheu sai da imagem, com o nome e o traço dele: a silhueta é só um guia na tela. */
+const semVazios = (html: string, v: Valores): Valores => ({ ...v, ...Object.fromEntries(lugaresDePeca(html).flatMap((c) => (v[c] ? [] : [[c, SEM], [`nome_${c}`, ""]]))) });
+
+export async function gerarImagem(m: Modelo, valores: Valores): Promise<Blob> {
+  const html = trocarCores(await htmlDoModelo(m), lerCores(valores)), v = semVazios(html, valores);
   const frame = document.createElement("iframe");
   frame.style.cssText = `position:fixed;left:-${m.largura + 200}px;top:0;width:${m.largura}px;height:${m.altura}px;border:0;`;
   document.body.appendChild(frame);

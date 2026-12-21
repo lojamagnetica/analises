@@ -52,3 +52,72 @@ export function encaixar(c: Caixa, largura: number, altura: number, margem = 0.0
   const w = c.w * k, h = c.h * k;
   return { x: (largura - w) / 2, y: (altura - h) / 2, w, h };
 }
+
+/** A cor média da borda e quanto dela (0 a 1) é dessa cor. */
+export function borda({ data: d, width: w, height: h }: Pixels): { cor: string; lisa: number } {
+  const media = [0, 0, 0]; let n = 0;
+  const contorno = (f: (k: number) => void) => {
+    for (let i = 0; i < w; i++) { f(i * 4); f(((h - 1) * w + i) * 4); }
+    for (let j = 0; j < h; j++) { f(j * w * 4); f((j * w + w - 1) * 4); }
+  };
+  contorno((k) => { for (let c = 0; c < 3; c++) media[c] += d[k + c]; n++; });
+  for (let c = 0; c < 3; c++) media[c] /= n;
+  let iguais = 0;
+  contorno((k) => { if (Math.max(Math.abs(d[k] - media[0]), Math.abs(d[k + 1] - media[1]), Math.abs(d[k + 2] - media[2])) <= 10) iguais++; });
+  return { cor: `#${media.map((v) => Math.round(v).toString(16).padStart(2, "0")).join("")}`, lisa: iguais / n };
+}
+/** A cor do fundo quando a borda inteira da foto é lisa; null quando há coisas no fundo. */
+export const corDoFundo = (f: Pixels) => { const b = borda(f); return b.lisa >= 0.97 ? b.cor : null; };
+/** Fundo liso e claro (foto de fornecedor): basta acertar o fundo, sem gastar foto automática. */
+export const fundoLiso = (f: Pixels) => { const c = corDoFundo(f); return !!c && Math.min(...corHex(c)) >= 215; };
+
+/** Tira o fundo liso (na cor exata de `hex`) e deixa a peça solta, para ficar por cima de outra peça ou de uma foto.
+ *  Muda a imagem no lugar e devolve a caixa da peça; null quando não há fundo liso para tirar.
+ *  Fundo: o que se liga à borda da foto e os vãos fechados (alça da bolsa). Uma peça branca não some no creme: só sai
+ *  o que é praticamente a cor do fundo. Na beirada, a transparência sai da cor da própria peça logo ao lado (sem halo). */
+export function recortar({ data: d, width: w, height: h }: Pixels, hex: string): Caixa | null {
+  const cor = corHex(hex), total = w * h, dist = new Uint8Array(total), fundo = new Uint8Array(total), pilha = new Int32Array(total);
+  for (let p = 0; p < total; p++) { const k = p * 4; dist[p] = Math.max(Math.abs(d[k] - cor[0]), Math.abs(d[k + 1] - cor[1]), Math.abs(d[k + 2] - cor[2])); }
+  // Enche a partir de um ponto; marca com `m` e devolve quantos pontos entraram.
+  const encher = (p0: number, limite: number, m: number) => {
+    if (fundo[p0] || dist[p0] > limite) return 0;
+    let topo = 0, n = 0; pilha[topo++] = p0; fundo[p0] = m;
+    while (topo) {
+      const p = pilha[--topo], x = p % w; n++;
+      for (const q of [x ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (q >= 0 && q < total && !fundo[q] && dist[q] <= limite) { fundo[q] = m; pilha[topo++] = q; }
+    }
+    return n;
+  };
+  let fora = 0;
+  for (let i = 0; i < w; i++) fora += encher(i, 7, 1) + encher((h - 1) * w + i, 7, 1);
+  for (let j = 0; j < h; j++) fora += encher(j * w, 7, 1) + encher(j * w + w - 1, 7, 1);
+  if (fora < (w + h) * 0.5) return null;
+  // Vãos fechados: só os de cor quase exata e com tamanho de vão (os pontinhos voltam a ser peça).
+  const vao = Math.max(30, total * 0.0004);
+  for (let p = 0; p < total; p++) if (!fundo[p] && dist[p] <= 3) {
+    const n = encher(p, 3, 2);
+    // `pilha` guarda só a frente; para desfazer, enche de novo por cima da marca.
+    if (n < vao) { let topo = 0; pilha[topo++] = p; fundo[p] = 3; while (topo) { const a = pilha[--topo], x = a % w; for (const q of [x ? a - 1 : -1, x < w - 1 ? a + 1 : -1, a - w, a + w]) if (q >= 0 && q < total && fundo[q] === 2) { fundo[q] = 3; pilha[topo++] = q; } } }
+    else for (let q = p; q < total; q++) if (fundo[q] === 2) fundo[q] = 1;
+  }
+  const saida = new Uint8ClampedArray(d), R = 3;
+  let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const p = y * w + x, k = p * 4;
+    if (fundo[p] === 1) { saida[k + 3] = 0; continue; }
+    let perto = false, melhor = p;
+    for (let j = Math.max(0, y - R); j <= Math.min(h - 1, y + R); j++) for (let i = Math.max(0, x - R); i <= Math.min(w - 1, x + R); i++) {
+      const q = j * w + i;
+      if (fundo[q] === 1) { if (Math.abs(i - x) + Math.abs(j - y) <= 2) perto = true; } else if (dist[q] > dist[melhor]) melhor = q;
+    }
+    if (perto) {
+      const a = Math.min(1, dist[p] / Math.max(1, dist[melhor]));
+      if (a < 0.9) for (let c = 0; c < 3; c++) saida[k + c] = d[melhor * 4 + c];
+      saida[k + 3] = Math.round(255 * a);
+    }
+    if (saida[k + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  }
+  if (x1 - x0 < 8 || y1 - y0 < 8) return null;
+  d.set(saida);
+  return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}

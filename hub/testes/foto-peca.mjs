@@ -161,6 +161,17 @@ async function abrir({ ligado = true, restam = 5, viewport } = {}) {
   await t.ctx.close();
 }
 {
+  // Foto de fornecedor, já com fundo liso: acertar o fundo é de graça; o manequim é escolha da loja.
+  const t = await abrir(), vazio = await t.imagem();
+  await t.page.locator("label", { hasText: "Foto 2 · a peça" }).locator("input[type=file]").setInputFiles({ name: "fornecedor.png", mimeType: "image/png", buffer: Buffer.from(await t.page.evaluate(() => { const c = document.createElement("canvas"); c.width = 600; c.height = 750; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, 600, 750); x.fillStyle = "#7a1e2a"; x.fillRect(200, 200, 200, 350); return c.toDataURL("image/png").split(",")[1]; }), "base64") });
+  await t.botao("Só acertar o fundo (grátis)").click();
+  await t.botao("Aprovar a tratada").waitFor();
+  ok(t.pedidos.length === 0, "foto que já tem fundo liso não gasta a cota");
+  await t.botao("Aprovar a tratada").click(); await t.caixa.waitFor({ state: "detached" }); await t.page.waitForTimeout(400);
+  ok(await t.imagem() !== vazio && t.fotos()[0].escolha === "tratada", "e entra no card do mesmo jeito");
+  await t.ctx.close();
+}
+{
   const t = await abrir({ ligado: false });
   const vazio = await t.imagem();
   await t.subir(); await t.page.waitForTimeout(800);

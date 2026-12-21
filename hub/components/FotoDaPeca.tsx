@@ -11,7 +11,7 @@ import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { avisar, confirmar, perguntar } from "@/components/Confirmar";
 import { useHub } from "@/lib/hub";
-import { acabarFeitaFora, baixarFoto, escolherFoto, excluirPeca, fundoDaLoja, guardarOriginal, listarPecas, pedidoChatGPT, renomearPeca, situacaoDoTratamento, tratarFoto, type FotoPeca, type Tratada } from "@/lib/foto-peca";
+import { acabarFeitaFora, baixarFoto, escolherFoto, excluirPeca, fundoDaLoja, guardarOriginal, jaTemFundoLiso, listarPecas, pedidoChatGPT, renomearPeca, situacaoDoTratamento, tratarFoto, type FotoPeca, type Tratada } from "@/lib/foto-peca";
 
 type Pedido = { portalId: string; arquivo?: File; restam: number; fim: (f: File | null) => void };
 let ouvinte: ((p: Pedido | null) => void) | null = null;
@@ -69,6 +69,8 @@ function Tratar({ portalId, arquivo, cota, fim }: { portalId: string; arquivo: F
   const [recusa, setRecusa] = useState("");
   const [erro, setErro] = useState("");
   const [fazendo, setFazendo] = useState(cota > 0);
+  // Foto que já vem com fundo liso (fornecedor): a loja escolhe entre só acertar o fundo, de graça, e o manequim.
+  const [lisa, setLisa] = useState(false);
   const [restam, setRestam] = useState(cota);
   // Passou da cota do mês: a loja faz no ChatGPT dela e sobe o resultado aqui.
   const [fora, setFora] = useState(cota < 1);
@@ -82,7 +84,7 @@ function Tratar({ portalId, arquivo, cota, fim }: { portalId: string; arquivo: F
   // Guarda a original uma vez só; se falhar, a próxima tentativa guarda de novo.
   const guardar = () => (cadastro.current ??= guardarOriginal(portalId, arquivo).catch((e) => { cadastro.current = null; throw e; }));
   const tratar = async (corrigir: string[] = []) => {
-    setFazendo(true); setErro(""); setRecusa("");
+    setFazendo(true); setLisa(false); setErro(""); setRecusa("");
     try {
       const x = await tratarFoto(await guardar(), arquivo, corrigir);
       if (!vivo.current) return;
@@ -94,13 +96,15 @@ function Tratar({ portalId, arquivo, cota, fim }: { portalId: string; arquivo: F
   };
   useEffect(() => {
     vivo.current = true;
-    if (!comecou.current) { comecou.current = true; if (cota > 0) tratar(); }
+    if (!comecou.current) { comecou.current = true;
+      if (cota > 0) jaTemFundoLiso(arquivo).catch(() => false).then((sim) => { if (sim) { setLisa(true); setFazendo(false); } else tratar(); });
+    }
     return () => { vivo.current = false; };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const subirFeita = async (f: File) => {
     setErro("");
-    try { const x = await acabarFeitaFora(f, fundo); setR(x); setRecusa(""); setDepois(URL.createObjectURL(x.imagem)); }
+    try { const x = await acabarFeitaFora(f, fundo); setLisa(false); setR(x); setRecusa(""); setDepois(URL.createObjectURL(x.imagem)); }
     catch (e) { setErro((e as Error).message); }
   };
 
@@ -133,6 +137,16 @@ function Tratar({ portalId, arquivo, cota, fim }: { portalId: string; arquivo: F
           <ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{r.diferencas.map((d) => <li key={d}>{d}</li>)}</ul></div>
       ) : <p className="mudo mt" style={{ marginBottom: 0 }}>{r.conferida ? "O Hub comparou as duas fotos e não achou diferença na peça. Confira você também a cor, a estampa e os detalhes." : "Compare as duas fotos: a cor, a estampa e os detalhes da peça precisam estar iguais."}</p>)}
       {!fazendo && recusa && <div className="aviso mt"><b>Esta foto não dá para tratar.</b> {recusa}</div>}
+      {lisa && (
+        <div className="card mt" style={{ padding: 14 }}>
+          <b>Esta foto já tem fundo liso.</b>
+          <p style={{ margin: "4px 0 10px" }}>Se a peça já aparece com volume, só acerte o fundo: não gasta as suas fotos do mês.</p>
+          <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="btn p peq" disabled={!fundo} onClick={() => subirFeita(arquivo)}>Só acertar o fundo (grátis)</button>
+            <button type="button" className="btn s peq" onClick={() => tratar()}>Pôr no manequim invisível (usa 1 foto)</button>
+          </div>
+        </div>
+      )}
       {!fazendo && fora && (
         <div className="card mt" style={{ padding: 14 }}>
           <b>{restam < 1 ? "As fotos automáticas deste mês acabaram." : "Fazer no seu ChatGPT"}</b>
@@ -152,7 +166,7 @@ function Tratar({ portalId, arquivo, cota, fim }: { portalId: string; arquivo: F
       {erro && <div className="aviso mt" role="alert">{erro}</div>}
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
         {r && !fazendo && <button type="button" className="btn p" disabled={salvando} onClick={() => usar(r.imagem)}>{salvando ? "Salvando…" : "Aprovar a tratada"}</button>}
-        {!fazendo && !recusa && restam > 0 && <button type="button" className="btn s" disabled={salvando} onClick={() => tratar(r?.diferencas ?? [])}>Refazer</button>}
+        {!fazendo && !recusa && !lisa && restam > 0 && <button type="button" className="btn s" disabled={salvando} onClick={() => tratar(r?.diferencas ?? [])}>Refazer</button>}
         <button type="button" className="btn s" disabled={salvando} onClick={() => usar(null)}>Manter a original</button>
         <button type="button" className="btn s" disabled={salvando} onClick={() => fim(null)}>{recusa ? "Escolher outra foto" : "Cancelar"}</button>
       </div>

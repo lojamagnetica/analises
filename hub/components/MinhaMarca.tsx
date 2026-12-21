@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { KitMarcaCompleto } from "@/components/KitMarcaCompleto";
 import { Carregando, useDados } from "@/lib/hub";
 import { buscarKitMarca, subirArquivoMarca, abrirArquivoMarca } from "@/lib/marca-kit";
+import { FUNDO_PRODUTO } from "@/lib/foto-peca";
 import { buscarKit, coresDaLogo, logoEmPng, PALETAS, salvarKit } from "@/lib/kit";
 import { carregarFontes, desenhar, lerImagem, LETRAS_APOIO, type Dados, type Formato, type Identidade, type LetraApoio } from "@/lib/montador";
 
@@ -98,6 +99,10 @@ export function MinhaMarca({ portalId, loja, compacto = false, aoSalvar }: { por
             </label>
           ))}
         </div>
+        <label className="linha" style={{ gap: 8, marginTop: 12 }}>
+          <input type="color" value={id.fundo_produto ?? FUNDO_PRODUTO} aria-label="Cor de fundo das fotos de produto" onChange={(e) => mudar({ fundo_produto: e.target.value.toUpperCase() })} style={{ width: 44, height: 36, padding: 0, border: 0 }} />
+          <span>Fundo das fotos de produto <small className="mudo">(o Hub usa nas fotos das peças que trata)</small></span>
+        </label>
       </div>
 
       <div className="card mb">

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Copiar } from "@/components/Copiar";
 import { ModeloEditor } from "@/components/ModeloEditor";
+import { MinhasPecas, useTratarFoto } from "@/components/FotoDaPeca";
 import { CamadasCanvas } from "@/components/CamadasCanvas";
 import type { Edicao, ElementoCanvas } from "@/lib/camadas-canvas";
 import { MinhaMarca } from "@/components/MinhaMarca";
@@ -64,13 +65,15 @@ function Ajuste({ foto, mudar }: { foto: Foto; mudar: (f: Foto) => void }) {
 }
 
 function Subir({ rotulo, foto, mudar, exemplo, dica }: { rotulo: string; foto: Foto; mudar: (f: Foto) => void; exemplo?: boolean; dica?: string }) {
+  const tratar = useTratarFoto();
   return (
     <>
       {dica && <p style={{ margin: "0 0 6px", fontSize: "var(--fs-apoio)" }}><b>Foto que combina:</b> {dica}</p>}
       <label className="card" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 12, borderStyle: foto.img ? "solid" : "dashed", background: foto.img ? "var(--accent-soft)" : "var(--soft)" }}>
-        <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const f = e.target.files?.[0]; if (f) mudar({ ...foto, img: await lerImagem(f) }); e.target.value = ""; }} />
+        <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; const pronta = f && (await tratar(f, rotulo)); if (pronta) mudar({ ...foto, img: await lerImagem(pronta) }); }} />
         {foto.img && exemplo ? `${rotulo} · está com a foto de exemplo, toque para subir a sua` : foto.img ? `✓ ${rotulo} · trocar` : `${rotulo} · toque para subir`}
       </label>
+      <MinhasPecas rotulo={rotulo} aoEscolher={async (f) => mudar({ ...foto, img: await lerImagem(f) })} />
       {foto.img && <Ajuste foto={foto} mudar={mudar} />}
     </>
   );

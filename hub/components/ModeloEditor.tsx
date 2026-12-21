@@ -5,6 +5,7 @@
 // arrastado, aumentado, mandado para frente/trás e tirado do card. Tudo fica nos valores DESTE card (o modelo base não muda),
 // e a imagem baixada sai pelo mesmo aplicar da prévia: o que a loja vê é o que baixa.
 import { confirmar } from "@/components/Confirmar";
+import { MinhasPecas, useTratarFoto } from "@/components/FotoDaPeca";
 import { useEffect, useRef, useState } from "react";
 import { camadasDoCard, chaveFora, elementosDe, lerOrdem, type Camada } from "@/lib/modelos";
 import { LIVRE0, chaveLivre, gravarLivre, lerLivre, type Livre, POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
@@ -23,6 +24,7 @@ type Props = {
 
 export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar }: Props) {
   const [v, setV] = useState<Valores>({ ...valoresPadrao(modelo), ...(inicial ?? {}), ...(rascunho ?? {}) });
+  const tratar = useTratarFoto();
   const primeira = useRef(true);
   useEffect(() => { if (primeira.current) { primeira.current = false; return; } aoMudar?.(v); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
   const [html, setHtml] = useState("");
@@ -61,6 +63,8 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
 
   escRef.current = escala;
   const mudar = (k: string, val: string) => setV((x) => ({ ...x, [k]: val }));
+  // Foto nova entra sem o ajuste (zoom e posição) da anterior.
+  const porFoto = async (k: string, f: File) => { const img = await lerFoto(f); setV((x) => { const y = { ...x, [k]: img }; delete y[chaveAjuste(k)]; return y; }); };
   // Liberdade real: letra maior/menor, elemento maior/menor e arrastar na prévia (o arraste vale na imagem baixada).
   const vRef = useRef(v); vRef.current = v;
   const livre = (campo: string, parte: Partial<Livre>) => setV((x) => {
@@ -263,9 +267,10 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
                   </div>
                 ) : <>
                 <label className="card" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 12, borderStyle: v[c.chave] ? "solid" : "dashed" }}>
-                  <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setV((x) => { const y = { ...x, [c.chave]: "" }; delete y[chaveAjuste(c.chave)]; return y; }); if (f) mudar(c.chave, await lerFoto(f)); e.target.value = ""; }} />
+                  <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; const pronta = f && (await tratar(f, c.rotulo)); if (pronta) porFoto(c.chave, pronta); }} />
                   {v[c.chave] ? "✓ Foto escolhida · toque para trocar" : "Toque para escolher a foto"}
                 </label>
+                <MinhasPecas rotulo={c.rotulo} aoEscolher={(f) => porFoto(c.chave, f)} />
                 {!v[c.chave] && <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline", justifySelf: "start" }} onClick={() => mudar(c.chave, SEM)}>Não usar esta foto (sai do card)</button>}
                 </>}
                 {v[c.chave] && v[c.chave] !== SEM && (

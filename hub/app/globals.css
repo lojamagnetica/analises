@@ -834,6 +834,9 @@ i.mes-ponto { min-width: 12px; width: 12px; height: 12px; background: var(--c); 
 /* Confirmação na própria tela (components/Confirmar.tsx), no lugar das janelas do navegador. */
 .confirmar-fundo { position: fixed; inset: 0; z-index: 1000; background: color-mix(in srgb, var(--escuro-fundo) 45%, transparent); display: grid; place-items: center; padding: 16px; }
 .confirmar-caixa { width: min(440px, 100%); max-height: 80vh; overflow: auto; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+/* Foto da peça (manequim invisível): a original e a tratada lado a lado. Fica abaixo da caixa de confirmação. */
+.foto-fundo { position: fixed; inset: 0; z-index: 990; background: color-mix(in srgb, var(--escuro-fundo) 45%, transparent); display: grid; place-items: center; padding: 12px; }
+.foto-caixa { width: min(720px, 100%); max-height: 92dvh; overflow-y: auto; box-shadow: 0 12px 40px rgba(0,0,0,.25); }
 
 /* ═════ Pele 2026 · componentes (o mesmo cartão, botão e pill em todas as páginas, nos dois portais) ═════ */
 .card { border-radius: var(--radius); box-shadow: var(--sombra); border-color: var(--line); padding: 22px 24px; }

@@ -1,0 +1,124 @@
+"use client";
+
+// Foto da peça no card: a original e a tratada (manequim invisível) ficam guardadas em loja_fotos_peca,
+// com os arquivos no balde privado "relatorios", em <portal_id>/pecas/<id>/.
+import { supabaseBrowser } from "@/lib/supabase/client";
+import { acertarFundo, cortada, encaixar } from "@/lib/foto-peca-calculo";
+
+export type FotoPeca = { id: string; portal_id: string; nome: string; original: string; tratada: string | null; escolha: "pendente" | "tratada" | "original"; created_at: string };
+export type Tratada = { imagem: Blob; diferencas: string[]; conferida: boolean };
+export type Resposta = Tratada | { recusa: string };
+
+/** Fundo de produto quando a loja ainda não escolheu o dela na marca. */
+export const FUNDO_PRODUTO = "#FEFAF1";
+const BALDE = "relatorios";
+const LIMITE = 25 * 1024 * 1024;
+const sb = () => supabaseBrowser();
+
+let ligado: Promise<boolean> | null = null;
+/** O tratamento está ligado? Sem a chave do serviço de imagem, a foto entra no card como sempre entrou. */
+export function tratamentoLigado() {
+  ligado ??= sb().functions.invoke("foto-manequim", { body: { consulta: true } })
+    .then(({ data, error }) => { if (error) ligado = null; return !error && data?.ligado === true; }).catch(() => { ligado = null; return false; });
+  return ligado;
+}
+
+const abrir = (b: Blob) => new Promise<HTMLImageElement>((ok, falha) => {
+  const im = new Image(), u = URL.createObjectURL(b);
+  im.onload = () => { URL.revokeObjectURL(u); ok(im); };
+  im.onerror = () => { URL.revokeObjectURL(u); falha(new Error("Não consegui abrir a foto.")); };
+  im.src = u;
+});
+const emJpeg = (c: HTMLCanvasElement, q: number) => new Promise<Blob>((ok, falha) => c.toBlob((b) => (b ? ok(b) : falha(new Error("Não consegui gerar a foto."))), "image/jpeg", q));
+
+/** Cópia menor (até 2048 px) só para mandar tratar. A original guardada não muda. */
+async function paraTratar(f: File) {
+  const im = await abrir(f), k = Math.min(1, 2048 / Math.max(im.width, im.height));
+  const c = document.createElement("canvas"); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+  c.getContext("2d")!.drawImage(im, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.92).split(",")[1];
+}
+
+/** Fundo na cor exata da marca, peça no centro e margem padrão, em 1080 x 1350 (dobro quando a imagem tem tamanho). */
+async function acabar(b: Blob, fundo: string): Promise<{ imagem: Blob; cortada: boolean }> {
+  const im = await abrir(b);
+  const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
+  const x = c.getContext("2d", { willReadFrequently: true })!; x.drawImage(im, 0, 0);
+  const px = x.getImageData(0, 0, c.width, c.height);
+  const caixa = acertarFundo(px, fundo);
+  if (!caixa) return { imagem: await emJpeg(c, 0.93), cortada: false };
+  x.putImageData(px, 0, 0);
+  const s = im.width >= 1500 ? 1.5 : 1;
+  const o = document.createElement("canvas"); o.width = 1080 * s; o.height = 1350 * s;
+  const y = o.getContext("2d")!; y.fillStyle = fundo; y.fillRect(0, 0, o.width, o.height); y.imageSmoothingQuality = "high";
+  const p = encaixar(caixa, o.width, o.height);
+  y.drawImage(c, caixa.x, caixa.y, caixa.w, caixa.h, p.x, p.y, p.w, p.h);
+  return { imagem: await emJpeg(o, 0.93), cortada: cortada(caixa, c.width, c.height) };
+}
+
+/** Guarda a original e cria o cadastro da foto. */
+export async function guardarOriginal(portalId: string, f: File): Promise<FotoPeca> {
+  if (f.size > LIMITE) throw new Error("A foto passa de 25 MB.");
+  const id = crypto.randomUUID();
+  const ext = (f.name.match(/\.(\w{2,5})$/)?.[1] ?? "jpg").toLowerCase();
+  const caminho = `${portalId}/pecas/${id}/original.${ext}`;
+  const up = await sb().storage.from(BALDE).upload(caminho, f, { upsert: false, contentType: f.type || undefined });
+  if (up.error) throw new Error("Não deu para guardar a foto original. Confira a internet e tente de novo.");
+  const nome = f.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Peça";
+  const { data, error } = await sb().from("loja_fotos_peca").insert({ id, portal_id: portalId, nome, original: caminho, escolha: "pendente" }).select("*").single();
+  if (error || !data) { await sb().storage.from(BALDE).remove([caminho]); throw new Error("Não deu para guardar a foto original."); }
+  return data as FotoPeca;
+}
+
+export async function tratarFoto(foto: FotoPeca, f: File, corrigir: string[] = []): Promise<Resposta> {
+  const { data, error } = await sb().functions.invoke("foto-manequim", { body: { foto_id: foto.id, imagem: await paraTratar(f), corrigir } });
+  if (error) {
+    const corpo = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    throw new Error(corpo?.erro ?? "Não consegui tratar a foto agora. Tente de novo ou use a original.");
+  }
+  if (data?.recusa) return { recusa: String(data.recusa) };
+  if (!data?.imagem) throw new Error(data?.erro ?? "A imagem não saiu desta vez.");
+  const bruto = Uint8Array.from(atob(data.imagem), (c) => c.charCodeAt(0));
+  const r = await acabar(new Blob([bruto], { type: data.tipo ?? "image/png" }), data.fundo ?? FUNDO_PRODUTO);
+  return { imagem: r.imagem, diferencas: [...(data.diferencas ?? []), ...(r.cortada ? ["A peça ficou cortada na borda da foto"] : [])], conferida: data.conferida !== false };
+}
+
+/** A escolha da loja. A tratada só é guardada aqui, depois do ok dela. */
+export async function escolherFoto(foto: FotoPeca, tratada: Blob | null) {
+  let caminho: string | null = null;
+  if (tratada) {
+    caminho = `${foto.portal_id}/pecas/${foto.id}/tratada-${Date.now()}.jpg`;
+    const up = await sb().storage.from(BALDE).upload(caminho, tratada, { upsert: false, contentType: "image/jpeg" });
+    if (up.error) throw new Error("Não deu para guardar a foto tratada. Tente de novo.");
+  }
+  const { data, error } = await sb().from("loja_fotos_peca")
+    .update({ escolha: tratada ? "tratada" : "original", ...(caminho ? { tratada: caminho } : {}), updated_at: new Date().toISOString() }).eq("id", foto.id).select("id");
+  if (error || !data?.length) { if (caminho) await sb().storage.from(BALDE).remove([caminho]); throw new Error("Não salvou a sua escolha. Tente de novo."); }
+}
+
+/** As peças com foto aprovada, para usar de novo em outro card sem tratar outra vez. */
+export async function listarPecas(portalId: string) {
+  const { data, error } = await sb().from("loja_fotos_peca").select("*").eq("portal_id", portalId).eq("escolha", "tratada").order("created_at", { ascending: false }).limit(60);
+  if (error) throw new Error("Não consegui abrir as suas peças.");
+  const fotos = (data ?? []) as FotoPeca[], links: Record<string, string> = {};
+  const caminhos = fotos.flatMap((f) => (f.tratada ? [f.tratada] : []));
+  if (caminhos.length) {
+    const r = await sb().storage.from(BALDE).createSignedUrls(caminhos, 3600);
+    (Array.isArray(r.data) ? r.data : []).forEach((d) => { if (d.path && d.signedUrl) links[d.path] = d.signedUrl; });
+  }
+  return { fotos, links };
+}
+export async function baixarFoto(caminho: string, nome: string): Promise<File> {
+  const { data, error } = await sb().storage.from(BALDE).download(caminho);
+  if (error || !data) throw new Error("Não consegui abrir a foto.");
+  return new File([data], `${nome}.jpg`, { type: data.type || "image/jpeg" });
+}
+export async function renomearPeca(id: string, nome: string) {
+  const { data, error } = await sb().from("loja_fotos_peca").update({ nome, updated_at: new Date().toISOString() }).eq("id", id).select("id");
+  if (error || !data?.length) throw new Error("Não salvou o nome.");
+}
+export async function excluirPeca(f: FotoPeca) {
+  const { data, error } = await sb().from("loja_fotos_peca").delete().eq("id", f.id).select("id");
+  if (error || !data?.length) throw new Error("Não consegui excluir a peça.");
+  await sb().storage.from(BALDE).remove([f.original, ...(f.tratada ? [f.tratada] : [])]);
+}

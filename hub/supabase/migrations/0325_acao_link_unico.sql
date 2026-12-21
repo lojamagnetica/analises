@@ -103,3 +103,26 @@ select '50b4ea2c-8aeb-4bf3-8146-38d0e49e5670', 'Drop de Verão', 'drop-de-verao-
   'Clientes que compraram linho ou biquíni de novembro/2025 a janeiro/2026, com WhatsApp no cadastro, fora quem já comprou em dezembro/2026.',
   '2026-12-01', '2026-12-21', '2026-12-31'
 where not exists (select 1 from public.loja_acao_link where slug = 'drop-de-verao-pitanga');
+
+-- A lista pode vir pronta de fora (ex.: separada do ERP): cada linha guarda o nome e o WhatsApp como vieram;
+-- a ligação com o cadastro (cliente_id) é feita pelo WhatsApp quando a cliente existe e serve para tirá-la das listas das vendedoras.
+alter table public.loja_acao_clientes add column if not exists nome text, add column if not exists whatsapp text;
+alter table public.loja_acao_clientes alter column cliente_id drop not null;
+create or replace function public.acao_link_abrir(p_token text) returns jsonb
+language sql stable security definer set search_path = public as $$
+  select jsonb_build_object(
+    'nome', a.nome, 'loja', coalesce(a.loja, p.loja), 'missao', a.missao, 'mensagens', a.mensagens, 'criterio', a.criterio, 'inicio', a.inicio, 'fim', a.fim,
+    'clientes', coalesce((
+      select jsonb_agg(jsonb_build_object('id', x.id, 'nome', coalesce(x.nome, c.nome), 'whatsapp', coalesce(x.whatsapp, c.whatsapp), 'contatada_em', x.contatada_em,
+        'contatada_por', x.contatada_por, 'opcao', x.opcao, 'respondeu_em', x.respondeu_em) order by x.ordem, coalesce(x.nome, c.nome))
+      from public.loja_acao_clientes x left join public.loja_clientes c on c.id = x.cliente_id
+      where x.acao_id = a.id and coalesce(x.whatsapp, c.whatsapp, '') <> ''
+        and (a.fora_quem_comprou_desde is null or c.id is null or (
+          coalesce(c.ultima_compra, '1900-01-01'::date) < a.fora_quem_comprou_desde
+          and not exists (select 1 from public.loja_clientes_compras k where k.cliente_id = c.id and k.dia >= a.fora_quem_comprou_desde)))
+    ), '[]'::jsonb))
+  from public.loja_acao_link a join public.portais p on p.id = a.portal_id
+  where a.ativo and length(coalesce(p_token, '')) >= 40 and a.token = p_token
+$$;
+-- A lista do Drop de Verão veio filtrada pela Camilla a partir do ERP (189 clientes, carregadas direto no banco): vale como chegou.
+update public.loja_acao_link set fora_quem_comprou_desde = null where slug = 'drop-de-verao-pitanga';

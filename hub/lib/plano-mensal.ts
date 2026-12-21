@@ -21,6 +21,8 @@ export type ItemMes = {
   id: string; portal_id: string; mes: string; frente: Frente | null; tipo: "marco" | "tarefa"; texto: string;
   responsavel: string | null; prazo: string | null; ordem: number; status: StatusItem; origem: string;
   vindo_do_plano_anterior: boolean; veio_de: string | null; bloco_2026: number | null; decisao_obs: string | null; feito_em: string | null;
+  /** Loja do portal (portal com mais de uma loja); null = das lojas juntas. */
+  loja?: string | null;
 };
 export type Decisao = "reagendar" | "mudar" | "encerrar";
 export type ItemChecklist = { chave: string; ok: boolean };
@@ -34,7 +36,7 @@ export const TEXTO_CHECKLIST: Record<string, string> = {
   decisoes: "Nenhuma decisão pendente dos meses anteriores",
 };
 
-const CAMPOS = "id, portal_id, mes, frente, tipo, texto, responsavel, prazo, ordem, status, origem, vindo_do_plano_anterior, veio_de, bloco_2026, decisao_obs, feito_em";
+const CAMPOS = "id, portal_id, mes, frente, tipo, texto, responsavel, prazo, ordem, status, origem, vindo_do_plano_anterior, veio_de, bloco_2026, decisao_obs, feito_em, loja";
 
 // ───── Contas sem banco (testáveis) ─────
 
@@ -116,16 +118,18 @@ export async function planoMontado(portalId: string) {
 
 // ───── Banco ─────
 
-export async function buscarItens(portalId: string, mes: string) {
+/** Com a loja marcada no topo: os itens dela e os das lojas juntas (sem loja). Sem loja: todos. */
+const daLoja = (itens: ItemMes[], loja: string) => (loja ? itens.filter((i) => !i.loja || i.loja === loja) : itens);
+export async function buscarItens(portalId: string, mes: string, loja = "") {
   const { data, error } = await sb().from("plano_mensal_itens").select(CAMPOS).eq("portal_id", portalId).eq("mes", mes).order("ordem");
   if (error) throw new Error(error.message);
-  return (data ?? []) as ItemMes[];
+  return daLoja((data ?? []) as ItemMes[], loja);
 }
 /** Decisões pendentes (itens não feitos de meses que fecharam, ou trazidos do plano 2026) até este mês. */
-export async function buscarDecisoes(portalId: string, ateMes: string) {
+export async function buscarDecisoes(portalId: string, ateMes: string, loja = "") {
   const { data, error } = await sb().from("plano_mensal_itens").select(CAMPOS).eq("portal_id", portalId).eq("status", "decidir").lte("mes", ateMes).order("mes").order("ordem");
   if (error) throw new Error(error.message);
-  return (data ?? []) as ItemMes[];
+  return daLoja((data ?? []) as ItemMes[], loja);
 }
 /** Tarefas abertas do mês aberto (para a Início). Sem a tabela (antes da migração), volta vazio. */
 export async function buscarAbertosDoMes(portalId: string, mes: string) {
@@ -137,8 +141,8 @@ export async function buscarMesDoPlano(portalId: string, mes: string) {
   return data as null | { mes: string; dados: Record<string, unknown>; status: string; fechado_em: string | null; fechamento: Record<string, number> | null; plano_liberado_por: string | null; plano_liberado_em: string | null };
 }
 
-export async function incluirItem(i: { portal_id: string; mes: string; frente: Frente; tipo: "marco" | "tarefa"; texto: string; responsavel: string; prazo: string | null; criado_por: string; origem?: string }) {
-  const { data, error } = await sb().from("plano_mensal_itens").insert({ ...i, texto: i.texto.trim(), responsavel: i.responsavel.trim() || null }).select("id");
+export async function incluirItem(i: { portal_id: string; mes: string; frente: Frente; tipo: "marco" | "tarefa"; texto: string; responsavel: string; prazo: string | null; criado_por: string; origem?: string; loja?: string | null }) {
+  const { data, error } = await sb().from("plano_mensal_itens").insert({ ...i, loja: i.loja || null, texto: i.texto.trim(), responsavel: i.responsavel.trim() || null }).select("id");
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error("Não deu para incluir. Tente de novo.");
 }

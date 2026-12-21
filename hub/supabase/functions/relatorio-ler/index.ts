@@ -305,6 +305,21 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
   return { tipo: l.tipo, legivel: !naoServe, linhas };
 }
 
+// Relê só a lista de produtos de uma foto de estoque (do jeito de sempre: até 600, os de maior valor parado),
+// sem mudar os totais conferidos do relatório nem o registro da leitura. Uma leitura por arquivo.
+async function relerLista(admin: SupabaseClient, caminho: string) {
+  const { data: foto } = await admin.from("loja_estoque_foto").select("id, portal_id").eq("arquivo", caminho).maybeSingle();
+  if (!foto) return { erro: "foto de estoque não encontrada" };
+  const blocos = await blocosDoArquivo(admin, caminho);
+  if (typeof blocos === "string") return { erro: blocos };
+  const l = await ler(blocos, "relatório de estoque (só a lista de produtos)", false);
+  const rows = (l.estoque?.produtos ?? []).slice(0, MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto.id, portal_id: foto.portal_id, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null, marca: p.marca?.trim() || null, categoria: p.categoria?.trim() || null }));
+  if (!rows.length) return { erro: "o leitor não trouxe produtos" };
+  await admin.from("loja_estoque_posicao").delete().eq("foto_id", foto.id);
+  for (let i = 0; i < rows.length; i += 500) await admin.from("loja_estoque_posicao").insert(rows.slice(i, i + 500));
+  return { ok: true, linhas: rows.length };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   try {
@@ -319,6 +334,14 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}));
     const caminho = String(b?.caminho ?? "");
     if (!caminho) return json({ erro: "falta o caminho" }, 400);
+    if (b?.so_lista) {
+      if (doBanco && !b?.esperar) {
+        // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
+        EdgeRuntime.waitUntil(relerLista(admin, caminho).catch((e) => console.error("relatorio-ler lista", caminho, e)));
+        return json({ ok: true }, 202);
+      }
+      return json(await relerLista(admin, caminho));
+    }
     if (doBanco && !b?.esperar) {
       // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
       EdgeRuntime.waitUntil(processar(admin, caminho, !!b?.reler, /^\d{4}-\d{2}-\d{2}$/.test(String(b?.data ?? "")) ? String(b.data) : null, !!b?.fila).catch((e) => console.error("relatorio-ler", caminho, e)));

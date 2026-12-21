@@ -30,9 +30,13 @@ const tabelas = {
     { id: "f1", portal_id: P, loja: "Morena", data: ontem, valor_custo: 50505, valor_venda: null, pecas: 100, produtos: 1, arquivo: "f1", completa: true, partes_total: 0, partes_lidas: 0, partes_falhas: 0 },
     { id: "f2", portal_id: P, loja: "Men", data: ontem, valor_custo: 80808, valor_venda: null, pecas: 200, produtos: 1, arquivo: "f2", completa: true, partes_total: 0, partes_lidas: 0, partes_falhas: 0 },
   ],
-  loja_plano_mes: [{ id: "pl", portal_id: P, mes, status: "ok", dados: { base: null, crescimento: 20, canais: [{ canal: "Morena", faixas: [{ valor: 30000 }] }, { canal: "Men", faixas: [{ valor: 60000 }] }], metas: {}, acoes: [], datas: [], semanas: [] } }],
+  loja_plano_mes: [{ id: "pl", portal_id: P, mes, status: "ok", plano_liberado_em: new Date().toISOString(), dados: { base: null, crescimento: 20, canais: [{ canal: "Morena", faixas: [{ valor: 30000 }] }, { canal: "Men", faixas: [{ valor: 60000 }] }], metas: {}, acoes: [], datas: [], semanas: [] } }],
 };
-const PAGINAS = ["/inicio/", "/mural/", "/gestao/caixa/", "/envios/", "/gestao/resultado/", "/estoque/", "/pessoas/", "/time/", "/clientes/", "/leitura/", "/meu-dia/", "/ciclo/"];
+tabelas.plano_mensal_itens = [
+  { id: "pm1", portal_id: P, mes, frente: "estoque", tipo: "tarefa", texto: "Tarefa da Brunilda", responsavel: null, prazo: null, ordem: 1, status: "aberto", origem: "manual", vindo_do_plano_anterior: false, veio_de: null, bloco_2026: null, decisao_obs: null, feito_em: null, loja: "Men" },
+  { id: "pm2", portal_id: P, mes, frente: "estoque", tipo: "tarefa", texto: "Tarefa da Anabela", responsavel: null, prazo: null, ordem: 2, status: "aberto", origem: "manual", vindo_do_plano_anterior: false, veio_de: null, bloco_2026: null, decisao_obs: null, feito_em: null, loja: "Morena" },
+];
+const PAGINAS = ["/inicio/", "/mural/", "/gestao/caixa/", "/envios/", "/gestao/resultado/", "/estoque/", "/pessoas/", "/time/", "/clientes/", "/leitura/", "/meu-dia/", "/ciclo/", "/plano-mensal/"];
 const OUTRA = { Morena: { nomes: ["Brunilda"], numeros: ["7.777", "80.808"] }, Men: { nomes: ["Anabela"], numeros: ["1.111", "50.505"] } };
 for (const loja of ["Morena", "Men"]) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 1600 } });

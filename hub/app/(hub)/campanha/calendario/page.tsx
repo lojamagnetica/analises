@@ -1,6 +1,6 @@
 "use client";
 
-// Calendário magnético (Vendas): um tipo de campanha por mês, a data, a ideia, a data forte (âncora) e o filtro da marca.
+// Calendário anual de Ações estratégicas (Vendas): um tipo de campanha por mês, a data, a ideia, a data forte (âncora) e o filtro da marca.
 // O resumo do ano mostra a mistura dos tipos e os pontos de atenção. De cada mês, "Planejar esta campanha" abre o Planejador.
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
@@ -42,7 +42,7 @@ export default function CalendarioMagnetico() {
 
   return (
     <>
-      <Titulo titulo="Calendário magnético" sub="Escolha um tipo de campanha para cada mês, passe a ideia pelo filtro da sua marca e confira se o ano ficou equilibrado. Tudo fica salvo aqui no Hub." />
+      <Titulo titulo="Calendário anual de Ações estratégicas" sub="Escolha um tipo de campanha para cada mês, passe a ideia pelo filtro da sua marca e confira se o ano ficou equilibrado. Tudo fica salvo aqui no Hub." />
 
       <div className="linha entre mb" style={{ gap: 10, flexWrap: "wrap" }}>
         <div className="chips">
@@ -50,6 +50,9 @@ export default function CalendarioMagnetico() {
         </div>
         <span className="linha" style={{ gap: 10 }}>
           <small className="mudo" role="status">{status}</small>
+          {/* As datas comemorativas moram aqui (mapa final, G1): as artes prontas delas abrem no Montador de datas. */}
+          <Link className="btn s peq" href="/conteudo/avisos">Artes das datas comemorativas</Link>
+          <Link className="btn s peq" href="/campanha/planejar">Construir uma campanha</Link>
           <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Apagar tudo o que está no calendário de ${ano} e começar do zero?`))) mudar(calendarioVazio(ano)); }}>Recomeçar</button>
         </span>
       </div>

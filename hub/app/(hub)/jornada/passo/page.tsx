@@ -11,7 +11,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 const ATALHO: Record<number, [string, string]> = {
   3: ["/plano", "Abrir o Plano de Ação"],
   4: ["/cursos", "Abrir cursos e gravações"],
-  5: ["/planeje", "Abrir o PLANEJE AQUI"],
+  5: ["/planeje", "Abrir o Plano do mês"],
   6: ["/reunioes", "Ver as reuniões"],
 };
 

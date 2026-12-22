@@ -33,7 +33,7 @@ export default function Reunioes() {
 
   return (
     <>
-      <Titulo titulo="Suas reuniões" sub="Aqui ficam as suas reuniões individuais. A reunião marcada aparece aqui na hora, com o link para entrar. Depois de cada encontro, a equipe publica o resumo (o que trouxemos da análise, as correções pendentes e os direcionamentos) e o link da gravação." />
+      <Titulo titulo="Reuniões e combinados" sub="Aqui ficam as suas reuniões individuais. A reunião marcada aparece aqui na hora, com o link para entrar. Depois de cada encontro, a equipe publica o resumo (o que trouxemos da análise, as correções pendentes e os direcionamentos) e o link da gravação." />
       {portal.tipo === "Mentoria" && <EncontroGrupo />}
 
       <div className="secao">Próximos encontros</div>

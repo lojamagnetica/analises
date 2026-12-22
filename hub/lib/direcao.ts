@@ -23,6 +23,7 @@ import { buscarAtalhosVistos } from "@/lib/atalho-visto";
 import { chaveDoAtalho, maisRecente, lerVisto, temNovidade } from "@/lib/atalho-novo";
 import { ativoPara, buscarAbertosDoMes, buscarConfig, itensDaSemana, planoMontado } from "@/lib/plano-mensal";
 import { curvaDoMes, filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type Pend } from "@/lib/direcao-calculo";
+import { portaPeloTexto } from "@/lib/mapa-final";
 
 const sb = () => supabaseBrowser();
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -100,7 +101,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
         relatorios.push({ titulo: ob.titulo + sufixo, prazo: ob.prazo, detalhe: ob.detalhe });
     }
   }
-  for (const r of relatorios) lista.push({ chave: `rel_${r.titulo}_${r.prazo}`, tipo: "relatorio", prazo: r.prazo, texto: `Enviar: ${r.titulo}`, ...(r.detalhe ? { detalhe: r.detalhe } : {}), href: "/envios", botao: "Enviar" });
+  for (const r of relatorios) lista.push({ chave: `rel_${r.titulo}_${r.prazo}`, tipo: "relatorio", prazo: r.prazo, texto: `Enviar: ${r.titulo}`, ...(r.detalhe ? { detalhe: r.detalhe } : {}), href: portaPeloTexto(r.titulo), botao: "Enviar" });
   // Combinados da loja (abertos), com o prazo combinado.
   for (const c of combinados.filter((x) => x.quem === "loja" && x.status === "aberto")) {
     const link = (c as { link?: string | null }).link;

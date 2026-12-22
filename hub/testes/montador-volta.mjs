@@ -46,9 +46,13 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   const banco = await simular(page, { tabelas: t, rpc });
   await page.goto(`${BASE}/conteudo/montador/?post=p1`);
   await page.getByText("Montando o post de").waitFor({ timeout: 20000 });
+  // A biblioteca carrega depois do aviso do post: espera o filtro "Do post" aparecer.
+  await page.getByText(/Do post:/).first().waitFor({ timeout: 20000 });
+  await page.getByRole("button", { name: "Abrir o modelo Depoimento da cliente" }).waitFor({ timeout: 20000 });
   const txt = await page.locator("main").innerText();
   ok(/Montador de conteúdo/.test(txt), "o título é Montador de conteúdo");
   ok(/Editar minha marca/.test(txt), "a Marca está no cabeçalho do Montador");
+  if (!/Do post: Conectar \(Prova\)/.test(txt)) console.log((txt.match(/Do post[^\n]*/) ?? ["(sem chip)"])[0]);
   ok(/Do post: Conectar \(Prova\)/.test(txt), "a biblioteca vem filtrada pelo objetivo do post");
   ok(await page.getByRole("button", { name: "Abrir o modelo Depoimento da cliente" }).count() === 1
     && await page.getByRole("button", { name: "Abrir o modelo Look do dia" }).count() === 0, "Conectar mostra só os modelos de prova");

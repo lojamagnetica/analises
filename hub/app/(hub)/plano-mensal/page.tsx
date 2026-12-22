@@ -63,7 +63,7 @@ function PlanoMensal() {
   // A loja só vê o plano depois que a Claudia monta e libera pelo checklist (área no mapa de estados).
   if (!dados.montado) return (
     <>
-      <Titulo titulo={`Plano Mensal — ${nomeMes(mes)}`} aba="Plano Mensal" sub="O plano do mês da sua loja: o foco, a meta, e os marcos e tarefas de cada frente." />
+      <Titulo titulo={`Plano do mês — ${nomeMes(mes)}`} aba="Plano do mês" sub="O plano do mês da sua loja: o foco, a meta, e os marcos e tarefas de cada frente." />
       <div className="card">
         <p style={{ marginTop: 0 }}><b>O seu Plano Mensal está sendo montado pela equipe.</b> Assim que ele estiver pronto, aparece aqui e na sua lista da semana no Início.</p>
         <Link className="btn s peq" href="/plano-mensal/historico">Ver o Plano 2026 (histórico)</Link>
@@ -73,7 +73,7 @@ function PlanoMensal() {
 
   return (
     <>
-      <Titulo titulo={`Plano Mensal — ${nomeMes(mes)}${loja ? ` · ${loja}` : ""}`} aba="Plano Mensal"
+      <Titulo titulo={`Plano do mês — ${nomeMes(mes)}${loja ? ` · ${loja}` : ""}`} aba="Plano do mês"
         sub="O plano do mês da sua loja: o foco, a meta, e os marcos e tarefas de cada frente. É daqui que sai a sua lista da semana no Início." />
       <div className="linha entre mb" style={{ gap: 8, flexWrap: "wrap" }}>
         <div className="linha" style={{ gap: 6 }}>

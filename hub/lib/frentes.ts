@@ -110,7 +110,7 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: "parcial",
       numero: null, frase: `O relatório de estoque chegou e está sendo lido: ${fraseEmLeitura(fotosE.emLeitura)}. O número aparece quando a última parte for lida.`,
     } : {
-      frente: "estoque", titulo: "Estoque", link: "/envios", fonte: fontes.estoque, estado: fontes.estoque.estado === "automatico" ? "sem_fonte" : fontes.estoque.estado,
+      frente: "estoque", titulo: "Estoque", link: "/estoque-compras/relatorios#relatorios", fonte: fontes.estoque, estado: fontes.estoque.estado === "automatico" ? "sem_fonte" : fontes.estoque.estado,
       numero: null, frase: "Para esta frente funcionar, falta o relatório de estoque da semana (ou o valor total do estoque, à mão).",
     });
   }
@@ -130,7 +130,7 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
       frente: "crediario", titulo: "Crediário", link: "/clientes", fonte: fontes.crediario, estado: "manual", manual: true,
       numero: moeda(Number(ult.valor)), frase: `A receber, dado à mão na semana de ${ult.semana.split("-").reverse().join("/")}.${regra}`,
     } : {
-      frente: "crediario", titulo: "Crediário", link: "/envios", fonte: fontes.crediario, estado: fontes.crediario.estado === "automatico" ? "sem_fonte" : fontes.crediario.estado,
+      frente: "crediario", titulo: "Crediário", link: "/clientes/crediario#relatorios", fonte: fontes.crediario, estado: fontes.crediario.estado === "automatico" ? "sem_fonte" : fontes.crediario.estado,
       numero: null, frase: `Para esta frente funcionar, falta o relatório de contas a receber da semana (ou o total a receber, à mão).${regra}`,
     });
   }
@@ -173,7 +173,7 @@ async function enviosDeEstoque(portalId: string, loja: string, lojas: string[]):
     if (f && f.completa) return { nome, em: a.em, estado: "gerada" as const, texto: `Foto gerada: estoque de ${dm(f.data)}${f.valor_custo != null || f.valor_venda != null ? `, ${doisPrecos(f.valor_custo != null ? Number(f.valor_custo) : null, f.valor_venda != null ? Number(f.valor_venda) : null, moeda).replace("Preço de custo", "preço de custo")}` : ""}${f.pecas != null ? `, ${Number(f.pecas).toLocaleString("pt-BR")} peças` : ""}.` };
     if (f && !f.completa) return { nome, em: a.em, estado: f.partes_falhas ? "falhou" as const : "lendo" as const, texto: f.partes_falhas ? `${f.partes_falhas} parte(s) não abriram: a equipe vai pedir o arquivo de novo.` : `Em leitura: ${f.partes_lidas} de ${f.partes_total} partes.` };
     if (!x || /^(fila|corte):/.test(x.motivo ?? "")) return { nome, em: a.em, estado: x ? "lendo" as const : "recebido" as const, texto: x ? "Em leitura: o Hub está lendo os números." : "Recebido: a leitura começa em instantes." };
-    if (!x.legivel) return { nome, em: a.em, estado: "falhou" as const, texto: `Não deu para ler: ${x.motivo ?? "mande de novo nos Envios"}` };
+    if (!x.legivel) return { nome, em: a.em, estado: "falhou" as const, texto: `Não deu para ler: ${x.motivo ?? "mande de novo na área dele"}` };
     return { nome, em: a.em, estado: "gerada" as const, texto: x.motivo ?? "Lido." };
   });
 }

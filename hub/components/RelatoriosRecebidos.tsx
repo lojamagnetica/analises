@@ -45,7 +45,7 @@ export function RelatoriosRecebidos({ portalId, lojas = [], tipos, aoMudar }: { 
       const [situacao, estado]: [string, Linha["estado"]] = !x
         ? (a.slot === "vendas_12m" || a.slot === "vendas_24m" || a.slot === "faturamento" ? ["Guardado: a equipe usa no Diagnóstico e na análise", "feito"] : ["Recebido: o Hub vai ler os números", "andamento"])
         : /^(fila|corte):/.test(x.motivo ?? "") ? ["Na fila: o Hub está lendo os números", "andamento"]
-        : !x.legivel ? [`Não deu para ler: ${x.motivo ?? "mande de novo nos Envios"}`, "erro"]
+        : !x.legivel ? [`Não deu para ler: ${x.motivo ?? "mande de novo na área dele"}`, "erro"]
         : [`Lido e usado na análise${x.motivo ? `: ${x.motivo}` : ""}`, "feito"];
       return { ...a, titulo: TITULO[a.slot] ?? a.slot, situacao, estado };
     });
@@ -57,15 +57,15 @@ export function RelatoriosRecebidos({ portalId, lojas = [], tipos, aoMudar }: { 
     <div className="card mb card-borda" style={{ ["--c" as string]: "var(--red)", maxWidth: 720 }}>
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
         <h2 style={{ margin: 0 }}>Os relatórios que o Hub já recebeu</h2>
-        <Link className="btn p peq" href="/envios#relatorios">Subir ou trocar nos Envios</Link>
+        <Link className="btn p peq" href={tipos?.some((t) => /estoque/.test(t)) ? "/estoque-compras/relatorios#relatorios" : "/gestao/semana#relatorios"}>Subir ou trocar</Link>
       </div>
-      <p className="ajuda" style={{ margin: "4px 0 8px" }}>Todo relatório sobe num lugar só: os Envios da loja. O mesmo arquivo alimenta a análise, a semana da loja e a visão da equipe. Aqui você vê o que já entrou e o que o Hub fez com ele.</p>
+      <p className="ajuda" style={{ margin: "4px 0 8px" }}>Todo relatório sobe num lugar só, na área dona do dado: venda no Caixa, estoque em Estoque e Compras, crediário e clientes em Clientes. O mesmo arquivo alimenta a análise, a semana da loja e a visão da equipe. Aqui você vê o que já entrou e o que o Hub fez com ele.</p>
       {!dados ? <p className="mudo">Carregando…</p> : !dados.length ? (
-        <p className="mudo">Nenhum relatório recebido ainda. Suba nos Envios da loja ou, sem sistema, responda as perguntas abaixo com o que souber.</p>
+        <p className="mudo">Nenhum relatório recebido ainda. Suba na área dele (venda no Caixa, estoque em Estoque e Compras, crediário e clientes em Clientes) ou, sem sistema, responda as perguntas abaixo com o que souber.</p>
       ) : dados.map((a) => (
         <div key={a.caminho} style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
           <div className="linha entre" style={{ gap: 8, alignItems: "flex-start" }}>
-            <span style={{ minWidth: 0 }}><b>{a.titulo}</b>{a.loja ? ` · ${exibirLoja(a.loja)}` : lojas.length > 1 ? " · sem loja (subido fora dos Envios)" : ""}<br /><small className="mudo" style={{ overflowWrap: "anywhere" }}>{a.nome} · recebido em {dataCurta(a.em)}</small></span>
+            <span style={{ minWidth: 0 }}><b>{a.titulo}</b>{a.loja ? ` · ${exibirLoja(a.loja)}` : lojas.length > 1 ? " · sem loja (subido fora das áreas)" : ""}<br /><small className="mudo" style={{ overflowWrap: "anywhere" }}>{a.nome} · recebido em {dataCurta(a.em)}</small></span>
             <span className={`selo ${a.estado}`}>{a.estado === "feito" ? "usado" : a.estado === "erro" ? "não lido" : "lendo"}</span>
           </div>
           <small className="mudo">{a.situacao.length > 220 ? `${a.situacao.slice(0, 220)}…` : a.situacao}</small>

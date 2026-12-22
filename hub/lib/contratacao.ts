@@ -237,7 +237,7 @@ export const FASES_ONBOARDING: { id: string; titulo: string; ate: number; itens:
     { id: "d1a", t: "Receber pessoalmente (dona ou gerente)", d: "Nunca \"se vira aí\". É o primeiro dia que define a visão que a pessoa vai ter da empresa." },
     { id: "d1b", t: "Apresentar a história, a cultura e os valores da loja", d: "Use o roteiro abaixo com a página Nossa história.", historia: true },
     { id: "d1c", t: "Explicar as regras do dia a dia", d: "Horários, uniforme e apresentação, uso do celular, a quem pedir ajuda." },
-    { id: "d1d", t: "Estudar as marcas, linhas e produtos", d: "Mande o link de estudo: a história da loja e o Guia das marcas, para ler no celular.", estudo: true },
+    { id: "d1d", t: "Estudar as marcas, linhas e produtos", d: "Mande o link de estudo: a história da loja, para ler no celular.", estudo: true },
     { id: "d1e", t: "Fechar o dia: \"o que você entendeu da nossa loja?\"" },
   ] },
   { id: "d23", titulo: "Dias 2 e 3 · Conhecer na prática", ate: 2, itens: [

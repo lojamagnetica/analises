@@ -210,7 +210,7 @@ export default function Semana() {
     ]);
     const ids = (la.data ?? []).map((x) => x.acao_id as string);
     const acoes = ids.length ? (await sb.from("acoes").select("id, titulo, venda_inicio, data_acao").in("id", ids)).data ?? [] : [];
-    // As ações do plano do mês (PLANEJE AQUI) também ganham stories de espera.
+    // As ações do plano do mês (Plano do mês) também ganham stories de espera.
     const doPlano = planos.flatMap((pl) => (pl.dados.acoes ?? []).filter((x) => x.titulo && x.inicio && !(x.acao_id && ids.includes(x.acao_id))).map((x) => ({ titulo: x.titulo, data: x.inicio })));
     return { ...c, planos, datas: (datas.data ?? []) as { mes: number; dia: number | null; titulo: string }[], lancamentos: [...acoes.map((x) => ({ titulo: x.titulo as string, data: (x.venda_inicio ?? x.data_acao) as string })), ...doPlano] };
   }, [portal.id, comoLoja, lojaFoco]);

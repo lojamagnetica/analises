@@ -166,7 +166,7 @@ export const PASSO_DA_AREA: Record<string, { href: string; botao: string }> = {
   gestao: { href: "/gestao/caixa", botao: "Abrir o Fechamento de caixa" },
   clientes: { href: "/gestao/caixa", botao: "Abrir o Fechamento de caixa" },
   pessoas: { href: "/pessoas", botao: "Cadastrar o time" },
-  estoque: { href: "/envios", botao: "Mandar o estoque" },
+  estoque: { href: "/estoque-compras/relatorios#relatorios", botao: "Mandar o estoque" },
   marca: { href: "/marca", botao: "Abrir a Marca" },
   conteudo: { href: "/conteudo", botao: "Abrir o Conteúdo" },
 };

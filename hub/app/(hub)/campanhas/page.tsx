@@ -12,18 +12,25 @@ import { CampanhasMapa } from "@/components/CampanhaVitrine";
 
 export default function Campanhas() {
   const { portal, equipe } = usePortal();
-  useEffect(() => { document.title = "Campanhas · magnética.hub"; }, []);
+  useEffect(() => { document.title = "Campanha do mês · magnética.hub"; }, []);
   const { dados } = useDados(() => buscarCampanhas(portal.id), [portal.id]);
   if (dados === undefined) return <Carregando />;
   const lista = dados ?? [];
   const dia = hoje();
-  const agora = lista.filter((c) => c.preparo_desde <= dia && c.fim >= dia);
-  const proximas = lista.filter((c) => c.preparo_desde > dia);
+  // Status único (statusCampanha): campanha que já começou a vender está em "Agora", mesmo com o preparo marcado depois.
+  const agora = lista.filter((c) => (c.inicio <= dia || c.preparo_desde <= dia) && c.fim >= dia);
+  const proximas = lista.filter((c) => !agora.includes(c) && c.fim >= dia);
   const passadas = lista.filter((c) => c.fim < dia).reverse();
   return (
     <>
-      <Titulo titulo="Campanhas" voltar={{ href: "/inicio", rotulo: "Início" }}
+      <Titulo titulo="Campanha do mês" voltar={{ href: "/inicio", rotulo: "Início" }}
         sub="Cada campanha com o passo a passo e os materiais dela: o que imprimir, o que postar e o que mandar no grupo." />
+      {/* Construir a campanha (o Planejador) abre daqui e do Calendário anual; o Link da Bio, também daqui. */}
+      <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
+        <Link className="btn s peq" href="/campanha/calendario">Calendário anual de Ações estratégicas</Link>
+        <Link className="btn s peq" href="/campanha/planejar">Construir uma campanha</Link>
+        <Link className="btn s peq" href="/conteudo/bio">Link da Bio</Link>
+      </div>
       {lista.length > 0 && portal.area_campanhas && <CampanhasMapa lista={lista} hoje={dia} />}
       {!lista.length && <div className="card"><p className="mudo" style={{ margin: 0 }}>Nenhuma campanha ainda. Quando a Camilla liberar a primeira, ela aparece aqui.</p></div>}
       {agora.length > 0 && <><div className="secao">Agora</div>{agora.map((c) => <Cartao key={c.id} c={c} destaque equipe={equipe} />)}</>}

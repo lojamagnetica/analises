@@ -2,6 +2,7 @@
 // as frases das 4 frentes e a projeção do mês. Regra: nenhum número sem a frase do que ele significa e o botão do que fazer.
 // Rode com: node --experimental-strip-types lib/direcao-calculo.test.ts
 
+import { portaPeloTexto } from "./mapa-final.ts";
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -83,7 +84,7 @@ export function filaDoDia(e: EstadoDia): Acao[] {
       chave: "relatorio", urgente: rel.prazo <= e.hoje,
       titulo: `Enviar ${rel.titulo.toLowerCase()}${resto ? ` (e mais ${resto})` : ""}`,
       porque: `${rel.prazo < e.hoje ? `Venceu em ${ddmm(rel.prazo)}` : rel.prazo === e.hoje ? "Vence hoje" : `Vence ${ddmm(rel.prazo)}`}: ${rel.mensal ? "é com ele que a Camilla fecha a análise do mês que passou." : "é com ele que o Hub mostra o seu estoque e o seu crediário de verdade."}`,
-      href: "/envios", botao: "Enviar agora",
+      href: portaPeloTexto(rel.titulo), botao: "Enviar agora",
     });
   }
   // 3b) Plano Mensal: a tarefa do plano do mês que venceu (ou vence hoje).
@@ -151,7 +152,7 @@ export function frentesDoDia(e: EntradaFrentes): FrenteDia[] {
 function frenteEstoque(x: EntradaFrentes["estoque"]): FrenteDia {
   const base = { id: "estoque" as const, nome: "Estoque", href: "/estoque", botao: "Ver o estoque" };
   if (x.naoSeAplica) return { ...base, cor: "apagada", frase: "Esta frente não se aplica à sua loja." };
-  if (x.valor == null) return { ...base, cor: "apagada", frase: `Esta frente acende quando o relatório de estoque começar a subir. ${x.ativar}`, href: "/envios", botao: "Enviar o estoque" };
+  if (x.valor == null) return { ...base, cor: "apagada", frase: `Esta frente acende quando o relatório de estoque começar a subir. ${x.ativar}`, href: "/estoque-compras/relatorios#relatorios", botao: "Enviar o estoque" };
   const par = x.parados && x.parados.n ? ` Gire os ${plural(x.parados.n, "produto parado", "produtos parados")} (${brl(x.parados.soma)}) antes de comprar.` : " Gire o que está parado antes de comprar.";
   if (x.meses == null) return { ...base, cor: "apagada", frase: `${brl(x.valor)} em estoque. Os meses de venda aparecem quando a loja tiver um mês de caixa fechado no Hub.` };
   const cor: Cor = x.meses > 4.5 ? "vermelho" : x.meses > 3 ? "amarelo" : "verde";
@@ -178,7 +179,7 @@ function frenteClientes(x: EntradaFrentes["clientes"]): FrenteDia {
   const c = x.crediario;
   const temCred = !c.naoSeAplica && c.aReceber != null;
   if (!temCred && !x.chamar) {
-    if (!c.naoSeAplica && c.semFonte) return { ...base, cor: "apagada", frase: `Esta frente acende quando o relatório de crediário começar a subir. ${x.ativar}`, href: "/envios", botao: "Enviar o crediário" };
+    if (!c.naoSeAplica && c.semFonte) return { ...base, cor: "apagada", frase: `Esta frente acende quando o relatório de crediário começar a subir. ${x.ativar}`, href: "/clientes/crediario#relatorios", botao: "Enviar o crediário" };
     return { ...base, cor: "verde", frase: "Nenhuma cliente para chamar hoje. Aproveite para fazer o pós-venda de quem comprou ontem." };
   }
   const partes: string[] = [];

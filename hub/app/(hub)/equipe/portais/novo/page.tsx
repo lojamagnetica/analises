@@ -15,7 +15,7 @@ export default function NovoPortal() {
   const [criando, setCriando] = useState(false);
   return (
     <>
-      <Titulo voltar={{ href: "/equipe", rotulo: "Painel" }} titulo="Novo portal" sub="Cria o portal da loja com o Plano de ação do modelo, PLANEJE AQUI e Reuniões." />
+      <Titulo voltar={{ href: "/equipe", rotulo: "Painel" }} titulo="Novo portal" sub="Cria o portal da loja com o Plano de ação do modelo, Plano do mês e Reuniões." />
       <form
         className="card"
         style={{ maxWidth: 760 }}

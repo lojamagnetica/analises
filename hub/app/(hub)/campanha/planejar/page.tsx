@@ -40,7 +40,7 @@ export default function Planejador() {
   const [msg, setMsg] = useState("");
   const [erro, setErro] = useState("");
 
-  // Abre a campanha do link (?id=) ou uma nova, com o nome e o mês que vieram do Calendário magnético (?nome=&mes=).
+  // Abre a campanha do link (?id=) ou uma nova, com o nome e o mês que vieram do Calendário anual de Ações estratégicas (?nome=&mes=).
   useEffect(() => {
     if (!lista || p) return;
     const q = new URLSearchParams(window.location.search);
@@ -93,7 +93,7 @@ export default function Planejador() {
 
   return (
     <>
-      <Titulo titulo="Planejador de campanha" voltar={{ href: "/campanha/calendario", rotulo: "Calendário magnético" }}
+      <Titulo titulo="Construir a campanha" voltar={{ href: "/campanha/calendario", rotulo: "Calendário anual de Ações estratégicas" }}
         sub="Escolha o Dia D, quantos dias de antecipação e quanto tempo a oferta fica aberta. A régua e o quadro dos dias aparecem prontos, nas 3 fases da antecipação." />
 
       <div className="chips mb">

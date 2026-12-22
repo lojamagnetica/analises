@@ -6,7 +6,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { MESES_ABREV, hoje, moeda } from "@/lib/formato";
 import { MetasCanaisResumo } from "@/components/MetasCanais";
-import { metasDoCanal } from "@/lib/plano-mes";
+import { buscarPlano, metasDoCanal } from "@/lib/plano-mes";
 import Link from "next/link";
 import { buscarMeses, excluirMes, salvarMes, type SiteMes } from "@/lib/site";
 import { FLUXOS, atrasadoFluxo, buscarFluxo } from "@/lib/site-fluxos";
@@ -17,15 +17,20 @@ const nomeMes = (m: string) => `${MESES_ABREV[Number(m.slice(5, 7)) - 1]}/${m.sl
 /** Painel do site: os números de cada mês (da plataforma), com ticket, conversão e meta. */
 export default function PainelSite() {
   const { portal } = usePortal();
-  const { dados: tudo, recarregar } = useDados(async () => ({ meses: await buscarMeses(portal.id), metas: await metasDoCanal(portal.id, "Site"),
-    fluxos: Object.fromEntries(await Promise.all(["lead", "pedido", "carrinho", "troca"].map(async (t) => [t, await buscarFluxo(portal.id, t)] as const))) }), [portal.id]);
+  const { dados: tudo, recarregar } = useDados(async () => {
+    const meses = await buscarMeses(portal.id);
+    // A meta do site é a do Plano do mês de cada mês (canal Site): fonte única, ninguém digita meta aqui.
+    const planos = Object.fromEntries(await Promise.all(meses.map(async (x) => [x.mes, ((await buscarPlano(portal.id, x.mes).catch(() => null))?.dados.canais ?? []).find((c) => c.canal === "Site")?.faixas[0]?.valor || 0] as const)));
+    return { meses, planos, metas: await metasDoCanal(portal.id, "Site"),
+    fluxos: Object.fromEntries(await Promise.all(["lead", "pedido", "carrinho", "troca"].map(async (t) => [t, await buscarFluxo(portal.id, t)] as const))) };
+  }, [portal.id]);
   const [ed, setEd] = useState<Omit<SiteMes, "portal_id"> | null>(null);
   const [erro, setErro] = useState("");
   if (!tudo) return <Carregando />;
   const dados = tudo.meses;
   const metasMes = tudo.metas;
-  // Meta do site = a do Plano Mensal (canal Site) quando existe; o número lançado no mês só vale sem plano.
-  const metaDe = (x: SiteMes) => (metasMes && metasMes.mes === x.mes ? metasMes.canal.faixas[0]?.valor || Number(x.meta) : Number(x.meta));
+  // Meta do site = a do Plano do mês (canal Site) daquele mês. Sem plano, não há meta (meses antigos guardam o número antigo, só para ler).
+  const metaDe = (x: SiteMes) => tudo.planos[x.mes] || 0;
   const atual = hoje().slice(0, 7);
   const m = dados[0];
   const ant = dados[1];
@@ -56,10 +61,11 @@ export default function PainelSite() {
         <div className="card mb">
           <div className="grade g4" style={{ gap: "0 8px" }}>
             <label className="ajuda" style={{ display: "block" }}>Mês<input type="month" value={ed.mes} onChange={(e) => setEd(dados.find((x) => x.mes === e.target.value) ?? { ...vazio(e.target.value), meta: ed.meta })} /></label>
-            {([["faturamento", "Faturamento (R$)"], ["meta", "Meta (R$)"], ["pedidos", "Pedidos"], ["visitas", "Visitas"], ["clientes_novos", "Clientes novos"]] as [keyof SiteMes, string][]).map(([k, rot]) => (
+            {([["faturamento", "Faturamento (R$, declarado)"], ["pedidos", "Pedidos"], ["visitas", "Visitas"], ["clientes_novos", "Clientes novos"]] as [keyof SiteMes, string][]).map(([k, rot]) => (
               <label key={k} className="ajuda" style={{ display: "block" }}>{rot}<input type="number" min={0} value={Number(ed[k as keyof typeof ed]) || ""} onChange={(e) => setEd({ ...ed, [k]: Number(e.target.value) })} /></label>
             ))}
           </div>
+          <p className="ajuda" style={{ margin: "0 0 6px" }}>A meta do site vem do Plano do mês (canal Site). O faturamento é o declarado pela loja, da plataforma, enquanto a venda online não passa pelo caixa.</p>
           <label className="ajuda" style={{ display: "block" }}>O que aconteceu no mês (campanha, problema, novidade)<textarea rows={2} value={ed.obs} onChange={(e) => setEd({ ...ed, obs: e.target.value })} /></label>
           <div className="linha" style={{ gap: 8 }}>
             <button type="button" className="btn p peq" onClick={async () => { setErro(""); try { await salvarMes(portal.id, ed); setEd(null); recarregar(); } catch (e) { setErro((e as Error).message); } }}>Salvar</button>
@@ -88,7 +94,7 @@ export default function PainelSite() {
         <>
           <h3 style={{ margin: "0 0 8px" }}>{nomeMes(m.mes)}</h3>
           <div className="grade g4 mb">
-            <div className="kpi"><small>Faturamento{metaDe(m) ? ` · ${Math.round((Number(m.faturamento) / metaDe(m)) * 100)}% da meta` : ""}</small><b>{moeda(Number(m.faturamento))}</b><small className="mudo">{ant ? varia(Number(m.faturamento), Number(ant.faturamento)) : ""}</small></div>
+            <div className="kpi"><small>Faturamento (declarado){metaDe(m) ? ` · ${Math.round((Number(m.faturamento) / metaDe(m)) * 100)}% da meta do plano` : " · sem meta no plano"}</small><b>{moeda(Number(m.faturamento))}</b><small className="mudo">{ant ? varia(Number(m.faturamento), Number(ant.faturamento)) : ""}</small></div>
             <div className="kpi"><small>Pedidos</small><b>{m.pedidos}</b><small className="mudo">{ant ? varia(m.pedidos, ant.pedidos) : ""}</small></div>
             <div className="kpi"><small>Ticket médio</small><b>{moeda(ticket(m))}</b><small className="mudo">{ant ? varia(ticket(m), ticket(ant)) : ""}</small></div>
             <div className="kpi"><small>Conversão (pedidos ÷ visitas)</small><b>{m.visitas ? `${conv(m).toFixed(2).replace(".", ",")}%` : "—"}</b><small className="mudo">{m.clientes_novos} clientes novos</small></div>
@@ -102,7 +108,7 @@ export default function PainelSite() {
             <div key={x.mes} style={{ borderTop: "1px solid var(--line)", padding: "8px 0" }}>
               <div className="linha entre" style={{ gap: 8 }}>
                 <b>{nomeMes(x.mes)}</b>
-                <span>{moeda(Number(x.faturamento))} <small className="mudo">· {x.pedidos} pedidos · ticket {moeda(ticket(x))}</small></span>
+                <span>{moeda(Number(x.faturamento))} <small className="mudo">declarado · {x.pedidos} pedidos · ticket {moeda(ticket(x))}</small></span>
               </div>
               <div style={{ position: "relative", height: 8, background: "var(--soft)", borderRadius: 6, margin: "6px 0" }}>
                 <div style={{ width: `${(Number(x.faturamento) / maior) * 100}%`, height: "100%", background: "var(--red)", borderRadius: 6 }} />

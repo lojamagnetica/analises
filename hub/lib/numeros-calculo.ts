@@ -41,6 +41,13 @@ export function vendaMeta(caixa: { dia: string; faturamento: number }[], meta: n
     falta, porDia: falta != null ? falta / Math.max(1, diasRestantes) : null, diasRestantes,
   };
 }
+/** Sem caixa no mês: a venda vem da fonte única (venda_do_mes: relatório de vendas ou declarado) e a conta da meta segue igual. */
+export function comVendaDaFonte(vm: VendaMeta, valor: number): VendaMeta {
+  if (vm.vendido > 0 || !(valor > 0)) return vm;
+  const falta = vm.meta ? Math.max(0, vm.meta - valor) : null;
+  return { ...vm, vendido: valor, pct: vm.meta ? valor / vm.meta : null, noRitmo: vm.esperado == null ? null : valor >= vm.esperado * 0.97,
+    falta, porDia: falta != null ? falta / Math.max(1, vm.diasRestantes) : null };
+}
 /** A venda média por mês dos últimos meses fechados (para os meses de estoque). */
 export function mediaMensal(caixa: { dia: string; faturamento: number }[], hoje: string, meses = 3): number | null {
   const atual = hoje.slice(0, 7);

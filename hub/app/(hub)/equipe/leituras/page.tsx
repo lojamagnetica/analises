@@ -15,6 +15,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { buscarLeitura, despublicar, desfazerVeto, encaminharLeitura, liberarLeituras, montarRascunho, numerosDaLoja, publicarLeitura, semanaDaLeitura, vetarLeitura, type Leitura } from "@/lib/leitura";
 import { confirmar } from "@/components/Confirmar";
 import { exibirLoja } from "@/lib/nome-loja";
+import { NumerosPorLoja } from "@/components/LeituraDaSemana";
 
 type Loja = { id: string; loja: string; tipo: string; whatsapp: string | null; responsavel: string | null };
 type Linha = Pick<Leitura, "id" | "portal_id" | "publicada" | "texto" | "rascunho" | "tipo" | "falta" | "retida" | "vetada" | "vetada_motivo" | "acoes">;
@@ -161,6 +162,7 @@ function Editor({ loja, aoPublicar, nav, aoEntrar }: { loja: Loja; aoPublicar: (
           <div className="kpi"><small>Meta do mês</small><b>{n.meta ? moeda(n.meta) : "—"}</b>{n.meta ? <small className="mudo">{Math.round((n.noMes / n.meta) * 100)}% · o ritmo pede {ritmo}%</small> : null}</div>
         </div>
       )}
+      {n && <NumerosPorLoja n={n} />}
       {n?.informados?.obs && <div className="aviso mb"><b>A loja contou:</b> {n.informados.obs}</div>}
       {dados.rascunho?.rascunho?.para_camilla && <div className="aviso mb"><b>Para você conferir (do Hub):</b> {dados.rascunho.rascunho.para_camilla}</div>}
       <label className="rotulo">A sua visão e orientação</label>

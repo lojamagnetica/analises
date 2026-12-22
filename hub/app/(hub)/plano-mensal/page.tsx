@@ -9,8 +9,8 @@ import { Titulo } from "@/components/Titulo";
 import { avisar, confirmar } from "@/components/Confirmar";
 import { Carregando, useDados, useHub, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, moeda } from "@/lib/formato";
-import { buscarCaixa, mesValido, nomeMes, somar, somarMes } from "@/lib/caixa";
-import { metaDoPlano } from "@/lib/plano-mes";
+import { mesValido, nomeMes, somarMes } from "@/lib/caixa";
+import { metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
 import { buscarContratoFoco } from "@/lib/foco";
 import { buscarBaseDoMes } from "@/lib/plano-base";
 import { BlocosDoMes } from "@/components/BlocosDoMes";
@@ -42,7 +42,8 @@ function PlanoMensal() {
       buscarDecisoes(portal.id, mes, loja),
       buscarMesDoPlano(portal.id, mes),
       buscarContratoFoco(portal.id, loja).catch(() => null),
-      buscarCaixa(portal.id, mes).then((c) => (loja ? c.filter((x) => x.loja === loja) : c)).catch(() => []),
+      // Venda do mês: fonte única (venda_do_mes: caixa → relatório de vendas → declarado), da loja marcada.
+      vendaDoMes(portal.id, mes, loja).catch(() => null),
       equipe ? checklistDoMes(portal.id, mes).catch(() => []) : Promise.resolve([]),
       equipe ? Promise.resolve(true) : planoMontado(portal.id).catch(() => false),
       buscarBaseDoMes(portal.id, mes, loja),
@@ -53,7 +54,7 @@ function PlanoMensal() {
   }, [portal.id, mes, equipe, loja]);
   if (!dados) return <Carregando />;
   const meta = dados.linha?.dados ? metaDoPlano(dados.linha.dados, loja) : null;
-  const vendido = dados.caixa.length ? somar(dados.caixa as Parameters<typeof somar>[0]).faturamento : null;
+  const vendido = dados.caixa?.valor ?? null;
   const { frentes, semFrente } = porFrente(dados.itens);
   const fechado = !!dados.linha?.fechado_em;
   const soLeitura = passado || fechado;

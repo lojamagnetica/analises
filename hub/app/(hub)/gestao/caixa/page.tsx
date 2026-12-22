@@ -297,7 +297,7 @@ function FechamentoCaixa() {
       const antes = dados!.filter((x) => x.id !== id);
       const ate = antes.filter((x) => x.dia <= f.dia && x.dia.slice(0, 7) === f.dia.slice(0, 7) && (x.loja ?? "") === (loja ?? ""));
       const s = somar(ate);
-      setEnviar(linkWhats(salvo, { faturamento: s.faturamento + faturamento, dias: s.dias + 1, meta: f.dia.slice(0, 7) === mes ? tudo!.meta : null }));
+      setEnviar(linkWhats(salvo, { faturamento: s.faturamento + faturamento, dias: s.dias + 1, meta: f.dia.slice(0, 7) === mes ? (tudo!.planoDados ? metaDoPlano(tudo!.planoDados, loja ?? "") : tudo!.meta) : null }));
       setAviso(`Fechamento de ${dia(f.dia)} salvo.`);
       setF(novo(f.loja, f.soTotal));
       if (f.dia.slice(0, 7) !== mes) setMes(f.dia.slice(0, 7));

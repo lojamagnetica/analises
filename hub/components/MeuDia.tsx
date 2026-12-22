@@ -42,7 +42,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
   const destino = (a: { href: string; botao: string }) => (ocultos.includes(a.href.split("?")[0]) ? { href: "/plano", botao: "Ver o plano de ação" } : a);
   // O planner é de cada loja: com as lojas juntas, ele não aparece aqui.
   const lojaPlanner = lojas.length > 1 ? (loja || null) : "";
-  const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner), m: await buscarMetodo().catch(() => null), foto: await buscarFotoEstoque(portalId, loja).catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner, loja]);
+  const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner, loja), m: await buscarMetodo().catch(() => null), foto: await buscarFotoEstoque(portalId, loja).catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner, loja]);
   const [rotina, setRotina] = useState<Rotina | null>(null);
   const [plannerMarcado, setPlanner] = useState<Planner | null | undefined>(undefined);
   const [erro, setErro] = useState("");
@@ -138,6 +138,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
           <div className="card card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
             <small className="mudo">No mês · meta {moeda(p.meta)}</small>
             <div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{moeda(p.vendido)}</div>
+            {p.origem && <small className="mudo">Fonte: {p.origem}</small>}
             {(() => {
               const feito = Math.round((p.vendido / p.meta) * 100);
               const deveria = Math.round(p.esperado * 100);

@@ -138,8 +138,10 @@ export function filaDoDia(e: EstadoDia): Acao[] {
 export type Cor = "verde" | "amarelo" | "vermelho" | "apagada";
 export type FrenteDia = { id: "estoque" | "pessoas" | "clientes" | "conteudo"; nome: string; cor: Cor; frase: string; href: string; botao: string };
 
+/** Parados da mesma conta de Estoque e do Plano (parados() sobre a foto vigente): as categorias que mais seguram dinheiro. */
+export type ParadosDoDia = { n: number; soma: number; parcial?: boolean; categorias?: { categoria: string; valor: number; dias: number | null }[] };
 export type EntradaFrentes = {
-  estoque: { semFonte: boolean; naoSeAplica: boolean; valor: number | null; meses: number | null; parados: { n: number; soma: number } | null; ativar: string };
+  estoque: { semFonte: boolean; naoSeAplica: boolean; valor: number | null; meses: number | null; parados: ParadosDoDia | null; ativar: string };
   pessoas: { solo: boolean; vendedoras: { nome: string; problema: string; faltaRitmo: number | null; vendas: number }[]; carteira?: string | null };
   clientes: { crediario: { semFonte: boolean; naoSeAplica: boolean; vencido: number | null; aReceber: number | null; emAtraso: number | null } ; chamar: number; ativar: string };
   conteudo: { planejados: number; publicados: number; campanha: string | null };
@@ -153,8 +155,12 @@ function frenteEstoque(x: EntradaFrentes["estoque"]): FrenteDia {
   const base = { id: "estoque" as const, nome: "Estoque", href: "/estoque", botao: "Ver o estoque" };
   if (x.naoSeAplica) return { ...base, cor: "apagada", frase: "Esta frente não se aplica à sua loja." };
   if (x.valor == null) return { ...base, cor: "apagada", frase: `Esta frente acende quando o relatório de estoque começar a subir. ${x.ativar}`, href: "/estoque-compras/relatorios#relatorios", botao: "Enviar o estoque" };
-  const par = x.parados && x.parados.n ? ` Gire os ${plural(x.parados.n, "produto parado", "produtos parados")} (${brl(x.parados.soma)}) antes de comprar.` : " Gire o que está parado antes de comprar.";
-  if (x.meses == null) return { ...base, cor: "apagada", frase: `${brl(x.valor)} em estoque. Os meses de venda aparecem quando a loja tiver um mês de caixa fechado no Hub.` };
+  // As 3 categorias que mais seguram dinheiro parado (com o tempo parado). Análise parcial nunca esconde: diz que é parcial.
+  const cats = (x.parados?.categorias ?? []).slice(0, 3).map((c) => `${c.categoria} (${brl(c.valor)}${c.dias != null ? `, ${c.dias} dias` : ""})`);
+  const par = x.parados && x.parados.n
+    ? ` Gire os ${plural(x.parados.n, "produto parado", "produtos parados")} (${brl(x.parados.soma)}) antes de comprar${cats.length ? `: ${cats.join(", ")}` : ""}.${x.parados.parcial ? " Análise parcial." : ""}`
+    : " Gire o que está parado antes de comprar.";
+  if (x.meses == null) return { ...base, cor: "apagada", frase: `${brl(x.valor)} em estoque. Os meses de venda aparecem quando a loja tiver um mês de caixa fechado no Hub.${x.parados?.n ? par : ""}` };
   const cor: Cor = x.meses > 4.5 ? "vermelho" : x.meses > 3 ? "amarelo" : "verde";
   return { ...base, cor, frase: `${brl(x.valor)} = ${meses(x.meses)} ${x.meses >= 1.5 ? "meses" : "mês"} de venda.${cor === "verde" ? " Estoque na medida: siga comprando pelo que mais vende." : par}` };
 }

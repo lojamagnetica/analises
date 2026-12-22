@@ -12,7 +12,7 @@ import { dia, hoje, moeda } from "@/lib/formato";
 import { preencher, trechos, variaveisDaLoja } from "@/lib/scripts";
 import {
   ROTULO_TIPO, TIPOS_MATERIAL, ativarAcao, buscarAcao, concluirAcao, dataDaEtapa, diasDeVenda, etapaAtual, lancarVenda,
-  marcarTarefa, metaSugerida, placar, situacao, type Acao, type LojaAcao, vendaExcluir } from "@/lib/acoes-mes";
+  marcarTarefa, metaSugerida, placar, statusCampanha, type Acao, type LojaAcao, vendaExcluir } from "@/lib/acoes-mes";
 import { Excluir } from "@/components/Excluir";
 
 function Ativar({ acao, loja, aoSalvar }: { acao: Acao; loja: LojaAcao | null; aoSalvar: (d: Parameters<typeof ativarAcao>[2]) => Promise<void> }) {
@@ -68,7 +68,7 @@ function Acao() {
   const { acao, etapas, materiais, loja, vendas } = dados;
   if (!acao) return <div className="card">Ação não encontrada.</div>;
   const vars = variaveisDaLoja(pers.get(2)?.respostas, portal.loja);
-  const s = situacao(acao);
+  const s = (loja as { concluida?: boolean } | null)?.concluida ? { texto: "encerrada", classe: "espera" } : statusCampanha(acao, !!loja);
   const atual = etapaAtual(acao, etapas);
   const totalTarefas = etapas.reduce((n, e) => n + e.tarefas.length, 0);
   const p = placar(loja, vendas);

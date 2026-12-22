@@ -2,6 +2,7 @@
 
 // Campanhas (piloto): todas as campanhas da loja num lugar só. Cada uma abre a campanha (Antes e Semanas) e os materiais dela.
 import Link from "next/link";
+import { statusCampanha } from "@/lib/acoes-mes";
 import { useEffect } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
@@ -43,7 +44,7 @@ function Cartao({ c, destaque, equipe }: { c: Campanha; destaque?: boolean; equi
         </div>
         <span className="linha" style={{ gap: 6 }}>
           {equipe && c.status === "rascunho" && <span className="selo espera">rascunho</span>}
-          {destaque && <span className="selo andamento">agora</span>}
+          {(() => { const st = statusCampanha(c, c.status === "liberada" || equipe); return <span className={`selo ${st.classe}`}>{st.texto}</span>; })()}
         </span>
       </div>
       {c.chamada && <p style={{ margin: "8px 0 0", fontSize: "var(--fs-texto-p)" }}>{c.chamada}</p>}

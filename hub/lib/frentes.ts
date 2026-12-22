@@ -7,7 +7,7 @@ import { hoje, moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
-import { detalheCobre, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+import { diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
 const sb = () => supabaseBrowser();
 const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -91,11 +91,12 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
     const lendo = fotosE.emLeitura.length ? ` ${fraseEmLeitura(fotosE.emLeitura)}.` : "";
     const fotoIds = fotosE.fotos[0]?.ids ?? [];
     let parTxt = "";
-    if (fotoIds.length && itens.data?.length && detalheCobre(itens.data as ItemVendido[], hj, 60)) {
-      const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").in("foto_id", fotoIds);
-      const p = parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, 60, fotosE.fotos[0]?.pecas ?? null);
+    // Parado se mede na janela de vendas por produto que o Hub tem (até 60 dias); abaixo disso, análise parcial.
+    if (fotoIds.length && itens.data?.length) {
+      const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada, categoria").in("foto_id", fotoIds);
+      const p = parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, diasDeVendas(itens.data as ItemVendido[], hj), fotosE.fotos[0]?.pecas ?? null);
       // Sem a lista inteira lida, a frase diz que é análise parcial e quanto das peças foi lido.
-      if (p.produtosLidos > 0 && p.lista.length) parTxt = ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}${p.parcial ? ` (análise parcial: ${Math.round(p.cobertura * 100)}% das peças lidas)` : ""}.`;
+      if (p.produtosLidos > 0 && p.lista.length) parTxt = ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}${p.parcial || p.parcialDias ? ` (análise parcial: ${[p.parcial ? `${Math.round(p.cobertura * 100)}% das peças lidas` : "", p.parcialDias ? `${p.diasVendas} de 60 dias de vendas por produto` : ""].filter(Boolean).join(", ")})` : ""}.`;
     }
     cards.push(est.valor != null ? {
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: fontes.estoque.estado === "sem_fonte" ? "automatico" : fontes.estoque.estado,
@@ -204,9 +205,9 @@ export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhid
   const resumo = resumoEstoque(lista, venda.media);
   const vendidos = (itens.data ?? []) as ItemVendido[];
   let par: ReturnType<typeof parados> | null = null;
-  if (lista[0] && vendidos.length && detalheCobre(vendidos, hj, 60)) {
-    const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").in("foto_id", lista[0].ids);
-    par = parados((pos ?? []) as Posicao[], vendidos, hj, 60, lista[0].pecas ?? null);
+  if (lista[0] && vendidos.length) {
+    const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada, categoria").in("foto_id", lista[0].ids);
+    par = parados((pos ?? []) as Posicao[], vendidos, hj, diasDeVendas(vendidos, hj), lista[0].pecas ?? null);
   }
   return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, foto: lista[0] ?? null, emLeitura: corte > 0 ? [] : fotos.emLeitura, manual: manual[0] ?? null, media: venda.media, parados: par, temDetalhe: vendidos.length > 0,
     historico, vendoAnterior: corte > 0, envios, porLojaPede: daLoja == null };

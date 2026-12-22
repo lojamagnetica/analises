@@ -12,10 +12,28 @@ import { buscarEstoqueDetalhe } from "@/lib/frentes";
 import { doisPrecos, fraseEmLeitura } from "@/lib/numeros-calculo";
 
 /** A regra escrita embaixo da análise: parcial (com o % das peças lidas) ou completa. */
-export function RegraDaLeitura({ parcial, cobertura }: { parcial: boolean; cobertura: number }) {
-  return parcial
-    ? <p className="aviso" style={{ margin: "6px 0 0" }}><b>Análise parcial:</b> feita com os produtos de maior valor parado lidos do relatório, {Math.round(cobertura * 100)}% das peças do estoque. O restante da lista não entrou nesta conta.</p>
-    : <p className="ajuda" style={{ margin: "6px 0 0" }}>Análise completa: a lista inteira do estoque foi lida.</p>;
+export function RegraDaLeitura({ parcial, cobertura, diasVendas }: { parcial: boolean; cobertura: number; diasVendas?: number }) {
+  const poucosDias = diasVendas != null && diasVendas < 60;
+  if (!parcial && !poucosDias) return <p className="ajuda" style={{ margin: "6px 0 0" }}>Análise completa: a lista inteira do estoque foi lida{diasVendas != null ? " e as vendas por produto cobrem 60 dias" : ""}.</p>;
+  const partes = [parcial ? `feita com os produtos de maior valor parado lidos do relatório, ${Math.round(cobertura * 100)}% das peças do estoque` : "",
+    poucosDias ? `parado medido em ${diasVendas} dias de vendas por produto (o completo usa 60 dias)` : ""].filter(Boolean);
+  return <p className="aviso" style={{ margin: "6px 0 0" }}><b>Análise parcial:</b> {partes.join("; ")}.{parcial ? " O restante da lista não entrou nesta conta." : ""}</p>;
+}
+
+/** Parados por categoria (mesma conta e mesma foto do Diagnóstico, do Estoque e do Plano Mensal). */
+export function ParadosPorCategoria({ grupos }: { grupos: { categoria: string; produtos: number; pecas: number; custo: number | null; venda: number | null; diasParado: number | null }[] }) {
+  if (!grupos.length) return null;
+  return (
+    <div className="tabela-wrap mt">
+      <table className="tabela">
+        <thead><tr><th>Categoria</th><th>Peças</th><th>Preço de custo</th><th>Preço de venda</th><th>Tempo parado</th></tr></thead>
+        <tbody>{grupos.slice(0, 12).map((g) => (
+          <tr key={g.categoria}><td>{g.categoria}</td><td>{g.pecas.toLocaleString("pt-BR")}</td><td>{g.custo != null ? moeda(g.custo) : "—"}</td><td>{g.venda != null ? moeda(g.venda) : "—"}</td>
+            <td>{g.diasParado != null ? `${g.diasParado} dias desde a entrada` : "sem data de entrada no relatório"}</td></tr>
+        ))}</tbody>
+      </table>
+    </div>
+  );
 }
 
 // Variação desde a foto anterior, nos dois preços.
@@ -115,7 +133,8 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
             <>
               <p className="frente-frase">{d.parados.lista.length} {d.parados.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} {doisPrecos(d.parados.somaCusto, d.parados.somaVenda, moeda).replace("Preço de custo", "preço de custo")}.</p>
               <ol className="lista-curta">{d.parados.lista.slice(0, 8).map((p) => <li key={p.produto + (p.codigo ?? "")}>{p.produto} <small className="mudo">· {p.quantidade} un. · {moeda(p.valor)}</small></li>)}</ol>
-              <RegraDaLeitura parcial={d.parados.parcial} cobertura={d.parados.cobertura} />
+              <ParadosPorCategoria grupos={d.parados.porCategoria} />
+              <RegraDaLeitura parcial={d.parados.parcial} cobertura={d.parados.cobertura} diasVendas={d.parados.diasVendas} />
             </>
           ) : <p className="frente-frase">Nenhum produto parado: tudo o que está no estoque vendeu nos últimos 60 dias.</p>)
           : <p className="mudo" style={{ margin: "4px 0 0" }}>{!d.temDetalhe ? "Falta o relatório de vendas por produto no Fechamento de caixa para saber o que parou." : "O detalhe de vendas por produto ainda não cobre 60 dias. Os parados aparecem quando cobrir."}</p>}

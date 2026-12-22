@@ -26,8 +26,7 @@ begin
   select m.semana, coalesce(m.loja, '') into new.semana, new.loja from loja_missoes m where m.id = new.missao_id;
   return new;
 end $$;
-drop trigger if exists missao_pessoa_semana on public.loja_missao_pessoas;
-create trigger missao_pessoa_semana before insert or update of missao_id on public.loja_missao_pessoas
+create or replace trigger missao_pessoa_semana before insert or update of missao_id on public.loja_missao_pessoas
   for each row execute function public.missao_pessoa_semana();
 create unique index if not exists loja_missao_pessoas_uma_por_semana
   on public.loja_missao_pessoas (pessoa_id, semana, loja) where pessoa_id is not null;

@@ -8,7 +8,9 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { FOCOS } from "@/lib/missoes";
 import { exibirLoja } from "@/lib/nome-loja";
 
-type Aberta = { pessoa: string; loja: string; semana: string; foco: string; criterio: string; mensagem: string; meta: number; obs: string; enviadas: number; respostas: number; vendas: number };
+type Aberta = { pessoa: string; loja: string; semana: string; foco: string; criterio: string; mensagem: string; meta: number; obs: string; enviadas: number; respostas: number; vendas: number;
+  /** Missão por vendedora: o motivo (nasce do resultado), se é só dela e, na "retomar", os atendimentos sem venda dela. */
+  motivo?: string; individual?: boolean; lista?: { dia: string; cliente: string; motivo: string }[] | null };
 type Campo = "enviadas" | "respostas" | "vendas";
 
 // A missão da semana que cada pessoa do time abre no celular, sem entrar no Hub:
@@ -45,11 +47,19 @@ function Missao() {
   return (
     <>
       <div className="card mb">
-        <small className="mudo">Missão da semana · {exibirLoja(m.loja)}</small>
+        <small className="mudo">{m.individual ? "Sua missão da semana · só sua" : "Missão da semana do time"} · {exibirLoja(m.loja)}</small>
         <h2 style={{ margin: "2px 0 4px" }}>{m.pessoa}: {FOCOS.find((f) => f.id === m.foco)?.nome ?? m.foco}</h2>
+        {m.motivo && <p style={{ margin: "0 0 6px" }}>{m.motivo}</p>}
         <p style={{ margin: 0 }}>Meta: <b>{m.meta} mensagens</b> até sábado.{m.obs ? ` ${m.obs}` : ""}</p>
       </div>
-      <div className="card mb"><b>1. Puxe as clientes</b><p style={{ margin: "4px 0 0" }}>{m.criterio}</p></div>
+      <div className="card mb"><b>1. {m.lista ? "As clientes que você atendeu e não compraram" : "Puxe as clientes"}</b><p style={{ margin: "4px 0 0" }}>{m.criterio}</p>
+        {/* Missão "retomar": a lista vem pronta da Lista da vez (os atendimentos sem venda dela). */}
+        {m.lista && (m.lista.length ? (
+          <ul style={{ margin: "8px 0 0", paddingLeft: 18 }}>
+            {m.lista.map((a, i) => <li key={i}><b>{a.cliente || "Cliente sem nome anotado"}</b> <small className="mudo">· {a.dia.slice(8, 10)}/{a.dia.slice(5, 7)}{a.motivo ? ` · ${a.motivo}` : ""}</small></li>)}
+          </ul>
+        ) : <p className="mudo" style={{ margin: "8px 0 0" }}>Nenhum atendimento sem venda anotado na Lista da vez. Use o seu sistema para achar quem você atendeu.</p>)}
+      </div>
       <div className="card mb">
         <b>2. Mande {varias ? "as mensagens do modelo" : "a mensagem do modelo"}</b>
         {blocos.map((b, i) => {
@@ -63,7 +73,7 @@ function Missao() {
             </div>
           );
         })}
-        <p className="ajuda" style={{ marginBottom: 0 }}>Troque o [nome da cliente] em cada envio. O time todo usa o mesmo modelo.</p>
+        <p className="ajuda" style={{ marginBottom: 0 }}>Troque o [nome da cliente] em cada envio.{m.individual ? "" : " O time todo usa o mesmo modelo."}</p>
       </div>
       <div className="card mb">
         <b>3. Marque o que aconteceu</b>

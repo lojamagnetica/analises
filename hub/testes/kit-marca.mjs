@@ -2,7 +2,7 @@
 // a) Kit vazio, pelo editor do Montador: subir a logo principal e 2 símbolos com nome; os 3 aparecem e, no Montador,
 //    dá para escolher qual vai em cada peça.
 // b) Trocar uma cor na paleta do kit muda a prévia das peças e a cor que o Hub inteiro lê (identidade.cores).
-// c) Kit completo (como o da Pitanga): tudo continua lá, nas mesmas quantidades.
+// c) Kit completo: tudo continua lá, nas mesmas quantidades.
 // d) Nenhum campo de cor editável fora da paleta do kit (no editor e no editor de peças).
 // Rode com o site servido: node testes/kit-marca.mjs [porta]
 import { createRequire } from "node:module";
@@ -21,7 +21,7 @@ const design = { id: "d1", segmento: "Multimarca feminina", colecao: "Teste", no
   campos: [{ chave: "t1", rotulo: "Título", tipo: "texto", valor: "Título" }], liberado: true, categoria: null, objetivo: "vender", capa: null, origem: "canva", situacao: "aprovado", motivo: null, original: null,
   html: `<div style="width:1080px;height:1350px;background:#fca;position:relative"><h1 data-campo="t1">Título</h1><img data-logo src="data:image/png;base64,${PNG.toString("base64")}" style="width:200px;height:80px;position:absolute;bottom:40px;left:40px"></div>` };
 
-// a) Kit vazio (como a Eleganza), pelo editor do Montador.
+// a) Kit vazio, pelo editor do Montador.
 {
   const l = lojaBase();
   const t = { ...l.tabelas, loja_marca_kit: [], loja_marca_arquivos: [], loja_montadores: [], modelos_design: [design], modelos_mes: [], modelos_datas: [] };
@@ -58,7 +58,7 @@ const design = { id: "d1", segmento: "Multimarca feminina", colecao: "Teste", no
   await page.close();
 }
 
-// b) e c) Kit completo (como o da Pitanga).
+// b) e c) Kit completo.
 const kitCompleto = (P) => ({
   loja_marca_kit: [{ portal_id: P, identidade: { logo_img: `data:image/png;base64,${PNG.toString("base64")}`, perfil: { nome: "Loja Teste", arroba: "@teste" }, cores: { fundo: "#F7F2EA", apoio: "#E8DCCB", destaque: "#A8743F", texto: "#3A2A20" } },
     cores: [{ nome: "", hex: "#F5F0EB", papel: "fundo" }, { nome: "", hex: "#D7BFA7", papel: "apoio" }, { nome: "", hex: "#B08968", papel: "destaque" }, { nome: "", hex: "#7A553A", papel: null }, { nome: "", hex: "#3B2A22", papel: "texto" }],

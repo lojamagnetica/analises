@@ -23,7 +23,7 @@ export type Novidade = { categoria: string; pecas: number; valor: number | null;
 export async function buscarBaseDoMes(portalId: string, mes: string, loja = "") {
   const antes = somarMes(mes, -12);
   const de = `${antes}-01`, ate = fimDoMes(antes);
-  const [venda, camp, plano, campanhas, ativadas, estoque, compras] = await Promise.all([
+  const [venda, camp, plano, campanhas, ativadas, estoque, compras, doMes] = await Promise.all([
     vendaDoMes(portalId, antes, loja).catch(() => null),
     sb().rpc("campeoes_por_categoria", { p_portal: portalId, p_de: de, p_ate: ate, p_loja: loja }),
     buscarPlano(portalId, mes).catch(() => null),
@@ -31,6 +31,8 @@ export async function buscarBaseDoMes(portalId: string, mes: string, loja = "") 
     sb().from("loja_acoes").select("id, acao:acoes(titulo, inicio, venda_inicio, data_acao, fim)").eq("portal_id", portalId),
     buscarEstoqueDetalhe(portalId, loja).catch(() => null),
     sb().from("loja_compras").select("dia, categoria, pecas, valor, loja").eq("portal_id", portalId).gte("dia", somaDias(hoje(), -30)),
+    // Campanhas da loja que caem NESTE mês (a campanha oficial é a loja_campanhas): viram semanas de CAMPANHA.
+    sb().from("loja_campanhas").select("nome, inicio, fim, loja").eq("portal_id", portalId).lte("inicio", fimDoMes(mes)).gte("fim", `${mes}-01`),
   ]);
   const dados = (plano?.dados ?? null) as Partial<DadosPlano> | null;
   const anotadas = (dados?.acoes_passadas ?? []) as AcaoPassada[];
@@ -88,6 +90,8 @@ export async function buscarBaseDoMes(portalId: string, mes: string, loja = "") 
     acoes, meta, proposta, crescimento: CRESCIMENTO_METODO, statusPlano: plano?.status ?? null,
     estoque: estoque ? { foto: estoque.foto, parados: estoque.parados, resumo: estoque.resumo } : null,
     novidades,
+    campanhasDoMes: ((doMes.data ?? []) as { nome: string; inicio: string; fim: string; loja: string | null }[]).filter((c) => !loja || !c.loja || c.loja === loja),
+    semanas: ((dados as { semanas_metodo?: Record<string, import("@/lib/plano-semanas-calculo").SemanasDaLoja> } | null)?.semanas_metodo?.[loja]) ?? null,
   };
 }
 export type BaseDoMes = Awaited<ReturnType<typeof buscarBaseDoMes>>;

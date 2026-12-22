@@ -14,6 +14,7 @@ import { metaDoPlano } from "@/lib/plano-mes";
 import { buscarContratoFoco } from "@/lib/foco";
 import { buscarBaseDoMes } from "@/lib/plano-base";
 import { BlocosDoMes } from "@/components/BlocosDoMes";
+import { SemanasDoMes } from "@/components/SemanasDoMes";
 import {
   FRENTES_PLANO, TEXTO_CHECKLIST, apagarItem, buscarDecisoes, buscarItens, buscarMesDoPlano, checklistDoMes, decidir, fecharMes,
   gruposDeDecisao, incluirItem, liberarMes, marcarFeito, mesAberto, mesPassado, planoMontado, porFrente, resumoFechamento, usePlanoMensal, type Decisao, type Frente, type ItemMes,
@@ -88,6 +89,7 @@ function PlanoMensal() {
 
       {/* Método da Camilla: o plano abre com o ano passado, a meta (com a conta) e o estoque de hoje. */}
       <BlocosDoMes base={dados.base} mes={mes} vendido={vendido} portalId={portal.id} podeMarcar={!soLeitura && (equipe || dados.linha?.status !== "ok")} aoMudar={recarregar} />
+      <SemanasDoMes base={dados.base} mes={mes} loja={loja} portalId={portal.id} equipe={equipe} soLeitura={soLeitura} quem={quem} aoMudar={recarregar} />
       <div className="grade g2 mb">
         <div className="card card-borda" style={{ ["--c" as string]: "var(--ink)" }}>
           <small className="mudo">FOCO DO MÊS · Contrato de Foco</small>

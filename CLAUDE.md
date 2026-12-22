@@ -30,6 +30,7 @@ senhas, chaves ou tokens. Dados de clientes ficam só no Supabase.
 - `apply_migration` costuma estourar o tempo: aplicar com `execute_sql` em blocos pequenos, com `set lock_timeout='8s';` no começo.
 - SQL com DELETE fica esperando confirmação da Camilla: evitar; pedir antes quando for inevitável.
 - Escrever o mesmo SQL aplicado no arquivo de migração do repositório.
+- Função grande (ex.: `leitura-rascunho`): publicar com um `index.ts` de uma linha que importa o arquivo do repositório pelo commit já no `main` (`https://raw.githubusercontent.com/lojamagnetica/analises/<sha>/hub/supabase/functions/<nome>/index.ts`), nunca copiando o texto à mão. O código continua no repositório; a versão publicada é o commit.
 
 ## Regras da marca e do negócio
 - Nome: Loja Magnética / magnética.hub. Nunca "LDS", "Loja de Sucesso" ou "PORTAL DA MENTORIA". Sem "(a)" genérico, sem 🥂.

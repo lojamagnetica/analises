@@ -14,6 +14,7 @@ import { semanaDe } from "@/lib/leitura";
 import { somarDias } from "@/lib/acoes-mes";
 import { Excluir } from "@/components/Excluir";
 import { INDICADOR_DA_CHAVE } from "@/lib/gincanas";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 type Linha = { venda: string; meta: string; ticket: string; pa: string; conversao: string };
 const fmt = (n: number, casas = 0) => (n ? n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas }) : "");
@@ -61,7 +62,7 @@ export default function ReuniaoSemanal() {
       buscarPlano(portal.id, mes).catch(() => null),
     ]);
     const time = quemVende(pessoas.pessoas.filter((p) => p.ativo).map((p) => ({ ...p, funcao: p.funcao ?? null })), Object.keys(plano?.dados.metas ?? {}));
-    const metaMes = plano ? metasDasPessoas(plano.dados, time) : {};
+    const metaMes = plano ? metasDasVendedoras(plano.dados, pessoas.pessoas.filter((p) => p.ativo).map((p) => ({ ...p, funcao: p.funcao ?? null }))) : {};
     return { ...pessoas, time, m, auto: doCaixa([...c1, ...c2], ini, fim, metaMes, mes) };
   }, [portal.id, ini, lojaFoco]);
   if (!dados) return <Carregando />;

@@ -20,6 +20,7 @@ import { buscarCaixa, fimDoMes, nomeMes, somarMes, type Caixa } from "@/lib/caix
 import { buscarPlano, metaDoPlano, metasDasPessoas, metasDoTime, vendaDoMes } from "@/lib/plano-mes";
 import { quemVende, type Pessoa } from "@/lib/pessoas";
 import { CORES_EVENTO, bolinha, buscarMural, completarMural, gradeDoMes, salvarMural, semanasDoMes, sortear, sugerirMensagem, type DadosMural } from "@/lib/mural";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 const somaDias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
@@ -260,7 +261,7 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
     // A meta de cada pessoa vem da meta da loja dela (com todas as lojas na folha, cada uma na sua).
     const lojaDe = (p: Pessoa) => (varias ? (p.loja || loja) : "");
     // A meta de cada pessoa é a do Plano do mês (metasDasPessoas, a mesma regra do Caixa e da Reunião mensal).
-    const metas: Record<string, number> = varias ? metasDasPessoas(dp, time.map((p) => ({ id: p.id, loja: lojaDe(p) }))) : metasDoTime(metaDoPlano(dp), time.map((p) => p.id), dp.metas);
+    const metas: Record<string, number> = metasDasVendedoras(dp, dados.time);
     const dias = Number(fimDoMes(mes).slice(8));
     const fim = somaDias(semana, 6);
     const doDia = dados.caixas.filter((x: Caixa) => (!varias || todas || x.loja === loja) && x.dia >= semana && x.dia <= fim);

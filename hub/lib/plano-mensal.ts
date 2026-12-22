@@ -202,6 +202,13 @@ export async function acaoDaSemana(portalId: string, segunda: string, loja = "")
   return itens.find((i) => { const j = janelaDaSemana(i); return j.de <= quinta && quinta <= j.ate; }) ?? null;
 }
 
+/** O mês já tem as semanas do método liberadas (itens origem "semana")? Sem elas, vale o foco do Planeje antigo. */
+export async function semanasLiberadasNoMes(portalId: string, mes: string, loja = "") {
+  const { data, error } = await sb().from("plano_mensal_itens").select("id, loja").eq("portal_id", portalId).eq("origem", "semana").eq("mes", mes);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { loja: string | null }[]).some((i) => !loja || !i.loja || i.loja === loja);
+}
+
 /** Liga os posts à ação do plano (a única ligação nova: loja_posts.plano_item_id). */
 export async function ligarPosts(ids: string[], itemId: string) {
   if (!ids.length) return 0;

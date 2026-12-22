@@ -10,6 +10,7 @@ import { fimDoMes, problemasDoCaixa, type Caixa } from "@/lib/caixa";
 import { hoje } from "@/lib/formato";
 import { diasComArquivoDoCaixa } from "@/lib/rotina";
 import { buscarPlano, metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
+import { execucaoDasAcoes, janelaDaSemana, type Execucao, type ItemMes } from "@/lib/plano-mensal";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -154,11 +155,21 @@ export async function numerosDaLoja(portalId: string, semana = semanaDaLeitura()
   };
   const lojas = ((p?.lojas ?? []) as string[]);
   const principal = await daLoja(loja);
+  // As ações da semana do Plano do mês que valem para esta Leitura (semana passada e esta), com a execução dos posts.
+  const ate = somaDias(semana, 6);
+  const { data: itens } = await sb().from("plano_mensal_itens").select("id, mes, ordem, texto, prazo, status, loja").eq("portal_id", portalId).eq("origem", "semana")
+    .in("mes", [...new Set([passada.slice(0, 7), ate.slice(0, 7)])]);
+  // A semana da ação (janelaDaSemana) cruza a semana passada ou esta.
+  const acs = ((itens ?? []) as (ItemMes & { prazo: string })[]).filter((i) => (!loja || !i.loja || i.loja === loja) && (() => { const j = janelaDaSemana(i); return j.de <= ate && j.ate >= passada; })());
+  const ex = await execucaoDasAcoes(acs.map((i) => i.id)).catch(() => ({} as Record<string, Execucao>));
   return { ...principal, informados: !loja && !linhas.some((c) => c.dia >= passada && c.dia < semana) ? informados : null,
-    porLoja: !loja && lojas.length > 1 ? await Promise.all(lojas.map(daLoja)) : [] };
+    porLoja: !loja && lojas.length > 1 ? await Promise.all(lojas.map(daLoja)) : [],
+    acoes: acs.map((i) => ({ texto: i.texto, prazo: i.prazo, feito: i.status === "feito", publicados: ex[i.id]?.publicados ?? 0, total: ex[i.id]?.total ?? 0 })) };
 }
 type NumerosDeUmaLoja = { loja: string; semanaPassada: number; noMes: number; origem: string | null; diasLancados: number; meta: number | null };
-export type NumerosLeitura = NumerosDeUmaLoja & { informados: NumerosSemana | null; porLoja: NumerosDeUmaLoja[] };
+export type NumerosLeitura = NumerosDeUmaLoja & { informados: NumerosSemana | null; porLoja: NumerosDeUmaLoja[];
+  /** Ações da semana do Plano do mês com a execução: publicado = feito (a mesma conta do Plano do mês). */
+  acoes: { texto: string; prazo: string; feito: boolean; publicados: number; total: number }[] };
 
 // ───── Números da semana (loja que não lança o caixa no Hub) ─────
 

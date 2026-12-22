@@ -21,7 +21,7 @@ import { buscarVencidos } from "@/lib/vencidos";
 import { buscarPendencias, aberta } from "@/lib/pendencias";
 import { buscarAtalhosVistos } from "@/lib/atalho-visto";
 import { chaveDoAtalho, maisRecente, lerVisto, temNovidade } from "@/lib/atalho-novo";
-import { ativoPara, buscarAbertosDoMes, buscarConfig, itensDaSemana, planoMontado } from "@/lib/plano-mensal";
+import { ativoPara, buscarAbertosDoMes, buscarConfig, execucaoDasAcoes, itensDaSemana, planoMontado, type Execucao } from "@/lib/plano-mensal";
 import { curvaDoMes, filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type Pend } from "@/lib/direcao-calculo";
 import { portaPeloTexto } from "@/lib/mapa-final";
 
@@ -112,7 +112,13 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const planoMes = await planoMesP;
   const fimSemana = somarDias(semanaAtual(), 6);
   const doPlano = planoMes ? itensDaSemana(planoMes, hj, fimSemana) : [];
-  for (const t of doPlano) lista.push({ chave: `pmes_${t.id}`, tipo: "plano_mes", prazo: t.prazo, texto: t.texto, detalhe: t.responsavel ? `Plano Mensal · ${t.responsavel}` : "Plano Mensal", href: "/plano-mensal", botao: "Abrir o plano" });
+  // Ação da semana com posts ligados: o feito × não feito da execução (o mesmo do Plano do mês).
+  const exec = doPlano.length ? await execucaoDasAcoes(doPlano.filter((t) => t.origem === "semana").map((t) => t.id)).catch(() => ({} as Record<string, Execucao>)) : {};
+  for (const t of doPlano) {
+    const e = exec[t.id];
+    const execTxt = e?.total ? ` · ${e.publicados} de ${e.total} ${e.total === 1 ? "post publicado" : "posts publicados"}` : "";
+    lista.push({ chave: `pmes_${t.id}`, tipo: "plano_mes", prazo: t.prazo, texto: t.texto, detalhe: `${t.responsavel ? `Plano Mensal · ${t.responsavel}` : "Plano Mensal"}${execTxt}`, href: "/plano-mensal", botao: "Abrir o plano" });
+  }
   // Tarefas do Plano de Ação que passaram do mês delas (as mesmas que a ficha da equipe mostra como vencidas).
   if (!planoMes && !o.ocultos.includes("/plano")) for (const v of vencidos.filter((x) => x.tipo === "plano")) lista.push({ chave: `plano_${v.id}`, tipo: "plano", prazo: v.desde, texto: v.texto, detalhe: v.detalhe, href: "/plano", botao: "Abrir o plano" });
   // Plano do próximo mês: a partir do dia 15, vence no dia 20 (mentoria).

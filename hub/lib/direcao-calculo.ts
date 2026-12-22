@@ -199,7 +199,8 @@ function frenteClientes(x: EntradaFrentes["clientes"]): FrenteDia {
 
 function frenteConteudo(x: EntradaFrentes["conteudo"]): FrenteDia {
   const base = { id: "conteudo" as const, nome: "Conteúdo", href: "/conteudo/semana", botao: "Abrir o conteúdo" };
-  const camp = x.campanha ? ` Campanha ${x.campanha} no ar.` : "";
+  // A campanha com o status único (statusCampanha): "em preparação" ou "vendendo".
+  const camp = x.campanha ? ` Campanha ${x.campanha}.` : "";
   if (!x.planejados) return { ...base, cor: "apagada", frase: `Esta frente acende quando o conteúdo da semana estiver planejado no Hub.${camp}` };
   const pct = x.publicados / x.planejados;
   const cor: Cor = pct >= 1 ? "verde" : pct >= 0.6 ? "amarelo" : "vermelho";

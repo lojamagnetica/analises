@@ -49,3 +49,17 @@ export function proporSemanas(mes: string, e: Entrada): SemanaMetodo[] {
 /** O texto da semana no Plano Mensal (é o que aparece na Sua semana). */
 export const textoDaSemana = (s: SemanaMetodo) => `Semana ${s.n} · ${s.acao}: ${s.foco}${s.categorias.length ? ` (categorias: ${s.categorias.join(", ")})` : ""}`;
 
+/** O caminho de volta do texto do item da semana (Plano Mensal) para o tipo, o foco e as categorias. */
+export function lerTextoDaSemana(texto: string): { acao: AcaoSemana; foco: string; categorias: string[] } | null {
+  const m = texto.match(/^Semana \d+ · (CAMPANHA|PARADO|NOVIDADE|VENDA\/CARTEIRA): ([\s\S]*?)(?: \(categorias: ([^)]*)\))?$/);
+  if (!m) return null;
+  return { acao: m[1] as AcaoSemana, foco: m[2].trim(), categorias: m[3] ? m[3].split(",").map((x) => x.trim()).filter(Boolean) : [] };
+}
+
+/** Que objetivo de post cada tipo de semana pede no "Montar a minha semana" (Conteúdo da semana).
+ *  NOVIDADE = o que chegou (Atrair); PARADO = exposição → desejo → oferta; CAMPANHA = vender a campanha;
+ *  VENDA/CARTEIRA = Vender e prova (cliente real, no objetivo Conectar). */
+export const OBJETIVOS_DA_ACAO: Record<AcaoSemana, ("Atrair" | "Conectar" | "Vender")[]> = {
+  NOVIDADE: ["Atrair"], PARADO: ["Atrair", "Vender"], CAMPANHA: ["Vender", "Atrair"], "VENDA/CARTEIRA": ["Vender", "Conectar"],
+};
+

@@ -49,6 +49,17 @@ export function statusCampanha(c: { inicio: string; fim: string; venda_inicio?: 
   return { id: "em_preparacao", texto: "em preparação", classe: "andamento" };
 }
 
+/** A campanha aparece no Início, no Mural, no Conteúdo e no aviso das 7h quando está "vendendo" ou "em preparação"
+ *  a partir da data de preparo (liberada com antecedência fica "em preparação", mas só aparece no preparo).
+ *  ativada = liberada por quem tem a liberação dela (ativar na loja é da Claudia, por checklist; o nome não trava). */
+export function campanhaNoFoco(c: { preparo_desde?: string | null; inicio: string; fim: string; venda_inicio?: string | null; data_acao?: string | null }, ativada: boolean, h = hoje()) {
+  const st = statusCampanha(c, ativada, h);
+  const preparo = c.preparo_desde && c.preparo_desde < c.inicio ? c.preparo_desde : c.inicio;
+  return st.id === "vendendo" || (st.id === "em_preparacao" && h >= preparo);
+}
+/** A campanha da loja (loja_campanhas) está ativada? Liberada, ou a equipe vendo (a equipe vê o rascunho). */
+export const campanhaAtivada = (c: { status?: string | null }, equipe = false) => c.status === "liberada" || equipe;
+
 /** Período do MODELO (só para a equipe organizar a biblioteca de ações; a loja vê o statusCampanha). */
 export function situacao(a: Acao) {
   const h = hoje();

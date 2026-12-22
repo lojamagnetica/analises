@@ -57,6 +57,44 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [], venda_do_mes: () 
   await page.getByText(/Semana \d · PARADO/).waitFor({ timeout: 20000 });
   const txt = await page.locator("main").innerText();
   ok(/feito: 1 publicado/.test(txt) && /não feito: 1 \(1 gravado\)/.test(txt), "o plano mostra o feito (publicado) e o não feito (gravado)");
+  // G2b: o feito vem da execução. Com post por publicar, não dá para marcar à mão e a tela diz quantos faltam.
+  ok(await page.getByRole("checkbox", { name: "Marcar como feito" }).first().isDisabled(), "item com posts ligados: o feito não se marca à mão");
+  ok(/Faltam 1 post para publicar: fica feito sozinho quando ele for publicado/.test(txt), "a tela diz quantos posts faltam para o item ficar feito");
+  await page.close();
+}
+// 3) G2b: "Montar a minha semana" usa o tipo e as categorias da ação (PARADO · Saias) nos posts sugeridos.
+{
+  const { t } = tabelas(true);
+  t.loja_posts = [];
+  const page = await browser.newPage({ viewport: { width: 1300, height: 2200 } });
+  page.on("pageerror", (e) => console.log("erro na página:", e.message));
+  const banco = await simular(page, { tabelas: t, rpc });
+  await page.goto(`${BASE}/conteudo/semana/`);
+  await page.getByText("Ação do plano nesta semana").waitFor({ timeout: 20000 });
+  const botao = page.getByRole("button", { name: "Montar a minha semana" });
+  if (await botao.isEnabled()) {
+    await botao.click();
+    await page.waitForTimeout(1500);
+    const novos = banco.tabelas.loja_posts.filter((p) => p.origem !== "complementar" && p.origem !== "acao" && p.origem !== "data");
+    ok(novos.length > 0 && novos.every((p) => /^Parado · Saias · /.test(p.tema)), `os posts sugeridos levam a ação da semana (ex.: ${novos[0]?.tema ?? "nenhum"})`);
+    ok(novos.every((p) => ["Atrair", "Vender"].includes(p.objetivo)), "PARADO: os posts sugeridos são de Atrair ou Vender");
+  } else ok(true, "semana já passou: sem posts novos para sugerir");
+  await page.close();
+}
+// 4) G2b: a Leitura (caixa da equipe no Início) mostra a execução de cada ação da semana do plano.
+{
+  const { t } = tabelas(true);
+  t.perfis = [{ id: "u-eq", nome: "Equipe Teste", email: "e@e.com", papel: "equipe", portal_id: null, aprova: true, monta: true, foto: null }];
+  const page = await browser.newPage({ viewport: { width: 1300, height: 2200 } });
+  page.on("pageerror", (e) => console.log("erro na página:", e.message));
+  await simular(page, { usuario: { id: "u-eq", email: "e@e.com" }, tabelas: t, rpc });
+  await page.addInitScript((id) => { try { localStorage.setItem("lm_portal", id); } catch {} }, "p-teste");
+  await page.goto(`${BASE}/leitura/`);
+  const bloco = page.locator("[data-acoes-plano]");
+  await bloco.waitFor({ timeout: 20000 }).catch(() => null);
+  const tx = await bloco.innerText().catch(() => "");
+  if (!tx && process.env.DEBUG) console.log((await page.locator("main").innerText().catch(() => "")).slice(0, 1500));
+  ok(/PARADO: Girar Saias/.test(tx) && /1 de 2 posts publicados/.test(tx), `a Leitura mostra "1 de 2 posts publicados" na ação da semana (veio: ${tx.slice(0, 120) || "nada"})`);
   await page.close();
 }
 await browser.close();

@@ -8,6 +8,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { postImagemSubir, postImagemTirar, segundaDe, type ImagemPost, type Objetivo, type Post } from "@/lib/instagram";
 import { acaoDaSemana } from "@/lib/plano-mensal";
 import { conferirAgendamento } from "@/lib/montador-post-calculo";
+import { lerTextoDaSemana } from "@/lib/plano-semanas-calculo";
 
 const sb = () => supabaseBrowser();
 
@@ -37,9 +38,12 @@ export async function agendarPeca(p: Peca): Promise<string> {
     if (!data) throw new Error("Não encontrei o post desta peça. Volte ao Conteúdo da semana e abra de novo.");
     post = data as Linha;
   } else {
+    // Post novo: o tema já diz a ação da semana do Plano do mês (a ação não tem legenda; a legenda a loja escreve no post).
+    const acaoNova = await acaoDaSemana(p.portalId, segundaDe(p.data), p.loja).catch(() => null);
+    const lida = acaoNova ? lerTextoDaSemana(acaoNova.texto) : null;
     const { data, error } = await sb().from("loja_posts").insert({
       portal_id: p.portalId, data: p.data, hora: p.hora || null, formato: p.formato, objetivo: p.objetivo,
-      tema: p.nomeModelo, gancho: "", roteiro: "", legenda: "", cta: "", fazer: "", imagens: [], origem: "montador", status: "Programado", loja: p.loja || null,
+      tema: lida ? `${lida.foco} · ${p.nomeModelo}` : p.nomeModelo, gancho: "", roteiro: "", legenda: "", cta: "", fazer: "", imagens: [], origem: "montador", status: "Programado", loja: p.loja || null,
     }).select("id, imagens, status, plano_item_id, loja").single();
     if (error || !data) throw new Error(error?.message ?? "Não deu para criar o post. Tente de novo.");
     post = data as Linha;

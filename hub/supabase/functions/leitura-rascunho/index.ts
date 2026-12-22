@@ -268,7 +268,7 @@ async function numeros(admin: SupabaseClient, portalId: string, semanaFixa?: str
     admin.from("loja_leituras").select("semana, texto, acoes, perguntas").eq("portal_id", portalId).eq("publicada", true).neq("tipo", "aviso").lt("semana", esta).order("semana", { ascending: false }).limit(1).maybeSingle(),
     admin.from("loja_numeros_semana").select("semana, faturamento, vendas, pecas, obs").eq("portal_id", portalId).gte("semana", retrasada),
     admin.from("loja_canais_registro").select("dia, canal, tipo, valor, pecas, minutos").eq("portal_id", portalId).gte("dia", retrasada).lt("dia", esta),
-    admin.from("loja_equipe").select("nome, funcao, entrada").eq("portal_id", portalId).eq("ativo", true),
+    admin.from("loja_equipe").select("id, nome, funcao, entrada, loja").eq("portal_id", portalId).eq("ativo", true),
   ]);
   const cx = (caixa ?? []) as Caixa[];
   const resumo = (de: string, ate: string) => {
@@ -320,6 +320,36 @@ async function numeros(admin: SupabaseClient, portalId: string, semanaFixa?: str
     return d.base ? Math.round((d.base * (1 + (d.crescimento ?? 20) / 100)) / 100) * 100 : null;
   };
   const meta = metaDoPlano();
+  // Meta de cada vendedora: a mesma conta das telas (metasDasVendedoras em lib/metas-vendedoras.ts: quemVende +
+  // metasDasPessoas + metasDoTime). Dono, administrativo e financeiro ficam fora; quem não tem loja só tem meta combinada.
+  const metasDasVendedoras = () => {
+    const vende = (f: string | null) => /vend|consult|atend/i.test(f ?? "");
+    const soDono = (f: string | null) => /dono|dona|propriet|s[óo]ci/i.test(f ?? "") && !vende(f);
+    const todos = ((cadastro ?? []) as { id: string; nome: string; funcao: string | null; loja: string | null }[]);
+    const combinadas = Object.entries(d.metas ?? {}).filter(([, v]) => Number(v) > 0).map(([id]) => id);
+    let time = todos.filter((p) => !soDono(p.funcao) && (vende(p.funcao) || (combinadas.includes(p.id) && !/\badm|administrativ|financ/i.test(p.funcao ?? ""))));
+    if (!time.length) time = todos.filter((p) => !(p.funcao ?? "").trim());
+    const doTime = (m: number | null, ids: string[]) => {
+      const o: Record<string, number> = {};
+      if (!m || !ids.length) return o;
+      const fixas = ids.filter((id) => d.metas?.[id] != null);
+      const resto = Math.max(0, m - fixas.reduce((t, id) => t + (d.metas![id] ?? 0), 0));
+      const livres = ids.filter((id) => d.metas?.[id] == null);
+      for (const id of fixas) o[id] = d.metas![id];
+      for (const id of livres) o[id] = Math.round(resto / livres.length);
+      return o;
+    };
+    const nomes = new Set((d.canais ?? []).map((c) => c.canal));
+    const porLojaMeta = [...nomes].some((c) => !["Loja", "Site", "Atacado"].includes(c));
+    const grupos = new Map<string, string[]>();
+    for (const p of time) { const k = p.loja && nomes.has(p.loja) ? p.loja : ""; grupos.set(k, [...(grupos.get(k) ?? []), p.id]); }
+    const out: Record<string, number> = {};
+    for (const [k, ids] of grupos) {
+      if (k === "" && porLojaMeta) { for (const id of ids) if (d.metas?.[id] != null) out[id] = d.metas[id]; continue; }
+      Object.assign(out, doTime(metaDoPlano(k || undefined), ids));
+    }
+    return Object.fromEntries(Object.entries(out).map(([id, v]) => [todos.find((p) => p.id === id)?.nome ?? id, v]));
+  };
   const ontem = soma(h, -1);
   // Venda do mês: fonte única (venda_do_mes: caixa → relatório de vendas por produto → declarado), por loja quando há mais de uma.
   const vendaDoMes = async (loja = "") => {
@@ -342,7 +372,7 @@ async function numeros(admin: SupabaseClient, portalId: string, semanaFixa?: str
     mes_ate_ontem: { ...noMes, meta_do_mes: meta, deveria_ter_vendido_ate_ontem: ritmo },
     // Portal com mais de uma loja: cada loja com a venda do mês (fonte única) e a meta dela no plano.
     ...(porLoja ? { mes_por_loja: porLoja } : {}),
-    plano_do_mes: plano ? { status: plano.status, metas_individuais_do_mes: d.metas ?? null, premiacao: d.premiacao ?? "", foco_desta_semana: d.semanas?.[semanaDoMes]?.foco ?? "", acoes: (d.acoes ?? []).map((a) => a.titulo), datas: (d.datas ?? []).filter((x) => x.trabalhar).map((x) => x.titulo) } : null,
+    plano_do_mes: plano ? { status: plano.status, metas_das_vendedoras_do_mes: metasDasVendedoras(), premiacao: d.premiacao ?? "", foco_desta_semana: d.semanas?.[semanaDoMes]?.foco ?? "", acoes: (d.acoes ?? []).map((a) => a.titulo), datas: (d.datas ?? []).filter((x) => x.trabalhar).map((x) => x.titulo) } : null,
     leitura_anterior: anterior ?? null,
     // Tempo de casa (decisão da Camilla, 18/12/2026): só conta para quem tem menos de 3 meses (novata). Acima disso, o agente nem recebe o número.
     equipe_tempo_de_casa: ((cadastro ?? []) as { nome: string; funcao: string | null; entrada: string | null }[]).map((p) => {
@@ -664,7 +694,7 @@ async function contextoDaLoja(admin: SupabaseClient, portalId: string, h = hoje(
     admin.from("loja_combinados").select("texto, quem, prazo").eq("portal_id", portalId).eq("status", "aberto").order("prazo", { ascending: true, nullsFirst: false }).limit(15),
   ]);
   // Plano Mensal: marcos e tarefas do mês pelas 4 frentes são a régua da leitura.
-  const { data: itensMes } = await admin.from("plano_mensal_itens").select("frente, tipo, texto, responsavel, prazo, status")
+  const { data: itensMes } = await admin.from("plano_mensal_itens").select("id, origem, frente, tipo, texto, responsavel, prazo, status")
     .eq("portal_id", portalId).eq("mes", h.slice(0, 7)).in("status", ["aberto", "feito"]).order("prazo", { ascending: true, nullsFirst: false }).limit(40);
   const pessoas = ((equipe ?? []) as { nome: string; funcao: string | null }[]);
   const semTime = !!p?.sem_equipe;
@@ -679,8 +709,13 @@ async function contextoDaLoja(admin: SupabaseClient, portalId: string, h = hoje(
   const semanaDoMes = Math.min(4, Math.floor((Number(h.slice(8)) - 1) / 7));
   const sem = d.semanas?.[semanaDoMes];
   if (plano) partes.push(`PLANO DO MÊS (${plano.status === "ok" ? "aprovado" : "ainda em rascunho"}): ${[d.campanha ? `campanha: ${d.campanha}` : "", d.obs ? `por que o plano é assim: ${d.obs}` : "", sem ? `esta semana: ${[sem.foco, sem.conteudo ? `conteúdo: ${sem.conteudo}` : "", sem.exposicao ? `exposição: ${sem.exposicao}` : ""].filter(Boolean).join(" | ")}` : ""].filter(Boolean).join("\n")}. As ações da leitura seguem este plano: não invente campanha nem ação que contradiga o plano.`);
-  const its = (itensMes ?? []) as { frente: string | null; tipo: string; texto: string; responsavel: string | null; prazo: string | null; status: string }[];
-  if (its.length) partes.push(`PLANO MENSAL (marcos e tarefas do mês, pelas 4 frentes; é a régua da leitura: diga o que andou e o que está atrasado em relação a ele, e não crie ação que contradiga ou repita o plano):\n${its.map((i) => `${i.frente ?? "sem frente"} · ${i.tipo} · ${i.status === "feito" ? "FEITO" : `aberto${i.prazo ? `, prazo ${i.prazo}${i.prazo < h ? " (ATRASADO)" : ""}` : ""}`}${i.responsavel ? ` · ${i.responsavel}` : ""} · ${i.texto}`).join("\n")}`);
+  const its = (itensMes ?? []) as { id: string; origem: string | null; frente: string | null; tipo: string; texto: string; responsavel: string | null; prazo: string | null; status: string }[];
+  // Execução de cada ação da semana do plano (posts ligados, loja_posts.plano_item_id): publicado = feito. Número pronto,
+  // o agente não conta sozinho; o item só está FEITO com todos os posts publicados.
+  const ids = its.filter((i) => i.origem === "semana").map((i) => i.id);
+  const { data: postsAcoes } = ids.length ? await admin.from("loja_posts").select("plano_item_id, status").in("plano_item_id", ids) : { data: [] };
+  const exec = (id: string) => { const ps = ((postsAcoes ?? []) as { plano_item_id: string; status: string | null }[]).filter((x) => x.plano_item_id === id); return ps.length ? ` · posts: ${ps.filter((x) => x.status === "Publicado").length} de ${ps.length} publicados` : ""; };
+  if (its.length) partes.push(`PLANO MENSAL (marcos e tarefas do mês, pelas 4 frentes; é a régua da leitura: diga o que andou e o que está atrasado em relação a ele, e não crie ação que contradiga ou repita o plano; nas ações da semana, use o número de posts publicados que vem pronto):\n${its.map((i) => `${i.frente ?? "sem frente"} · ${i.tipo} · ${i.status === "feito" ? "FEITO" : `aberto${i.prazo ? `, prazo ${i.prazo}${i.prazo < h ? " (ATRASADO)" : ""}` : ""}`}${i.responsavel ? ` · ${i.responsavel}` : ""} · ${i.texto}${exec(i.id)}`).join("\n")}`);
   const rs = (reunioes ?? []) as { data: string; titulo: string; resumo_loja: string | null; interno: string | null }[];
   if (rs.length) partes.push(`REUNIÕES RECENTES (o que já foi dito à loja; não repita como novidade, cobre o que ficou combinado):\n${rs.map((r) => `${r.data} · ${r.titulo}\n${(r.resumo_loja ?? "").slice(0, 1500)}${r.interno ? `\nSó para a equipe (use para entender a loja, nunca cite no texto): ${r.interno.slice(0, 600)}` : ""}`).join("\n\n")}`);
   const cs = (combinados ?? []) as { texto: string; quem: string; prazo: string | null }[];

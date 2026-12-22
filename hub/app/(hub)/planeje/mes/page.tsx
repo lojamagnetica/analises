@@ -16,6 +16,7 @@ import { dia, dataCurta, hoje, moeda } from "@/lib/formato";
 import { buscarAcoes } from "@/lib/acoes-mes";
 import { fimDoMes, mesValido } from "@/lib/caixa";
 import { quemVende } from "@/lib/pessoas";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 import {
   CRESCIMENTO_PADRAO, RESULTADOS, canaisDoPlano, STATUS_PLANO, buscarPlano, completar, faltaNoPlano, metaDoPlano, nomeMes, prazoDoPlano, salvarPlano,
   diasDeLoja, metasDoTime, semanasDoMes, sugerirSemanas, vendaDoAnoPassado, type DadosPlano, type StatusPlano,
@@ -118,7 +119,8 @@ function Plano({ mes }: { mes: string }) {
   const diasNoMes = diasDeLoja(`${mes}-01`, fimDoMes(mes));
   // Só quem vende entra na divisão (quem já tem meta ajustada continua).
   const time = quemVende(base.time, Object.entries(d.metas ?? {}).filter(([, v]) => v > 0).map(([id]) => id));
-  const metas = metasDoTime(meta, time.map((p) => p.id), d.metas);
+  // A meta de cada vendedora é a mesma conta de todas as telas (metasDasVendedoras: a meta da loja dela no plano).
+  const metas = metasDasVendedoras(d, base.time);
   const prazo = prazoDoPlano(mes);
   const falta = faltaNoPlano(d);
   const st = STATUS_PLANO[status];

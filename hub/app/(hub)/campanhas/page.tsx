@@ -9,6 +9,7 @@ import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
 import { buscarCampanhas, type Campanha } from "@/lib/campanha";
 import { CampanhasMapa } from "@/components/CampanhaVitrine";
+import { campanhaAtivada, campanhaNoFoco } from "@/lib/acoes-mes";
 
 export default function Campanhas() {
   const { portal, equipe } = usePortal();
@@ -17,8 +18,8 @@ export default function Campanhas() {
   if (dados === undefined) return <Carregando />;
   const lista = dados ?? [];
   const dia = hoje();
-  // Status único (statusCampanha): campanha que já começou a vender está em "Agora", mesmo com o preparo marcado depois.
-  const agora = lista.filter((c) => (c.inicio <= dia || c.preparo_desde <= dia) && c.fim >= dia);
+  // Status único: "Agora" é a campanha em foco (vendendo, ou em preparação a partir do preparo), a mesma do Início e do Mural.
+  const agora = lista.filter((c) => campanhaNoFoco(c, campanhaAtivada(c, equipe), dia));
   const proximas = lista.filter((c) => !agora.includes(c) && c.fim >= dia);
   const passadas = lista.filter((c) => c.fim < dia).reverse();
   return (
@@ -51,7 +52,7 @@ function Cartao({ c, destaque, equipe }: { c: Campanha; destaque?: boolean; equi
         </div>
         <span className="linha" style={{ gap: 6 }}>
           {equipe && c.status === "rascunho" && <span className="selo espera">rascunho</span>}
-          {(() => { const st = statusCampanha(c, c.status === "liberada" || equipe); return <span className={`selo ${st.classe}`}>{st.texto}</span>; })()}
+          {(() => { const st = statusCampanha(c, campanhaAtivada(c)); return <span className={`selo ${st.classe}`} data-status-campanha>{st.texto}</span>; })()}
         </span>
       </div>
       {c.chamada && <p style={{ margin: "8px 0 0", fontSize: "var(--fs-texto-p)" }}>{c.chamada}</p>}

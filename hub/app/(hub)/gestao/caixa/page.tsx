@@ -25,6 +25,7 @@ import { AulaDoCaixa } from "@/components/AulaDoCaixa";
 import { LerRelatorioDoCaixa } from "@/components/LerRelatorioDoCaixa";
 import { BoletosMes } from "@/components/BoletosMes";
 import { exibirLoja } from "@/lib/nome-loja";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 
@@ -99,7 +100,7 @@ function FechamentoCaixa() {
     // Dono pode passar venda no nome dele em qualquer loja da empresa, mas não entra como vendedor (meta, ranking).
     const donos: P[] = time.length ? ((equipe ?? []) as P[]).filter((p) => soDono(p.funcao)).map((p) => ({ ...p, loja: null, dono: true })) : [];
     const meta = plano ? metaDoPlano(plano.dados) : null;
-    return { caixa, equipe: [...time, ...donos], meta, planoDados: plano?.dados ?? null, premiacao: plano?.dados.premiacao?.trim() ?? "", metas: plano ? metasDasPessoas(plano.dados, time) : {} };
+    return { caixa, equipe: [...time, ...donos], meta, planoDados: plano?.dados ?? null, premiacao: plano?.dados.premiacao?.trim() ?? "", metas: plano ? metasDasVendedoras(plano.dados, (equipe ?? []) as P[]) : {} };
   }, [portal.id, mes]);
   // Vindo da Conferência do caixa (?corrigir=<id>): já abre aquele dia para corrigir.
   const [abriuDoLink, setAbriuDoLink] = useState(false);

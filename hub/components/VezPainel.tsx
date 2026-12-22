@@ -25,6 +25,8 @@ import { RankingDasLojas } from "@/components/RankingDasLojas";
 import { CrachaDestaque } from "@/components/CrachaDestaque";
 import { vezLojinha, type LojinhaDaPessoa } from "@/lib/lojinha";
 import { exibirLoja } from "@/lib/nome-loja";
+import type { DadosPlano } from "@/lib/plano-mes";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const n1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -129,12 +131,14 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
     const eu = p.fila.find((f) => f.pessoa_id === p.pessoa.id) ?? null;
     const espera = filaDeEspera(p.fila);
     const meuAberto = p.atend.find((a) => a.pessoa_id === p.pessoa.id && !a.resultado) ?? null;
-    const metas = metasDoTime(p.plano.meta_loja, p.plano.vendedoras, p.plano.ajustes);
+    // A meta da vendedora é a mesma de todas as telas (metasDasVendedoras sobre o plano e o time ativo).
+    const metas = p.meta_plano && p.time ? metasDasVendedoras({ ...p.meta_plano, crescimento: p.meta_plano.crescimento ?? undefined } as Partial<DadosPlano>, p.time) : metasDoTime(p.plano.meta_loja, p.plano.vendedoras, p.plano.ajustes);
     const meta = metas[p.pessoa.id] ?? null;
     // Meta individual 0 no plano = vendedora sem meta (ex.: extra de Natal): a venda dela soma na loja e a tela mostra só os números dela.
     const semMeta = p.plano.ajustes?.[p.pessoa.id] === 0;
     // Loja com uma vendedora só: a meta mostrada é a da loja, com tudo o que a loja vendeu (caixa), não só o que saiu no nome dela.
-    const daLoja = p.plano.vendedoras.length === 1 && !!p.loja_mes;
+    const comMetaNaLoja = p.time ? Object.keys(metas).filter((id) => (p.time!.find((t) => t.id === id)?.loja ?? "") === (p.pessoa.loja ?? "")).length : p.plano.vendedoras.length;
+    const daLoja = comMetaNaLoja === 1 && !!p.loja_mes;
     const real = daLoja ? p.loja_mes!.faturamento : (p.mes?.faturamento ?? 0);
     const md = meta ? metaDoDia({ meta, realizado: real, hoje: p.hoje }) : null;
     const pa = p.mes && p.mes.vendas ? p.mes.pecas / p.mes.vendas : null;

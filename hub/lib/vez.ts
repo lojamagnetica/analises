@@ -21,6 +21,9 @@ export type Painel = {
   /** Tudo o que a loja vendeu no mês (caixa), para a meta da loja. */
   loja_mes?: { faturamento: number; ate: string | null } | null;
   plano: { meta_loja: number | null; ajustes: Record<string, number>; vendedoras: string[] };
+  /** O necessário do Plano do mês e o time ativo: a meta da vendedora sai de metasDasVendedoras (a conta das telas). */
+  meta_plano?: { canais: { canal: string; base?: number | null; faixas: { valor: number; comissao?: number; gerente?: number }[] }[]; metas: Record<string, number>; base: number | null; crescimento: number | null } | null;
+  time?: { id: string; loja: string | null; funcao: string | null }[];
   mural: { pa: number; tkm: number | null };
 };
 

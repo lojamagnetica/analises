@@ -4,6 +4,7 @@
 // Cada mês tem o tipo, a data, a ideia, se é uma data forte (âncora) e o filtro da marca.
 // Do mês, a loja abre o Planejador de campanha já com o nome.
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { modelosDoMes } from "@/lib/campanhas-modelo";
 
 export const MESES_ANO = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
 
@@ -36,7 +37,19 @@ export type Mes = { tipo: TipoCampanha | ""; data: string; ideia: string; ancora
 export type Calendario = { ano: number; meses: Mes[]; datas: string[] };
 
 export const mesVazio = (): Mes => ({ tipo: "", data: "", ideia: "", ancora: false, filtro: [false, false, false, false] });
-export const calendarioVazio = (ano: number): Calendario => ({ ano, meses: Array.from({ length: 12 }, mesVazio), datas: ["", "", "", "", ""] });
+/** O calendário nasce com as campanhas-modelo do varejo de moda (Verão, Inverno, Mães, Namorados, Pais, Black, Natal):
+ *  tipo, ideia, Dia D e data forte já preenchidos; os outros meses ficam livres (foco de coleção/giro). */
+const TIPO_DO_MODELO: Record<string, TipoCampanha> = { verao: "lancamento", inverno: "lancamento", maes: "mini", namorados: "mini", pais: "mini", black: "desconto", natal: "lancamento" };
+export const calendarioVazio = (ano: number): Calendario => ({
+  ano,
+  meses: Array.from({ length: 12 }, (_, i) => {
+    const ms = modelosDoMes(ano, i + 1);
+    if (!ms.length) return mesVazio();
+    const d = ms[0].diaD(ano);
+    return { ...mesVazio(), tipo: TIPO_DO_MODELO[ms[0].id], ideia: ms.map((m) => m.nome).join(" + "), data: `${d.slice(8)}/${d.slice(5, 7)}`, ancora: true };
+  }),
+  datas: ["", "", "", "", ""],
+});
 
 /** Garante 12 meses e 5 datas, venha o que vier do banco. */
 export function normalizar(ano: number, meses: unknown, datas: unknown): Calendario {

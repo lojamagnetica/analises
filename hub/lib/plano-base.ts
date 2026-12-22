@@ -10,6 +10,7 @@ import { fimDoMes, somarMes } from "@/lib/caixa";
 import { buscarPlano, metaDoPlano, vendaDoMes, type AcaoPassada, type DadosPlano, type Resultado } from "@/lib/plano-mes";
 import { buscarEstoqueDetalhe } from "@/lib/frentes";
 import { hoje } from "@/lib/formato";
+import { MODELOS, janelaDoModelo } from "@/lib/campanhas-modelo";
 
 const sb = () => supabaseBrowser();
 /** Categoria como nome (a mesma escrita dos parados e dos campeões). */
@@ -90,11 +91,20 @@ export async function buscarBaseDoMes(portalId: string, mes: string, loja = "") 
     acoes, meta, proposta, crescimento: CRESCIMENTO_METODO, statusPlano: plano?.status ?? null,
     estoque: estoque ? { foto: estoque.foto, parados: estoque.parados, resumo: estoque.resumo } : null,
     novidades,
-    campanhasDoMes: ((doMes.data ?? []) as { nome: string; inicio: string; fim: string; loja: string | null }[]).filter((c) => !loja || !c.loja || c.loja === loja),
+    campanhasDoMes: campanhasDoMes(mes, ((doMes.data ?? []) as { nome: string; inicio: string; fim: string; loja: string | null }[]).filter((c) => !loja || !c.loja || c.loja === loja)),
     semanas: ((dados as { semanas_metodo?: Record<string, import("@/lib/plano-semanas-calculo").SemanasDaLoja> } | null)?.semanas_metodo?.[loja]) ?? null,
   };
 }
 export type BaseDoMes = Awaited<ReturnType<typeof buscarBaseDoMes>>;
+
+/** Campanhas que tocam o mês: as da loja (oficiais) e as campanhas-modelo do varejo cujo ciclo cai no mês
+ *  (ex.: o Despertar do Natal começa em novembro). Modelo que a loja já montou não se repete. */
+function campanhasDoMes(mes: string, daLoja: { nome: string; inicio: string; fim: string }[]) {
+  const ini = `${mes}-01`, fim = fimDoMes(mes), ano = Number(mes.slice(0, 4));
+  const modelos = [ano, ano + 1].flatMap((a) => MODELOS.map((m) => ({ ...janelaDoModelo(m, a), nome: `${m.nome} (modelo do varejo — montar no Planejador)`, base: m.nome })))
+    .filter((j) => j.inicio <= fim && j.fim >= ini && !daLoja.some((c) => c.nome.toLowerCase().includes(j.base.toLowerCase())));
+  return [...daLoja.map((c) => ({ nome: c.nome, inicio: c.inicio, fim: c.fim })), ...modelos.map(({ nome, inicio, fim: f }) => ({ nome, inicio, fim: f }))];
+}
 
 function somaDias(d: string, n: number) {
   const x = new Date(`${d}T12:00:00`);

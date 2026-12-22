@@ -1,6 +1,6 @@
 "use client";
 
-// Meu dia: o norte de gestão da loja. Junta o Fechamento de caixa (por vendedora), a meta do PLANEJE AQUI,
+// Meu dia: o norte de gestão da loja. Junta o Fechamento de caixa (por vendedora), a meta do Plano do mês,
 // o perfil de cada vendedora, a base de clientes e as ações do mês, e diz o que fazer hoje.
 // As regras e os textos ficam aqui em cima, num lugar só, para a Camilla revisar.
 import { buscarPlanner } from "@/lib/planner";
@@ -147,7 +147,7 @@ export async function buscarMeuDia(portalId: string, modo: Modo = {}, lojaPlanne
 }
 export type DadosMeuDia = Awaited<ReturnType<typeof buscarMeuDia>>;
 
-/** Portal com mais de uma loja: o Meu dia de uma loja só (caixa dela, meta do canal com o nome dela no PLANEJE AQUI).
+/** Portal com mais de uma loja: o Meu dia de uma loja só (caixa dela, meta do canal com o nome dela no Plano do mês).
  *  Pessoas e clientes sem loja marcada contam em todas. */
 export function meuDiaDaLoja(d: DadosMeuDia, loja: string): DadosMeuDia {
   if (!loja) return d;
@@ -385,7 +385,7 @@ export function atitudes(d: DadosMeuDia, problemaDaLoja: Problema, nVendedoras =
       ? { tipo: "Ação", titulo: `${data.titulo} em ${dias(data.iso)} dias`, texto: "A campanha começa antes da data: peças para a ocasião nos stories e na vitrine a partir de hoje.", href: "/acoes", botao: "Ver as Ações do Mês" }
       : foco
         ? { tipo: "Ação", titulo: "Foco da semana", texto: foco, href: "/planeje", botao: "Ver o plano do mês" }
-        : { tipo: "Ação", titulo: "Monte a ação do mês", texto: "Sem ação planejada para os próximos dias. Escolha uma no PLANEJE AQUI ou nas Ações do Mês.", href: "/planeje", botao: "Abrir o PLANEJE AQUI" });
+        : { tipo: "Ação", titulo: "Monte a ação do mês", texto: "Sem ação planejada para os próximos dias. Escolha uma no Calendário anual de Ações estratégicas e monte no Plano do mês.", href: "/planeje", botao: "Abrir o Plano do mês" });
   return out;
 }
 
@@ -428,7 +428,7 @@ export function tarefas(d: DadosMeuDia, p: ReturnType<typeof placar>, vs: Vended
   const planoEnviado = d.planoProx && d.planoProx.status !== "rascunho";
   const proximo = MESES[Number(somarMes(d.agora.slice(0, 7), 1).slice(5, 7)) - 1].toLowerCase();
   if (!comPlanner && cfg.planejamento && diaDoMes >= cfg.planejamento && diaDoMes <= 20 && !planoEnviado) {
-    t.push({ chave: "planejamento", texto: `Montar o plano de ${proximo} no PLANEJE AQUI (até dia 20)`, href: `/planeje/mes?m=${somarMes(d.agora.slice(0, 7), 1)}` });
+    t.push({ chave: "planejamento", texto: `Montar o plano de ${proximo} no Plano do mês (até dia 20)`, href: `/planeje/mes?m=${somarMes(d.agora.slice(0, 7), 1)}` });
   }
   for (const v of vs.filter((x) => !x.dono && (x.problema === "pa" || x.problema === "pm" || x.problema === "volume"))) {
     t.push({ chave: `feedback_${v.id}`, texto: `Chamar a ${v.nome}: ${SITUACOES[v.problema].titulo.replace(/^[A-Z][a-zá-ú]/, (x) => x.toLowerCase())}. O feedback está pronto abaixo.` });

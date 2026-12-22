@@ -18,7 +18,10 @@ type PorLoja = Record<string, { sem: Envio[]; mes: Envio[]; derivados?: Derivado
 
 /** Os relatórios que alimentam a análise: da semana (sábado) e do mês que fechou. Sobem direto aqui, por loja. */
 /** soEnviar: login de vendedora, só sobe o que falta (sem trocar nem excluir). */
-export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portalId: string; lojas: string[]; soEnviar?: boolean }) {
+/** Porta única por área (mapa final, G1): `chaves` limita aos relatórios da área dona do dado (Caixa, Estoque e Compras,
+ *  Clientes) e `frentes` aos números à mão dela. Sem `chaves`, todos (onboarding e acesso Envios e caixa). */
+export function RelatoriosGestao({ portalId, lojas, soEnviar = false, chaves, frentes, titulo = "Relatórios para a análise" }: { portalId: string; lojas: string[]; soEnviar?: boolean; chaves?: readonly string[]; frentes?: string[]; titulo?: string }) {
+  const daArea = (c: string) => !chaves || chaves.includes(c);
   const nomes = lojas.length ? lojas : [""];
   const [escolhida, setLojaSel] = useState(nomes[0]);
   // Se a lista de lojas mudar (ex.: acesso travado numa loja), a escolhida volta para uma loja da lista.
@@ -36,10 +39,10 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
   }, [portalId, semana, mesFechado, nomes.join("|")]);
   if (!dados) return null;
   // Só os relatórios que o mapa de fontes diz que a loja tem; as frentes "manual" pedem um número por semana.
-  const semSlots = RELATORIOS_SEMANA.filter((s) => esperaRelatorio(dados.fontes, s.chave));
+  const semSlots = RELATORIOS_SEMANA.filter((s) => daArea(s.chave) && esperaRelatorio(dados.fontes, s.chave));
   // Do mês: os que o caixa já trouxe (regra geral) saem da lista e aparecem como atendidos pelo caixa.
-  const mesSlotsDe = (l: string) => RELATORIOS_MES.filter((s) => esperaRelatorio(dados.fontes, s.chave, dados.porLoja[l]?.derivados));
-  const manuais = frentesManuais(dados.fontes);
+  const mesSlotsDe = (l: string) => RELATORIOS_MES.filter((s) => daArea(s.chave) && esperaRelatorio(dados.fontes, s.chave, dados.porLoja[l]?.derivados));
+  const manuais = frentesManuais(dados.fontes).filter((f) => !frentes || frentes.includes(f.id));
   const diasSem = [...new Set(semSlots.map((s) => diaDoRelatorio(dados.fontes, s.chave)))];
   const venceSemana = diasSem.length === 1 ? `${diasSem[0] >= 6 ? "no" : "na"} ${NOME_DIA[diasSem[0]]}` : "no dia marcado em cada um";
 
@@ -120,7 +123,7 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
   return (
     <div className="card mb">
       <div className="linha entre" style={{ flexWrap: "wrap", gap: 8 }}>
-        <h3 style={{ margin: 0 }}>Relatórios para a análise</h3>
+        <h3 style={{ margin: 0 }}>{titulo}</h3>
         <span className={`selo ${total ? "alerta" : "feito"}`}>{total ? `${total} para enviar` : "tudo enviado"}</span>
       </div>
       <p className="ajuda">Suba aqui os relatórios do sistema da loja, em PDF ou Excel. Com eles a análise da semana e do mês já tem o que olhar. Sem o arquivo, responda à mão (pode ser estimativa) ou marque "Ainda não tenho".</p>
@@ -129,14 +132,14 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
           {nomes.map((l) => <button key={l} type="button" className={`chip ${l === lojaSel ? "escolhido" : ""}`} onClick={() => setLojaSel(l)}>{l}{faltam(l) ? ` · ${faltam(l)}` : ""}</button>)}
         </div>
       )}
-      {Grupo({ titulo: "Da semana", sub: `Vence ${venceSemana}. Sem eles, a análise da semana só vem na semana seguinte`, slots: semSlots, envios: atual.sem, periodo: semana })}
+      {semSlots.length > 0 && Grupo({ titulo: "Da semana", sub: `Vence ${venceSemana}. Sem eles, a análise da semana só vem na semana seguinte`, slots: semSlots, envios: atual.sem, periodo: semana })}
       {!soEnviar && manuais.map((f) => <NumeroManual key={f.id} portalId={portalId} frente={f.id} rotulo={f.manual} />)}
-      {Grupo({ titulo: `Do mês que fechou · ${nomeMes(mesFechado)}`, sub: "Vence no dia 5", slots: mesSlotsDe(lojaSel), envios: atual.mes, periodo: mesFechado })}
-      {atual.derivados && Object.keys(atual.derivados.itens ?? {}).length > 0 && (
+      {mesSlotsDe(lojaSel).length > 0 && Grupo({ titulo: `Do mês que fechou · ${nomeMes(mesFechado)}`, sub: "Vence no dia 5", slots: mesSlotsDe(lojaSel), envios: atual.mes, periodo: mesFechado })}
+      {atual.derivados && Object.keys(atual.derivados.itens ?? {}).some(daArea) && (
         <div className="mt">
           <b>Atendidos pelo caixa · {nomeMes(mesFechado)}</b>
           <p className="ajuda" style={{ margin: "2px 0 6px" }}>O Hub tirou estes do caixa lançado com os produtos. Não precisa mandar.</p>
-          {(Object.entries(atual.derivados.itens) as [SlotDerivado, Derivado][]).map(([slot, d]) => (
+          {(Object.entries(atual.derivados.itens) as [SlotDerivado, Derivado][]).filter(([slot]) => daArea(slot)).map(([slot, d]) => (
             <div key={slot} className="linha entre" style={{ gap: 8, padding: "6px 0", borderTop: "1px solid var(--borda)" }}>
               <span><b>{NOME_DERIVADO[slot]}</b><br /><small className="mudo">{d.texto}</small></span>
               <span className={`selo ${d.estado === "derivado" ? "feito" : "andamento"}`}>{d.estado === "derivado" ? "Pronto pelo caixa" : "Derivado parcial"}</span>
@@ -146,8 +149,8 @@ export function RelatoriosGestao({ portalId, lojas, soEnviar = false }: { portal
       )}
       {(() => {
         // Loja sem o detalhe de produto no sistema (mapa de fontes): fonte parcial, sem cobrança.
-        const parciais = RELATORIOS_MES.filter((s) => fonteParcialDeProduto(dados.fontes, s.chave) && !atual.derivados?.itens?.[s.chave as SlotDerivado]);
-        const repetidos = RELATORIOS_MES.filter((s) => REPETE[s.chave]);
+        const parciais = RELATORIOS_MES.filter((s) => daArea(s.chave) && fonteParcialDeProduto(dados.fontes, s.chave) && !atual.derivados?.itens?.[s.chave as SlotDerivado]);
+        const repetidos = RELATORIOS_MES.filter((s) => daArea(s.chave) && REPETE[s.chave]);
         return (parciais.length > 0 || repetidos.length > 0) && (
           <div className="mt">
             {repetidos.map((s) => (

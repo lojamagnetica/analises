@@ -141,7 +141,7 @@ export async function painelCs(): Promise<PainelCs> {
     if (p.tipo === "Mentoria" && diaDoMes >= 15) {
       const pl = (planos ?? []).find((x) => x.portal_id === p.id);
       if (!(pl && ["enviado", "ok"].includes(pl.status))) al.push({ chave: "plano", txt: "Plano do próximo mês ainda não enviado", grave: diaDoMes >= 20,
-        msg: `${abertura(p)} Falta enviar o plano do próximo mês da ${p.loja}. Abre o PLANEJE AQUI e envia até o dia 20, que a Camilla já monta a sua estratégia.` });
+        msg: `${abertura(p)} Falta enviar o plano do próximo mês da ${p.loja}. Abre o Plano do mês e envia até o dia 20, que a Camilla já monta a sua estratégia.` });
     }
 
     const ct = (contratos ?? []).filter((c) => c.portal_id === p.id && c.fim).map((c) => c.fim as string).sort().reverse()[0];

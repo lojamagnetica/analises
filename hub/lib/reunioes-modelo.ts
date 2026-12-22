@@ -42,7 +42,7 @@ export function montarModelos(d: DadosMeuDia, vs: Vendedora[]): Modelo[] {
         "Uma coisa boa de ontem (diga o nome de quem fez).",
       ] },
       { tempo: "2 a 5 min", titulo: "A meta de hoje", itens: [
-        p.metaHoje ? `Meta da loja hoje: ${moeda(p.metaHoje)}.` : "Meta da loja hoje: coloque a meta do mês no PLANEJE AQUI para o Hub calcular.",
+        p.metaHoje ? `Meta da loja hoje: ${moeda(p.metaHoje)}.` : "Meta da loja hoje: coloque a meta do mês no Plano do mês para o Hub calcular.",
         ...(comNumero.length && p.metaHoje ? comNumero.filter((v) => v.meta).map((v) => `${v.nome}: ${moeda(Math.max(0, (v.meta! - v.faturamento) / p.restantes))} hoje.`) : ["Diga a meta de cada vendedora em voz alta."]),
       ] },
       { tempo: "5 a 8 min", titulo: "O foco do dia (um só)", itens: [f.foco + ".", f.como] },

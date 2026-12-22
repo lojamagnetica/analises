@@ -143,7 +143,7 @@ export function CaixaDaSemana() {
         {relSemana.map((r) => (
           <span key={r.chave} className={`selo ${tudo.slots.has(r.chave) ? "feito" : "espera"}`}>{tudo.slots.has(r.chave) ? "✓" : "falta"} {r.titulo}</span>
         ))}
-        {relFaltam.length > 0 && <Link className="btn s peq" href="/envios">Enviar os relatórios</Link>}
+        {relFaltam.length > 0 && <Link className="btn s peq" href="/gestao/semana">Enviar os relatórios</Link>}
       </div>
       <p className="ajuda" style={{ margin: "8px 0 0" }}>A Leitura da semana sai na segunda de manhã para as lojas que fecharam o caixa da semana 100% até sábado. Sem o caixa completo, ela não é feita naquela semana. Os relatórios (estoque, crediário, vendas por produto) deixam a Leitura mais completa: sem eles, ela sai dizendo o que não deu para ler.{portal.sem_equipe || soCaixa ? "" : " Quer passar isso para alguém da equipe, como o administrativo? Peça à Camilla um acesso só de envios."}</p>
     </div>
@@ -163,7 +163,7 @@ function AvisoSemLeitura({ l, extra }: { l: Leitura; extra?: React.ReactNode }) 
         </div>
       )}
       <div className="linha" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <Link className="btn p peq" href="/envios">Ver os envios desta semana</Link>
+        <Link className="btn p peq" href="/gestao/semana">Ver a semana e o que falta mandar</Link>
         {extra}
       </div>
     </div>

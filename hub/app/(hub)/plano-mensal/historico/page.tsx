@@ -26,7 +26,7 @@ export default function Plano2026() {
 
   return (
     <>
-      <Titulo titulo="Plano 2026 (histórico)" aba="Plano 2026"
+      <Titulo titulo="Plano de ação (histórico)" aba="Plano de ação"
         voltar={{ href: "/plano-mensal", rotulo: "Plano Mensal" }}
         sub="O plano que a loja seguiu em 2026, somente leitura. Nada foi apagado: o que ficou aberto está no Plano Mensal para a equipe decidir." />
       {dados.itens.length === 0 && dados.meses.length === 0 && <div className="card">Esta loja não tinha plano em 2026.</div>}

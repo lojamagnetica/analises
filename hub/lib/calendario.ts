@@ -1,6 +1,6 @@
 "use client";
 
-// Calendário magnético (Vendas): o ano da loja com um tipo de campanha por mês.
+// Calendário anual de Ações estratégicas (Vendas): o ano da loja com um tipo de campanha por mês.
 // Cada mês tem o tipo, a data, a ideia, se é uma data forte (âncora) e o filtro da marca.
 // Do mês, a loja abre o Planejador de campanha já com o nome.
 import { supabaseBrowser } from "@/lib/supabase/client";

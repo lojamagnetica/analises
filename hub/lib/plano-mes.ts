@@ -1,6 +1,6 @@
 "use client";
 
-// PLANEJE AQUI: o plano de ação do mês, montado com a loja no jeito da Camilla planejar.
+// Plano do mês: o plano de ação do mês, montado com a loja no jeito da Camilla planejar.
 // 1. Meta: o mesmo mês do ano passado + 20% (a loja pode mudar). 2. O que foi feito no ano passado e se repete.
 // 3. Datas especiais. 4. Produtos em destaque. 5. As 4 semanas (foco, conteúdo e exposição). Depois vai para a Camilla.
 import { juntarMural } from "@/lib/mural-juntar";

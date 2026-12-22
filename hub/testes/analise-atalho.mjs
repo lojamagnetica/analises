@@ -1,4 +1,5 @@
-// Teste de tela: a Análise do Instagram liberada entra nos atalhos do Início até a loja marcar "Já vi";
+// Teste de tela: a Análise do Instagram liberada acende o atalho Conteúdo da semana (a análise é aba dele, mapa final G1)
+// até a loja marcar "Já vi";
 // o caixa é um atalho só, com as abas Fechar o caixa e Conferência dentro dele.
 // Rode com o site servido: node testes/analise-atalho.mjs [porta]
 import { createRequire } from "node:module";
@@ -18,10 +19,9 @@ await simular(page, {
 await page.goto(`${BASE}/inicio/`);
 await page.getByText("Seus atalhos").waitFor({ timeout: 15000 });
 const atalhos = await page.locator(".atalhos").innerText();
-ok(/Sua análise do Instagram/.test(atalhos), "análise nova nos atalhos");
-ok(await page.locator(".atalho.novo", { hasText: "Sua análise do Instagram" }).count() === 1, "atalho da análise em laranja (novidade)");
+ok(await page.locator(".atalho.novo", { hasText: "Conteúdo da semana" }).count() === 1, "análise nova acende o atalho Conteúdo da semana (novidade)");
 ok(/Caixa/.test(atalhos) && !/Conferência do caixa/.test(atalhos) && !/Fechar o caixa/.test(atalhos), "caixa virou um atalho só");
-ok(/Montador de carrossel/.test(atalhos), "montador de carrossel nos atalhos de toda loja");
+ok(/Montador de conteúdo/.test(atalhos), "montador de conteúdo nos atalhos de toda loja");
 await page.screenshot({ path: "/tmp/atalhos.png" });
 await page.goto(`${BASE}/conteudo/`);
 await page.getByRole("button", { name: "Já vi a minha análise ✓" }).click();

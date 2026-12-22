@@ -6,7 +6,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Bloqueado } from "@/components/Bloqueado";
-import { Menu, areaDaPagina, grupos } from "@/components/Menu";
+import { Menu, areaDaPagina, grupos, listaDoMenu, type PropsMenu } from "@/components/Menu";
+import { AbasDaArea } from "@/components/AbasDaArea";
 import { Ferramentas } from "@/components/Ferramentas";
 import { NovaVersao } from "@/components/NovaVersao";
 import { Carregando, HubProvider, desvio, emDemonstracao, useHub } from "@/lib/hub";
@@ -20,6 +21,8 @@ import { marcarVisto } from "@/lib/atalho-novo";
 import { gravarAtalhoVisto } from "@/lib/atalho-visto";
 import { exibirLoja } from "@/lib/nome-loja";
 import { usePlanoMensal } from "@/lib/plano-mensal";
+import { desafioAtivo } from "@/lib/mapa-final";
+import { hoje as hojeRecife } from "@/lib/formato";
 import { buscarEstadosDaLoja, fechadaPorEstado, paginaDoPasso, PASSO_DA_AREA, type AreaEstado } from "@/lib/liberacoes";
 
 /** Páginas que abrem mesmo antes do vídeo de boas-vindas. */
@@ -29,6 +32,16 @@ function Casca({ children }: { children: React.ReactNode }) {
   const hub = useHub();
   // Plano Mensal: só nas lojas em que a chave está ligada (antes da aprovação da migração, só a loja de teste).
   const planoMensal = usePlanoMensal(hub.portal?.id);
+  // Desafio Loja Viral no menu e no atalho só enquanto estiver ativo (ligado pela equipe ou nos 21 dias dele).
+  const [desafio, setDesafio] = useState(false);
+  useEffect(() => {
+    const p = hub.portal;
+    if (!p?.id) { setDesafio(false); return; }
+    let vivo = true;
+    supabaseBrowser().from("loja_conteudo").select("desafio").eq("portal_id", p.id).maybeSingle()
+      .then(({ data }) => { if (vivo) setDesafio(desafioAtivo({ ligado: (p.menu_extra ?? []).includes("desafio"), inicio: (data?.desafio as { inicio?: string } | null)?.inicio ?? null, hoje: hojeRecife() })); });
+    return () => { vivo = false; };
+  }, [hub.portal?.id, hub.portal?.menu_extra?.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
   const router = useRouter();
   const caminho = usePathname().replace(/(.)\/$/, "$1");
   // Equipe que abre uma página da empresa sai sozinha do "Ver como a loja" e do modo apresentação.
@@ -86,7 +99,7 @@ function Casca({ children }: { children: React.ReactNode }) {
   // Área com cadeado nesta loja (Equipe › portal › Áreas que esta loja vê).
   const area = !equipe && hub.portal?.menu_trancado?.length
     ? areaDaPagina(grupos(false, true, hub.persFaltam, hub.portal.tipo === "Consultoria", hub.estudio, hub.portal.tipo === "Curso", hub.portal.canais ?? [], false, false, false, false,
-        { extras: hub.portal.menu_extra ?? [], areaCampanhas: !!hub.portal.area_campanhas, vendaDiaria: !!hub.portal.venda_diaria }), caminho)
+        { extras: hub.portal.menu_extra ?? [], areaCampanhas: !!hub.portal.area_campanhas, vendaDiaria: !!hub.portal.venda_diaria, desafio: true }), caminho)
     : undefined;
   const areaTrancada = !equipe && hub.portal && areaFechada(caminho) ? { rotulo: areaFechada(caminho)! }
     : area && hub.portal?.menu_trancado?.includes(area.id) ? area
@@ -96,7 +109,7 @@ function Casca({ children }: { children: React.ReactNode }) {
   // A área desta página pelo estado: falta da loja = cartão com o passo; falta da equipe ou "não se aplica" = a loja não vê.
   const areaAqui = porEstado && hub.portal && requisito(caminho) !== null && !paginaDoPasso(caminho)
     ? areaDaPagina(grupos(false, true, hub.persFaltam, hub.portal.tipo === "Consultoria", hub.estudio, hub.portal.tipo === "Curso", hub.portal.canais ?? [], false, false, false, false,
-        { extras: hub.portal.menu_extra ?? [], areaCampanhas: !!hub.portal.area_campanhas, vendaDiaria: !!hub.portal.venda_diaria }), caminho)
+        { extras: hub.portal.menu_extra ?? [], areaCampanhas: !!hub.portal.area_campanhas, vendaDiaria: !!hub.portal.venda_diaria, desafio: true }), caminho)
     : undefined;
   const estadoAqui = areaAqui ? porEstado?.get(areaAqui.id) : undefined;
   const fechadaAqui = fechadaPorEstado(estadoAqui);
@@ -143,10 +156,11 @@ function Casca({ children }: { children: React.ReactNode }) {
     );
   }
 
+  const menuProps: PropsMenu = { canais: hub.portal?.canais ?? [], trancados: equipe ? [] : hub.portal?.menu_trancado ?? [], cursoFechado: cursoFechado && hub.portal?.tipo !== "Curso", ocultos: [...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"]), ...ocultosPorEstado], equipe: equipe, temPortal: !!hub.portal, consultoria: hub.portal?.tipo === "Consultoria", estudio: hub.estudio, aprova: hub.aprova, monta: hub.monta, conversas: hub.conversas, calendario: !!hub.perfilConteudo, soCurso: hub.portal?.tipo === "Curso", persFaltam: hub.persFaltam, trava: trava, semComece: completa && !!ent, soEnvio: onboarding, semEquipe: !!hub.portal?.sem_equipe, apoioConteudo: hub.portal?.apoio_conteudo, vendaDiaria: !!hub.portal?.venda_diaria, extras: hub.portal?.menu_extra ?? [], areaCampanhas: !!hub.portal?.area_campanhas, planoMensal: planoMensal, desafio: desafio, nome: hub.apresentacao ? (hub.portal?.responsavel || exibirLoja(hub.portal?.loja) || "") : hub.nome, email: hub.apresentacao ? "" : hub.email, foto: hub.apresentacao ? null : hub.foto };
+  const listaMenu = hub.portal && !areaEquipe ? listaDoMenu(menuProps) : [];
   return (
     <div className="app">
-      <Menu canais={hub.portal?.canais ?? []} trancados={equipe ? [] : hub.portal?.menu_trancado ?? []} cursoFechado={cursoFechado && hub.portal?.tipo !== "Curso"} ocultos={[...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"]), ...ocultosPorEstado]} equipe={equipe} temPortal={!!hub.portal} consultoria={hub.portal?.tipo === "Consultoria"} estudio={hub.estudio} aprova={hub.aprova} monta={hub.monta} conversas={hub.conversas} calendario={!!hub.perfilConteudo} soCurso={hub.portal?.tipo === "Curso"} persFaltam={hub.persFaltam} trava={trava} semComece={completa && !!ent} soEnvio={onboarding} semEquipe={!!hub.portal?.sem_equipe} apoioConteudo={hub.portal?.apoio_conteudo} vendaDiaria={!!hub.portal?.venda_diaria} extras={hub.portal?.menu_extra ?? []} areaCampanhas={!!hub.portal?.area_campanhas} planoMensal={planoMensal}
-        nome={hub.apresentacao ? (hub.portal?.responsavel || exibirLoja(hub.portal?.loja) || "") : hub.nome} email={hub.apresentacao ? "" : hub.email} foto={hub.apresentacao ? null : hub.foto} />
+      <Menu {...menuProps} />
       <div className="main">
         {hub.comoCs && (
           <div className="faixa equipe">
@@ -191,6 +205,9 @@ function Casca({ children }: { children: React.ReactNode }) {
               ))}
             </div>
           )}
+          {/* Abas da área (mapa final): as páginas da mesma área, lidas da mesma lista do menu. */}
+          {listaMenu.length > 0 && <AbasDaArea lista={listaMenu} caminho={caminho}
+            trancado={(h, a) => !!hub.portal?.menu_trancado?.includes(a ?? "") || !!hub.portal?.menu_trancado?.includes(h) || !!trava?.(h)} />}
           {destino || semVideo || fechadaAqui === "some" ? <Carregando /> : fechadaAqui === "loja" && estadoAqui ? (
             <div className="card card-borda" style={{ ["--c" as string]: "var(--acento)", marginTop: 24 }}>
               <h2 style={{ marginTop: 0 }}>Para esta parte funcionar, falta um passo seu</h2>

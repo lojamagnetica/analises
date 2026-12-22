@@ -131,7 +131,7 @@ export function roteiroEntrega(d: DadosEntrega): Bloco[] {
       ],
     },
     {
-      titulo: "7. O PLANEJE AQUI: o mês seguinte", minutos: 5, mostrar: "Início › atalho Planeje [mês] (o prazo em vermelho)",
+      titulo: "7. O Plano do mês: o mês seguinte", minutos: 5, mostrar: "Início › atalho Planeje [mês] (o prazo em vermelho)",
       falas: [
         "Todo mês você planeja o mês seguinte aqui.",
         "O prazo é o dia 20: está em vermelho no atalho.",

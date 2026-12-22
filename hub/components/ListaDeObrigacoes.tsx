@@ -9,6 +9,7 @@ import { useDados } from "@/lib/hub";
 import { dia } from "@/lib/formato";
 import { diaDaSemana, nomeMes } from "@/lib/caixa";
 import { buscarObrigacoes } from "@/lib/obrigacoes";
+import { portaDoRelatorio } from "@/lib/mapa-final";
 import { resumo, type Obrigacao } from "@/lib/obrigacoes-calculo";
 import { FRENTES, NOME_DIA, salvarAgendaFonte, type Frente } from "@/lib/fontes";
 
@@ -17,7 +18,8 @@ const SELO = { feito: "feito", pendente: "espera", atrasado: "erro", hoje: "aler
 const hora = (iso: string) => new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Recife", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 function Item({ o, modo }: { o: Obrigacao; modo: "fazer" | "status" }) {
-  const link = o.frequencia === "diario" ? `/gestao/caixa?dia=${o.dia}` : "#relatorios";
+  // Acesso Envios e caixa ("fazer"): o relatório sobe na própria página; loja completa: na área dona do dado (mapa final).
+  const link = o.frequencia === "diario" ? `/gestao/caixa?dia=${o.dia}` : modo === "fazer" ? "#relatorios" : portaDoRelatorio(o.slot);
   return (
     <div className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "8px 0", borderTop: "1px solid var(--line)" }}>
       <div style={{ minWidth: 0, flex: "1 1 220px" }}>
@@ -97,7 +99,7 @@ export function ListaDeObrigacoes({ portalId, loja, modo }: { portalId: string; 
   return (
     <div className="card mt" id="obrigacoes">
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-        <h3 style={{ margin: 0 }}>{modo === "fazer" ? "Sua lista da semana" : "Envios da loja: status"}</h3>
+        <h3 style={{ margin: 0 }}>{modo === "fazer" ? "Sua lista da semana" : "O que falta mandar: status"}</h3>
         <span className={`selo ${r.atrasados ? "erro" : tudo ? "feito" : "alerta"}`}>
           {r.atrasados ? `${r.atrasados} atrasado${r.atrasados > 1 ? "s" : ""}` : tudo ? "Tudo em dia" : `${r.hoje + r.pendentes} a fazer`}
         </span>

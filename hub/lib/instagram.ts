@@ -265,7 +265,7 @@ export function datasProximas(datas: DataComercial[], de: string, ate = 9) {
 export function gerarSemana(p: {
   m: MetodoConteudo; analise: Analise | null; portalId: string; segunda: string; ajustes: Ajustes;
   existentes: Post[]; lancamentos: Lancamento[]; datas: DataComercial[]; vars: Record<string, string>;
-  /** Produtos em destaque do plano do mês (PLANEJE AQUI): entram no tema dos posts. */
+  /** Produtos em destaque do plano do mês (Plano do mês): entram no tema dos posts. */
   destaques?: string[];
 }): PostNovo[] {
   const { m, analise, portalId, segunda, ajustes, vars } = p;

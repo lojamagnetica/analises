@@ -122,7 +122,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
       {/* Com a direção do dia no Início, a meta de hoje, o mês e o ritmo ficam lá em cima (Hoje e Seu mês): aqui não se repetem. */}
       {semPlacar ? null : !p.meta ? (
         <Link href={`/planeje/mes?m=${d.agora.slice(0, 7)}`} className="card card-borda mb linha entre" style={{ ["--c" as string]: "var(--red)", textDecoration: "none", color: "inherit" }}>
-          <span><b>Sem meta para este mês.</b> Monte o plano do mês no PLANEJE AQUI e o Hub calcula a sua meta de cada dia.</span>
+          <span><b>Sem meta para este mês.</b> Monte o plano do mês no Plano do mês e o Hub calcula a sua meta de cada dia.</span>
           <span className="btn s peq">Definir a meta</span>
         </Link>
       ) : (

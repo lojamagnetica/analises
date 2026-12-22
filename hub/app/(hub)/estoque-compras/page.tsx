@@ -37,7 +37,7 @@ export default function EstoqueCompras() {
   const partes = [
     { href: "/estoque", icone: "chart", titulo: "Diagnóstico do estoque", texto: "Quanto você tem, quantos meses de venda isso dá, o que está parado e o que mais vende." },
     { href: "/estoque#otb", icone: "calc", titulo: "Guia de compras (OTB)", texto: "Quanto comprar em cada mês sem encher o estoque." },
-    { href: "/envios#relatorios", icone: "folder", titulo: "Mandar o estoque atualizado", texto: "O relatório de estoque sobe só nos Envios da loja e alimenta tudo de uma vez." },
+    { href: "/estoque-compras/relatorios", icone: "folder", titulo: "Mandar o estoque atualizado", texto: "O relatório de estoque sobe só aqui, em Relatórios de estoque, e alimenta tudo de uma vez." },
     { href: "/personalizacao/etapa?n=8", icone: "folder", titulo: "O que o Hub já recebeu", texto: "Cada relatório que entrou, quando e o que a análise fez com ele." },
   ];
   return (

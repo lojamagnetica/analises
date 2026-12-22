@@ -577,7 +577,7 @@ function FechamentoCaixa() {
               <tbody>
                 {vendMes.map((v) => {
                   const i = indicadores({ ...v, dias: 1 });
-                  // A meta de cada vendedora (ajustada no PLANEJE AQUI ou a meta da loja dividida por igual).
+                  // A meta de cada vendedora (ajustada no Plano do mês ou a meta da loja dividida por igual).
                   const meta = v.pessoa_id ? tudo.metas[v.pessoa_id] || null : null;
                   return (
                     <tr key={v.pessoa_id ?? OUTRAS} style={NUM}>

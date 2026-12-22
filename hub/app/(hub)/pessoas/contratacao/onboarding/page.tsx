@@ -77,7 +77,6 @@ function PaginaOnboarding() {
                 <div className="linha" style={{ marginLeft: 30, marginTop: 6, gap: 8, flexWrap: "wrap", alignItems: "center" }}>
                   <a className="btn p peq" href={`https://wa.me/?text=${encodeURIComponent(`Oi, ${nome}! Este é o seu material de estudo da ${portal.loja}: ${linkEstudo}`)}`} target="_blank" rel="noopener">Mandar o link de estudo</a>
                   <Copiar texto={linkEstudo} rotulo="Copiar link" />
-                  <Link href="/guia-marcas" className="link-loja">Completar o Guia das marcas</Link>
                 </div>
               )}
               {it.quiz && (

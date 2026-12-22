@@ -42,7 +42,7 @@ export function FrenteCrediario({ portalId }: { portalId: string }) {
       ) : d.manual ? (
         <div className="frente-numero">{moeda(Number(d.manual.valor))}<small className="frente-sub"> a receber, à mão</small></div>
       ) : (
-        <p className="frente-frase">Para esta parte funcionar, falta o relatório de contas a receber da semana. <Link className="link-loja" href="/envios">Enviar o relatório</Link></p>
+        <p className="frente-frase">Para esta parte funcionar, falta o relatório de contas a receber da semana. <Link className="link-loja" href="/clientes/crediario#relatorios">Enviar o relatório</Link></p>
       )}
       {d.foco && <p className="frente-frase mt"><b>Medida do seu Foco:</b> {d.foco.pct != null ? <>{pct(d.foco.pct)} do vendido a prazo foi recebido no mês ({moeda(d.foco.recebido ?? 0)} de {moeda(d.foco.vendido ?? 0)}).</> : <>% do vendido a prazo recebido no mês. Para este número sair, falta {d.foco.falta}.</>}</p>}
       {r.pctRegra != null && <p className="frente-frase mt"><b>{d.foco ? "Regra de 5% do Fechamento" : "Regra do crediário"}:</b> o crediário do mês está em {pct(r.pctRegra)} do que entrou ({r.dentroDaRegra ? "dentro" : "acima"} do limite de 5%).</p>}

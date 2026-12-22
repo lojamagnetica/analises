@@ -11,10 +11,12 @@ import { nomeMes } from "@/lib/caixa";
 import { doisPrecos } from "@/lib/numeros-calculo";
 import { marcarAcaoPassada, type BaseDoMes } from "@/lib/plano-base";
 import type { Resultado } from "@/lib/plano-mes";
+import { portaPeloTexto } from "@/lib/mapa-final";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
-const SemBase = ({ o, como = "Envios" }: { o: string; como?: string }) => (
-  <p className="aviso" style={{ margin: "6px 0 0" }}><b>Sem base</b> — enviar {o} para montar o plano. <Link href="/envios">Abrir os {como}</Link></p>
+// Cada relatório sobe na área dona do dado (mapa final, G1): o link leva direto para lá.
+const SemBase = ({ o }: { o: string }) => (
+  <p className="aviso" style={{ margin: "6px 0 0" }}><b>Sem base</b> — enviar {o} para montar o plano. <Link href={portaPeloTexto(o)}>Abrir onde se manda</Link></p>
 );
 
 /** Movimento do parado pelo tempo parado: exposição → desejo → oferta (sem a data de entrada, começa pela exposição). */
@@ -61,7 +63,7 @@ export function BlocosDoMes({ base, mes, vendido, portalId, podeMarcar, aoMudar 
               {a.resultado === "melhorar" && <span className="selo andamento">repetir melhorando</span>}
             </div>
           </div>
-        )) : <SemBase o={`as ações e campanhas de ${mp} (ou anote no Planeje)`} como="Envios" />}
+        )) : <SemBase o={`as ações e campanhas de ${mp} (ou anote no Planejar o próximo mês)`} />}
       </div>
 
       {/* b) Meta do mês: proposta = ano passado + 20%, com a conta; a meta que vale é a do plano (a mesma das outras telas) */}

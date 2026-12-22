@@ -85,7 +85,7 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
       ) : d.manual ? (
         <div className="frente-numero">{moeda(Number(d.manual.valor))}<small className="frente-sub"> à mão, semana de {d.manual.semana.split("-").reverse().join("/")}</small></div>
       ) : d.emLeitura.length ? null : (
-        <p className="frente-frase">Para esta parte funcionar, falta o relatório de estoque. {FRENTES.find((f) => f.id === "estoque")?.ativar} <Link className="link-loja" href="/envios">Enviar o relatório</Link></p>
+        <p className="frente-frase">Para esta parte funcionar, falta o relatório de estoque. {FRENTES.find((f) => f.id === "estoque")?.ativar} <Link className="link-loja" href="/estoque-compras/relatorios#relatorios">Enviar o relatório</Link></p>
       )}
       {d.vendoAnterior && (
         <div className="aviso mt">Você está vendo a foto de {d.foto?.data.split("-").reverse().slice(0, 2).join("/")}, que já foi a vigente. <button type="button" className="link-loja" onClick={() => setEscolhida("")}>Voltar para a foto vigente</button></div>

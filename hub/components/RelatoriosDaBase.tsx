@@ -11,7 +11,9 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 
 /** PORTA ÚNICA: os relatórios da base (uma vez), nos Envios da loja. Estoque e crediário são os da semana (logo acima nos Envios).
  *  Mesmo caminho no armazenamento de antes: o Diagnóstico e a leitura dos relatórios continuam lendo daqui. */
-export function RelatoriosDaBase({ portalId, nome, loja, aoMudar }: { portalId: string; nome: string; loja: string; aoMudar: (n: number) => void }) {
+export function RelatoriosDaBase({ portalId, nome, loja, aoMudar, chaves, outros = true }: { portalId: string; nome: string; loja: string; aoMudar: (n: number) => void;
+  /** Porta única por área (G1): só os relatórios da base desta área. Sem isso, todos (onboarding). */ chaves?: readonly string[]; outros?: boolean }) {
+  const BASE = RELATORIOS_BASE.filter((r) => !chaves || chaves.includes(r.chave));
   const { dados, recarregar } = useDados(async () => {
     const l = await listarRelatorios(portalId);
     const drive = await relatoriosNoDrive(portalId);
@@ -46,13 +48,13 @@ export function RelatoriosDaBase({ portalId, nome, loja, aoMudar }: { portalId: 
       ))}
     </>
   );
-  const recebidos = RELATORIOS_BASE.filter((r) => dados?.some((a) => a.tipo === r.chave)).length;
+  const recebidos = BASE.filter((r) => dados?.some((a) => a.tipo === r.chave)).length;
   return (
     <div className="card mb card-borda" style={{ ["--c" as string]: "var(--red)", maxWidth: 720 }}>
-      <h2 style={{ marginTop: 0 }} id="base">Relatórios da base da loja (uma vez) · {recebidos} de {RELATORIOS_BASE.length}</h2>
+      <h2 style={{ marginTop: 0 }} id="base">Relatórios da base da loja (uma vez) · {recebidos} de {BASE.length}</h2>
       <p className="mudo" style={{ marginTop: -4 }}>São eles que mostram de verdade como a loja está: o que vende, o que está parado e quem são as suas clientes. Pode ser planilha do Excel, CSV, PDF ou até foto da tela. Os arquivos ficam guardados só para a sua loja e a equipe.</p>
-      <div className="aviso mb" style={{ fontSize: "var(--fs-texto-p)" }}>O estoque e o contas a receber sobem logo acima, nos relatórios da semana: é o mesmo arquivo que alimenta a análise. Não tem sistema ou algum relatório? Responda em Dados da loja com o que souber (pode ser estimativa) ou marque &quot;Ainda não tenho&quot;. Nada trava.</div>
-      {RELATORIOS_BASE.map((r, i) => {
+      <div className="aviso mb" style={{ fontSize: "var(--fs-texto-p)" }}>{chaves ? "" : "O estoque e o contas a receber sobem logo acima, nos relatórios da semana: é o mesmo arquivo que alimenta a análise. "}Não tem sistema ou algum relatório? Responda em Dados da loja com o que souber (pode ser estimativa) ou marque &quot;Ainda não tenho&quot;. Nada trava.</div>
+      {BASE.map((r, i) => {
         const tem = dados?.some((a) => a.tipo === r.chave);
         return (
           <div key={r.chave} style={{ padding: "12px 0", borderTop: "1px solid var(--line)" }}>
@@ -72,7 +74,7 @@ export function RelatoriosDaBase({ portalId, nome, loja, aoMudar }: { portalId: 
           </div>
         );
       })}
-      <div style={{ padding: "12px 0", borderTop: "1px solid var(--line)" }}>
+      {outros && <div style={{ padding: "12px 0", borderTop: "1px solid var(--line)" }}>
         <b>Outros relatórios (opcional)</b>
         <div className="ajuda" style={{ margin: "2px 0 8px" }}>Vendas por vendedora, ticket médio ou o que mais achar útil.</div>
         <Lista tipo="outros" />
@@ -80,7 +82,7 @@ export function RelatoriosDaBase({ portalId, nome, loja, aoMudar }: { portalId: 
           Subir arquivo
           <input type="file" hidden accept=".xlsx,.xls,.csv,.ods,.pdf,image/*" multiple disabled={!!enviando} onChange={(e) => { subir("outros", e.target.files); e.target.value = ""; }} />
         </label>
-      </div>
+      </div>}
       {erro && <div className="aviso mt">{erro}</div>}
 
       {!!dados?.drive.length && (

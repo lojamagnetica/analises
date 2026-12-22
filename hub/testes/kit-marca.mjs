@@ -1,87 +1,117 @@
-// Teste de tela: Kit da marca com o kit completo logo abaixo da logo. Rode com o `next dev` ligado:
-// node testes/kit-marca.mjs [porta] [pasta-das-imagens-de-exemplo] [pasta-dos-prints]
+// Teste de tela: KIT DE MARCA = UMA COISA SÓ (aprovado pela Camilla em 22/12/2026).
+// a) Kit vazio, pelo editor do Montador: subir a logo principal e 2 símbolos com nome; os 3 aparecem e, no Montador,
+//    dá para escolher qual vai em cada peça.
+// b) Trocar uma cor na paleta do kit muda a prévia das peças e a cor que o Hub inteiro lê (identidade.cores).
+// c) Kit completo (como o da Pitanga): tudo continua lá, nas mesmas quantidades.
+// d) Nenhum campo de cor editável fora da paleta do kit (no editor e no editor de peças).
+// Rode com o site servido: node testes/kit-marca.mjs [porta]
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
 import { lojaBase, simular } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-
 const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
-const IMGS = process.argv[3];
-const PRINTS = process.argv[4];
-const ok = (c, msg) => { if (!c) throw new Error("FALHOU: " + msg); console.log("✓", msg); };
-const l = lojaBase();
-const P = l.portal;
-const arq = (id, tipo, nome, arquivo, tamanho, ordem) => ({ id, portal_id: P, tipo, nome, arquivo: `${P}/marca/${tipo}/${arquivo}`, tamanho, ordem, created_at: "2026-12-10T12:00:00Z" });
-const tabelas = {
-  ...l.tabelas,
-  loja_montadores: [{ id: "k1", portal_id: P, colecao: "Kit da marca", ativo: true, liberado: true, identidade: { cores: { fundo: "#F7F2EA", apoio: "#E8DCCB", destaque: "#A8743F", texto: "#3A2A20" }, perfil: { nome: "Ateliê Aurora", arroba: "@atelieaurora" } } }],
-  loja_marca_arquivos: IMGS ? [
-    arq("a1", "logo", "Logo principal escura", "1__principal.png", 48000, 0),
-    arq("a2", "logo", "Logo clara (para fundo escuro)", "2__clara.png", 46000, 1),
-    arq("a3", "logo", "Símbolo", "3__simbolo.png", 21000, 2),
-    arq("a4", "logo", "Logo em vetor", "4__logo.ai", 820000, 3),
-    arq("a5", "manual", "Manual da marca Aurora", "5__manual.pdf", 6400000, 0),
-    arq("a6", "fonte", "Cormorant Garamond", "6__cormorant.otf", 310000, 0),
-    arq("a7", "foto", "Fachada", "7__foto1.jpg", 320000, 0),
-    arq("a8", "foto", "Provador", "8__foto2.jpg", 280000, 1),
-    arq("a9", "foto", "Equipe", "9__foto3.jpg", 300000, 2),
-  ] : [],
-  loja_marca_kit: IMGS ? [{ portal_id: P, cores: [{ nome: "Areia", hex: "#F7F2EA" }, { nome: "Caramelo", hex: "#A8743F" }, { nome: "Café", hex: "#3A2A20" }, { nome: "Rosa seco", hex: "#C9A59A" }], fontes: [{ nome: "Cormorant Garamond", uso: "Títulos e logo" }, { nome: "Lato", uso: "Textos" }], observacoes: "A logo clara só vai sobre o café ou sobre foto escura." }] : [],
-};
-
+const falhas = [];
+const ok = (c, msg) => { if (!c) { falhas.push(msg); console.log("✗", msg); } else console.log("✓", msg); };
 const browser = await chromium.launch();
-for (const [nome, viewport] of [["computador", { width: 1360, height: 900 }], ["celular", { width: 390, height: 844 }]]) {
-  const page = await browser.newPage({ viewport, deviceScaleFactor: 2 });
+const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+// O armazenamento devolve uma imagem para qualquer arquivo baixado (as logos do kit).
+const comArmazenamento = (page) => page.route(/\/storage\/v1\/object\//, (r) => (r.request().method() === "GET" || /authenticated|sign/.test(r.request().url())
+  ? r.fulfill({ status: 200, contentType: "image/png", body: PNG }) : r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ Key: "x" }) })));
+
+const design = { id: "d1", segmento: "Multimarca feminina", colecao: "Teste", nome: "Peça com logo", grupo: "Teste", ordem: 1, largura: 1080, altura: 1350,
+  campos: [{ chave: "t1", rotulo: "Título", tipo: "texto", valor: "Título" }], liberado: true, categoria: null, objetivo: "vender", capa: null, origem: "canva", situacao: "aprovado", motivo: null, original: null,
+  html: `<div style="width:1080px;height:1350px;background:#fca;position:relative"><h1 data-campo="t1">Título</h1><img data-logo src="data:image/png;base64,${PNG.toString("base64")}" style="width:200px;height:80px;position:absolute;bottom:40px;left:40px"></div>` };
+
+// a) Kit vazio (como a Eleganza), pelo editor do Montador.
+{
+  const l = lojaBase();
+  const t = { ...l.tabelas, loja_marca_kit: [], loja_marca_arquivos: [], loja_montadores: [], modelos_design: [design], modelos_mes: [], modelos_datas: [] };
+  const page = await browser.newPage({ viewport: { width: 1300, height: 2400 } });
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
-  const banco = await simular(page, { tabelas: structuredClone(tabelas) });
-  // Links das miniaturas: devolve as imagens de exemplo.
-  await page.route("**/storage/v1/object/sign/relatorios", (r) => {
-    const { paths } = JSON.parse(r.request().postData());
-    r.fulfill({ contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify(paths.map((p) => ({ path: p, signedURL: `/object/sign/relatorios/${p}?token=x`, error: null }))) });
-  });
-  await page.route("**/storage/v1/object/sign/relatorios/**", (r) => {
-    const f = new URL(r.request().url()).pathname.split("__").pop();
-    try { r.fulfill({ body: readFileSync(`${IMGS}/${f}`), contentType: f.endsWith(".png") ? "image/png" : "image/jpeg", headers: { "access-control-allow-origin": "*" } }); } catch { r.fulfill({ status: 404 }); }
-  });
-  await page.goto(`${BASE}/conteudo/kit/`);
-  await page.getByText("Kit de marca completo").first().waitFor();
-  await page.waitForTimeout(1500);
-  if (IMGS) {
-    ok(await page.getByText("Logo clara (para fundo escuro)").count() === 1, "mostra as versões da logo");
-    ok(await page.getByRole("button", { name: "Usar no Montador" }).count() === 3, "logo em imagem pode ir para o Montador");
-    // A ordem pedida: o kit completo vem logo abaixo da logo.
-    const y = async (t) => (await page.getByText(t, { exact: true }).first().boundingBox()).y;
-    // A logo clara aparece no fundo escuro.
-    await page.getByRole("button", { name: "Fundo escuro", exact: true }).nth(1).click();
-    await page.getByRole("button", { name: "Fundo claro" }).waitFor({ timeout: 5000 });
-    ok(true, "logo clara aparece no fundo escuro");
-    ok(await y("1. A sua logo") < await y("Kit de marca completo") && await y("Kit de marca completo") < await y("2. As cores da marca"), "kit completo logo abaixo da logo");
-  }
-  if (PRINTS) await page.screenshot({ path: `${PRINTS}/kit-${IMGS ? "preenchido" : "vazio"}-${nome}.png`, fullPage: true });
-  if (!IMGS && nome === "computador") {
-    await page.getByRole("button", { name: "+ Adicionar cor" }).click();
-    await page.getByLabel("Nome da cor").fill("Caramelo");
-    await page.getByRole("button", { name: "Salvar paleta e fontes" }).click();
-    await page.getByText("Paleta e fontes salvas.").waitFor();
-    ok(banco.chamadas.some((c) => c.tabela === "loja_marca_kit" && c.corpo?.cores?.[0]?.nome === "Caramelo"), "salva a paleta");
-  }
+  const banco = await simular(page, { tabelas: t, rpc: { meu_contrato: () => [], contrato_foco: () => [] } });
+  await comArmazenamento(page);
+  await page.goto(`${BASE}/conteudo/montador/`);
+  // Sem marca ainda: o editor único abre no primeiro passo; com marca, pelo "Editar minha marca".
+  await page.locator(".editor-da-marca").first().waitFor({ timeout: 20000 });
+  const entrada = page.locator(".editor-da-marca").first();
+  await entrada.getByLabel("Subir logos e símbolos da marca").setInputFiles([
+    { name: "logo-principal.png", mimeType: "image/png", buffer: PNG },
+    { name: "simbolo-1.png", mimeType: "image/png", buffer: PNG },
+    { name: "simbolo-2.png", mimeType: "image/png", buffer: PNG },
+  ]);
+  await page.waitForTimeout(2500);
+  const logos = banco.tabelas.loja_marca_arquivos.filter((a) => a.tipo === "logo");
+  ok(logos.length === 3, "as 3 logos entram no kit (subir nunca troca, só acrescenta)");
+  const ident = banco.tabelas.loja_marca_kit[0]?.identidade ?? {};
+  ok(!!ident.logo_img && ident.logo_arquivo === logos[0]?.id, "a primeira vira a logo principal");
+  // Nomes dos símbolos.
+  logos[1].nome = "Símbolo dourado"; logos[2].nome = "Símbolo claro";
+  await page.goto(`${BASE}/conteudo/montador/`);
+  await page.getByRole("button", { name: "Abrir o modelo Peça com logo" }).waitFor({ timeout: 20000 });
+  await page.getByRole("button", { name: "Abrir o modelo Peça com logo" }).click();
+  await page.getByRole("group", { name: "Qual logo vai nesta peça" }).waitFor({ timeout: 20000 });
+  const opcoes = await page.getByRole("group", { name: "Qual logo vai nesta peça" }).locator("button").allInnerTexts();
+  ok(opcoes.length === 3 && opcoes.some((x) => /Símbolo dourado/.test(x)) && opcoes.some((x) => /Símbolo claro/.test(x)), `no Montador dá para escolher qual logo vai na peça (veio: ${opcoes.join(" · ")})`);
+  await page.getByRole("button", { name: /Símbolo dourado/ }).click();
+  ok((await page.getByRole("button", { name: /Símbolo dourado/ }).getAttribute("aria-pressed")) === "true", "a logo escolhida fica marcada na peça");
+  // d) No editor de peças da loja, nenhuma cor livre: só as cores da paleta.
+  ok(await page.locator('input[type="color"]').count() === 0, "o editor de peças não tem cor livre (só a paleta)");
+  await page.close();
+}
+
+// b) e c) Kit completo (como o da Pitanga).
+const kitCompleto = (P) => ({
+  loja_marca_kit: [{ portal_id: P, identidade: { logo_img: `data:image/png;base64,${PNG.toString("base64")}`, perfil: { nome: "Loja Teste", arroba: "@teste" }, cores: { fundo: "#F7F2EA", apoio: "#E8DCCB", destaque: "#A8743F", texto: "#3A2A20" } },
+    cores: [{ nome: "", hex: "#F5F0EB", papel: "fundo" }, { nome: "", hex: "#D7BFA7", papel: "apoio" }, { nome: "", hex: "#B08968", papel: "destaque" }, { nome: "", hex: "#7A553A", papel: null }, { nome: "", hex: "#3B2A22", papel: "texto" }],
+    fontes: [{ nome: "Fonte A", uso: "títulos" }, { nome: "Fonte B", uso: "textos" }], observacoes: null }],
+  loja_marca_arquivos: [
+    { id: "a1", portal_id: P, tipo: "logo", nome: "Símbolo 1", arquivo: `${P}/marca/logo/1__s1.png`, tamanho: 100, ordem: 0, created_at: "2026-12-20T00:00:00Z" },
+    { id: "a2", portal_id: P, tipo: "logo", nome: "Símbolo 2", arquivo: `${P}/marca/logo/2__s2.png`, tamanho: 100, ordem: 1, created_at: "2026-12-20T00:00:00Z" },
+    { id: "a3", portal_id: P, tipo: "logo", nome: "Símbolo 3", arquivo: `${P}/marca/logo/3__s3.png`, tamanho: 100, ordem: 2, created_at: "2026-12-20T00:00:00Z" },
+    { id: "a4", portal_id: P, tipo: "manual", nome: "Manual da Marca", arquivo: `${P}/marca/manual/4__manual.pdf`, tamanho: 100, ordem: 0, created_at: "2026-12-20T00:00:00Z" },
+    { id: "a5", portal_id: P, tipo: "outro", nome: "Estampa", arquivo: `${P}/marca/outro/5__estampa.eps`, tamanho: 100, ordem: 0, created_at: "2026-12-20T00:00:00Z" },
+  ],
+});
+{
+  const l = lojaBase();
+  const t = { ...l.tabelas, ...kitCompleto(l.portal) };
+  const page = await browser.newPage({ viewport: { width: 1300, height: 3200 } });
+  page.on("pageerror", (e) => console.log("erro na página:", e.message));
+  const banco = await simular(page, { tabelas: t, rpc: { meu_contrato: () => [], contrato_foco: () => [] } });
+  await comArmazenamento(page);
+  await page.goto(`${BASE}/marca/`);
+  await page.locator(".editor-da-marca").waitFor({ timeout: 20000 });
+  await page.waitForTimeout(1200);
+  // c) Tudo continua lá, nas mesmas quantidades.
+  const n = async (caixa) => page.locator(`[data-caixa="${caixa}"] .grade > .card`).count();
+  ok(await n("logo") === 3 && await n("manual") === 1 && await n("outro") === 1, "o kit completo continua: 3 logos, 1 manual, 1 em outros");
+  ok(await page.locator(".cor-da-paleta").count() === 5, "a paleta continua com as 5 cores");
+  ok(await page.getByLabel("Nome da fonte").count() === 2, "as 2 fontes continuam");
+  ok(await page.getByAltText("Logo principal").count() === 1, "a logo principal continua");
+  // d) No editor, a única cor editável é a da paleta.
+  const coresFora = await page.locator('.editor-da-marca input[type="color"]').evaluateAll((xs) => xs.filter((x) => !x.closest(".cor-da-paleta")).length);
+  ok(coresFora === 0, "nenhum campo de cor fora da paleta do kit");
+  ok(!/As cores da marca/.test(await page.locator("main").innerText()), "não existe mais o conjunto das 4 cores do formulário");
+  // b) Trocar uma cor da paleta muda a prévia e o que o Hub inteiro lê.
+  const previa = () => page.locator(".previa-da-marca canvas").first().evaluate((c) => c.toDataURL());
+  await page.waitForTimeout(800);
+  const antes = await previa();
+  await page.locator(".cor-da-paleta").first().getByLabel("Código da cor").fill("#FFFFFF");
+  await page.locator(".cor-da-paleta").first().getByLabel("Código da cor").blur();
+  await page.waitForTimeout(800);
+  ok(antes !== await previa(), "trocar a cor do fundo na paleta muda a prévia das peças");
+  await page.getByRole("button", { name: "Salvar a marca" }).click();
+  await page.waitForTimeout(1000);
+  const k = banco.tabelas.loja_marca_kit[0];
+  ok(k.identidade.cores.fundo === "#FFFFFF" && k.cores.find((c) => c.papel === "fundo")?.hex === "#FFFFFF", "a cor salva na paleta é a que o Hub inteiro lê (entrada, Montador, peças)");
+  ok(banco.tabelas.loja_marca_arquivos.length === 5 && k.fontes.length === 2 && k.cores.length === 5, "salvar não perde nada do kit");
+  // A entrada em 4 passos (Comece aqui) abre o mesmo editor, com a mesma paleta.
+  await page.goto(`${BASE}/comece/`);
+  await page.waitForTimeout(3000);
+  const naEntrada = await page.locator(".editor-da-marca").count();
+  if (naEntrada) ok(await page.locator(".editor-da-marca .cor-da-paleta").count() === 5, "a entrada em 4 passos mostra a mesma paleta do kit");
+  else console.log("· (a entrada já concluída não mostra o passo da marca nesta loja de teste)");
   await page.close();
 }
 await browser.close();
-
-// Dados da loja (etapa Canais e conteúdo): o kit já pode ser mandado na entrada e vai para o mesmo Kit da marca.
-{
-  const browser2 = await chromium.launch();
-  const page = await browser2.newPage({ viewport: { width: 1360, height: 900 }, deviceScaleFactor: 2 });
-  page.on("pageerror", (e) => console.log("erro na página:", e.message));
-  const t = structuredClone(tabelas);
-  if (!IMGS) t.loja_marca_arquivos = [arq("a1", "logo", "Logo principal", "1__principal.png", 48000, 0)];
-  await simular(page, { tabelas: t });
-  await page.goto(`${BASE}/personalizacao/etapa/?n=7`);
-  await page.getByText("O kit da sua marca").waitFor();
-  await page.waitForTimeout(800);
-  ok(await page.getByText("Logo principal").count() >= 1, "nos Dados da loja aparecem os arquivos do Kit da marca");
-  ok(await page.locator("option", { hasText: "Ainda não tenho" }).count() === 1, "dá para marcar que ainda não tem o kit");
-  if (PRINTS) await page.locator("main").screenshot({ path: `${PRINTS}/dados-da-loja-kit.png` }).catch(() => page.screenshot({ path: `${PRINTS}/dados-da-loja-kit.png`, fullPage: true }));
-  await browser2.close();
-}
+if (falhas.length) { console.log(`\n${falhas.length} falha(s)`); process.exit(1); }
+console.log("kit-marca: tudo certo");

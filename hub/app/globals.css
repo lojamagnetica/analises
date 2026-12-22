@@ -1078,7 +1078,7 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .capa-obj { font-size: var(--fs-legenda); color: var(--muted); letter-spacing: .04em; }
 /* Painel lateral "Minha marca" dentro do Montador. */
 .painel-marca-fundo { position: fixed; inset: 0; background: rgba(18, 11, 9, .35); z-index: 60; display: flex; justify-content: flex-end; }
-.painel-marca { width: min(560px, 100%); height: 100%; overflow-y: auto; background: var(--bg); padding: 22px 20px 40px; box-shadow: -12px 0 40px rgba(18, 11, 9, .2); }
+.painel-marca { width: min(920px, 100%); height: 100%; overflow-y: auto; background: var(--bg); padding: 22px 20px 40px; box-shadow: -12px 0 40px rgba(18, 11, 9, .2); }
 .painel-marca h2 { font-family: var(--font-marca); font-weight: 500; }
 
 /* Interligação dos dados: as 4 frentes com número, frase e estado da fonte */

@@ -16,6 +16,8 @@ export type Identidade = {
   logo_svg_path?: string;
   /** Logo em imagem (PNG, de preferência com fundo transparente): a que a loja sobe no Kit da marca. Vale quando não há logo_svg_path. */
   logo_img?: string;
+  /** O arquivo do kit (loja_marca_arquivos) que é a logo principal; sem ele, a principal veio só como imagem. */
+  logo_arquivo?: string;
   logo_viewbox?: [number, number, number, number];
   linha_de_cima?: { dupla?: string; outros?: string; capa?: string };
   frase?: string;

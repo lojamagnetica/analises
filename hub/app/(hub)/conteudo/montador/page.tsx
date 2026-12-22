@@ -596,7 +596,7 @@ function PainelMarca({ portalId, loja, fechar, salvou }: { portalId: string; loj
           <h2 style={{ margin: 0 }}>Minha marca</h2>
           <button type="button" className="btn s peq" onClick={fechar}>Fechar</button>
         </div>
-        <p className="mudo" style={{ marginTop: 0 }}>É a mesma Marca da página Minha loja. O que você muda aqui vale para o Hub inteiro: Montador, campanhas e peças.</p>
+        <p className="mudo" style={{ marginTop: 0 }}>O kit completo da sua marca: logos e símbolos, paleta, fontes, manual, fotos e outros arquivos. É o único lugar da marca no Hub: o que você muda aqui vale para a entrada, o Montador, as campanhas e as peças.</p>
         <MinhaMarca portalId={portalId} loja={loja} compacto aoSalvar={salvou} />
       </aside>
     </div>

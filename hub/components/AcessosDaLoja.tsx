@@ -9,6 +9,7 @@ import { Copiar } from "@/components/Copiar";
 import { Icone } from "@/components/Icone";
 import { useDados, useHub, useLojaFocoDe } from "@/lib/hub";
 import { haQuanto, dataHora } from "@/lib/formato";
+import { soDono } from "@/lib/pessoas";
 import {
   criarAcesso, desativar, ligarPessoa, linkDaVendedora, mudarTipo, novaSenha, pessoasDaLoja, registrosDaLoja, semEmail, timeDaLoja, tipoDe, TIPOS_ACESSO,
   type PessoaAcesso, type Resultado, type TipoAcesso,
@@ -54,6 +55,10 @@ export function AcessosDaLoja({ portalId, loja, aoMudar }: { portalId: string; l
   const timeAtivo = dados.time.filter((t) => t.ativo !== false);
   const semAcesso = timeAtivo.filter((t) => !ligadas.has(t.id));
   const nomeDoTime = (id: string) => dados.time.find((t) => t.id === id)?.nome ?? "";
+  // Caminho simples (janeiro/2027, todas as lojas): um acesso de Vendedora por vendedora e um de Gestora (Gerente).
+  const vendedorasSemAcesso = semAcesso.filter((t) => !soDono((t as { funcao?: string | null }).funcao));
+  const temGestora = ativos.some((p) => p.gerente);
+  const gerarVendedora = (t: { id: string; nome: string }) => fazer(`v-${t.id}`, () => criarAcesso(portalId, loja, { nome: t.nome, email: "", tipo: "vendedora", pessoaId: t.id }), `Acesso de Vendedora criado para ${t.nome}.`);
 
   return (
     <div className="acessos-loja">
@@ -61,6 +66,26 @@ export function AcessosDaLoja({ portalId, loja, aoMudar }: { portalId: string; l
         <b className="titulo-serif" style={{ fontSize: "var(--fs-secao)" }}>Acessos da loja</b>
         <small className="mudo">{ativos.length} {ativos.length === 1 ? "pessoa" : "pessoas"}</small>
       </div>
+      {(vendedorasSemAcesso.length > 0 || !temGestora) && (
+        <div className="aviso mt falta-acesso">
+          <b>Falta gerar</b>
+          <p className="mudo" style={{ margin: "2px 0 8px", fontSize: "var(--fs-apoio)" }}>Cada vendedora tem o acesso dela (preenche a vez na Lista da vez pelo celular) e a gestora tem um acesso de Gestora (controla o fluxo do time). Gere e mande a mensagem pronta no WhatsApp.</p>
+          {vendedorasSemAcesso.map((t) => (
+            <div key={t.id} className="linha entre" style={{ gap: 8, padding: "4px 0", flexWrap: "wrap" }}>
+              <span>{t.nome}{t.loja ? <small className="mudo"> · {t.loja}</small> : null} <small className="mudo">· sem acesso</small></span>
+              <button type="button" className="btn p peq" disabled={!!ocupado} onClick={() => gerarVendedora(t)}>{ocupado === `v-${t.id}` ? "Gerando…" : "Gerar acesso de Vendedora"}</button>
+            </div>
+          ))}
+          {!temGestora && (
+            <div className="linha entre" style={{ gap: 8, padding: "4px 0", flexWrap: "wrap" }}>
+              <span><b>Gestora</b> <small className="mudo">· ainda sem acesso de Gestora</small></span>
+              {equipe
+                ? <button type="button" className="btn s peq" onClick={() => { setNovo({ nome: "", email: "", tipo: "gerente", pessoaId: "" }); setTimeout(() => document.getElementById("acesso-novo")?.scrollIntoView({ behavior: "smooth", block: "center" }), 30); }}>Gerar acesso de Gestora</button>
+                : <small className="mudo">A equipe da Camilla gera com você.</small>}
+            </div>
+          )}
+        </div>
+      )}
       {erro && <div className="aviso mt" role="alert" style={{ color: "var(--red)" }}>{erro}</div>}
       {ok && <div className="aviso ok mt" role="status">{ok}</div>}
       {res && (
@@ -123,7 +148,7 @@ export function AcessosDaLoja({ portalId, loja, aoMudar }: { portalId: string; l
         );
       })}
 
-      <form className="acesso-novo" onSubmit={(e) => {
+      <form id="acesso-novo" className="acesso-novo" onSubmit={(e) => {
         e.preventDefault();
         fazer("novo", async () => {
           const r = await criarAcesso(portalId, loja, { ...novo, pessoaId: novo.pessoaId || null });

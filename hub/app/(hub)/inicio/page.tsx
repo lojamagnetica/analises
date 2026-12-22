@@ -46,7 +46,7 @@ const ATALHOS = [
   { href: "/planeje/mes", rotulo: "Planeje o próximo mês", icone: "cal", cor: "var(--green)" },
   // O ano de campanhas da loja, um tipo por mês (MILA, 12/12/2026).
   { href: "/campanha/calendario", rotulo: "Calendário magnético", icone: "cal", cor: "var(--orange)" },
-  // Conteúdo: abre direto a programação da semana (o Montador de carrossel vem logo depois, em todas as lojas).
+  // Conteúdo: abre direto a programação da semana (o Montador de conteúdo vem logo depois, em todas as lojas).
   { href: "/conteudo/semana", rotulo: "Conteúdo da semana", icone: "insta", cor: "var(--blue)" },
   // O mural é atualizado toda semana (metas, dia do conhecimento, escala do mês e calendário).
   { href: "/mural", rotulo: "Mural da loja", icone: "target", cor: "var(--orange)" },
@@ -146,8 +146,8 @@ export default function Inicio() {
     .concat(ATALHOS)
     // A análise da semana e do mês fica à mão da gestão (consultoria).
     .concat(consultoria ? [{ href: "/consultoria/reunioes", rotulo: "Reuniões de gestão", icone: "users", cor: "var(--blue)" }] : [])
-    // Montador de carrossel em todas as lojas: sem campanha, ele abre pelo Kit da marca (MILA, 12/12/2026).
-    .concat([{ href: "/conteudo/montador", rotulo: "Montador de carrossel", icone: "pencil", cor: "var(--blue)" }])
+    // Montador de conteúdo em todas as lojas: sem campanha, ele abre pelo Kit da marca (MILA, 12/12/2026).
+    .concat([{ href: "/conteudo/montador", rotulo: "Montador de conteúdo", icone: "pencil", cor: "var(--blue)" }])
     // Loja na mão: o atalho do caixa vira Registrar venda.
     .map((a) => (portal.venda_diaria && a.href === "/gestao/caixa" ? { ...a, href: "/gestao/vendas", rotulo: "Registrar venda" } : a))
     .map((a) => (a.href === "/planeje/mes" ? { ...a, href: `/planeje/mes?m=${mesProx}`, rotulo: `Planeje ${mesDoPlano(mesProx).toLowerCase()}` } : a))

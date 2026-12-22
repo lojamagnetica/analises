@@ -7,6 +7,6 @@ import { Carregando } from "@/lib/hub";
 
 export default function KitDaMarca() {
   const router = useRouter();
-  useEffect(() => { router.replace("/marca"); }, [router]);
+  useEffect(() => { router.replace("/conteudo/montador"); }, [router]);
   return <Carregando />;
 }

@@ -14,8 +14,8 @@ export type Objetivo = "vender" | "desejo" | "prova" | "novidade";
 export const OBJETIVOS: { id: Objetivo; nome: string; ajuda: string }[] = [
   { id: "vender", nome: "Vender produto", ajuda: "Peça, preço e como comprar" },
   { id: "desejo", nome: "Gerar desejo", ajuda: "Look, inspiração e estilo" },
-  { id: "prova", nome: "Prova", ajuda: "Cliente, depoimento e resultado" },
-  { id: "novidade", nome: "Novidade e bastidor", ajuda: "Chegou, equipe e dia a dia da loja" },
+  { id: "prova", nome: "Prova", ajuda: "Cliente real, depoimento e bastidor" },
+  { id: "novidade", nome: "Novidade", ajuda: "Chegou, reposição, lançamento e avisos" },
 ];
 export const nomeObjetivo = (o?: string | null) => OBJETIVOS.find((x) => x.id === o)?.nome ?? "Sem objetivo";
 

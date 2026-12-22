@@ -14,7 +14,7 @@ export const TIPOS_ACESSO = [
   { id: "inteiro", nome: "Portal inteiro", ajuda: "dona, sócia: vê tudo", soEquipe: true },
   { id: "envios", nome: "Envios e caixa", ajuda: "ADM: manda o caixa e os relatórios", soEquipe: false },
   { id: "vendedora", nome: "Vendedora", ajuda: "o painel dela: meta, lista da vez, clientes para chamar", soEquipe: false },
-  { id: "gerente", nome: "Gerente", ajuda: "resultado, caixa, plano do mês e conteúdo", soEquipe: true },
+  { id: "gerente", nome: "Gestora (Gerente)", ajuda: "controla o fluxo do time e a Lista da vez; resultado, caixa, plano do mês e conteúdo", soEquipe: true },
 ] as const;
 export type TipoAcesso = (typeof TIPOS_ACESSO)[number]["id"];
 

@@ -2,7 +2,8 @@
 
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Copiar } from "@/components/Copiar";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { CamadasCanvas } from "@/components/CamadasCanvas";
@@ -18,7 +19,10 @@ import { apagarModelo, guardarHtml, htmlDoModelo, listarModelos, subirModelo, ty
 import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
 import { Titulo } from "@/components/Titulo";
 import { ehPack, PACK } from "@/lib/montador-pack";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
+import { agendarPeca, postDoMontador } from "@/lib/montador-post";
+import { MODELOS_DO_POST, diaCurto, modeloServeAoPost, postDoModelo } from "@/lib/montador-post-calculo";
+import { OBJETIVOS as OBJETIVOS_POST, type Objetivo as ObjetivoPost } from "@/lib/instagram";
 import { dia } from "@/lib/formato";
 import {
   baixarCanvas, buscarDatas, buscarModelos, coresDaMarca, fotoDeExemplo, ordenarDatas, type ModeloData, papelNoPonto, PAPEIS, type Cores, type Papel, buscarMontador, listarNichos, carregarFontes, compartilharCanvas, desenhar, lerImagem,
@@ -474,12 +478,19 @@ function QuandoVisivel({ children, altura }: { children: React.ReactNode; altura
 
 /** Biblioteca de modelos: pastas por segmento, escolha pelo objetivo e pela capa (o design original montado, já vestido
  *  com a marca da loja). O modelo abre no editor com a logo, as cores e a letra da Marca. */
-function Biblioteca({ pastaInicial, equipe, kit }: { pastaInicial: string; equipe: boolean; kit: Identidade | null }) {
+type PostAberto = NonNullable<Awaited<ReturnType<typeof postDoMontador>>>;
+
+function Biblioteca({ pastaInicial, equipe, kit, portalId, loja, post }: { pastaInicial: string; equipe: boolean; kit: Identidade | null; portalId: string; loja: string; post: PostAberto | null }) {
   const [lista, setLista] = useState<Design[] | null>(null);
   const [pasta, setPasta] = useState(pastaInicial);
   const [objetivo, setObjetivo] = useState("");
   const [aberto, setAberto] = useState<Design | null>(null);
   const [erro, setErro] = useState("");
+  // Aberto de um post do Conteúdo da semana: a biblioteca já vem filtrada pelo objetivo do post.
+  const [doPost, setDoPost] = useState(!!post);
+  // Data = agendamento: com a data, a peça entra no Conteúdo da semana como Programado.
+  const [agenda, setAgenda] = useState({ data: post?.data ?? "", hora: post?.hora ?? "", objetivo: (post?.objetivo ?? "") as ObjetivoPost | "" });
+  const [feito, setFeito] = useState<{ id: string; data: string } | null>(null);
   useEffect(() => { listarDesigns(!equipe).then((l) => setLista(l.filter((d) => !d.categoria && (d.situacao ?? "aprovado") === "aprovado"))).catch((e) => { setErro((e as Error).message); setLista([]); }); }, [equipe]);
   const chave = kit ? "kit" : "hub";
   const abrir = async (d: Design) => {
@@ -495,7 +506,17 @@ function Biblioteca({ pastaInicial, equipe, kit }: { pastaInicial: string; equip
   const pastas = [...PASTAS.filter((p) => lista.some((d) => pastasDe(d).includes(p.id))).map((p) => p.id)];
   if (!pastas.includes(pasta) && pasta !== TODOS) pastas.unshift(pasta);
   const daMinha = daPasta(lista, pasta);
-  const filtrada = daMinha.filter((d) => !objetivo || d.objetivo === objetivo);
+  const filtrada = daMinha.filter((d) => (doPost && post ? modeloServeAoPost(post.objetivo, d.objetivo) : !objetivo || d.objetivo === objetivo));
+  const objetivoDaPeca = (agenda.objetivo || postDoModelo(aberto?.objetivo)) as ObjetivoPost;
+  const salvarComData = async (png: Blob, valores: Record<string, string>) => {
+    if (!aberto) return;
+    setFeito(null);
+    const id = await agendarPeca({
+      portalId, loja, postId: post?.id ?? null, data: agenda.data, hora: agenda.hora, objetivo: post?.objetivo ?? objetivoDaPeca,
+      nomeModelo: aberto.nome, modeloId: aberto.id, formato: aberto.altura > aberto.largura * 1.5 ? "Stories" : "Post", png, valores,
+    });
+    setFeito({ id, data: agenda.data });
+  };
   return (
     <section className="card mb biblioteca">
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -505,10 +526,17 @@ function Biblioteca({ pastaInicial, equipe, kit }: { pastaInicial: string; equip
       <div className="pastas mt" role="tablist" aria-label="Pasta do segmento">
         {pastas.map((p) => <button key={p} type="button" role="tab" aria-selected={pasta === p} className={`pasta${pasta === p ? " ativa" : ""}`} onClick={() => { setPasta(p); setAberto(null); }}><Icone nome="folder" /> {nomePasta(p)}</button>)}
       </div>
-      <div className="chips mt">
+      {post && (
+        <div className="chips mt">
+          <button type="button" className={`chip${doPost ? " escolhido" : ""}`} onClick={() => setDoPost(!doPost)}>
+            Do post: {post.objetivo} ({MODELOS_DO_POST[post.objetivo].map(nomeObjetivo).join(" e ")})
+          </button>
+        </div>
+      )}
+      {!(doPost && post) && <div className="chips mt">
         <button type="button" className={`chip${!objetivo ? " escolhido" : ""}`} onClick={() => setObjetivo("")}>Todos os objetivos · {daMinha.length}</button>
         {OBJETIVOS.map((o) => { const n = daMinha.filter((d) => d.objetivo === o.id).length; return n ? <button key={o.id} type="button" title={o.ajuda} className={`chip${objetivo === o.id ? " escolhido" : ""}`} onClick={() => setObjetivo(o.id)}>{o.nome} · {n}</button> : null; })}
-      </div>
+      </div>}
       {erro && <div className="aviso mt">{erro}</div>}
       {!filtrada.length ? (
         <p className="mudo mt">Ainda não há modelos {objetivo ? `para "${nomeObjetivo(objetivo)}" ` : ""}nesta pasta. Veja a pasta &quot;{nomePasta(TODOS)}&quot; ou outro objetivo; a equipe sobe modelos novos todo mês.</p>
@@ -528,7 +556,31 @@ function Biblioteca({ pastaInicial, equipe, kit }: { pastaInicial: string; equip
       {aberto && (
         <div id="biblioteca-editor" className="mt">
           <div className="secao">{aberto.nome}</div>
-          <ModeloEditor key={`${aberto.id}:${chave}`} modelo={{ ...comoModelo(aberto), arquivo: `bib:${aberto.id}:${chave}` }} rotuloSalvar="Baixar" aoFechar={() => setAberto(null)} />
+          <div className="card mb agenda-peca" style={{ padding: 12 }}>
+            <b>Quando vai postar?</b>
+            <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "2px 0 8px" }}>Com a data, a peça entra no Conteúdo da semana já como <b>Programado</b>. Sem data, ela fica pronta para baixar e não entra na semana.</p>
+            <div className="linha" style={{ gap: 8, flexWrap: "wrap", alignItems: "end" }}>
+              <label className="campo-mini">Data da postagem<input type="date" value={agenda.data} onChange={(e) => setAgenda({ ...agenda, data: e.target.value })} /></label>
+              <label className="campo-mini">Horário (se quiser)<input type="time" value={agenda.hora} onChange={(e) => setAgenda({ ...agenda, hora: e.target.value })} /></label>
+              {!post && (
+                <label className="campo-mini">Objetivo do post
+                  <select value={objetivoDaPeca} onChange={(e) => setAgenda({ ...agenda, objetivo: e.target.value as ObjetivoPost })}>
+                    {OBJETIVOS_POST.map((o) => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                </label>
+              )}
+            </div>
+            {feito && (
+              <div className="aviso ok mt linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+                <span>Programado para {diaCurto(feito.data)}: a peça já está no Conteúdo da semana.</span>
+                <span className="linha" style={{ gap: 6 }}>
+                  <Link className="btn p peq" href={`/conteudo/post?id=${feito.id}`}>Pronto para postar</Link>
+                  <Link className="btn s peq" href="/conteudo/semana">Ver a semana</Link>
+                </span>
+              </div>
+            )}
+          </div>
+          <ModeloEditor key={`${aberto.id}:${chave}`} modelo={{ ...comoModelo(aberto), arquivo: `bib:${aberto.id}:${chave}` }} aoSalvar={salvarComData} rotuloSalvar="Salvar com data" baixarTambem aoFechar={() => setAberto(null)} />
         </div>
       )}
     </section>
@@ -551,20 +603,45 @@ function PainelMarca({ portalId, loja, fechar, salvou }: { portalId: string; loj
   );
 }
 
-export default function MontadorColecao() {
+/** Cabeçalho do Montador de conteúdo: a Marca da loja (fonte única, loja_marca_kit) à vista e a porta de edição. */
+function CabecalhoMarca({ kit, abrir }: { kit: Identidade | null; abrir: () => void }) {
+  const cores = Object.values(kit?.cores ?? {}).filter((c): c is string => !!c);
+  return (
+    <div className="card mb linha entre cabecalho-marca" style={{ gap: 10, flexWrap: "wrap", padding: "10px 14px" }}>
+      <div className="linha" style={{ gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+        {kit?.logo_img
+          ? <img src={kit.logo_img} alt="Logo da loja" style={{ height: 34, maxWidth: 110, objectFit: "contain" }} />
+          : <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Sem logo</span>}
+        <span className="linha" style={{ gap: 4 }} aria-label="Cores da marca">
+          {cores.length ? cores.map((c) => <span key={c} title={c} style={{ width: 18, height: 18, borderRadius: 99, background: c, border: "1px solid var(--borda)" }} />) : <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Sem cores</span>}
+        </span>
+        <span className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Minha marca: os modelos abrem com a logo, as cores e a letra dela.</span>
+      </div>
+      <button type="button" className="btn s peq" onClick={abrir}><Icone nome="spark" /> Editar minha marca</button>
+    </div>
+  );
+}
+
+export default function MontadorConteudo() {
+  return <Suspense fallback={<Carregando />}><MontadorColecao /></Suspense>;
+}
+
+function MontadorColecao() {
   const { portal, pers, equipe } = usePortal();
+  const [loja] = useLojaFoco();
+  const postId = useSearchParams().get("post");
   const doCadastro = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
   const [nicho, setNicho] = useState<string | null>(null);
   const segmento = nicho ?? doCadastro;
   const [painel, setPainel] = useState(false);
   const { dados, recarregar } = useDados(async () => {
     const [mont, modelos, nichos, datas, kit] = await Promise.all([buscarMontador(portal.id, equipe), buscarModelos(segmento, equipe), listarNichos(equipe), buscarDatas(segmento, equipe), buscarKit(portal.id)]);
-    return { mont, modelos, nichos, datas, kit };
-  }, [portal.id, equipe, segmento]);
+    const post = postId ? await postDoMontador(postId) : null;
+    return { mont, modelos, nichos, datas, kit, post };
+  }, [portal.id, equipe, segmento, postId, loja]);
   if (!dados) return <Carregando />;
-  const { mont, modelos, nichos, datas, kit } = dados;
+  const { mont, modelos, nichos, datas, kit, post } = dados;
   const pastaInicial = pastaDaLoja(segmentoDaLoja(portal), doCadastro);
-  const botaoMarca = <button type="button" className="btn s peq" onClick={() => setPainel(true)}><Icone nome="spark" /> Minha marca</button>;
   const ehKit = !mont || mont.colecao === "Kit da marca";
   const escolherNicho = ehKit && nichos.length > 1 && (
     <div className="card mb">
@@ -576,8 +653,16 @@ export default function MontadorColecao() {
 
   return (
     <>
-      <Titulo titulo={mont && mont.colecao !== "Kit da marca" ? `Montador de carrossel · ${mont.colecao}` : "Montador de carrossel"}
+      <Titulo titulo={mont && mont.colecao !== "Kit da marca" ? `Montador de conteúdo · ${mont.colecao}` : "Montador de conteúdo"}
         sub={mont && mont.colecao !== "Kit da marca" ? "Suba a foto que você fez com IA e baixe a imagem pronta, com as letras e as cores da sua campanha." : "Escolha um carrossel pronto, suba as suas fotos e baixe as imagens com as cores e a logo da sua loja."} />
+      <CabecalhoMarca kit={kit?.identidade ?? null} abrir={() => setPainel(true)} />
+      {postId && !post && <div className="aviso mb">Não encontrei o post que abriu o Montador. Monte a peça e coloque a data: ela entra no Conteúdo da semana.</div>}
+      {post && (
+        <div className="aviso ok mb linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+          <span>Montando o post de <b>{diaCurto(post.data)}</b> · {post.objetivo}{post.gancho || post.tema ? ` · ${post.gancho || post.tema}` : ""}</span>
+          <Link className="btn s peq" href={`/conteudo/post?id=${post.id}`}>Voltar ao post</Link>
+        </div>
+      )}
       <ModelosDaCampanha portalId={portal.id} equipe={equipe} />
       {painel && <PainelMarca portalId={portal.id} loja={portal.loja} fechar={() => setPainel(false)} salvou={() => { recarregar(); }} />}
       {ehKit && !mont ? (
@@ -587,19 +672,14 @@ export default function MontadorColecao() {
           <MinhaMarca portalId={portal.id} loja={portal.loja} compacto aoSalvar={() => recarregar()} />
         </div>      ) : ehKit ? (
         <>
-          <div className="aviso ok mb linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
-            <span>Os modelos abrem vestidos com a logo, as cores e a letra da sua Marca.</span>
-            {botaoMarca}
-          </div>
-          <Biblioteca pastaInicial={pastaInicial} equipe={equipe} kit={kit?.identidade ?? null} />
+          <Biblioteca pastaInicial={pastaInicial} equipe={equipe} kit={kit?.identidade ?? null} portalId={portal.id} loja={loja} post={post} />
           {escolherNicho}
           <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} datas={datas} />
         </>
       ) : (
         <>
           {equipe && !mont.liberado && <div className="aviso mb">Rascunho: a loja ainda não vê o montador. Libere quando revisar.</div>}
-          <div className="linha mb" style={{ justifyContent: "flex-end" }}>{botaoMarca}</div>
-          <Biblioteca pastaInicial={pastaInicial} equipe={equipe} kit={kit?.identidade ?? null} />
+          <Biblioteca pastaInicial={pastaInicial} equipe={equipe} kit={kit?.identidade ?? null} portalId={portal.id} loja={loja} post={post} />
           <Montar id={mont.identidade} modelos={modelos} datas={datas} />
         </>
       )}

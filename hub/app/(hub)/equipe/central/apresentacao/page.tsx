@@ -245,7 +245,7 @@ function montarTelas(e: Entrega, nome: string): Tela[] {
   });
 
   if (e.modelos && visivel(e, "/conteudo/montador")) telas.push({
-    id: "montador", area: "Conteúdo › Montador de carrossel",
+    id: "montador", area: "Conteúdo › Montador de conteúdo",
     titulo: "O Montador: mude uma arte em segundos",
     sub: `${e.modelos} modelos com a sua marca, prontos para trocar foto ou texto.`,
     roteiro: [
@@ -253,7 +253,7 @@ function montarTelas(e: Entrega, nome: string): Tela[] {
       "Mostre o caminho ao vivo, sem salvar: o que for salvo aqui fica na conta dela.",
     ],
     corpo: <Area e={e} caminho="/conteudo/montador" oque="Todas as artes nasceram de modelos com as cores e a logo da loja. Precisou trocar uma foto ou um preço? É aqui."
-      passos={["No menu, toque em <b>Conteúdo › Montador de carrossel</b>.", "Escolha o modelo e toque na foto ou no texto para trocar.", "Toque em <b>Baixar</b> e poste."]} />,
+      passos={["No menu, toque em <b>Conteúdo › Montador de conteúdo</b>.", "Escolha o modelo e toque na foto ou no texto para trocar.", "Coloque a data e toque em <b>Salvar com data</b>: a peça entra no Conteúdo da semana."]} />,
   });
 
   if (visivel(e, "/clientes")) telas.push({

@@ -22,7 +22,7 @@ const PASSOS = [
   { n: 2, titulo: "Preencher os Dados da loja", abre: "Diagnóstico da loja, Gestão estratégica e Vendas" },
   { n: 3, titulo: "Cadastrar a sua equipe", abre: "Gestão de pessoas" },
   // A marca não tem cadeado: identidade básica é liberada desde o primeiro dia (vale para o Montador e as peças).
-  { n: 4, titulo: "Cadastrar a sua marca", abre: "O Montador de carrossel já com a sua logo, cores e letra" },
+  { n: 4, titulo: "Cadastrar a sua marca", abre: "O Montador de conteúdo já com a sua logo, cores e letra" },
 ];
 
 /** Vídeo de boas-vindas que vem junto com o Hub. A equipe pode trocar pelo link de outro vídeo. */

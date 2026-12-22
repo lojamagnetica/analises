@@ -135,7 +135,6 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
   const portal: Grupo[] = [
     { id: "minha-loja", rotulo: "Minha loja", icone: "folder", itens: [
       it("/personalizacao", "Minha loja", "sliders", "loja", { ponto: persFaltam > 0 }),
-      it("/marca", "Marca", "spark", "loja"),
       it("/nossa-historia", "Nossa marca", "book", "marca"),
       it("/guia-marcas", "Guia das marcas", "tag", "marca"),
       it("/mural", "Mural da loja", "target", "loja"),
@@ -189,7 +188,7 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       // Campanhas absorve as Ações do Mês: na loja com a área Campanhas abre as campanhas; nas outras, as Ações do Mês.
       areaCampanhas ? it("/campanhas", "Campanhas", "gift", "vendas") : it("/acoes", "Campanhas", "gift", "vendas"),
       it("/conteudo", "Análise do Instagram", "insta", "conteudo"),
-      it("/conteudo/montador", "Modelos e montador de carrossel", "pencil", "conteudo"),
+      it("/conteudo/montador", "Montador de conteúdo", "pencil", "conteudo"),
       // Gaveta de posts utilitários (horário, contratação, datas, avisos): fora da pauta e do calendário.
       it("/conteudo/avisos", "Avisos e datas", "note", "conteudo"),
       it("/campanha/calendario", "Calendário de postagens", "cal", "vendas"),

@@ -16,7 +16,10 @@ import { faltaNoPost, temPassoDaLoja } from "@/lib/post-pronto";
 import { variaveisDaLoja } from "@/lib/scripts";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buscarPlanos, mesDoPlano, semanaDoDia } from "@/lib/plano-mes";
-import { acaoDaSemana, ligarPosts } from "@/lib/plano-mensal";
+import { acaoDaSemana, ligarPosts, semanasLiberadasNoMes } from "@/lib/plano-mensal";
+import { OBJETIVOS_DA_ACAO, lerTextoDaSemana } from "@/lib/plano-semanas-calculo";
+import { buscarCampanhas, type Campanha } from "@/lib/campanha";
+import { campanhaAtivada, statusCampanha } from "@/lib/acoes-mes";
 import {
   COR_OBJETIVO, DIAS_SEMANA, OBJETIVOS, STATUS, agendaIcs, baixar, carregarConteudo, conteudoSalvar, datasProximas, diaDaSemana,
   gerarSemana, postApagar, postSalvar, postsCriar, roteirosDaLoja, segundaDe, type Ajustes, type MetodoConteudo, type Post,
@@ -129,7 +132,7 @@ function PostsDeHoje({ posts }: { posts: Post[] }) {
   );
 }
 
-function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: () => void }) {
+function CartaoPost({ p, m, aoMudar, camp }: { p: Post; m: MetodoConteudo; aoMudar: () => void; camp?: Campanha }) {
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState(p);
   const [erro, setErro] = useState("");
@@ -149,6 +152,8 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
       </div>
       <div style={{ fontWeight: 700, margin: "6px 0 2px", fontSize: "var(--fs-texto-p)" }}>{p.gancho || p.tema}</div>
       <small className="mudo">{p.tema}</small>
+      {/* Post de campanha: o nome e o status único da campanha (o mesmo do Início, do Mural e da Campanha do mês). */}
+      {camp && (() => { const st = statusCampanha(camp, campanhaAtivada(camp)); return <div className="mt" data-campanha-do-post><small className="mudo">Campanha: <b>{camp.nome}</b></small> <span className={`selo ${st.classe}`} data-status-campanha style={{ fontSize: "var(--fs-legenda)" }}>{st.texto}</span></div>; })()}
       {(p.imagens?.length ?? 0) > 0 && (faltaNoPost(p)
         ? <div className="mt"><span className="selo andamento" style={{ fontSize: "var(--fs-legenda)" }}>Falta: {faltaNoPost(p)}</span></div>
         : <div className="mt"><span className="selo feito" style={{ fontSize: "var(--fs-legenda)" }}>Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
@@ -192,7 +197,7 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
 }
 
 export default function Semana() {
-  const { portal, pers, comoLoja } = usePortal();
+  const { portal, pers, comoLoja, equipe } = usePortal();
   const [segunda, setSegunda] = useState(segundaDe(hoje()));
   const [ajustes, setAjustes] = useState<Ajustes | null>(null);
   const [aviso, setAviso] = useState("");
@@ -202,20 +207,23 @@ export default function Semana() {
   const [lojaFoco] = useLojaFoco();
   const { dados, recarregar } = useDados(async () => {
     const sb = supabaseBrowser();
-    const [c, datas, la, planos] = await Promise.all([
+    const [c, datas, planos, campanhas] = await Promise.all([
       carregarConteudo(portal.id, comoLoja, lojaFoco),
       sb.from("datas_comerciais").select("mes, dia, titulo"),
-      sb.from("loja_acoes").select("acao_id").eq("portal_id", portal.id),
       buscarPlanos(portal.id).catch(() => []),
+      buscarCampanhas(portal.id).catch(() => [] as Campanha[]),
     ]);
-    const ids = (la.data ?? []).map((x) => x.acao_id as string);
-    const acoes = ids.length ? (await sb.from("acoes").select("id, titulo, venda_inicio, data_acao").in("id", ids)).data ?? [] : [];
-    // As ações do plano do mês (Plano do mês) também ganham stories de espera.
-    const doPlano = planos.flatMap((pl) => (pl.dados.acoes ?? []).filter((x) => x.titulo && x.inicio && !(x.acao_id && ids.includes(x.acao_id))).map((x) => ({ titulo: x.titulo, data: x.inicio })));
-    return { ...c, planos, datas: (datas.data ?? []) as { mes: number; dia: number | null; titulo: string }[], lancamentos: [...acoes.map((x) => ({ titulo: x.titulo as string, data: (x.venda_inicio ?? x.data_acao) as string })), ...doPlano] };
-  }, [portal.id, comoLoja, lojaFoco]);
+    // Lançamentos = a Campanha do mês (início da venda de cada campanha ativada da loja marcada). As ações do Planeje
+    // antigo só entram nos meses que não têm campanha cadastrada (meses antigos), para nada sumir.
+    const vale = (x: Campanha) => campanhaAtivada(x, equipe && !comoLoja) && (!lojaFoco || !x.loja || x.loja === lojaFoco);
+    const daLoja = campanhas.filter(vale);
+    const mesesComCampanha = new Set(daLoja.map((x) => x.inicio.slice(0, 7)));
+    const doPlano = planos.flatMap((pl) => (pl.dados.acoes ?? []).filter((x) => x.titulo && x.inicio && !mesesComCampanha.has(x.inicio.slice(0, 7))).map((x) => ({ titulo: x.titulo, data: x.inicio })));
+    return { ...c, planos, campanhas, datas: (datas.data ?? []) as { mes: number; dia: number | null; titulo: string }[], lancamentos: [...daLoja.map((x) => ({ titulo: x.nome, data: x.inicio })), ...doPlano] };
+  }, [portal.id, comoLoja, lojaFoco, equipe]);
   // A ação do Plano Mensal que cai nesta semana (liberada pela Camilla): os posts da semana executam essa ação.
-  const { dados: acao, recarregar: recarregarAcao } = useDados(async () => ({ item: await acaoDaSemana(portal.id, segunda, lojaFoco).catch(() => null) }), [portal.id, segunda, lojaFoco]);
+  const { dados: acao, recarregar: recarregarAcao } = useDados(async () => ({ item: await acaoDaSemana(portal.id, segunda, lojaFoco).catch(() => null),
+    temSemanas: await semanasLiberadasNoMes(portal.id, somarDias(segunda, 3).slice(0, 7), lojaFoco).catch(() => false) }), [portal.id, segunda, lojaFoco]);
   if (!dados) return <Carregando />;
   const { m, a, conteudo } = dados;
   // No "ver como loja", esconde o que a loja ainda não vê (o banco já esconde para a própria loja).
@@ -272,7 +280,9 @@ export default function Semana() {
           </div>
           <div className="linha" style={{ gap: 6 }}>
             <button type="button" className="btn p" disabled={domingo < hoje()} onClick={async () => {
-              const novos = gerarSemana({ m, analise: a, portalId: portal.id, segunda, ajustes: aj, existentes: posts, lancamentos: dados.lancamentos, datas: dados.datas, vars, destaques });
+              const lida = acao?.item ? lerTextoDaSemana(acao.item.texto) : null;
+              const novos = gerarSemana({ m, analise: a, portalId: portal.id, segunda, ajustes: aj, existentes: posts, lancamentos: dados.lancamentos, datas: dados.datas, vars, destaques,
+                acao: lida ? { ...lida, objetivos: OBJETIVOS_DA_ACAO[lida.acao] } : null });
               if (!novos.length) { setAviso("A semana já está montada. Apague um post para o Hub sugerir outro no lugar."); return; }
               await postsCriar(novos);
               // Os posts novos da semana já nascem ligados à ação do plano (a execução volta para o Plano Mensal).
@@ -312,10 +322,11 @@ export default function Semana() {
           </div>
         );
       })()}
-      {semanaPlano?.foco?.trim() && plano && (
+      {/* Uma ação só na tela: a do Plano do mês. O foco do Planeje antigo só aparece nos meses sem semanas liberadas. */}
+      {semanaPlano?.foco?.trim() && plano && acao && !acao.temSemanas && (
         <div className="card mb card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
           <div className="linha entre">
-            <b>Foco da semana · plano de {mesDoPlano(plano.mes).toLowerCase()}</b>
+            <b>Foco da semana · do Planeje antigo ({mesDoPlano(plano.mes).toLowerCase()})</b>
             <Link className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} href={`/planeje/mes?m=${plano.mes}`}>Abrir o plano →</Link>
           </div>
           <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{semanaPlano.foco}</div>
@@ -350,7 +361,7 @@ export default function Semana() {
                 {ehHoje && <span className="selo andamento">hoje</span>}
               </div>
               <div style={{ display: "grid", gap: 8 }}>
-                {doDia.map((p) => <CartaoPost key={p.id + p.status + p.data} p={p} m={m} aoMudar={recarregar} />)}
+                {doDia.map((p) => <CartaoPost key={p.id + p.status + p.data} p={p} m={m} aoMudar={recarregar} camp={dados.campanhas.find((x) => x.id === p.campanha_id)} />)}
                 {!doDia.length && <small className="mudo">{(aj.dias?.length ? aj.dias : [0, 1, 2, 3, 4, 5, 6]).includes(diaDaSemana(d)) ? "Sem post ainda." : "Dia sem postagem."}</small>}
                 <button type="button" className="btn s peq" disabled={d < hoje()} onClick={async () => {
                   await postsCriar([{ portal_id: portal.id, data: d, hora: aj.hora || m.textos.hora_padrao, formato: "Reels", objetivo: "Atrair", tema: "Post novo", gancho: "", roteiro: "", legenda: "", cta: "", origem: "manual", status: "Ideia" }]);

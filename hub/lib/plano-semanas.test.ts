@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { proporSemanas, textoDaSemana } from "./plano-semanas-calculo.ts";
+import { lerTextoDaSemana, proporSemanas, textoDaSemana } from "./plano-semanas-calculo.ts";
 
 // Mês com campanha na semana 3: as outras semanas saem de novidade, parado e carteira.
 const s = proporSemanas("2027-02", {
@@ -18,3 +18,12 @@ assert.match(textoDaSemana(s[1]), /^Semana 2 · PARADO: Girar Saias: oferta \(ca
 const v = proporSemanas("2027-01", { campanhas: [], parados: [], novidades: [], campeoes: [] });
 assert.deepEqual(v.map((x) => x.acao), ["VENDA/CARTEIRA", "VENDA/CARTEIRA", "VENDA/CARTEIRA", "VENDA/CARTEIRA"]);
 console.log("plano-semanas: tudo certo");
+
+// O texto do item da semana volta para tipo, foco e categorias (o "Montar a minha semana" usa).
+for (const x of s) {
+  const l = lerTextoDaSemana(textoDaSemana(x));
+  assert.ok(l, textoDaSemana(x));
+  assert.equal(l!.acao, x.acao); assert.equal(l!.foco, x.foco); assert.deepEqual(l!.categorias, x.categorias);
+}
+assert.equal(lerTextoDaSemana("Tarefa solta do plano"), null);
+

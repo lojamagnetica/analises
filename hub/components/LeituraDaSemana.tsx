@@ -449,6 +449,17 @@ export function NumerosPorLoja({ n }: { n: NumerosLeitura }) {
         </table>
       )}
       {n.porLoja.some((x) => x.origem) && <p className="ajuda" style={{ marginTop: 0 }}>* sem caixa no mês: venda pelo relatório de vendas ou declarada pela loja.</p>}
+      {n.acoes.length > 0 && (
+        <div className="mb" data-acoes-plano>
+          <b style={{ fontSize: "var(--fs-texto-p)" }}>Ações da semana do Plano do mês</b>
+          {n.acoes.map((a) => (
+            <div key={a.texto + a.prazo} style={{ fontSize: "var(--fs-apoio)", marginTop: 4 }}>
+              <span className={`selo ${a.feito ? "feito" : "andamento"}`}>{a.feito ? "feito" : "em aberto"}</span> {a.texto}
+              {a.total > 0 ? <span className="mudo"> · {a.publicados} de {a.total} {a.total === 1 ? "post publicado" : "posts publicados"}</span> : <span className="mudo"> · nenhum post ligado</span>}
+            </div>
+          ))}
+        </div>
+      )}
     </>
   );
 }

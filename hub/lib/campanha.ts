@@ -6,6 +6,7 @@ import { faltaNoPost } from "@/lib/post-pronto";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 import type { Post } from "@/lib/instagram";
+import { campanhaAtivada, campanhaNoFoco } from "@/lib/acoes-mes";
 
 export type PassoCampanha = { id: string; titulo: string; texto?: string; ate?: string; botao?: string; link?: string };
 /** Material de uma campanha (área Campanhas): arquivo para baixar (storage "relatorios") ou link para abrir. */
@@ -59,11 +60,13 @@ const sb = () => supabaseBrowser();
 const DIA = 86_400_000;
 const ms = (d: string) => new Date(`${d}T12:00:00Z`).getTime();
 
-/** A campanha valendo hoje (do preparo até o fim). A equipe também vê o rascunho. */
-export async function buscarCampanhaAtiva(portalId: string, dia = hoje(), loja = ""): Promise<Campanha | null> {
+/** A campanha em foco hoje, pelo status único (campanhaNoFoco: vendendo, ou em preparação a partir do preparo).
+ *  A equipe também vê o rascunho. */
+export async function buscarCampanhaAtiva(portalId: string, dia = hoje(), loja = "", equipe = false): Promise<Campanha | null> {
+  // Só o fim filtra no banco: o preparo pode vir marcado depois do início (aí vale o início), quem decide é campanhaNoFoco.
   const { data } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId)
-    .lte("preparo_desde", dia).gte("fim", dia).order("inicio");
-  const lista = (data ?? []) as Campanha[];
+    .gte("fim", dia).order("inicio");
+  const lista = ((data ?? []) as Campanha[]).filter((c) => campanhaNoFoco(c, campanhaAtivada(c, equipe), dia));
   // Portal com mais de uma loja: a campanha da loja em foco; senão a das lojas juntas; senão a primeira.
   return (loja ? lista.find((c) => c.loja === loja) : undefined) ?? lista.find((c) => !c.loja) ?? lista[0] ?? null;
 }
@@ -158,8 +161,9 @@ export function semanasDaCampanha(c: Campanha) {
 
 /** Os posts da campanha, do início ao fim (para a aba Semanas). */
 export async function buscarPostsDaCampanha(c: Campanha) {
-  const { data } = await daLoja(sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro")
-    .eq("portal_id", c.portal_id).gte("data", c.inicio).lte("data", c.fim), c.loja).order("data").order("hora");
+  // Os posts ligados à campanha (loja_posts.campanha_id). O que vem antes do lançamento fica só no Conteúdo da semana.
+  const { data } = await sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro")
+    .eq("portal_id", c.portal_id).eq("campanha_id", c.id).gte("data", c.inicio).lte("data", c.fim).order("data").order("hora");
   return (data ?? []) as (Pick<Post, "id" | "data" | "tema" | "formato" | "status" | "fazer" | "imagens"> & { hora?: string | null })[];
 }
 

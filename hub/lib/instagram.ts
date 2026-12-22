@@ -64,6 +64,7 @@ export type Post = {
   imagens?: ImagemPost[]; // imagens e vídeos prontos para baixar e postar
   fazer?: string; // "O que você precisa fazer": passos, um por linha
   plano_item_id?: string | null; // a ação do Plano Mensal que este post executa (Etapa E)
+  campanha_id?: string | null; // a campanha da loja que este post faz parte (loja_campanhas; o banco liga pela data)
   loja?: string | null; // portal com mais de uma loja: de qual loja é o post (vazio = das lojas juntas, ex.: collab)
 };
 /** modelo_id e valores: o card saiu de um modelo da campanha e pode ser editado no Hub. */
@@ -267,6 +268,8 @@ export function gerarSemana(p: {
   existentes: Post[]; lancamentos: Lancamento[]; datas: DataComercial[]; vars: Record<string, string>;
   /** Produtos em destaque do plano do mês (Plano do mês): entram no tema dos posts. */
   destaques?: string[];
+  /** A ação da semana do Plano do mês (tipo, foco e categorias): escolhe o objetivo dos posts e entra no tema. */
+  acao?: { acao: "CAMPANHA" | "PARADO" | "NOVIDADE" | "VENDA/CARTEIRA"; foco: string; categorias: string[]; objetivos: Objetivo[] } | null;
 }): PostNovo[] {
   const { m, analise, portalId, segunda, ajustes, vars } = p;
   const roteiros = roteirosDaLoja(m, analise);
@@ -326,12 +329,20 @@ export function gerarSemana(p: {
 
     const papel = semanaDoMetodo.find((s) => s.dia === dow) ?? semanaDoMetodo[i % semanaDoMetodo.length];
     const serie = ajustes.serie && dow === 1 ? porId(ajustes.serie) : null;
-    const r = serie ?? porId(papel.roteiro);
+    // A ação da semana do plano manda no objetivo: o papel do dia vale se já é do objetivo pedido; senão, um roteiro do
+    // mesmo formato com o objetivo da ação (NOVIDADE = Atrair, VENDA/CARTEIRA = Vender e prova…).
+    const doPapel = porId(papel.roteiro);
+    const pelaAcao = p.acao && !p.acao.objetivos.includes(doPapel.objetivo)
+      ? roteiros.find((x) => x.formato === doPapel.formato && p.acao!.objetivos.includes(x.objetivo)) ?? roteiros.find((x) => p.acao!.objetivos.includes(x.objetivo))
+      : null;
+    const r = serie ?? pelaAcao ?? doPapel;
+    const cat = p.acao?.categorias.length ? p.acao.categorias[i % p.acao.categorias.length] : "";
+    const daAcao = p.acao ? `${p.acao.acao === "VENDA/CARTEIRA" ? "Venda" : p.acao.acao.charAt(0) + p.acao.acao.slice(1).toLowerCase()}${cat ? ` · ${cat}` : ""} · ` : "";
     const ideia = ideias.find((x) => !usadas.has(x.titulo) && x.formato === r.formato && (!x.objetivo || x.objetivo === r.objetivo));
     if (ideia) usadas.add(ideia.titulo);
     novos.push(doRoteiro(r, {
       data, origem: serie ? "serie" : "ideia",
-      tema: `${serie ? "Série fixa" : papel.papel} · ${r.nome}${ideia ? ` · ideia: ${ideia.titulo}` : ""}${p.destaques?.length ? ` · destaque: ${p.destaques[i % p.destaques.length]}` : ""}`,
+      tema: `${daAcao}${serie ? "Série fixa" : papel.papel} · ${r.nome}${ideia ? ` · ideia: ${ideia.titulo}` : ""}${p.destaques?.length ? ` · destaque: ${p.destaques[i % p.destaques.length]}` : ""}`,
     }));
     complemento(data, i);
   }

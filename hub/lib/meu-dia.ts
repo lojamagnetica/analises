@@ -14,6 +14,7 @@ import { VANTAGEM, ehDono, principal, quemVende, type Letra } from "@/lib/pessoa
 import { FOCOS, focoSugerido } from "@/lib/missoes";
 export { VANTAGEM };
 import { moeda } from "@/lib/formato";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 // ───── Regras (para revisar) ─────
 
@@ -139,6 +140,8 @@ export async function buscarMeuDia(portalId: string, modo: Modo = {}, lojaPlanne
     // Quem já tem venda lançada no caixa entra mesmo com função de estoque, cadastro ou envios.
     equipe: quemVende((equipe ?? []) as { id: string; nome: string; perfil: Record<Letra, number> | null; funcao: string | null; loja?: string | null }[],
       Array.from(new Set(caixa.flatMap((c) => (c.vendedoras ?? []).filter((v) => v.pessoa_id && v.vendas > 0).map((v) => v.pessoa_id as string))))),
+    // O time ativo inteiro, como está no cadastro: a meta de cada vendedora sai dele (metasDasVendedoras).
+    equipeToda: (equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[],
     rotina: { config: (rot?.config ?? {}) as Config, feitos: (rot?.feitos ?? {}) as Record<string, string[]> },
     clientes: (clientes ?? []) as { aniversario: string | null; ultima_compra: string | null; loja?: string | null }[],
     datas: (datas ?? []) as { mes: number; dia: number | null; titulo: string }[],
@@ -146,6 +149,8 @@ export async function buscarMeuDia(portalId: string, modo: Modo = {}, lojaPlanne
     modo,
     planner: planner?.liberado ? planner : null,
     vendaMes: await vendaP,
+    /** A loja marcada (meuDiaDaLoja); vazio = a empresa. */
+    lojaFoco: "",
   };
 }
 export type DadosMeuDia = Awaited<ReturnType<typeof buscarMeuDia>>;
@@ -155,11 +160,10 @@ export type DadosMeuDia = Awaited<ReturnType<typeof buscarMeuDia>>;
 export function meuDiaDaLoja(d: DadosMeuDia, loja: string): DadosMeuDia {
   if (!loja) return d;
   const daLojaOuSem = (x: { loja?: string | null }) => !x.loja || x.loja === loja;
-  // A meta da loja é a do Plano do mês (metaDoPlano com a loja), a mesma do Placar, do Mural e do Caixa.
-  const meta = d.plano ? metaDoPlano(d.plano.dados, loja) : null;
-  const plano = d.plano && { ...d.plano, dados: { ...d.plano.dados, base: null, canais: meta ? [{ canal: "Loja", base: null, faixas: [{ valor: meta, comissao: 0, gerente: 0 }] }] : [] } };
+  // O plano fica como está (fonte única): a meta da loja é metaDoPlano com a loja e a de cada vendedora é
+  // metasDasPessoas, as mesmas do Placar, do Mural, do Caixa e da Reunião.
   return {
-    ...d, plano,
+    ...d, lojaFoco: loja,
     caixa: d.caixa.filter((c) => c.loja === loja),
     caixaOntem: d.caixaOntem.filter((c) => c.loja === loja),
     equipe: d.equipe.filter(daLojaOuSem),
@@ -179,7 +183,7 @@ export async function salvarRotina(portalId: string, r: Rotina) {
 
 export function placar(d: DadosMeuDia) {
   const { agora, caixa, plano } = d;
-  const meta = plano ? metaDoPlano(plano.dados) : null;
+  const meta = plano ? metaDoPlano(plano.dados, d.lojaFoco || undefined) : null;
   const doCaixa = somar(caixa.filter((c) => c.dia < agora)).faturamento;
   const deHoje = somar(caixa.filter((c) => c.dia === agora)).faturamento;
   // Sem caixa no mês, vale a venda do mês da fonte única (relatório de vendas ou declarado), com a origem escrita.
@@ -208,7 +212,7 @@ export function placar(d: DadosMeuDia) {
 }
 
 export function vendedoras(d: DadosMeuDia, pmEstoque: number | null): Vendedora[] {
-  const metas = d.plano ? metasDasPessoas(d.plano.dados, d.equipe) : {};
+  const metas = d.plano ? metasDasVendedoras(d.plano.dados, d.equipeToda) : {};
   // Proporção do mês já passada (até ontem), em dias de loja aberta.
   const mes = d.agora.slice(0, 7);
   const ontemIso = somarDias(d.agora, -1);

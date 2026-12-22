@@ -29,6 +29,7 @@ import { RankingDoMes } from "@/components/RankingVendedoras";
 import { areaFechada } from "@/lib/bussola";
 import { buscarCampanhaAtiva, buscarPostsDoDia } from "@/lib/campanha";
 import { QuadroDoMes } from "@/components/QuadroDoMes";
+import { campanhaAtivada, statusCampanha } from "@/lib/acoes-mes";
 import { ATALHOS_DA_LOJA, ATALHO_DESAFIO, desafioAtivo } from "@/lib/mapa-final";
 import { usePlanoMensal } from "@/lib/plano-mensal";
 import { gamificacaoLigada } from "@/lib/vez";
@@ -91,7 +92,7 @@ export default function Inicio() {
   const foco = focoD ?? null;
   // Modo campanha: com uma campanha valendo (do preparo ao fim), ela fica no atalho e o time fica recolhido no Meu dia.
   const { dados: camp } = useDados(async () => {
-    const c = await buscarCampanhaAtiva(portal.id, undefined, lojaFoco || portal.lojas?.[0] || "").catch(() => null);
+    const c = await buscarCampanhaAtiva(portal.id, undefined, lojaFoco || portal.lojas?.[0] || "", equipe && !comoLoja).catch(() => null);
     return c ? { c, posts: await buscarPostsDoDia(portal.id, undefined, c.loja).catch(() => []) } : null;
   }, [portal.id, lojaFoco]);
   const campanha = camp?.c ?? null;
@@ -244,7 +245,7 @@ export default function Inicio() {
       {direcao && (
         <DirecaoDoDia portalId={portal.id} loja={lojaFoco} lojas={portal.lojas ?? []} estoque={pers.get(8)?.respostas} ocultos={ocultos}
           modo={{ solo: !!portal.sem_equipe, vendaDiaria: !!portal.venda_diaria, apoio: portal.apoio_conteudo }}
-          mentoria={portal.tipo === "Mentoria"} campanha={campanha?.nome ?? null} equipe={daEquipe} />
+          mentoria={portal.tipo === "Mentoria"} campanha={campanha ? `${campanha.nome}: ${statusCampanha(campanha, campanhaAtivada(campanha)).texto}` : null} equipe={daEquipe} />
       )}
 
       {!onboarding && <>

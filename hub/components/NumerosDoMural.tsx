@@ -6,16 +6,21 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { useDados } from "@/lib/hub";
 import { hoje, moeda } from "@/lib/formato";
 import { numerosDeVenda } from "@/lib/frentes";
+import { campanhaAtivada, campanhaNoFoco, statusCampanha } from "@/lib/acoes-mes";
 
 export function NumerosDoMural({ portalId, loja }: { portalId: string; loja?: string }) {
   const { dados: d } = useDados(async () => {
     const hj = hoje();
     const [v, camp, ficha] = await Promise.all([
       numerosDeVenda(portalId, loja || undefined),
-      supabaseBrowser().from("loja_campanhas").select("nome, chamada, inicio, fim").eq("portal_id", portalId).lte("inicio", hj).gte("fim", hj).order("inicio", { ascending: false }).limit(1),
+      // A campanha em foco pelo status único (a mesma do Início), da loja marcada (ou das lojas juntas).
+      supabaseBrowser().from("loja_campanhas").select("nome, chamada, preparo_desde, inicio, fim, status, loja").eq("portal_id", portalId).gte("fim", hj).order("inicio"),
       supabaseBrowser().from("fichas").select("foco_curto").eq("portal_id", portalId).maybeSingle(),
     ]);
-    return { v, campanha: (camp.data?.[0] ?? null) as { nome: string; chamada: string | null } | null, foco: (ficha.data?.foco_curto as string | null) ?? null };
+    type C = { nome: string; chamada: string | null; preparo_desde: string; inicio: string; fim: string; status: string; loja: string | null };
+    const noFoco = ((camp.data ?? []) as C[]).filter((c) => campanhaNoFoco(c, campanhaAtivada(c), hj));
+    const c = (loja ? noFoco.find((x) => x.loja === loja) : undefined) ?? noFoco.find((x) => !x.loja) ?? (loja ? null : noFoco[0]) ?? null;
+    return { v, campanha: c ? { ...c, st: statusCampanha(c, true, hj) } : null, foco: (ficha.data?.foco_curto as string | null) ?? null };
   }, [portalId, loja]);
   if (!d) return null;
   const vm = d.v.vm;
@@ -36,7 +41,7 @@ export function NumerosDoMural({ portalId, loja }: { portalId: string; loja?: st
       )}
       {(d.campanha || d.foco) && (
         <div className="mural-numeros-rodape">
-          {d.campanha && <span><small>Campanha da semana</small> {d.campanha.nome}</span>}
+          {d.campanha && <span><small>Campanha da semana</small> {d.campanha.nome} <span className={`selo ${d.campanha.st.classe}`} data-status-campanha>{d.campanha.st.texto}</span></span>}
           {d.foco && <span><small>Foco</small> {d.foco}</span>}
         </div>
       )}

@@ -14,6 +14,7 @@ import {
   salvarCiclo, semanaDoCiclo, semanasPassadas, textoEmMarcos, textoEmMissoes, type Ciclo,
 } from "@/lib/ciclo";
 import { checklist, liberarOperacional } from "@/lib/liberacoes";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 /** Placar dos 90 dias: os marcos do ciclo e a missão da semana (o ritual de segunda fica no Meu dia). A Camilla monta e libera. */
 export default function CicloPage() {
@@ -46,7 +47,7 @@ function MetaDoMes({ portalId }: { portalId: string }) {
     ]);
     const time = quemVende((equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[]).filter((p) => !loja || !p.loja || p.loja === loja);
     const meta = plano?.dados ? metaDoPlano(plano.dados, loja) : null;
-    const por = plano?.dados ? metasDasPessoas(plano.dados, time) : {};
+    const por = plano?.dados ? metasDasVendedoras(plano.dados, (equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[]) : {};
     return { meta, pessoas: time.filter((p) => por[p.id]).map((p) => ({ nome: p.nome, meta: por[p.id] })) };
   }, [portalId, loja]);
   if (!dados) return null;

@@ -175,7 +175,9 @@ function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar, lojaFoco = "", e
   const tira = async () => { if (!(await confirmar("Tirar este item do plano do mês?"))) return; try { await apagarItem(i.id); aoMudar(); } catch (e) { avisar((e as Error).message); } };
   return (
     <div className="linha" style={{ gap: 8, alignItems: "flex-start", marginTop: 8, flexWrap: "nowrap" }}>
-      <input type="checkbox" checked={feito} disabled={soLeitura || i.status !== "aberto" && !feito} aria-label="Marcar como feito"
+      {/* Item com posts ligados: o feito vem da execução (todos publicados), nunca do clique. */}
+      <input type="checkbox" checked={feito} disabled={soLeitura || (i.status !== "aberto" && !feito) || !!exec?.total} aria-label="Marcar como feito"
+        title={exec?.total ? "Fica feito sozinho quando todos os posts ligados estiverem publicados" : undefined}
         onChange={async (e) => { try { await marcarFeito(i.id, e.target.checked, quem); aoMudar(); } catch (er) { avisar((er as Error).message); } }} />
       <div style={{ flex: 1 }}>
         <div style={{ textDecoration: feito ? "line-through" : undefined }}>{i.tipo === "marco" && <span className="selo andamento">marco</span>} {i.texto}</div>
@@ -193,6 +195,7 @@ function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar, lojaFoco = "", e
             <div style={{ fontSize: "var(--fs-apoio)" }}>
               <span className="selo feito">feito: {exec.publicados} publicado{exec.publicados === 1 ? "" : "s"}</span>{" "}
               {naoFeito > 0 && <span className={`selo ${passou ? "alerta" : "andamento"}`}>não feito: {naoFeito} ({[exec.programados && `${exec.programados} programado`, exec.gravados && `${exec.gravados} gravado`, exec.porFazer && `${exec.porFazer} por fazer`].filter(Boolean).join(", ")})</span>}
+              {naoFeito > 0 && <div className="mudo" data-faltam-posts>Faltam {naoFeito} {naoFeito === 1 ? "post" : "posts"} para publicar: fica feito sozinho quando {naoFeito === 1 ? "ele for publicado" : "todos forem publicados"}.</div>}
             </div>
           );
         })()}

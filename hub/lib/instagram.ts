@@ -63,6 +63,7 @@ export type Post = {
   alcance: number | null; envios: number | null; salvamentos: number | null; modelo: string | null; created_at: string;
   imagens?: ImagemPost[]; // imagens e vídeos prontos para baixar e postar
   fazer?: string; // "O que você precisa fazer": passos, um por linha
+  plano_item_id?: string | null; // a ação do Plano Mensal que este post executa (Etapa E)
   loja?: string | null; // portal com mais de uma loja: de qual loja é o post (vazio = das lojas juntas, ex.: collab)
 };
 /** modelo_id e valores: o card saiu de um modelo da campanha e pode ser editado no Hub. */

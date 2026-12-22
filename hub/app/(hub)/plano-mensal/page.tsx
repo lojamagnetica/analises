@@ -17,7 +17,7 @@ import { BlocosDoMes } from "@/components/BlocosDoMes";
 import { SemanasDoMes } from "@/components/SemanasDoMes";
 import {
   FRENTES_PLANO, TEXTO_CHECKLIST, apagarItem, buscarDecisoes, buscarItens, buscarMesDoPlano, checklistDoMes, decidir, fecharMes,
-  gruposDeDecisao, incluirItem, liberarMes, marcarFeito, mesAberto, mesPassado, planoMontado, porFrente, resumoFechamento, usePlanoMensal, type Decisao, type Frente, type ItemMes,
+  execucaoDasAcoes, gruposDeDecisao, incluirItem, type Execucao, liberarMes, marcarFeito, mesAberto, mesPassado, planoMontado, porFrente, resumoFechamento, usePlanoMensal, type Decisao, type Frente, type ItemMes,
 } from "@/lib/plano-mensal";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
@@ -47,7 +47,9 @@ function PlanoMensal() {
       equipe ? Promise.resolve(true) : planoMontado(portal.id).catch(() => false),
       buscarBaseDoMes(portal.id, mes, loja),
     ]);
-    return { itens, decisoes, linha, foco, caixa, checklist, montado, base };
+    // Execução das ações da semana: o que a Programação da semana gravou, programou e publicou (volta como feito × não feito).
+    const exec = await execucaoDasAcoes(itens.filter((i) => i.origem === "semana").map((i) => i.id)).catch(() => ({} as Record<string, Execucao>));
+    return { itens, decisoes, linha, foco, caixa, checklist, montado, base, exec };
   }, [portal.id, mes, equipe, loja]);
   if (!dados) return <Carregando />;
   const meta = dados.linha?.dados ? metaDoPlano(dados.linha.dados, loja) : null;
@@ -128,7 +130,7 @@ function PlanoMensal() {
           <div key={f.id} className="card card-borda" style={{ ["--c" as string]: f.cor }}>
             <b>{f.nome}</b>
             {f.itens.length === 0 && <p className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Nada nesta frente ainda.</p>}
-            {f.itens.map((i) => <LinhaItem key={i.id} item={i} soLeitura={soLeitura} equipe={equipe} quem={quem} aoMudar={recarregar} lojaFoco={loja} />)}
+            {f.itens.map((i) => <LinhaItem key={i.id} item={i} soLeitura={soLeitura} equipe={equipe} quem={quem} aoMudar={recarregar} lojaFoco={loja} exec={dados.exec[i.id]} />)}
             {!soLeitura && <NovoItem portalId={portal.id} mes={mes} frente={f.id} quem={quem} loja={loja} aoIncluir={recarregar} />}
           </div>
         ))}
@@ -167,7 +169,7 @@ function Fechamento(p: { itens: ItemMes[]; meta: number | null; vendido: number 
   );
 }
 
-function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar, lojaFoco = "" }: { item: ItemMes; soLeitura: boolean; equipe: boolean; quem: string; aoMudar: () => void; lojaFoco?: string }) {
+function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar, lojaFoco = "", exec }: { item: ItemMes; soLeitura: boolean; equipe: boolean; quem: string; aoMudar: () => void; lojaFoco?: string; exec?: Execucao }) {
   const feito = i.status === "feito";
   const tira = async () => { if (!(await confirmar("Tirar este item do plano do mês?"))) return; try { await apagarItem(i.id); aoMudar(); } catch (e) { avisar((e as Error).message); } };
   return (
@@ -181,6 +183,18 @@ function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar, lojaFoco = "" }:
         {!lojaFoco && i.loja && <div><span className="selo andamento">{i.loja}</span></div>}
         {lojaFoco && !i.loja && <div><span className="selo espera">das lojas juntas</span></div>}
         {i.vindo_do_plano_anterior && <div><span className="selo espera">vindo do plano anterior</span></div>}
+        {i.origem === "semana" && (() => {
+          // Execução na Programação da semana: publicado = feito; gravado, programado e por fazer = ainda não feito.
+          if (!exec?.total) return <div><small className="mudo">Nenhum post ligado a esta ação ainda (Programação da semana).</small></div>;
+          const naoFeito = exec.total - exec.publicados;
+          const passou = !!i.prazo && i.prazo < new Date().toLocaleDateString("sv-SE", { timeZone: "America/Recife" });
+          return (
+            <div style={{ fontSize: "var(--fs-apoio)" }}>
+              <span className="selo feito">feito: {exec.publicados} publicado{exec.publicados === 1 ? "" : "s"}</span>{" "}
+              {naoFeito > 0 && <span className={`selo ${passou ? "alerta" : "andamento"}`}>não feito: {naoFeito} ({[exec.programados && `${exec.programados} programado`, exec.gravados && `${exec.gravados} gravado`, exec.porFazer && `${exec.porFazer} por fazer`].filter(Boolean).join(", ")})</span>}
+            </div>
+          );
+        })()}
         {["reagendado", "mudado", "encerrado"].includes(i.status) && <div><span className="selo espera">{i.status}</span></div>}
       </div>
       {!soLeitura && (equipe || i.origem === "manual") && <button className="btn s peq" type="button" aria-label="Tirar item" onClick={tira}>✕</button>}

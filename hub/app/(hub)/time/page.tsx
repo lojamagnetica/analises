@@ -5,6 +5,7 @@
 // (funil da Lista da vez, mensagem × compra, carteira), os acessos (gerar, ligar à pessoa, desativar) e as mensagens prontas.
 // A equipe Magnética vê e faz tudo isso pela loja (suporte). Especificação da MILA, 18/12/2026.
 import Link from "next/link";
+import { FOCOS } from "@/lib/missoes";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { AcessosDaLoja } from "@/components/AcessosDaLoja";
@@ -86,7 +87,7 @@ function Leitura({ portalId, loja }: { portalId: string; loja: string }) {
               <tr key={v.id} style={NUM}>
                 <td>{v.nome}</td>
                 {(Object.keys(NOME_MENSAGEM) as TipoMensagem[]).map((k) => { const m = v.mensagens?.[k]; return <td key={k}>{m ? `${m.chamadas} · ${m.compras}` : "—"}</td>; })}
-                <td>{v.missao ? `${v.missao.enviadas} · ${v.missao.respostas} · ${v.missao.vendas}` : "—"}</td>
+                <td>{v.missao ? <>{v.missao.foco ? <><b>{FOCOS.find((f) => f.id === v.missao!.foco)?.nome ?? v.missao.foco}</b>{v.missao.individual ? <small className="mudo"> · só dela</small> : <small className="mudo"> · do time</small>}<br /></> : null}{`${v.missao.enviadas} · ${v.missao.respostas} · ${v.missao.vendas}`}</> : "—"}</td>
               </tr>
             ))}</tbody>
           </table>

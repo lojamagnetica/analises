@@ -8,6 +8,7 @@ import { TextoComLinks } from "@/components/TextoComLinks";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { FOCOS } from "@/lib/missoes";
 import { Simbolo } from "@/components/Simbolo";
 import { Icone } from "@/components/Icone";
 import { estiloCapa } from "@/lib/capa";
@@ -367,12 +368,23 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
       {/* Clientes para chamar: logo depois do resumo de hoje */}
       {extras && <ClientesParaChamar lista={extras.chamar} cota={extras.cota} transmissao={extras.transmissao} marcar={(id, feito) => { setExtras({ ...extras, chamar: extras.chamar.map((c) => (c.id === id ? { ...c, feito } : c)) }); vezChamarMarcar(token, id, feito).then(carregar); }} />}
 
-      {/* Os outros links da vendedora num lugar só: a missão da semana e as Vendas por canal (quando a loja tem). */}
-      {(atalhos?.missao || atalhos?.canais) && (
+      {/* A missão da semana DELA (individual ou a do time), com o motivo em segunda pessoa: nasce do resultado. */}
+      {atalhos?.missao && atalhos.missao_info && (
+        <div className="card card-borda mb missao-da-vendedora" style={{ ["--c" as string]: atalhos.missao_info.individual ? "var(--purple)" : "var(--orange)" }}>
+          <small className="mudo">{atalhos.missao_info.individual ? "Sua missão da semana · só sua" : "Sua missão da semana · a do time"}</small>
+          <b style={{ display: "block", fontSize: "var(--fs-cartao)", margin: "2px 0 4px" }}>{FOCOS.find((f) => f.id === atalhos.missao_info!.foco)?.nome ?? atalhos.missao_info.foco}</b>
+          {atalhos.missao_info.motivo && <p style={{ margin: "0 0 6px" }}>{atalhos.missao_info.motivo}</p>}
+          <p className="mudo" style={{ margin: "0 0 8px" }}>Você mandou {atalhos.missao_info.enviadas} de {atalhos.missao_info.meta} mensagens desta semana.</p>
+          <Link className="btn p" href={`/missao?t=${atalhos.missao}`}><Icone nome="target" /> Abrir a minha missão</Link>
+        </div>
+      )}
+
+      {/* Os outros links da vendedora num lugar só: a missão da semana (sem o resumo) e as Vendas por canal (quando a loja tem). */}
+      {((atalhos?.missao && !atalhos.missao_info) || atalhos?.canais) && (
         <div className="card mb">
           <b style={{ fontSize: "var(--fs-cartao)" }}>Também é seu</b>
           <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
-            {atalhos.missao && <Link className="btn p" href={`/missao?t=${atalhos.missao}`}><Icone nome="target" /> Missão da semana</Link>}
+            {atalhos.missao && !atalhos.missao_info && <Link className="btn p" href={`/missao?t=${atalhos.missao}`}><Icone nome="target" /> Missão da semana</Link>}
             {atalhos.canais && <Link className="btn s" href={`/canais?t=${atalhos.canais}`}><Icone nome="calc" /> Lançar venda por canal</Link>}
           </div>
         </div>

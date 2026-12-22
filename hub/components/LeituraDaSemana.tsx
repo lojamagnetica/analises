@@ -2,6 +2,8 @@
 
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
+import { FOCOS } from "@/lib/missoes";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { useState } from "react";
 import { BASE } from "@/lib/config";
 import { Icone } from "@/components/Icone";
@@ -206,15 +208,23 @@ function Perguntas({ l, recarregar, podeResponder }: { l: Leitura; recarregar: (
   );
 }
 
-/** A missão da semana do time, junto da Leitura (ela sai da análise). */
-function MissaoDaLeitura({ m }: { m: Missao }) {
+/** A missão da semana do time, junto da Leitura. Uma missão só (fonte única, 22/12/2026): a da Leitura é a SUGESTÃO;
+ *  depois que a gestora confirma na Missão da semana, aparece a missão confirmada (loja_missoes), não uma segunda. */
+function MissaoDaLeitura({ m, portalId, semana }: { m: Missao; portalId: string; semana: string }) {
+  const { dados: confirmada } = useDados(async () => {
+    const { data } = await supabaseBrowser().from("loja_missoes").select("foco, criterio, mensagem, meta, origem").eq("portal_id", portalId).eq("semana", semana).is("pessoa_id", null).limit(1);
+    return (data?.[0] as (Missao & { origem?: string }) | undefined) ?? null;
+  }, [portalId, semana]);
+  const x = confirmada ?? m;
+  const nome = FOCOS.find((f) => f.id === x.foco)?.nome ?? x.foco;
   return (
     <div className="card-borda mt" style={{ ["--c" as string]: "var(--orange)", padding: "12px 14px", borderRadius: 12 }}>
-      <small className="rotulo-pequeno">Missão da semana do time</small>
-      <p style={{ margin: "4px 0", fontWeight: 700 }}>{m.foco} · {m.meta} clientes por pessoa</p>
-      <p style={{ margin: "0 0 4px" }}><b>Quem chamar:</b> {m.criterio}</p>
-      <p className="mudo" style={{ margin: "0 0 8px", whiteSpace: "pre-wrap" }}>{m.mensagem}</p>
-      <Link className="btn s peq" href="/clientes/missoes">Abrir a Missão da semana</Link>
+      <small className="rotulo-pequeno">{confirmada ? "Missão da semana do time" : "Sugestão da Leitura para a missão do time"}</small>
+      <p style={{ margin: "4px 0", fontWeight: 700 }}>{nome} · {x.meta} clientes por pessoa</p>
+      <p style={{ margin: "0 0 4px" }}><b>Quem chamar:</b> {x.criterio}</p>
+      <p className="mudo" style={{ margin: "0 0 8px", whiteSpace: "pre-wrap" }}>{x.mensagem}</p>
+      {!confirmada && <p className="ajuda" style={{ margin: "0 0 8px" }}>A gestora confirma ou ajusta na Missão da semana, e ela passa para o time (ou uma por vendedora).</p>}
+      <Link className="btn s peq" href="/clientes/missoes">{confirmada ? "Abrir a Missão da semana" : "Confirmar na Missão da semana"}</Link>
     </div>
   );
 }
@@ -248,7 +258,7 @@ function Publicada({ l, recarregar, extra, anteriores = [] }: { l: Leitura; reca
                 <span>{a.t}</span>
               </label>
             ))}
-            {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} />}
+            {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} portalId={portal.id} semana={l.semana} />}
             <Perguntas l={l} recarregar={recarregar} podeResponder />
           </div>
           {l.texto && (
@@ -305,7 +315,7 @@ function Publicada({ l, recarregar, extra, anteriores = [] }: { l: Leitura; reca
           ))}
         </>
       )}
-      {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} />}
+      {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} portalId={portal.id} semana={l.semana} />}
       <Perguntas l={l} recarregar={recarregar} podeResponder={!equipe} />
       {erro && <div className="aviso mt">{erro}</div>}
       <div className="linha mt" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CampoNumero, lerNumero } from "@/components/Numero";
 import { Copiar } from "@/components/Copiar";
 import { Titulo } from "@/components/Titulo";
@@ -9,6 +9,8 @@ import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { MESES_ABREV, hoje, dia } from "@/lib/formato";
 import { buscarMetodo, buscarPessoas, metasSugeridas, pautaMensal, quemVende, reuniaoSalvar, type LinhaMes, reuniaoTimeExcluir } from "@/lib/pessoas";
 import { Excluir } from "@/components/Excluir";
+import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
+import { somarMes } from "@/lib/caixa";
 
 type Linha = { venda: string; meta: string; ticket: string; pa: string; proxima: string };
 const COLUNAS: [keyof Linha, string][] = [["venda", "Venda do mês"], ["meta", "Meta do mês"], ["ticket", "Ticket"], ["pa", "PA"]];
@@ -22,6 +24,15 @@ export default function ReuniaoMensal() {
   const [t, setT] = useState({ funcionou: "", travou: "", foco: "" });
   const [salvo, setSalvo] = useState(false);
   const { dados, recarregar } = useDados(async () => ({ ...(await buscarPessoas(portal.id, lojaFoco)), m: await buscarMetodo() }), [portal.id, lojaFoco]);
+  // Meta do mês e do próximo vêm do Plano Mensal (fonte única); a loja só digita se o plano ainda não tem meta.
+  const { dados: metasPlano } = useDados(async () => {
+    const [a, b] = await Promise.all([buscarPlano(portal.id, mes).catch(() => null), buscarPlano(portal.id, somarMes(mes, 1)).catch(() => null)]);
+    return { atual: a?.dados ? metaDoPlano(a.dados, lojaFoco) : null, proxima: b?.dados ? metaDoPlano(b.dados, lojaFoco) : null };
+  }, [portal.id, mes, lojaFoco]);
+  useEffect(() => {
+    if (!metasPlano) return;
+    setLoja((l) => ({ ...l, meta: metasPlano.atual ? String(metasPlano.atual) : l.meta, metaProxima: metasPlano.proxima ? String(metasPlano.proxima) : l.metaProxima }));
+  }, [metasPlano]);
   if (!dados) return <Carregando />;
   // Só quem vende entra nos números do mês (administrativo e financeiro ficam de fora).
   const ativos = quemVende(dados.pessoas.filter((p) => p.ativo));

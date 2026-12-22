@@ -123,7 +123,7 @@ export function estoqueVigente(todas: FotoComPartes[], loja = ""): { fotos: Foto
 export function fraseEmLeitura(l: EstoqueEmLeitura[], nomeLoja: (s: string) => string = (s) => s): string {
   return l.map((x) => `${x.loja ? `${nomeLoja(x.loja)}: ` : ""}relatório de ${x.data.split("-").reverse().join("/")} em leitura, ${x.lidas} de ${x.total} partes${x.falhas ? ` (${x.falhas} não ${x.falhas === 1 ? "abriu" : "abriram"}: a equipe vai pedir de novo)` : ""}`).join(" · ");
 }
-export type Posicao = { produto: string; codigo: string | null; quantidade: number | null; custo: number | null; venda: number | null; ultima_entrada: string | null };
+export type Posicao = { produto: string; codigo: string | null; quantidade: number | null; custo: number | null; venda: number | null; ultima_entrada: string | null; categoria?: string | null };
 export type ItemVendido = { produto: string; codigo: string | null; quantidade: number; valor: number; dia: string };
 const chave = (p: { produto: string; codigo: string | null }) => (p.codigo?.trim() || p.produto.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim());
 /** Produtos parados: estão no estoque e não venderam nos últimos X dias (só com o detalhe de vendas cobrindo esse período). */
@@ -141,8 +141,29 @@ export function parados(posicao: Posicao[], vendidos: ItemVendido[], hoje: strin
   const pecasPos = posicao.reduce((t, p) => t + Math.max(0, Number(p.quantidade ?? 0)), 0);
   const cobertura = pecasDoRelatorio && pecasDoRelatorio > 0 ? Math.min(1, pecasPos / Number(pecasDoRelatorio)) : 1;
   const somaDe = (k: "custo" | "venda") => lista.some((p) => p[k] != null) ? lista.reduce((t, p) => t + (p.quantidade ?? 0) * (Number(p[k]) || 0), 0) : null;
+  // Por categoria do cadastro (a mesma da lista de estoque): peças, preço de custo, preço de venda e tempo parado
+  // (dias desde a última entrada, quando o relatório traz a data).
+  const grupos = new Map<string, { categoria: string; produtos: number; pecas: number; custo: number | null; venda: number | null; dias: number[] }>();
+  for (const p of lista) {
+    const cat = p.categoria?.trim() ? p.categoria.trim().toLowerCase().replace(/(^|\s)\p{L}/gu, (l) => l.toUpperCase()) : "Sem categoria";
+    const g = grupos.get(cat) ?? { categoria: cat, produtos: 0, pecas: 0, custo: null, venda: null, dias: [] };
+    const q = Math.max(0, Number(p.quantidade ?? 0));
+    g.produtos += 1; g.pecas += q;
+    if (p.custo != null) g.custo = (g.custo ?? 0) + q * Number(p.custo);
+    if (p.venda != null) g.venda = (g.venda ?? 0) + q * Number(p.venda);
+    if (p.ultima_entrada && /^\d{4}-\d{2}-\d{2}/.test(p.ultima_entrada)) g.dias.push(Math.max(0, Math.round((Date.parse(hoje) - Date.parse(p.ultima_entrada.slice(0, 10))) / 86_400_000)));
+    grupos.set(cat, g);
+  }
+  const porCategoria = [...grupos.values()].map(({ dias: ds, ...g }) => ({ ...g, diasParado: ds.length ? Math.round(ds.reduce((t, x) => t + x, 0) / ds.length) : null }))
+    .sort((a, b) => (b.custo ?? b.venda ?? 0) - (a.custo ?? a.venda ?? 0));
   return { lista, soma: lista.reduce((t, p) => t + p.valor, 0), somaCusto: somaDe("custo"), somaVenda: somaDe("venda"), base: posicao.some((p) => p.custo != null) ? "custo" as const : "venda" as const,
-    cobertura, parcial: cobertura < COBERTURA_MINIMA, produtosLidos: posicao.length };
+    cobertura, parcial: cobertura < COBERTURA_MINIMA, produtosLidos: posicao.length, porCategoria, diasVendas: dias, parcialDias: dias < 60 };
+}
+/** Quantos dias de vendas por produto o Hub tem até hoje (no máximo 60): parado se mede nessa janela. */
+export function diasDeVendas(vendidos: ItemVendido[], hoje: string) {
+  if (!vendidos.length) return 0;
+  const primeiro = vendidos.reduce((m, v) => (v.dia < m ? v.dia : m), vendidos[0].dia);
+  return Math.min(60, Math.max(1, Math.round((Date.parse(hoje) - Date.parse(primeiro)) / 86_400_000) + 1));
 }
 /** Campeões: os mais vendidos (em valor) nos últimos X dias. */
 export function campeoes(vendidos: ItemVendido[], hoje: string, dias = 30, n = 10) {

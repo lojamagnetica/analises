@@ -38,6 +38,18 @@ export function etapaAtual(a: Acao, etapas: Etapa[]) {
   return etapas.find((e) => { const d = dataDaEtapa(a, e); return d == null || d >= h; }) ?? null;
 }
 
+/** Status ÚNICO de campanha (todas as telas): não ativada, em preparação, vendendo ou encerrada.
+ *  A campanha da loja é a loja_campanhas (ou a ação-modelo que a loja ativou); sem ativação, é "não ativada" e nada mais. */
+export type StatusCampanha = { id: "nao_ativada" | "em_preparacao" | "vendendo" | "encerrada"; texto: string; classe: string };
+export function statusCampanha(c: { inicio: string; fim: string; venda_inicio?: string | null; data_acao?: string | null } | null, ativada: boolean, h = hoje()): StatusCampanha {
+  if (!c || !ativada) return { id: "nao_ativada", texto: "não ativada", classe: "alerta" };
+  const venda = c.venda_inicio ?? c.data_acao ?? c.inicio;
+  if (h > c.fim) return { id: "encerrada", texto: "encerrada", classe: "espera" };
+  if (h >= venda) return { id: "vendendo", texto: "vendendo", classe: "feito" };
+  return { id: "em_preparacao", texto: "em preparação", classe: "andamento" };
+}
+
+/** Período do MODELO (só para a equipe organizar a biblioteca de ações; a loja vê o statusCampanha). */
 export function situacao(a: Acao) {
   const h = hoje();
   if (h < a.inicio) return { texto: "em breve", classe: "espera" };

@@ -5,7 +5,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { dia } from "@/lib/formato";
-import { buscarAcoes, situacao, type LojaAcao } from "@/lib/acoes-mes";
+import { buscarAcoes, situacao, statusCampanha, type LojaAcao } from "@/lib/acoes-mes";
 
 export default function AcoesDoMes() {
   const { portal } = usePortal();
@@ -21,13 +21,13 @@ export default function AcoesDoMes() {
   const passadas = dados.acoes.filter((a) => situacao(a).texto === "encerrada");
 
   const cartao = (a: (typeof dados.acoes)[number]) => {
-    const s = situacao(a);
     const minha = dados.minhas.find((m) => m.acao_id === a.id);
+    // Um status só (não ativada, em preparação, vendendo ou encerrada).
+    const s = minha?.concluida ? { texto: "encerrada", classe: "espera" } : statusCampanha(a, !!minha);
     return (
       <Link key={a.id} href={`/acoes/acao?id=${a.id}`} className="card card-borda" style={{ ["--c" as string]: "var(--red)", textDecoration: "none", color: "inherit" }}>
         <div className="linha entre">
           <span className={`selo ${s.classe}`}>{s.texto}</span>
-          {minha ? <span className="selo feito">{minha.concluida ? "concluída" : "ativada"}</span> : <span className="selo alerta">ainda não ativada</span>}
         </div>
         <h2 style={{ margin: "10px 0 4px" }}>{a.titulo}</h2>
         <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Preparação a partir de {dia(a.inicio)} · venda {dia(a.venda_inicio ?? a.data_acao)} a {dia(a.fim)}</div>

@@ -24,6 +24,8 @@ export default function PainelSite() {
   if (!tudo) return <Carregando />;
   const dados = tudo.meses;
   const metasMes = tudo.metas;
+  // Meta do site = a do Plano Mensal (canal Site) quando existe; o número lançado no mês só vale sem plano.
+  const metaDe = (x: SiteMes) => (metasMes && metasMes.mes === x.mes ? metasMes.canal.faixas[0]?.valor || Number(x.meta) : Number(x.meta));
   const atual = hoje().slice(0, 7);
   const m = dados[0];
   const ant = dados[1];
@@ -42,7 +44,7 @@ export default function PainelSite() {
     { href: "/site/prospeccao", rotulo: "Clientes novos no mês (prospecção)", valor: String(doMes("lead", "Comprou").length), alerta: false },
     { href: "/site/prospeccao", rotulo: "Em conversa agora", valor: String(aberto("lead").length), alerta: false },
   ];
-  const maior = Math.max(1, ...dados.map((x) => Number(x.faturamento)), ...dados.map((x) => Number(x.meta)));
+  const maior = Math.max(1, ...dados.map((x) => Number(x.faturamento)), ...dados.map((x) => metaDe(x)));
 
   return (
     <>
@@ -86,7 +88,7 @@ export default function PainelSite() {
         <>
           <h3 style={{ margin: "0 0 8px" }}>{nomeMes(m.mes)}</h3>
           <div className="grade g4 mb">
-            <div className="kpi"><small>Faturamento{m.meta ? ` · ${Math.round((Number(m.faturamento) / Number(m.meta)) * 100)}% da meta` : ""}</small><b>{moeda(Number(m.faturamento))}</b><small className="mudo">{ant ? varia(Number(m.faturamento), Number(ant.faturamento)) : ""}</small></div>
+            <div className="kpi"><small>Faturamento{metaDe(m) ? ` · ${Math.round((Number(m.faturamento) / metaDe(m)) * 100)}% da meta` : ""}</small><b>{moeda(Number(m.faturamento))}</b><small className="mudo">{ant ? varia(Number(m.faturamento), Number(ant.faturamento)) : ""}</small></div>
             <div className="kpi"><small>Pedidos</small><b>{m.pedidos}</b><small className="mudo">{ant ? varia(m.pedidos, ant.pedidos) : ""}</small></div>
             <div className="kpi"><small>Ticket médio</small><b>{moeda(ticket(m))}</b><small className="mudo">{ant ? varia(ticket(m), ticket(ant)) : ""}</small></div>
             <div className="kpi"><small>Conversão (pedidos ÷ visitas)</small><b>{m.visitas ? `${conv(m).toFixed(2).replace(".", ",")}%` : "—"}</b><small className="mudo">{m.clientes_novos} clientes novos</small></div>
@@ -104,7 +106,7 @@ export default function PainelSite() {
               </div>
               <div style={{ position: "relative", height: 8, background: "var(--soft)", borderRadius: 6, margin: "6px 0" }}>
                 <div style={{ width: `${(Number(x.faturamento) / maior) * 100}%`, height: "100%", background: "var(--red)", borderRadius: 6 }} />
-                {Number(x.meta) > 0 && <div title="meta" style={{ position: "absolute", left: `${(Number(x.meta) / maior) * 100}%`, top: -3, width: 2, height: 14, background: "var(--ink)" }} />}
+                {metaDe(x) > 0 && <div title="meta" style={{ position: "absolute", left: `${(metaDe(x) / maior) * 100}%`, top: -3, width: 2, height: 14, background: "var(--ink)" }} />}
               </div>
               {x.obs && <small className="mudo">{x.obs}</small>}
               <div className="linha" style={{ gap: 12 }}>

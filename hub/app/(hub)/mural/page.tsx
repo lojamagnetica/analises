@@ -284,7 +284,7 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
     if (!semMeta.size || varias) return time.map(calcular);
     const visiveis = time.filter((p) => !semMeta.has(p.id)).map(calcular);
     // A linha "Loja" é o que sobra da loja sem as vendedoras que têm meta pessoal: meta da loja menos a delas, e as vendas das demais (dona, apoio e vendas sem nome).
-    const metaLojaMes = metaDoPlano(dp);
+    const metaLojaMes = metaDoPlano(dp, varias && !todas ? loja : undefined);
     const comMeta = new Set(visiveis.map((v) => v.id));
     const metaL = metaLojaMes ? Math.max(0, metaLojaMes - visiveis.reduce((t, v) => t + (v.mensal ?? 0), 0)) : null;
     let fatL = 0, vendasL = 0, pecasL = 0, antesL = 0;
@@ -297,8 +297,10 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
   }, [dados, loja, varias, soDaLoja, semana, mes, nSemana, d.pa, d.tkm, d.metas_todas, d.metas_semana]);
   if (!dados) return <Carregando />;
   // Meta geral da loja no mês (do Planeje) e o que já vendeu no mês, pelo caixa.
-  const metaLoja = metaDoPlano(dados.plano?.dados ?? {});
-  const vendidoMes = dados.caixas.filter((x: Caixa) => x.dia.startsWith(mes)).reduce((t: number, x: Caixa) => t + (Number(x.faturamento) || 0), 0);
+  // Trava de loja: com uma loja marcada, a meta e o vendido do cabeçalho são só dela.
+  const soUma = varias && soDaLoja && !!loja;
+  const metaLoja = metaDoPlano(dados.plano?.dados ?? {}, soUma ? loja : undefined);
+  const vendidoMes = dados.caixas.filter((x: Caixa) => x.dia.startsWith(mes) && (!soUma || x.loja === loja)).reduce((t: number, x: Caixa) => t + (Number(x.faturamento) || 0), 0);
   const vazias = Math.max(0, 6 - linhas.length);
   // Altura de cada linha em mm: 14 até 7 linhas; mais que isso, o mínimo que ainda comporta a bolinha de 12 mm.
   const totalLinhas = linhas.length + vazias;

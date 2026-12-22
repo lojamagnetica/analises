@@ -3,15 +3,15 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataCurta, hoje, moeda } from "@/lib/formato";
-import { buscarPlano, metasDasPessoas } from "@/lib/plano-mes";
+import { buscarPlano, metaDoPlano, metasDasPessoas } from "@/lib/plano-mes";
 import { quemVende } from "@/lib/pessoas";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { somarDias } from "@/lib/acoes-mes";
 import {
-  atrasados, buscarCiclo, feitos, marcarMarco, marcosEmTexto, metasEmTexto, missaoDaSemana, missoesEmTexto,
-  salvarCiclo, semanaDoCiclo, semanasPassadas, textoEmMarcos, textoEmMetas, textoEmMissoes, type Ciclo,
+  atrasados, buscarCiclo, feitos, marcarMarco, marcosEmTexto, missaoDaSemana, missoesEmTexto,
+  salvarCiclo, semanaDoCiclo, semanasPassadas, textoEmMarcos, textoEmMissoes, type Ciclo,
 } from "@/lib/ciclo";
 import { checklist, liberarOperacional } from "@/lib/liberacoes";
 
@@ -29,9 +29,32 @@ export default function CicloPage() {
       {erro && <div className="aviso mb">{erro}</div>}
       {!c || (!c.liberado && !equipe)
         ? <div className="card">O seu placar dos 90 dias ainda está sendo montado pela Camilla. Assim que ficar pronto, ele aparece aqui e no Início.</div>
-        : <Placar c={c} portalId={portal.id} equipe={equipe} setErro={setErro} recarregar={recarregar} />}
+        : <><MetaDoMes portalId={portal.id} /><Placar c={c} portalId={portal.id} equipe={equipe} setErro={setErro} recarregar={recarregar} /></>}
       {equipe && <Editor portalId={portal.id} c={c} recarregar={recarregar} />}
     </>
+  );
+}
+
+/** Meta do mês e metas por vendedora, lidas ao vivo do Plano Mensal (a mesma meta do Início, do Mural e do Caixa). */
+function MetaDoMes({ portalId }: { portalId: string }) {
+  const [loja] = useLojaFoco();
+  const { dados } = useDados(async () => {
+    const mes = hoje().slice(0, 7);
+    const [plano, { data: equipe }] = await Promise.all([
+      buscarPlano(portalId, mes).catch(() => null),
+      supabaseBrowser().from("loja_equipe").select("id, nome, funcao, loja").eq("portal_id", portalId).eq("ativo", true).order("nome"),
+    ]);
+    const time = quemVende((equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[]).filter((p) => !loja || !p.loja || p.loja === loja);
+    const meta = plano?.dados ? metaDoPlano(plano.dados, loja) : null;
+    const por = plano?.dados ? metasDasPessoas(plano.dados, time) : {};
+    return { meta, pessoas: time.filter((p) => por[p.id]).map((p) => ({ nome: p.nome, meta: por[p.id] })) };
+  }, [portalId, loja]);
+  if (!dados) return null;
+  return (
+    <div className="card mb">
+      <div className="linha entre" style={{ gap: 8 }}><b>Meta do mês{loja ? ` · ${loja}` : ""}</b><span style={{ fontWeight: 700 }}>{dados.meta ? moeda(dados.meta) : "ainda sem meta no Plano Mensal"}</span></div>
+      {dados.pessoas.length > 0 && <p className="mudo" style={{ margin: "4px 0 0" }}>{dados.pessoas.map((p) => `${p.nome}: ${moeda(p.meta)}`).join(" · ")}</p>}
+    </div>
   );
 }
 
@@ -107,33 +130,16 @@ function Editor({ portalId, c, recarregar }: { portalId: string; c: Ciclo | null
   const [numNome, setNumNome] = useState(c?.numero_semana?.nome ?? "");
   const [numMeta, setNumMeta] = useState(c?.numero_semana?.meta ?? "");
   const [valores, setValores] = useState<Record<string, string>>(c?.numero_semana?.valores ?? {});
-  const [metas, setMetas] = useState(metasEmTexto(c?.metas_vendedora ?? []));
   const [responsavel, setResponsavel] = useState(c?.responsavel ?? "");
   const [msg, setMsg] = useState("");
   const { dados: falta, recarregar: reconferir } = useDados(() => (c ? checklist("placar", portalId) : Promise.resolve(["Salve o ciclo primeiro."])), [portalId, c?.inicio, c?.liberado]);
   const semanas = semanasPassadas({ inicio, semanas: c?.semanas ?? 12 });
-  // Metas por vendedora saem da meta do mês (Plano Mensal), pela mesma conta do Caixa: nunca um número à parte.
-  const puxarMetas = async () => {
-    setMsg("");
-    const mes = hoje().slice(0, 7);
-    const [plano, { data: equipe }] = await Promise.all([
-      buscarPlano(portalId, mes).catch(() => null),
-      supabaseBrowser().from("loja_equipe").select("id, nome, funcao, loja").eq("portal_id", portalId).eq("ativo", true).order("nome"),
-    ]);
-    if (!plano) { setMsg("Este mês ainda não tem meta no Plano Mensal."); return; }
-    const time = quemVende((equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[]);
-    const por = metasDasPessoas(plano.dados, time);
-    const linhas = time.filter((p) => por[p.id]).map((p) => ({ pessoa: p.nome, meta: moeda(por[p.id]) }));
-    if (!linhas.length) { setMsg("A meta do mês ainda não está dividida pelo time."); return; }
-    setMetas(metasEmTexto(linhas));
-    setMsg("Metas puxadas da meta do mês. Confira e salve.");
-  };
   const salvar = async () => {
     setMsg("");
     try {
       await salvarCiclo({
         portal_id: portalId, inicio, semanas: c?.semanas ?? 12, marcos: textoEmMarcos(marcos, c?.marcos ?? []), missoes: textoEmMissoes(missoes),
-        numero_semana: { ...(c?.numero_semana ?? {}), nome: numNome.trim(), meta: numMeta.trim(), valores }, metas_vendedora: textoEmMetas(metas), responsavel: responsavel.trim() || null,
+        numero_semana: { ...(c?.numero_semana ?? {}), nome: numNome.trim(), meta: numMeta.trim(), valores }, metas_vendedora: c?.metas_vendedora ?? [], responsavel: responsavel.trim() || null,
       });
       setMsg("Salvo."); recarregar(); reconferir();
     } catch (e) { setMsg((e as Error).message); }
@@ -160,8 +166,7 @@ function Editor({ portalId, c, recarregar }: { portalId: string; c: Ciclo | null
           </div>
         </div>
       )}
-      <label className="mt" style={{ display: "block" }}>Metas por vendedora (uma linha por pessoa: <b>nome | meta</b>)<textarea rows={4} style={{ width: "100%" }} value={metas} onChange={(e) => setMetas(e.target.value)} /></label>
-      <button type="button" className="btn s peq mt" onClick={puxarMetas}>Puxar da meta do mês (Plano Mensal)</button>
+      <p className="ajuda mt">A meta do mês e as metas por vendedora vêm do Plano Mensal (fonte única): mudou lá, muda aqui. <Link href="/plano-mensal">Abrir o Plano Mensal</Link></p>
       <div className="linha mt" style={{ gap: 8, alignItems: "center" }}><button type="button" className="btn s peq" onClick={salvar}>Salvar o ciclo</button>{msg && <span className="mudo">{msg}</span>}</div>
       <div className="card-borda card mt" style={{ ["--c" as string]: c?.liberado ? "var(--status-ok)" : "var(--acento)" }}>
         {c?.liberado

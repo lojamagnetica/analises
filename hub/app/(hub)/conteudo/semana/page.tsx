@@ -155,6 +155,7 @@ function CartaoPost({ p, m, aoMudar }: { p: Post; m: MetodoConteudo; aoMudar: ()
       {temPassoDaLoja(p) && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: "var(--fs-legenda)" }}>Tem um passo para você</span></div>}
       <div className="linha mt" style={{ gap: 6 }}>
         <Link className="btn p peq" href={`/conteudo/post?id=${p.id}`}>Abrir</Link>
+        {p.status !== "Publicado" && p.formato !== "Reels" && <Link className="btn s peq" href={`/conteudo/montador?post=${p.id}`}>Montar no Montador</Link>}
         <button type="button" className="btn s peq" onClick={() => setAberto(!aberto)}>{aberto ? "Fechar edição" : "Editar aqui"}</button>
         {p.status !== "Publicado" && (
           <button type="button" className="btn s peq" onClick={() => salvar({ status: STATUS[STATUS.indexOf(p.status) + 1] })}>→ {STATUS[STATUS.indexOf(p.status) + 1]}</button>

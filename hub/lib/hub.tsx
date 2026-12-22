@@ -388,7 +388,8 @@ export function useEquipe() {
 export const ACESSO_VENDEDORA = ["/meu-dia", "/assistente", "/conta"];
 /** O link gerencial: acompanhar resultado e meta, lançar o caixa, planejar o mês, conteúdo e montador, falar com a Camilla. */
 // O gerente começa pelo Início da loja (meta, placar, campanha e atalhos), igual ao da loja (MILA, 16/12/2026).
-export const ACESSO_GERENTE = ["/inicio", "/ciclo", "/leitura", "/mural", "/campanhas", "/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
+// Gestora (Gerente): controla o fluxo do time na Lista da vez (janeiro/2027, todas as lojas).
+export const ACESSO_GERENTE = ["/inicio", "/gestao/vez", "/ciclo", "/leitura", "/mural", "/campanhas", "/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
 export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente", "/conta"];
 
 export const DE_TIME = /^\/(pessoas|mural|time|clientes\/missoes)(\/|$)/;

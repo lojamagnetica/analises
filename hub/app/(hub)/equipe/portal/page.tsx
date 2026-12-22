@@ -371,7 +371,7 @@ function EditarPortal() {
                       setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra pelo link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
                       recarregar();
                     }} />
-                    É gerente: link gerencial (Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador de carrossel e Fale com a Camilla)
+                    É gerente: link gerencial (Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador de conteúdo e Fale com a Camilla)
                   </label>
                 )}
                 {u.so_caixa && !u.gerente && (

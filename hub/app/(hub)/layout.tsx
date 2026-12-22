@@ -119,7 +119,7 @@ function Casca({ children }: { children: React.ReactNode }) {
         </div>
         {hub.equipe && (
           <div className="faixa equipe">
-            {hub.gerente ? <>Você está vendo o link gerencial de {exibirLoja(hub.portal?.loja)}: Início, Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.</>
+            {hub.gerente ? <>Você está vendo o link gerencial de {exibirLoja(hub.portal?.loja)}: Início, Lista da vez, Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.</>
               : hub.vendedora ? <>Você está vendo o login pessoal de uma vendedora da {hub.lojaTravada}: Meu dia (meta, objetivo, lista da vez e clientes para chamar) e Fale com a Camilla.</>
               : <>Você está vendo como o acesso de envios{hub.veConteudo ? " com Conteúdo" : ""} de {exibirLoja(hub.portal?.loja)}. É o que a pessoa vê, sem o resto do portal.</>}
             {!hub.vendedora && !hub.gerente && <button type="button" onClick={() => hub.verComoEnvios(hub.veConteudo ? "1" : "c")}>{hub.veConteudo ? "Ver sem o Conteúdo" : "Ver com o Conteúdo"}</button>}
@@ -132,7 +132,7 @@ function Casca({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <nav className="linha mb" style={{ gap: 8, flexWrap: "wrap" }} aria-label="Menu dos envios">
-          {(hub.gerente ? [["/inicio", "Início"], ["/gestao/resultado", "Resultado e meta"], ["/gestao/caixa", "Fechamento de caixa"], ["/planeje", "Planejamento do mês"], ["/conteudo", "Conteúdo"], ["/conteudo/montador", "Montador de carrossel"], ["/assistente", "Fale com a Camilla"]]
+          {(hub.gerente ? [["/inicio", "Início"], ["/gestao/vez", "Lista da vez"], ["/gestao/resultado", "Resultado e meta"], ["/gestao/caixa", "Fechamento de caixa"], ["/planeje", "Planejamento do mês"], ["/conteudo", "Conteúdo"], ["/conteudo/montador", "Montador de conteúdo"], ["/assistente", "Fale com a Camilla"]]
             : hub.vendedora ? [["/meu-dia", "Meu dia"], ["/assistente", "Fale com a Camilla"]] : [["/envios", "Envios"], ["/gestao/caixa", "Fechamento de caixa"], ["/mural", "Mural"], ...(hub.veConteudo ? [["/conteudo", "Conteúdo"]] : []), ["/assistente", "Fale com a Camilla"]]).map(([href, rotulo]) => (
             <Link key={href} href={href} className="chip" aria-pressed={caminho === href || caminho.startsWith(href + "/")}
               style={caminho === href || caminho.startsWith(href + "/") ? { background: "var(--ink)", color: "var(--card)", borderColor: "var(--ink)" } : undefined}>{rotulo}</Link>

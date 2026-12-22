@@ -19,9 +19,11 @@ type Props = {
   /** Rascunho guardado (fotos e textos ainda não salvos) e aviso a cada mudança, para não perder ao trocar de modelo. */
   rascunho?: Valores;
   aoMudar?: (v: Valores) => void;
+  /** Com aoSalvar: mostra também "Só baixar" (Montador de conteúdo: a peça sem data fica pronta e não entra na semana). */
+  baixarTambem?: boolean;
 };
 
-export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar }: Props) {
+export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar, baixarTambem }: Props) {
   const [v, setV] = useState<Valores>({ ...valoresPadrao(modelo), ...(inicial ?? {}), ...(rascunho ?? {}) });
   const primeira = useRef(true);
   useEffect(() => { if (primeira.current) { primeira.current = false; return; } aoMudar?.(v); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -181,11 +183,17 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
     try {
       const png = await gerar();
       if (aoSalvar) { await aoSalvar(png, v); setMsg("Salvo."); }
-      else {
-        const a = document.createElement("a"); a.href = URL.createObjectURL(png); a.download = nomeArquivo(modelo); a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMsg("");
-      }
+      else baixarPng(png);
     } catch (e) { setMsg((e as Error).message); }
+    setOcupado(false);
+  };
+  const baixarPng = (png: Blob) => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(png); a.download = nomeArquivo(modelo); a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMsg("");
+  };
+  const soBaixar = async () => {
+    setOcupado(true); setMsg("Gerando a imagem…");
+    try { baixarPng(await gerar()); } catch (e) { setMsg((e as Error).message); }
     setOcupado(false);
   };
   const compartilhar = async () => {
@@ -327,7 +335,8 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
         {msg && <div className="aviso" style={{ width: "100%" }}>{msg}</div>}
         <div className="linha" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           <button type="button" className="btn p" disabled={ocupado || !html} onClick={salvar}>{aoSalvar ? rotuloSalvar : "Baixar imagem"}</button>
-          {!aoSalvar && <button type="button" className="btn s" disabled={ocupado || !html} onClick={compartilhar}>Salvar no celular</button>}
+          {aoSalvar && baixarTambem && <button type="button" className="btn s" disabled={ocupado || !html} onClick={soBaixar}>Só baixar (sem data)</button>}
+          {(!aoSalvar || baixarTambem) && <button type="button" className="btn s" disabled={ocupado || !html} onClick={compartilhar}>Salvar no celular</button>}
           <button type="button" className="btn s" disabled={ocupado} onClick={() => setV({ ...valoresPadrao(modelo), ...(inicial ?? {}) })}>{inicial ? "Desfazer as mudanças" : "Voltar ao texto do modelo"}</button>
           {aoFechar && <button type="button" className="btn s" onClick={aoFechar}>Fechar</button>}
         </div>

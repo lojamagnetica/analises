@@ -97,11 +97,13 @@ export function videoVistoNaAba(portalId: string) {
 
 export async function buscarEntrada(portalId: string, etapasFeitas: boolean, comoLoja: boolean, semEquipe = false): Promise<Entrada> {
   const sb = supabaseBrowser();
-  const [{ data: e }, { count }, { data: diag }] = await Promise.all([
+  const [{ data: e, error: eEnt }, { count }, { data: diag }] = await Promise.all([
     sb.from("portal_entrada").select("video_visto_em, livre, dados_enviados_em").eq("portal_id", portalId).maybeSingle(),
     sb.from("loja_equipe").select("id", { count: "exact", head: true }).eq("portal_id", portalId).eq("ativo", true),
     sb.from("loja_diagnostico").select("liberada_em").eq("portal_id", portalId).eq("status", "liberada"),
   ]);
+  // Falha ao ler a entrada nunca vira "não assistiu" (mandaria a loja de volta ao vídeo): vira erro com "Tentar de novo".
+  if (eEnt) throw new Error(eEnt.message);
   const pessoas = count ?? 0;
   return {
     video: !!e?.video_visto_em || (comoLoja && videoVistoNaAba(portalId)),

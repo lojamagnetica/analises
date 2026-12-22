@@ -324,7 +324,7 @@ export default function Inicio() {
       {!onboarding && !quadro && !direcao && <SeusCombinados portalId={portal.id} />}
 
       {ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
-        <p className="ajuda"><Link className="link-loja" href="/comece">▶ Rever o vídeo de boas-vindas e o passo a passo</Link></p>
+        <p className="ajuda"><Link className="link-loja" href="/comece">Rever o passo a passo da entrada</Link></p>
       )}
 
       {/* No onboarding, o Início fica só com a boas-vindas e o passo a passo de envio. */}

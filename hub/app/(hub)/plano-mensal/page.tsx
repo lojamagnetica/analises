@@ -12,6 +12,8 @@ import { dia, moeda } from "@/lib/formato";
 import { buscarCaixa, mesValido, nomeMes, somar, somarMes } from "@/lib/caixa";
 import { metaDoPlano } from "@/lib/plano-mes";
 import { buscarContratoFoco } from "@/lib/foco";
+import { buscarBaseDoMes } from "@/lib/plano-base";
+import { BlocosDoMes } from "@/components/BlocosDoMes";
 import {
   FRENTES_PLANO, TEXTO_CHECKLIST, apagarItem, buscarDecisoes, buscarItens, buscarMesDoPlano, checklistDoMes, decidir, fecharMes,
   gruposDeDecisao, incluirItem, liberarMes, marcarFeito, mesAberto, mesPassado, planoMontado, porFrente, resumoFechamento, usePlanoMensal, type Decisao, type Frente, type ItemMes,
@@ -34,7 +36,7 @@ function PlanoMensal() {
   // Trava de loja: com uma loja marcada no topo, foco, meta, vendido e itens são só dela; "as lojas juntas" é a empresa.
   const [loja] = useLojaFoco();
   const { dados, recarregar } = useDados(async () => {
-    const [itens, decisoes, linha, foco, caixa, checklist, montado] = await Promise.all([
+    const [itens, decisoes, linha, foco, caixa, checklist, montado, base] = await Promise.all([
       buscarItens(portal.id, mes, loja),
       buscarDecisoes(portal.id, mes, loja),
       buscarMesDoPlano(portal.id, mes),
@@ -42,8 +44,9 @@ function PlanoMensal() {
       buscarCaixa(portal.id, mes).then((c) => (loja ? c.filter((x) => x.loja === loja) : c)).catch(() => []),
       equipe ? checklistDoMes(portal.id, mes).catch(() => []) : Promise.resolve([]),
       equipe ? Promise.resolve(true) : planoMontado(portal.id).catch(() => false),
+      buscarBaseDoMes(portal.id, mes, loja),
     ]);
-    return { itens, decisoes, linha, foco, caixa, checklist, montado };
+    return { itens, decisoes, linha, foco, caixa, checklist, montado, base };
   }, [portal.id, mes, equipe, loja]);
   if (!dados) return <Carregando />;
   const meta = dados.linha?.dados ? metaDoPlano(dados.linha.dados, loja) : null;
@@ -83,19 +86,15 @@ function PlanoMensal() {
       </div>
       {!ativo && equipe && <div className="aviso mb">Esta loja ainda não vê o Plano Mensal: ele só aparece para ela depois da aprovação da migração.</div>}
 
-      <div className="grade g3 mb">
+      {/* Método da Camilla: o plano abre com o ano passado, a meta (com a conta) e o estoque de hoje. */}
+      <BlocosDoMes base={dados.base} mes={mes} vendido={vendido} portalId={portal.id} podeMarcar={!soLeitura && (equipe || dados.linha?.status !== "ok")} aoMudar={recarregar} />
+      <div className="grade g2 mb">
         <div className="card card-borda" style={{ ["--c" as string]: "var(--ink)" }}>
           <small className="mudo">FOCO DO MÊS · Contrato de Foco</small>
           {dados.foco?.curto || dados.foco?.resultado ? <p style={{ margin: "6px 0 0" }}><b>{dados.foco.curto || dados.foco.resultado}</b></p>
             : <p className="mudo" style={{ margin: "6px 0 0" }}>O foco aparece aqui quando o Contrato de Foco estiver pronto.</p>}
           {dados.foco?.indicador && <small className="mudo">{dados.foco.indicador}</small>}
           <div className="mt"><Link className="btn s peq" href="/foco">Ver o contrato</Link></div>
-        </div>
-        <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}>
-          <small className="mudo">META DO MÊS</small>
-          <div style={{ ...NUM, fontSize: "var(--fs-cartao)", fontWeight: 700 }}>{meta ? moeda(meta) : "—"}</div>
-          {vendido != null && <small className="mudo" style={NUM}>Vendido: {moeda(vendido)}{meta ? ` · ${Math.round((vendido / meta) * 100)}% da meta` : ""}</small>}
-          {!soLeitura && <div className="mt"><Link className="btn s peq" href={`/planeje/mes?m=${mes}`}>{meta ? "Ver a meta e a premiação" : "Definir a meta"}</Link></div>}
         </div>
         <Fechamento itens={dados.itens} meta={meta} vendido={vendido} fechado={fechado} passado={passado} equipe={equipe}
           aoFechar={agir(async () => { if (await confirmar(`Fechar ${nomeMes(mes)}? O que não foi feito vira decisão pendente.`)) await fecharMes(portal.id, mes); })} />

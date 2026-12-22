@@ -139,7 +139,7 @@ function Editor({ portalId, c, recarregar }: { portalId: string; c: Ciclo | null
     try {
       await salvarCiclo({
         portal_id: portalId, inicio, semanas: c?.semanas ?? 12, marcos: textoEmMarcos(marcos, c?.marcos ?? []), missoes: textoEmMissoes(missoes),
-        numero_semana: { ...(c?.numero_semana ?? {}), nome: numNome.trim(), meta: numMeta.trim(), valores }, metas_vendedora: c?.metas_vendedora ?? [], responsavel: responsavel.trim() || null,
+        numero_semana: { ...(c?.numero_semana ?? {}), nome: numNome.trim(), meta: numMeta.trim(), valores }, metas_vendedora: [], responsavel: responsavel.trim() || null,
       });
       setMsg("Salvo."); recarregar(); reconferir();
     } catch (e) { setMsg((e as Error).message); }

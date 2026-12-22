@@ -1,6 +1,9 @@
 "use client";
 
 import { ContratoFoco } from "@/components/ContratoFoco";
+import { ParadosPorCategoria, RegraDaLeitura } from "@/components/FrenteEstoque";
+import { buscarEstoqueDetalhe } from "@/lib/frentes";
+import { doisPrecos } from "@/lib/numeros-calculo";
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -460,6 +463,8 @@ function DiagnosticoDaLoja() {
       {!ed && <ContratoFoco />}
       {/* Padrão novo: o guia liberado pela Camilla (sem falas, perguntas nem notas internas). O formato antigo segue para quem não tem guia. */}
       {guia && !ed ? <GuiaDiagnostico g={guia} modo="loja" /> : <Corpo d={d} ed={ed} muda={mudaSalvo} caixa={caixa ?? new Map()} equipeHub={equipe} rascunho={atual.status !== "liberada"} />}
+      {/* O texto do Diagnóstico é o registro daquele dia; embaixo, os parados de HOJE pela mesma conta do Estoque e do Plano. */}
+      {!ed && <ParadosDeHoje portalId={portal.id} loja={atual.loja ?? escolhida} />}
       {!ed && (
         <div className="linha mt" style={{ marginTop: 24 }}>
           <Link className="btn s peq" href="/gestao/resultado">Resultado do mês</Link>
@@ -474,3 +479,28 @@ function DiagnosticoDaLoja() {
 export default function Pagina() {
   return <Suspense fallback={<Carregando />}><DiagnosticoDaLoja /></Suspense>;
 }
+
+/** Parados de hoje: a mesma foto e a mesma conta (parados()) do Estoque, do Início e do Plano do mês, por categoria. */
+function ParadosDeHoje({ portalId, loja }: { portalId: string; loja: string }) {
+  const { dados } = useDados(() => buscarEstoqueDetalhe(portalId, loja).catch(() => null), [portalId, loja]);
+  if (!dados) return null;
+  const par = dados.parados;
+  return (
+    <>
+      <div className="secao">Parados de hoje</div>
+      <div className="card" data-parados-de-hoje>
+        <p className="ajuda" style={{ marginTop: 0 }}>O texto acima é a análise do dia do Diagnóstico. Aqui, os parados de hoje, pela mesma conta das telas de Estoque e do Plano do mês.</p>
+        {!dados.foto ? <p className="mudo" style={{ margin: 0 }}>Sem base: enviar o relatório de estoque em Estoque e Compras › Relatórios de estoque para os parados aparecerem aqui.</p>
+          : !par ? <p className="mudo" style={{ margin: 0 }}>{!dados.temDetalhe ? "Sem base: falta o relatório de vendas por produto (ou o detalhe de produtos no Fechamento de caixa) para saber o que parou." : "Aguardando a leitura do estoque por produto."}</p>
+          : par.lista.length ? (
+            <>
+              <p className="frente-frase" style={{ marginTop: 0 }}>{par.lista.length} {par.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} {doisPrecos(par.somaCusto, par.somaVenda, moeda).replace("Preço de custo", "preço de custo")}.</p>
+              <ParadosPorCategoria grupos={par.porCategoria} />
+              <RegraDaLeitura parcial={par.parcial} cobertura={par.cobertura} diasVendas={par.diasVendas} />
+            </>
+          ) : <p className="frente-frase" style={{ margin: 0 }}>Nenhum produto parado: tudo o que está no estoque vendeu na janela de vendas que o Hub tem.</p>}
+      </div>
+    </>
+  );
+}
+

@@ -14,6 +14,7 @@ export type Ciclo = {
   /** O número que se acompanha toda semana (checklist do Placar): nome, meta e o valor de cada semana (chave = início da semana). */
   numero_semana?: { nome?: string; meta?: string; unidade?: string; valores?: Record<string, string> } | null;
   /** Meta de cada vendedora no ciclo. */
+  /** Cópia antiga: as metas por vendedora vêm do Plano do mês (metasDasPessoas). Fica vazia. */
   metas_vendedora?: { pessoa: string; meta: string }[] | null;
   /** Quem responde pelo Placar na loja. */
   responsavel?: string | null;

@@ -23,9 +23,9 @@ export function NumerosDoMural({ portalId, loja }: { portalId: string; loja?: st
     <section className="mural-numeros mb">
       <div className="linha entre" style={{ gap: 8 }}>
         <b>Os números de hoje</b>
-        <small className="mudo">vêm do caixa e do plano, não se digitam</small>
+        <small className="mudo">{d.v.origem && d.v.origem !== "Fechamento de caixa" ? `venda: ${d.v.origem}` : "vêm do caixa e do plano, não se digitam"}</small>
       </div>
-      {!d.v.temCaixa ? (
+      {!d.v.temVenda ? (
         <p className="mudo" style={{ margin: "6px 0 0" }}>Assim que o caixa do dia for lançado no Fechamento, a venda e a meta aparecem aqui sozinhas.</p>
       ) : (
         <div className="mural-numeros-grade">

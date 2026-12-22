@@ -34,7 +34,7 @@ assert.deepEqual(lista.map((p) => p.chave), ["b", "c", "a"]);
 
 // Frentes: frase sempre; sem fonte mostra o caminho de ativação (semáforo apagado).
 const ent: EntradaFrentes = {
-  estoque: { semFonte: false, naoSeAplica: false, valor: 180000, meses: 4, parados: { n: 32, soma: 21000 }, ativar: "Mandar o estoque no sábado." },
+  estoque: { semFonte: false, naoSeAplica: false, valor: 180000, meses: 4, parados: { n: 32, soma: 21000, parcial: true, categorias: [{ categoria: "Vestidos", valor: 9000, dias: 120 }, { categoria: "Blusas", valor: 6000, dias: null }, { categoria: "Saias", valor: 3000, dias: 80 }, { categoria: "Bolsas", valor: 1000, dias: 10 }] }, ativar: "Mandar o estoque no sábado." },
   pessoas: { solo: false, vendedoras: [{ nome: "Bia", problema: "ok", faltaRitmo: 0, vendas: 30 }, { nome: "Lu", problema: "volume", faltaRitmo: 1200, vendas: 20 }, { nome: "Cris", problema: "ok", faltaRitmo: 0, vendas: 25 }] },
   clientes: { crediario: { semFonte: false, naoSeAplica: false, vencido: 3000, aReceber: 20000, emAtraso: 4 }, chamar: 6, ativar: "" },
   conteudo: { planejados: 5, publicados: 3, campanha: "Natal" },
@@ -42,6 +42,9 @@ const ent: EntradaFrentes = {
 const f = frentesDoDia(ent);
 assert.deepEqual(f.map((x) => x.cor), ["amarelo", "amarelo", "vermelho", "amarelo"]);
 assert.ok(f[0].frase.includes("4 meses de venda") && f[0].frase.includes("32 produtos parados"));
+// As 3 categorias que mais seguram dinheiro, com o tempo parado; parcial nunca esconde, diz "Análise parcial".
+assert.ok(/Vestidos \(R\$\s9\.000, 120 dias\)/.test(f[0].frase) && /Blusas \(R\$\s6\.000\)/.test(f[0].frase) && f[0].frase.includes("Saias") && !f[0].frase.includes("Bolsas"), f[0].frase);
+assert.ok(f[0].frase.includes("Análise parcial."));
 assert.ok(f[1].frase.startsWith("2 de 3 no ritmo") && f[1].frase.includes("Lu"));
 assert.ok(f[2].frase.includes("Venceu") && f[2].frase.includes("6 clientes para o time chamar"));
 assert.ok(f[3].frase.includes("3 de 5") && f[3].frase.includes("Natal"));

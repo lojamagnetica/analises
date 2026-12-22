@@ -9,7 +9,7 @@ import { MESES } from "@/lib/conteudo";
 import { hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
 import { PA_IDEAL, buscarCaixa, fimDoMes, fmtPa, indicadores, somar, somarMes, type Caixa } from "@/lib/caixa";
-import { buscarPlano, diasDeLoja, metaDoPlano, metasDasPessoas, semanaDoDia, type LinhaPlano } from "@/lib/plano-mes";
+import { buscarPlano, diasDeLoja, metaDoPlano, metasDasPessoas, semanaDoDia, vendaDoMes, type LinhaPlano } from "@/lib/plano-mes";
 import { VANTAGEM, ehDono, principal, quemVende, type Letra } from "@/lib/pessoas";
 import { FOCOS, focoSugerido } from "@/lib/missoes";
 export { VANTAGEM };
@@ -111,9 +111,11 @@ const dow = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
 
 const sb = () => supabaseBrowser();
 
-export async function buscarMeuDia(portalId: string, modo: Modo = {}, lojaPlanner: string | null = "") {
+export async function buscarMeuDia(portalId: string, modo: Modo = {}, lojaPlanner: string | null = "", lojaVenda = "") {
   const agora = hoje();
   const mes = agora.slice(0, 7);
+  // Venda do mês: fonte única (venda_do_mes: caixa → relatório de vendas → declarado), da loja que vai ser mostrada.
+  const vendaP = vendaDoMes(portalId, mes, lojaVenda).catch(() => null);
   const [caixa, plano, planoProx, { data: equipe }, { data: rot }, { data: clientes }, { data: datas }] = await Promise.all([
     buscarCaixa(portalId, mes),
     buscarPlano(portalId, mes).catch(() => null),
@@ -143,6 +145,7 @@ export async function buscarMeuDia(portalId: string, modo: Modo = {}, lojaPlanne
     parcelas: ((cred ?? []) as { parcelas: { vence: string; valor: number; pago_em: string | null }[] }[]).flatMap((c) => c.parcelas ?? []).filter((x) => !x.pago_em),
     modo,
     planner: planner?.liberado ? planner : null,
+    vendaMes: await vendaP,
   };
 }
 export type DadosMeuDia = Awaited<ReturnType<typeof buscarMeuDia>>;
@@ -152,7 +155,8 @@ export type DadosMeuDia = Awaited<ReturnType<typeof buscarMeuDia>>;
 export function meuDiaDaLoja(d: DadosMeuDia, loja: string): DadosMeuDia {
   if (!loja) return d;
   const daLojaOuSem = (x: { loja?: string | null }) => !x.loja || x.loja === loja;
-  const meta = d.plano?.dados.canais?.find((c) => c.canal === loja)?.faixas[0]?.valor ?? null;
+  // A meta da loja é a do Plano do mês (metaDoPlano com a loja), a mesma do Placar, do Mural e do Caixa.
+  const meta = d.plano ? metaDoPlano(d.plano.dados, loja) : null;
   const plano = d.plano && { ...d.plano, dados: { ...d.plano.dados, base: null, canais: meta ? [{ canal: "Loja", base: null, faixas: [{ valor: meta, comissao: 0, gerente: 0 }] }] : [] } };
   return {
     ...d, plano,
@@ -176,8 +180,12 @@ export async function salvarRotina(portalId: string, r: Rotina) {
 export function placar(d: DadosMeuDia) {
   const { agora, caixa, plano } = d;
   const meta = plano ? metaDoPlano(plano.dados) : null;
-  const ate = somar(caixa.filter((c) => c.dia < agora)).faturamento;
+  const doCaixa = somar(caixa.filter((c) => c.dia < agora)).faturamento;
   const deHoje = somar(caixa.filter((c) => c.dia === agora)).faturamento;
+  // Sem caixa no mês, vale a venda do mês da fonte única (relatório de vendas ou declarado), com a origem escrita.
+  const semCaixa = doCaixa + deHoje <= 0 && !!d.vendaMes && d.vendaMes.origem !== "caixa" && d.vendaMes.valor > 0;
+  const ate = semCaixa ? d.vendaMes!.valor : doCaixa;
+  const origem = semCaixa ? d.vendaMes!.fonte : caixa.length ? "Fechamento de caixa" : null;
   // Domingo não conta: a meta do dia divide o que falta pelos dias de loja aberta.
   const mes = agora.slice(0, 7);
   const ontemIso = somarDias(agora, -1);
@@ -190,7 +198,7 @@ export function placar(d: DadosMeuDia) {
   const ontemConta = ontemIso.startsWith(mes) && new Date(`${ontemIso}T12:00:00Z`).getUTCDay() !== 0;
   const ontem = somar(d.caixaOntem);
   return {
-    meta, vendido: ate + deHoje, ate, deHoje, restantes, metaHoje, ritmo, esperado,
+    meta, vendido: ate + deHoje, ate, deHoje, origem, restantes, metaHoje, ritmo, esperado,
     // Quanto o ritmo atual está abaixo do necessário (0,25 = 25% abaixo).
     abaixo: metaHoje && ritmo != null && metaHoje > 0 ? Math.max(0, 1 - ritmo / metaHoje) : null,
     ontem: d.caixaOntem.length ? ontem.faturamento : null,

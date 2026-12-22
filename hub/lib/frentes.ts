@@ -4,10 +4,10 @@
 // Mesma gramática para a equipe (visão por loja) e para o Mural. Contas em lib/numeros-calculo.ts (fonte única).
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje, moeda } from "@/lib/formato";
-import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
+import { buscarPlano, metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
-import { diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+import { diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, comVendaDaFonte, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
 const sb = () => supabaseBrowser();
 const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -42,13 +42,17 @@ export async function numerosDeVenda(portalId: string, loja?: string) {
   const desde = `${dias(`${hj.slice(0, 7)}-01`, -100).slice(0, 7)}-01`;
   let q = sb().from("loja_caixa").select("dia, faturamento, pagamentos, loja").eq("portal_id", portalId).gte("dia", desde);
   if (loja) q = q.eq("loja", loja);
-  const [{ data }, plano] = await Promise.all([q, buscarPlano(portalId, hj.slice(0, 7)).catch(() => null)]);
+  const [{ data }, plano, fonte] = await Promise.all([q, buscarPlano(portalId, hj.slice(0, 7)).catch(() => null), vendaDoMes(portalId, hj.slice(0, 7), loja ?? "").catch(() => null)]);
   const caixa = ((data ?? []) as { dia: string; faturamento: number; pagamentos: Record<string, number> | null }[]).map((c) => ({ ...c, faturamento: Number(c.faturamento) || 0 }));
   const meta = plano?.dados ? metaDoPlano(plano.dados, loja) : null;
-  const vm = vendaMeta(caixa, meta, hj);
+  // A venda do mês é a da fonte única (venda_do_mes): com caixa, a soma do caixa; sem caixa, o relatório ou o declarado.
+  const vm = comVendaDaFonte(vendaMeta(caixa, meta, hj), fonte && fonte.origem !== "caixa" ? fonte.valor : 0);
   const doMes = caixa.filter((c) => c.dia.startsWith(hj.slice(0, 7)) && c.dia <= hj);
   const crediarioMes = doMes.some((c) => c.pagamentos) ? doMes.reduce((t, c) => t + Number(c.pagamentos?.crediario ?? 0), 0) : null;
-  return { vm, media: mediaMensal(caixa, hj), crediarioMes, temCaixa: caixa.length > 0, plano };
+  const caixaNoMes = doMes.length > 0;
+  return { vm, media: mediaMensal(caixa, hj), crediarioMes, temCaixa: caixa.length > 0, plano,
+    origem: caixaNoMes ? "Fechamento de caixa" : fonte && fonte.origem !== "caixa" ? fonte.fonte : null,
+    temVenda: caixaNoMes || (!!fonte && fonte.valor > 0) };
 }
 
 /** Filtro da loja marcada (linhas sem loja valem para as duas: são da empresa). */
@@ -75,12 +79,12 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
   const vm = venda.vm;
   cards.push({
     frente: "vendas", titulo: "Vendas do mês", link: "/gestao/resultado", fonte: fontes.vendas,
-    estado: venda.temCaixa ? (fontes.vendas.estado === "sem_fonte" ? "automatico" : fontes.vendas.estado) : "sem_fonte",
-    numero: venda.temCaixa ? moeda(vm.vendido) : null,
-    frase: !venda.temCaixa ? "Ainda sem caixa lançado. Para esta frente funcionar, falta lançar o caixa do dia no Fechamento."
+    estado: venda.temCaixa || venda.temVenda ? (fontes.vendas.estado === "sem_fonte" ? "automatico" : fontes.vendas.estado) : "sem_fonte",
+    numero: venda.temCaixa || venda.temVenda ? moeda(vm.vendido) : null,
+    frase: !venda.temCaixa && !venda.temVenda ? "Ainda sem caixa lançado. Para esta frente funcionar, falta lançar o caixa do dia no Fechamento."
       : !vm.meta ? `Sem meta no plano do mês. Ontem: ${vm.ontem != null ? moeda(vm.ontem) : "sem caixa"}.`
       : `${pct(vm.pct ?? 0)} da meta de ${moeda(vm.meta)}. ${vm.noRitmo ? "No ritmo." : `Abaixo do ritmo: faltam ${moeda(vm.falta ?? 0)}, ${moeda(vm.porDia ?? 0)} por dia.`}`,
-    detalhe: vm.ontem != null ? `Ontem: ${moeda(vm.ontem)}` : undefined,
+    detalhe: [vm.ontem != null ? `Ontem: ${moeda(vm.ontem)}` : "", venda.origem ? `Fonte: ${venda.origem}` : ""].filter(Boolean).join(" · ") || undefined,
   });
 
   // Estoque (valor, meses, parados)

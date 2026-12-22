@@ -13,7 +13,7 @@ import { dia, hoje, moeda } from "@/lib/formato";
 import { listarEnvios, RELATORIOS_SEMANA, semanaAtual } from "@/lib/rotina";
 import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
 import {
-  buscarLeitura, buscarLeiturasAnteriores, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, responderPergunta, semanaDe, type Leitura, type Missao,
+  buscarLeitura, buscarLeiturasAnteriores, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, type NumerosLeitura, responderPergunta, semanaDe, type Leitura, type Missao,
 } from "@/lib/leitura";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -330,12 +330,13 @@ function Publicada({ l, recarregar, extra, anteriores = [] }: { l: Leitura; reca
 /** No Início: a leitura da semana. A equipe revisa o rascunho do Hub e publica aqui mesmo. */
 export function LeituraDaSemana() {
   const { portal, equipe, nome, aprova } = usePortal();
+  const [lojaNum] = useLojaFoco();
   const { dados, recarregar } = useDados(async () => ({
     ...(await buscarLeitura(portal.id, equipe)),
-    numeros: equipe ? await numerosDaLoja(portal.id).catch(() => null) : null,
+    numeros: equipe ? await numerosDaLoja(portal.id, undefined, lojaNum).catch(() => null) : null,
     // A loja vê as semanas anteriores recolhidas no Histórico, abaixo do que falta fazer.
     anteriores: equipe ? [] : await buscarLeiturasAnteriores(portal.id),
-  }), [portal.id, equipe]);
+  }), [portal.id, equipe, lojaNum]);
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState<string | null>(null);
   const [acoes, setAcoes] = useState<string[] | null>(null);
@@ -372,6 +373,7 @@ export function LeituraDaSemana() {
             <div className="kpi"><small>Meta do mês</small><b>{n.meta ? moeda(n.meta) : "—"}</b></div>
           </div>
         )}
+        {n && <NumerosPorLoja n={n} />}
         {n?.informados?.obs && <div className="aviso mb"><b>A loja contou:</b> {n.informados.obs}</div>}
         {r?.tipo === "aviso" && <div className="aviso mb"><b>Sem caixa completo: o AVISO entra no lugar da Leitura.</b> Faltou {(r.falta ?? []).join("; ")}. Se a loja mandou depois, use "Montar de novo".</div>}
         {r?.retida && <div className="aviso mb" role="alert" style={{ borderColor: "var(--red)" }}><b>Retida pela conferência (não chega à loja assim):</b><div style={{ whiteSpace: "pre-wrap" }}>{r.retida}</div></div>}
@@ -429,3 +431,25 @@ export function LeituraDaSemana() {
     </> : undefined} />
   );
 }
+
+/** A venda do mês pela fonte única (venda_do_mes) e, no portal com mais de uma loja, cada loja separada (a mesma conta
+ *  do Início, do Plano e do Mural). */
+export function NumerosPorLoja({ n }: { n: NumerosLeitura }) {
+  return (
+    <>
+      {n.origem && <p className="ajuda" style={{ marginTop: 0 }}>Sem caixa no mês. Venda do mês pela fonte: {n.origem}.</p>}
+      {n.porLoja.length > 0 && (
+        <table className="mb" style={{ width: "100%", fontSize: "var(--fs-apoio)" }}>
+          <thead><tr><th style={{ textAlign: "left" }}>Loja</th><th>Semana</th><th>No mês</th><th>Meta</th><th>%</th></tr></thead>
+          <tbody>
+            {n.porLoja.map((x) => (
+              <tr key={x.loja}><td>{exibirLoja(x.loja)}</td><td>{moeda(x.semanaPassada)}</td><td>{moeda(x.noMes)}{x.origem ? " *" : ""}</td><td>{x.meta ? moeda(x.meta) : "—"}</td><td>{x.meta ? `${Math.round((x.noMes / x.meta) * 100)}%` : "—"}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {n.porLoja.some((x) => x.origem) && <p className="ajuda" style={{ marginTop: 0 }}>* sem caixa no mês: venda pelo relatório de vendas ou declarada pela loja.</p>}
+    </>
+  );
+}
+

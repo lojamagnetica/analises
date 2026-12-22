@@ -207,6 +207,7 @@ export function DirecaoDoDia(props: OpcoesDirecao) {
             <div className="dd-curva-num">
               <span className="dd-num-g">{p.meta ? `${feitoPct}%` : moeda(p.vendido)}</span>
               <small>{p.meta ? <>da meta atingida · {moeda(p.vendido)} de {moeda(p.meta)}<br /><span className={feitoPct >= deveriaPct ? "dd-ok" : "dd-alerta"}>o ritmo pede {deveriaPct}% até ontem</span></> : "vendidos no mês"}</small>
+              {p.origem && <small className="mudo">Fonte: {p.origem}</small>}
             </div>
             {p.meta && d.mes.projecao != null ? (
               <div className="dd-curva-num">

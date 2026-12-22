@@ -50,7 +50,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     .catch(() => null);
   const timeP = o.modo.solo ? Promise.resolve([]) : buscarLeituraTime(o.portalId, somarDias(hj, -6), hj, o.loja || undefined).catch(() => []);
   const [md, semana, numeros, foco, fontes, envios, combinados, vencidos, pendencias, chamar, posts, leitura, vistos, reuniao, est, cred] = await Promise.all([
-    buscarMeuDia(o.portalId, o.modo, lojaPlanner),
+    buscarMeuDia(o.portalId, o.modo, lojaPlanner, o.loja),
     semGestao ? Promise.resolve([]) : caixaDaSemana(o.portalId, undefined, o.loja).catch(() => []),
     semGestao ? buscarNumerosSemana(o.portalId).catch(() => null) : Promise.resolve(null),
     buscarContratoFoco(o.portalId, o.loja).catch(() => null),
@@ -173,7 +173,8 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const credManual = cred?.manual ? Number(cred.manual.valor) : null;
   const frentes = frentesDoDia({
     estoque: { semFonte: fonteE?.estado === "sem_fonte", naoSeAplica: fonteE?.estado === "nao_se_aplica", valor: valorE, meses: mesesE ?? null,
-      parados: est?.parados && !est.parados.parcial ? { n: est.parados.lista.length, soma: est.parados.soma } : null, ativar: FRENTES.find((f) => f.id === "estoque")!.ativar },
+      parados: est?.parados ? { n: est.parados.lista.length, soma: est.parados.soma, parcial: est.parados.parcial || est.parados.parcialDias,
+        categorias: est.parados.porCategoria.map((c) => ({ categoria: c.categoria, valor: c.custo ?? c.venda ?? 0, dias: c.diasParado })) } : null, ativar: FRENTES.find((f) => f.id === "estoque")!.ativar },
     pessoas: { solo: !!o.modo.solo, vendedoras: vs.filter((v) => !v.dono).map((v) => ({ nome: v.nome, problema: v.problema, faltaRitmo: v.faltaRitmo ?? null, vendas: v.vendas })), carteira: frasePessoas(await timeP) },
     clientes: {
       crediario: { semFonte: fonteC?.estado === "sem_fonte", naoSeAplica: fonteC?.estado === "nao_se_aplica", vencido: credR?.vencido ?? null, aReceber: credR?.aReceber ?? credManual, emAtraso: credR?.emAtraso ?? null },
@@ -195,7 +196,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     semana: ordenarSemana(lista).map((x) => (x.href ? destino(x) : x)),
     frentes: frentes.map(destino),
     mes: {
-      meta: p.meta, vendido: p.vendido, esperado: p.esperado, projecao, restantes: p.restantes,
+      meta: p.meta, vendido: p.vendido, origem: p.origem, esperado: p.esperado, projecao, restantes: p.restantes,
       curva: curvaDoMes({ hoje: hj, caixa: d.caixa, meta: p.meta }),
       frase: fraseDoMes({ meta: p.meta, vendido: p.vendido, projecao, porDia: p.metaHoje }),
       leitura: lida ? { semana: lida.semana as string, aviso: lida.tipo === "aviso", nova: temNovidade((lida.publicada_em ?? lida.updated_at) as string | null, visto) } : null,

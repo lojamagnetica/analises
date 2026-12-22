@@ -3,14 +3,14 @@
 // Ficha da loja: tudo de uma loja num lugar só, para a CS e a Camilla (resumo, histórico, jornada, reuniões e acesso).
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
-import { metaDoPlano, type DadosPlano } from "@/lib/plano-mes";
+import { metaDoPlano, vendaDoMes, type DadosPlano } from "@/lib/plano-mes";
 import { painelCs, type LojaCs } from "@/lib/cs";
 
 export type FichaLoja = {
   portal: { id: string; loja: string; responsavel: string | null; whatsapp: string | null; tipo: string | null; entrega: string | null; cs_acompanha: boolean; ativo: boolean; lojas: string[] | null };
   ficha: { foco_curto: string | null; resultado_n1: string | null; indicador: string | null; termometro: string | null; termometro_em: string | null; etapa: number | null; situacao: string | null; data_diagnostico: string | null } | null;
   acessos: { nome: string | null; email: string | null; ultimo_acesso: string | null; so_caixa: boolean }[];
-  mes: { vendido: number; vendas: number; pecas: number; dias: number; meta: number | null };
+  mes: { vendido: number; origem: string | null; vendas: number; pecas: number; dias: number; meta: number | null };
   proxima: { titulo: string; data: string; hora_a_combinar?: boolean } | null;
   ultima: { titulo: string; data: string } | null;
   combinados: { id: string; texto: string; prazo: string | null; quem: string; status: string; impacta: boolean | null; excecao_camilla?: boolean }[];
@@ -36,6 +36,8 @@ export async function buscarFicha(id: string): Promise<FichaLoja | null> {
     sb.from("loja_leituras").select("semana, publicada").eq("portal_id", id).order("semana", { ascending: false }).limit(1).maybeSingle(),
   ]);
   if (!portal) return null;
+  // Venda do mês: fonte única (venda_do_mes), a mesma das telas da loja.
+  const venda = await vendaDoMes(id, mes).catch(() => null);
   const cx = (caixa ?? []) as { faturamento: number; vendas: number; pecas: number }[];
   const agora = new Date().toISOString();
   const rs = (reunioes ?? []) as { titulo: string; data: string; status: string }[];
@@ -46,7 +48,7 @@ export async function buscarFicha(id: string): Promise<FichaLoja | null> {
     ficha: (ficha ?? null) as FichaLoja["ficha"],
     acessos: (acessos ?? []) as FichaLoja["acessos"],
     mes: {
-      vendido: cx.reduce((s, c) => s + Number(c.faturamento || 0), 0), vendas: cx.reduce((s, c) => s + (c.vendas || 0), 0), pecas: cx.reduce((s, c) => s + (c.pecas || 0), 0), dias: cx.length,
+      vendido: venda?.valor ?? 0, origem: venda && venda.origem !== "caixa" ? venda.fonte : null, vendas: cx.reduce((s, c) => s + (c.vendas || 0), 0), pecas: cx.reduce((s, c) => s + (c.pecas || 0), 0), dias: cx.length,
       meta: plano?.dados ? metaDoPlano(plano.dados as Partial<DadosPlano>) : null,
     },
     proxima: rs.find((r) => r.data >= agora) ?? null,

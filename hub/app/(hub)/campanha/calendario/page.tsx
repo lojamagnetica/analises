@@ -9,6 +9,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
 import { buscarPlanejadas } from "@/lib/planejador";
+import { FOCO_DO_MES, cicloDe, modelosDoMes } from "@/lib/campanhas-modelo";
 import {
   DATAS_DO_MES, FILTRO, MESES_ANO, TIPOS_CAMPANHA, avisosDoAno, buscarCalendario, calendarioVazio, salvarCalendario,
   type Calendario, type Mes,
@@ -111,6 +112,18 @@ export default function CalendarioMagnetico() {
                     ))}
                   </div>
                 </fieldset>
+                {/* Campanhas-modelo do varejo com o ciclo de 15 dias; mês sem data forte: foco de coleção/giro. */}
+                {modelosDoMes(ano, i + 1).length ? modelosDoMes(ano, i + 1).map((mo) => {
+                  const c = cicloDe(mo, ano);
+                  const dd = (x: string) => `${x.slice(8)}/${x.slice(5, 7)}`;
+                  const jaPlanejada = (planejadas ?? []).some((x) => x.nome.toLowerCase() === mo.nome.toLowerCase() && x.inicio.slice(0, 4) === String(ano));
+                  return (
+                    <div key={mo.id} className="ajuda" style={{ margin: 0 }}>
+                      <b>{mo.nome}</b> · Despertar {dd(c.despertar.de)} → Aquecer {dd(c.aquecer.de)} → Contagem {dd(c.contagem.de)} → Dia D {dd(c.diaD)} → Pós-venda {dd(c.posVenda.de)}
+                      {!jaPlanejada && <div><Link href={`/campanha/planejar?modelo=${mo.id}&ano=${ano}`}>Montar no Planejador (ciclo de 15 dias)</Link></div>}
+                    </div>
+                  );
+                }) : FOCO_DO_MES[i + 1] ? <p className="ajuda" style={{ margin: 0 }}><b>Sem data forte:</b> {FOCO_DO_MES[i + 1]}</p> : null}
                 {plano
                   ? <Link className="btn s peq" href={`/campanha/planejar?id=${plano.id}`}>Ver o plano: {plano.nome}</Link>
                   : m.tipo && <Link className="btn s peq" href={`/campanha/planejar?nome=${encodeURIComponent(m.ideia)}&mes=${mesDe(i)}`}>Planejar esta campanha</Link>}

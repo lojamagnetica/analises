@@ -5,6 +5,7 @@
 // (loja_campanhas.planejada). A Camilla revisa e libera; aí ela vira a "Sua campanha" com o Antes e as Semanas.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Campanha, PassoCampanha, DiaCampanha } from "@/lib/campanha";
+import type { ModeloCampanha } from "@/lib/campanhas-modelo";
 
 export const FASES = [
   { nome: "Despertar", ajuda: "Curiosidade: mostre pedaços, sem entregar tudo." },
@@ -118,7 +119,14 @@ export function paraCampanha(p: Plano): { preparo: string; inicio: string; fim: 
     [p.diaD]: { destaque: `Dia D: ${p.nome} abre${p.hora ? ` às ${p.hora}` : ""}.${p.chamada ? ` ${p.chamada}` : ""}` },
   };
   if (fim !== p.diaD) dias[fim] = { destaque: "Último dia da oferta: avise as clientes que ainda não compraram." };
+  // Pós-venda (5ª fase do ciclo): em até 24 horas, agradecer quem comprou, sem oferecer nada.
+  dias[somar(fim, 1)] = { destaque: "Pós-venda: em até 24 horas, agradeça quem comprou, sem oferecer nada." };
   return { preparo: diaPronto(p), inicio: p.diaD, fim, antes, dias };
+}
+
+/** Campanha-modelo do varejo já montada no ciclo de 15 dias: Despertar 5 · Aquecer 5 · Contagem 4 · Dia D (e o pós-venda). */
+export function planoDoModelo(m: ModeloCampanha, ano: number): Plano {
+  return { nome: m.nome, chamada: m.ideia, diaD: m.diaD(ano), hora: "", antecipacao: 14, janela: m.janela, preparo: 3, fases: [5, 5, 4], quadro: {} };
 }
 
 export function planoVazio(diaD: string, nome = ""): Plano {

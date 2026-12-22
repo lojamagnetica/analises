@@ -16,6 +16,7 @@ import { faltaNoPost, temPassoDaLoja } from "@/lib/post-pronto";
 import { variaveisDaLoja } from "@/lib/scripts";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { buscarPlanos, mesDoPlano, semanaDoDia } from "@/lib/plano-mes";
+import { acaoDaSemana, ligarPosts } from "@/lib/plano-mensal";
 import {
   COR_OBJETIVO, DIAS_SEMANA, OBJETIVOS, STATUS, agendaIcs, baixar, carregarConteudo, conteudoSalvar, datasProximas, diaDaSemana,
   gerarSemana, postApagar, postSalvar, postsCriar, roteirosDaLoja, segundaDe, type Ajustes, type MetodoConteudo, type Post,
@@ -212,6 +213,8 @@ export default function Semana() {
     const doPlano = planos.flatMap((pl) => (pl.dados.acoes ?? []).filter((x) => x.titulo && x.inicio && !(x.acao_id && ids.includes(x.acao_id))).map((x) => ({ titulo: x.titulo, data: x.inicio })));
     return { ...c, planos, datas: (datas.data ?? []) as { mes: number; dia: number | null; titulo: string }[], lancamentos: [...acoes.map((x) => ({ titulo: x.titulo as string, data: (x.venda_inicio ?? x.data_acao) as string })), ...doPlano] };
   }, [portal.id, comoLoja, lojaFoco]);
+  // A ação do Plano Mensal que cai nesta semana (liberada pela Camilla): os posts da semana executam essa ação.
+  const { dados: acao, recarregar: recarregarAcao } = useDados(async () => ({ item: await acaoDaSemana(portal.id, segunda, lojaFoco).catch(() => null) }), [portal.id, segunda, lojaFoco]);
   if (!dados) return <Carregando />;
   const { m, a, conteudo } = dados;
   // No "ver como loja", esconde o que a loja ainda não vê (o banco já esconde para a própria loja).
@@ -270,7 +273,13 @@ export default function Semana() {
             <button type="button" className="btn p" disabled={domingo < hoje()} onClick={async () => {
               const novos = gerarSemana({ m, analise: a, portalId: portal.id, segunda, ajustes: aj, existentes: posts, lancamentos: dados.lancamentos, datas: dados.datas, vars, destaques });
               if (!novos.length) { setAviso("A semana já está montada. Apague um post para o Hub sugerir outro no lugar."); return; }
-              await postsCriar(novos); setAviso(`${novos.length} posts na semana. Abra cada um, ajuste com as suas peças e siga o checklist antes de postar.`); recarregar();
+              await postsCriar(novos);
+              // Os posts novos da semana já nascem ligados à ação do plano (a execução volta para o Plano Mensal).
+              if (acao?.item) {
+                const { data: semLigacao } = await supabaseBrowser().from("loja_posts").select("id").eq("portal_id", portal.id).gte("data", segunda).lte("data", somarDias(segunda, 6)).is("plano_item_id", null);
+                await ligarPosts(((semLigacao ?? []) as { id: string }[]).map((x) => x.id), acao.item.id).catch(() => 0);
+              }
+              setAviso(`${novos.length} posts na semana. Abra cada um, ajuste com as suas peças e siga o checklist antes de postar.`); recarregar();
             }}>Montar a minha semana</button>
             <button type="button" className="btn s" disabled={!daSemana.length} onClick={() => baixar(`posts-${segunda}.ics`, agendaIcs(daSemana, portal.loja))}>Colocar na agenda</button>
             <button type="button" className="btn s" disabled={!reels.length} onClick={() => setGravacao(!gravacao)}>Lista de gravação</button>
@@ -282,6 +291,26 @@ export default function Semana() {
         </div>
       </div>
 
+      {vista === "semana" && acao?.item && (() => {
+        const item = acao.item;
+        const ligados = daSemana.filter((p) => p.plano_item_id === item.id);
+        const soltos = daSemana.filter((p) => !p.plano_item_id);
+        return (
+          <div className="card mb card-borda" style={{ ["--c" as string]: "var(--red)" }}>
+            <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
+              <b>Ação do plano nesta semana</b>
+              <Link className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} href="/plano-mensal">Abrir o Plano Mensal →</Link>
+            </div>
+            <div style={{ marginTop: 4 }}>{item.texto}</div>
+            <small className="mudo">{ligados.length} {ligados.length === 1 ? "post ligado" : "posts ligados"} a esta ação · {ligados.filter((p) => p.status === "Publicado").length} publicado(s). O que for gravado, programado e publicado volta para o Plano Mensal.</small>
+            {soltos.length > 0 && (
+              <div className="mt"><button type="button" className="btn s peq" onClick={async () => {
+                try { await ligarPosts(soltos.map((p) => p.id), item.id); recarregar(); recarregarAcao(); } catch (e) { setAviso((e as Error).message); }
+              }}>Ligar {soltos.length === 1 ? "o post" : `os ${soltos.length} posts`} desta semana a esta ação</button></div>
+            )}
+          </div>
+        );
+      })()}
       {semanaPlano?.foco?.trim() && plano && (
         <div className="card mb card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
           <div className="linha entre">

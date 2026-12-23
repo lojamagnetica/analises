@@ -498,6 +498,8 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
   const [lista, setLista] = useState<Design[] | null>(null);
   const [carrosseis, setCarrosseis] = useState<Carrossel[]>([]);
   const [aba, setAba] = useState(pastasLoja[0] ?? "feminino");
+  // O índice só lista os atalhos: nada abre sozinho. Abre só a seção escolhida (aberto de um post: a Imagem única).
+  const [secao, setSecao] = useState<null | "mes" | "colecoes" | "unica" | typeof DATAS>(post ? "unica" : null);
   const [colecao, setColecao] = useState<string | null>(null);
   const [dataAberta, setDataAberta] = useState<string | null>(null);
   const [unidade, setUnidade] = useState<Carrossel | null>(null);
@@ -574,7 +576,9 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
     setFeito({ id, data: agenda.data });
   };
   const objetivoDaPeca = (agenda.objetivo || postDoModelo(aberto?.objetivo)) as ObjetivoPost;
-  const irPara = (n: string) => { setAba(n); setColecao(null); setDataAberta(null); setUnidade(null); setAberto(null); };
+  const limpar = () => { setColecao(null); setDataAberta(null); setUnidade(null); setAberto(null); };
+  const irPara = (n: string) => { setAba(n); if (secao === DATAS) setSecao(null); limpar(); };
+  const abrirSecao = (x: typeof secao) => { setSecao(secao === x ? null : x); limpar(); };
   const rascunho = (c: Carrossel) => c.situacao !== "aprovado" ? <span className="selo espera">Para revisar · só a equipe vê</span> : null;
   const CapaCarrossel = ({ c }: { c: Carrossel }) => {
     const k = capaDe(c);
@@ -592,13 +596,18 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
       <div><h2 style={{ margin: 0 }}>Biblioteca de modelos</h2>
         <p className="mudo" style={{ margin: "4px 0 0" }}>Escolha o segmento ou a data. Cada carrossel abre inteiro, com as telas em ordem e a sua marca.</p></div>
       <div className="pastas mt" role="tablist" aria-label="Atalhos do Montador">
-        {atalhos.map((p) => <button key={p} type="button" role="tab" aria-selected={aba === p} className={`pasta${aba === p ? " ativa" : ""}`} onClick={() => irPara(p)}><Icone nome="folder" /> {nomePasta(p)}</button>)}
-        <button type="button" role="tab" aria-selected={aba === DATAS} className={`pasta${aba === DATAS ? " ativa" : ""}`} onClick={() => irPara(DATAS)}><Icone nome="folder" /> Datas comemorativas</button>
+        {atalhos.map((p) => <button key={p} type="button" role="tab" aria-selected={aba === p && secao !== DATAS} className={`pasta${aba === p && secao !== DATAS ? " ativa" : ""}`} onClick={() => irPara(p)}><Icone nome="folder" /> {nomePasta(p)}</button>)}
+        {mesDaPasta.length > 0 && <button type="button" role="tab" aria-selected={secao === "mes"} className={`pasta${secao === "mes" ? " ativa" : ""}`} onClick={() => abrirSecao("mes")} data-secao="mes"><Icone nome="folder" /> Modelos do mês · {nomeMesIso(mesDaPasta[0].mes).split(" ")[0]}</button>}
+        {colecoes.length > 0 && <button type="button" role="tab" aria-selected={secao === "colecoes"} className={`pasta${secao === "colecoes" ? " ativa" : ""}`} onClick={() => abrirSecao("colecoes")} data-secao="colecoes"><Icone nome="folder" /> Coleções</button>}
+        <button type="button" role="tab" aria-selected={secao === "unica"} className={`pasta${secao === "unica" ? " ativa" : ""}`} onClick={() => abrirSecao("unica")} data-secao="unica"><Icone nome="folder" /> Imagem única</button>
+        <button type="button" role="tab" aria-selected={secao === DATAS} className={`pasta${secao === DATAS ? " ativa" : ""}`} onClick={() => abrirSecao(DATAS)}><Icone nome="folder" /> Datas comemorativas</button>
         <Link className="pasta" href="/conteudo/avisos"><Icone nome="folder" /> Avisos da loja</Link>
       </div>
       {erro && <div className="aviso mt">{erro}</div>}
 
-      {aba === DATAS ? (
+      {!secao ? (
+        <p className="mudo mt" data-indice-fechado>Escolha um atalho acima: abre só a seção escolhida.</p>
+      ) : secao === DATAS ? (
         <div className="mt" data-datas>
           {!dataAberta ? (
             !nomesDatas.length ? <p className="mudo">Ainda não há modelos de datas comemorativas.</p> : (
@@ -647,7 +656,7 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
         </div>
       ) : (
         <div className="mt" data-segmento={aba}>
-          {mesDaPasta.length > 0 && (
+          {secao === "mes" && mesDaPasta.length > 0 && (
             <div className="card mb" data-modelos-do-mes>
               <div className="linha entre"><b>Modelos do mês · {nomeMesIso(mesDaPasta[0].mes)}</b>{mesDaPasta.some((m) => !m.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}</div>
               <p className="mudo" style={{ margin: "4px 0 10px" }}>O conjunto do mês: os formatos de carrossel que mais performaram. Cada um abre inteiro no Montar, com a capa e as telas dentro.</p>
@@ -663,8 +672,7 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
               </div>
             </div>
           )}
-          {colecoes.length > 0 && <div className="secao">Coleções</div>}
-          {colecoes.length > 0 && !colecao && (
+          {secao === "colecoes" && colecoes.length > 0 && !colecao && (
             <div className="capas" data-colecoes>
               {colecoes.map((n) => { const cs = carDaPasta.filter((c) => c.colecao === n); const k = capaDe(cs[0]); return (
                 <button key={n} type="button" className="capa-modelo" onClick={() => setColecao(n)} aria-label={`Abrir a coleção ${n}`}>
@@ -674,13 +682,13 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
               ); })}
             </div>
           )}
-          {colecao && (
+          {secao === "colecoes" && colecao && (
             <>
               <div className="linha entre" style={{ gap: 8 }}><b>{colecao}</b><button type="button" className="btn s peq" onClick={() => { setColecao(null); setUnidade(null); }}>← Todas as coleções</button></div>
               <div className="capas mt">{carDaPasta.filter((c) => c.colecao === colecao).map((c) => <CapaCarrossel key={c.id} c={c} />)}</div>
             </>
           )}
-          <div className="secao">Imagem única</div>
+          {secao === "unica" && <>
           {post && (
             <div className="chips">
               <button type="button" className={`chip${doPost ? " escolhido" : ""}`} onClick={() => setDoPost(!doPost)}>
@@ -707,6 +715,7 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
               ))}
             </div>
           )}
+          </>}
         </div>
       )}
       {unidade && (

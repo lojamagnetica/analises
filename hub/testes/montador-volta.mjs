@@ -74,6 +74,7 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
   const banco = await simular(page, { tabelas: t, rpc });
   await page.goto(`${BASE}/conteudo/montador/`);
+  await page.locator("[data-secao=unica]").click({ timeout: 20000 });
   await page.getByRole("button", { name: "Abrir o modelo Peça e preço" }).waitFor({ timeout: 20000 });
   await page.getByRole("button", { name: "Abrir o modelo Peça e preço" }).click();
   await page.getByRole("button", { name: "Salvar com data" }).waitFor({ timeout: 15000 });

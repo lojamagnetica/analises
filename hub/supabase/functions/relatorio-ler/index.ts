@@ -205,7 +205,7 @@ function contexto(caminho: string) {
   const slot = g?.slot ?? diag ?? "";
   const dia = g && /^\d{4}-\d{2}-\d{2}$/.test(g.periodo) ? g.periodo : null;
   const mes = g && /^\d{4}-\d{2}$/.test(g.periodo) ? g.periodo : null;
-  const esperado: Tipo | null = /estoque/.test(slot) ? "estoque" : /crediario|receber/.test(slot) ? "crediario" : /mais_vendidos|lista_vendas|vendas_12m/.test(slot) ? "vendas_produtos" : /clientes|vendas_cliente/.test(slot) ? "clientes" : null;
+  const esperado: Tipo | null = /estoque/.test(slot) ? "estoque" : /crediario|receber/.test(slot) ? "crediario" : /mais_vendidos|lista_vendas|vendas_12m|vendas_24m|vendas_produto/.test(slot) ? "vendas_produtos" : /clientes|vendas_cliente/.test(slot) ? "clientes" : null;
   return { portal, loja: g?.loja ?? null, slot, dia, mes, esperado, caixa: slot.startsWith("caixa_") };
 }
 

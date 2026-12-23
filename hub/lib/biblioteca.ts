@@ -26,6 +26,7 @@ export const PASTAS: { id: string; nome: string; casa: (seg: string) => boolean 
   { id: "infantil", nome: "Infantil", casa: (s) => /infantil|kids|bebe/.test(s) },
   { id: "intimo", nome: "Íntimo", casa: (s) => /lingerie|intim/.test(s) },
   { id: "calcados", nome: "Calçados", casa: (s) => /calcad|sapat/.test(s) },
+  { id: "acessorios", nome: "Acessórios", casa: (s) => /acessori/.test(s) },
   { id: "joias", nome: "Joias e semijoias", casa: (s) => /joia/.test(s) },
   { id: "fitness", nome: "Moda fitness", casa: (s) => /fitness/.test(s) },
   { id: "brecho", nome: "Brechó", casa: (s) => /brecho/.test(s) },
@@ -43,10 +44,22 @@ export const nomePasta = (id: string) => (id === TODOS ? "Para todos os segmento
 
 /** O segmento da loja (portais.segmento ou o do cadastro) na pasta da biblioteca. */
 export function pastaDaLoja(segmentoPortal: string | null | undefined, doCadastro: string | null | undefined): string {
-  const porPortal: Record<string, string> = { feminino: "feminino", masculino: "masculino", infantil: "infantil", moda_intima: "intimo", calcados: "calcados" };
+  const porPortal: Record<string, string> = { feminino: "feminino", masculino: "masculino", infantil: "infantil", moda_intima: "intimo", calcados: "calcados", acessorios: "acessorios" };
   if (segmentoPortal && porPortal[segmentoPortal]) return porPortal[segmentoPortal];
   const p = pastaDe(doCadastro);
   return p === TODOS ? "feminino" : p;
+}
+
+/** As pastas de todos os segmentos da loja (multimarca), a do principal primeiro. `nichos`: o nicho do cadastro e o tipo
+ *  da loja (brechó, tecidos, papelaria, joias…), que continuam valendo. Loja de nicho sem segmento marcado pela equipe
+ *  (o feminino só deduzido) fica só com o nicho, como antes. */
+export function pastasDaLoja(segmentos: string[], nichos: (string | null | undefined)[], marcadoPelaEquipe = true): string[] {
+  const porPortal: Record<string, string> = { feminino: "feminino", masculino: "masculino", infantil: "infantil", moda_intima: "intimo", calcados: "calcados", acessorios: "acessorios" };
+  const dosNichos = nichos.map(pastaDe).filter((p) => p !== TODOS);
+  const deNicho = dosNichos.filter((p) => !Object.values(porPortal).includes(p));
+  if (deNicho.length && !marcadoPelaEquipe) return [...new Set(deNicho)];
+  const ps = [...segmentos.map((s) => porPortal[s]).filter(Boolean), ...dosNichos];
+  return ps.length ? [...new Set(ps)] : ["feminino"];
 }
 
 /** As pastas de um modelo: a do segmento dele e as que a equipe marcou a mais (segmentos_extra). */

@@ -13,8 +13,8 @@ import { PreviaModelo } from "@/components/PreviaModelo";
 import { Icone } from "@/components/Icone";
 import { vestirHtml } from "@/lib/avisos";
 import { buscarKit } from "@/lib/kit";
-import { segmentoDaLoja } from "@/lib/capa";
-import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDaLoja, pastasDe, PASTAS, TODOS } from "@/lib/biblioteca";
+import { segmentosDaLoja } from "@/lib/capa";
+import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastasDaLoja, pastasDe, PASTAS, TODOS } from "@/lib/biblioteca";
 import { apagarModelo, guardarHtml, htmlDoModelo, listarModelos, subirModelo, type Modelo } from "@/lib/modelos";
 import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
 import { Titulo } from "@/components/Titulo";
@@ -270,7 +270,7 @@ function Montar({ id, modelos, datas }: { id: Identidade; modelos: ModeloMes[]; 
       )}
       {modelos.length > 0 && (
         <div className="card mb">
-          <div className="linha entre"><b>Modelos do mês · {modelos[0].segmento}</b>{modelos.some((m) => !m.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}</div>
+          <div className="linha entre"><b>Modelos do mês · {[...new Set(modelos.map((m) => m.segmento))].join(" · ")}</b>{modelos.some((m) => !m.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}</div>
           <p className="mudo" style={{ margin: "4px 0 12px" }}>Os formatos de carrossel que mais performaram nos últimos 30 dias. Toque em &quot;Usar no montador&quot; para abrir já no formato.</p>
           <div className="grade g3">
             {modelos.map((m) => (
@@ -480,9 +480,11 @@ function QuandoVisivel({ children, altura }: { children: React.ReactNode; altura
  *  com a marca da loja). O modelo abre no editor com a logo, as cores e a letra da Marca. */
 type PostAberto = NonNullable<Awaited<ReturnType<typeof postDoMontador>>>;
 
-function Biblioteca({ pastaInicial, equipe, kit, portalId, loja, post }: { pastaInicial: string; equipe: boolean; kit: Identidade | null; portalId: string; loja: string; post: PostAberto | null }) {
+// Loja com mais de um segmento: a biblioteca abre em "Os seus segmentos" (os modelos de todos eles juntos).
+const DA_LOJA = "da-loja";
+function Biblioteca({ pastasLoja, equipe, kit, portalId, loja, post }: { pastasLoja: string[]; equipe: boolean; kit: Identidade | null; portalId: string; loja: string; post: PostAberto | null }) {
   const [lista, setLista] = useState<Design[] | null>(null);
-  const [pasta, setPasta] = useState(pastaInicial);
+  const [pasta, setPasta] = useState(pastasLoja.length > 1 ? DA_LOJA : pastasLoja[0]);
   const [objetivo, setObjetivo] = useState("");
   const [aberto, setAberto] = useState<Design | null>(null);
   const [erro, setErro] = useState("");
@@ -503,9 +505,10 @@ function Biblioteca({ pastaInicial, equipe, kit, portalId, loja, post }: { pasta
     } catch (e) { setErro((e as Error).message); }
   };
   if (!lista) return <div className="card mb mudo">Carregando a biblioteca de modelos…</div>;
-  const pastas = [...PASTAS.filter((p) => lista.some((d) => pastasDe(d).includes(p.id))).map((p) => p.id)];
-  if (!pastas.includes(pasta) && pasta !== TODOS) pastas.unshift(pasta);
-  const daMinha = daPasta(lista, pasta);
+  // As pastas dos segmentos da loja vêm primeiro (mesmo vazias); depois as outras que têm modelos.
+  const outras = PASTAS.filter((p) => !pastasLoja.includes(p.id) && lista.some((d) => pastasDe(d).includes(p.id))).map((p) => p.id);
+  const pastas = [...(pastasLoja.length > 1 ? [DA_LOJA] : []), ...pastasLoja, ...outras];
+  const daMinha = pasta === DA_LOJA ? lista.filter((d) => pastasLoja.some((p) => daPasta([d], p).length)) : daPasta(lista, pasta);
   const filtrada = daMinha.filter((d) => (doPost && post ? modeloServeAoPost(post.objetivo, d.objetivo) : !objetivo || d.objetivo === objetivo));
   const objetivoDaPeca = (agenda.objetivo || postDoModelo(aberto?.objetivo)) as ObjetivoPost;
   const salvarComData = async (png: Blob, valores: Record<string, string>) => {
@@ -524,7 +527,7 @@ function Biblioteca({ pastaInicial, equipe, kit, portalId, loja, post }: { pasta
           <p className="mudo" style={{ margin: "4px 0 0" }}>Escolha pelo objetivo do post. Cada capa é o design original, já com a sua marca.</p></div>
       </div>
       <div className="pastas mt" role="tablist" aria-label="Pasta do segmento">
-        {pastas.map((p) => <button key={p} type="button" role="tab" aria-selected={pasta === p} className={`pasta${pasta === p ? " ativa" : ""}`} onClick={() => { setPasta(p); setAberto(null); }}><Icone nome="folder" /> {nomePasta(p)}</button>)}
+        {pastas.map((p) => <button key={p} type="button" role="tab" aria-selected={pasta === p} className={`pasta${pasta === p ? " ativa" : ""}`} onClick={() => { setPasta(p); setAberto(null); }}><Icone nome="folder" /> {p === DA_LOJA ? "Os seus segmentos" : nomePasta(p)}</button>)}
       </div>
       {post && (
         <div className="chips mt">
@@ -632,16 +635,17 @@ function MontadorColecao() {
   const postId = useSearchParams().get("post");
   const doCadastro = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
   const [nicho, setNicho] = useState<string | null>(null);
-  const segmento = nicho ?? doCadastro;
+  // Nicho escolhido na tela vale; sem escolha, os segmentos da loja (multimarca: todos eles, o principal primeiro).
+  const pastasLoja = pastasDaLoja(segmentosDaLoja(portal), [doCadastro, portal.segmento], !!portal.segmento_capa);
+  const segmento = nicho;
   const [painel, setPainel] = useState(false);
   const { dados, recarregar } = useDados(async () => {
-    const [mont, modelos, nichos, datas, kit] = await Promise.all([buscarMontador(portal.id, equipe), buscarModelos(segmento, equipe), listarNichos(equipe), buscarDatas(segmento, equipe), buscarKit(portal.id)]);
+    const [mont, modelos, nichos, datas, kit] = await Promise.all([buscarMontador(portal.id, equipe), buscarModelos(segmento, equipe, pastasLoja), listarNichos(equipe), buscarDatas(segmento, equipe, pastasLoja), buscarKit(portal.id)]);
     const post = postId ? await postDoMontador(postId) : null;
     return { mont, modelos, nichos, datas, kit, post };
-  }, [portal.id, equipe, segmento, postId, loja]);
+  }, [portal.id, equipe, segmento, postId, loja, pastasLoja.join(",")]);
   if (!dados) return <Carregando />;
   const { mont, modelos, nichos, datas, kit, post } = dados;
-  const pastaInicial = pastaDaLoja(segmentoDaLoja(portal), doCadastro);
   const ehKit = !mont || mont.colecao === "Kit da marca";
   const escolherNicho = ehKit && nichos.length > 1 && (
     <div className="card mb">
@@ -672,14 +676,14 @@ function MontadorColecao() {
           <MinhaMarca portalId={portal.id} loja={portal.loja} compacto aoSalvar={() => recarregar()} />
         </div>      ) : ehKit ? (
         <>
-          <Biblioteca pastaInicial={pastaInicial} equipe={equipe} kit={kit?.identidade ?? null} portalId={portal.id} loja={loja} post={post} />
+          <Biblioteca pastasLoja={pastasLoja} equipe={equipe} kit={kit?.identidade ?? null} portalId={portal.id} loja={loja} post={post} />
           {escolherNicho}
           <Montar key={segmento ?? ""} id={mont!.identidade} modelos={modelos} datas={datas} />
         </>
       ) : (
         <>
           {equipe && !mont.liberado && <div className="aviso mb">Rascunho: a loja ainda não vê o montador. Libere quando revisar.</div>}
-          <Biblioteca pastaInicial={pastaInicial} equipe={equipe} kit={kit?.identidade ?? null} portalId={portal.id} loja={loja} post={post} />
+          <Biblioteca pastasLoja={pastasLoja} equipe={equipe} kit={kit?.identidade ?? null} portalId={portal.id} loja={loja} post={post} />
           <Montar id={mont.identidade} modelos={modelos} datas={datas} />
         </>
       )}

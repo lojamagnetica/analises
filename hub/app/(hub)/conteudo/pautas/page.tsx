@@ -8,20 +8,24 @@ import { dia, hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
 import { buscarMetodoConteudo, segundaDe } from "@/lib/instagram";
 import { pautasDaLoja } from "@/lib/pautas";
+import { pastasDaLoja } from "@/lib/biblioteca";
+import { segmentosDaLoja } from "@/lib/capa";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 export default function Pautas() {
   const { portal, pers } = usePortal();
-  const segmento = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
+  // Os segmentos da loja (multimarca: todos eles), com o nicho do cadastro.
+  const doCadastro = (pers.get(1)?.respostas?.segmento as string | undefined) ?? null;
+  const pastas = pastasDaLoja(segmentosDaLoja(portal), [doCadastro, portal.segmento], !!portal.segmento_capa);
   const { dados } = useDados(async () => {
     const [pautas, m, c] = await Promise.all([
-      pautasDaLoja(segundaDe(hoje()), segmento),
+      pautasDaLoja(segundaDe(hoje()), pastas),
       buscarMetodoConteudo().catch(() => null),
       supabaseBrowser().from("loja_conteudo").select("ajustes").eq("portal_id", portal.id).maybeSingle(),
     ]);
     const hora = (c.data?.ajustes as { hora?: string } | undefined)?.hora || m?.textos.hora_padrao || "19:00";
     return { pautas, hora };
-  }, [portal.id, segmento]);
+  }, [portal.id, pastas.join(",")]);
   if (!dados) return <Carregando />;
   const semana = dados.pautas[0]?.semana;
 

@@ -123,6 +123,8 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await cartao.getByRole("button", { name: "Aprovar o carrossel" }).click();
   await page.waitForTimeout(500);
   ok(banco.tabelas.modelos_carrossel.find((c) => c.id === "k2").situacao === "aprovado", "Aprovar libera o carrossel para as lojas");
+  ok(await page.locator("[data-carrossel=k2]").count() === 0 && await page.locator("[data-carrossel-feito]").count() === 1, "aprovado sai da fila \"Para revisar\" na hora, com o aviso");
+  ok(/Para revisar · 0/.test(await page.locator("[data-carrosseis-revisar]").innerText()), "o contador da fila baixa");
   await page.close();
 }
 

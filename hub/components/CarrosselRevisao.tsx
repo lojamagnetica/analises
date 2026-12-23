@@ -14,7 +14,7 @@ const SITUACAO: Record<Carrossel["situacao"], [string, string]> = {
   revisar: ["Para revisar", "andamento"], aprovado: ["Aprovado · a loja vê", "feito"], devolvido: ["Devolvido", "espera"], desfeito: ["Desfeito · voltou a imagem única", "espera"],
 };
 
-export function CarrosselRevisao({ c, designs, datas, mudou }: { c: Carrossel; designs: Design[]; datas: ModeloData[]; mudou: () => void }) {
+export function CarrosselRevisao({ c, designs, datas, mudou }: { c: Carrossel; designs: Design[]; datas: ModeloData[]; mudou: (novo: Carrossel) => void }) {
   const { nome, aprova } = useEquipe();
   const por = nome?.split(" ")[0] ?? "Equipe";
   const [erro, setErro] = useState("");
@@ -23,7 +23,8 @@ export function CarrosselRevisao({ c, designs, datas, mudou }: { c: Carrossel; d
   // Texto de uma tela dentro deste carrossel (storytelling): a peça original continua com o texto dela.
   const [editando, setEditando] = useState<string | null>(null);
   const [rascunho, setRascunho] = useState<Record<string, string>>({});
-  const fazer = async (fn: () => Promise<unknown>) => { setErro(""); try { await fn(); mudou(); } catch (e) { setErro((e as Error).message); } };
+  // A linha gravada volta do banco e troca na tela na hora (aprovado sai da fila "Para revisar" sem esperar recarregar).
+  const fazer = async (fn: () => Promise<Carrossel>) => { setErro(""); try { mudou(await fn()); } catch (e) { setErro((e as Error).message); } };
   const daColecao = c.fonte === "design" ? designs.filter((d) => d.colecao === c.colecao) : datas.filter((d) => d.data_comemorativa === c.colecao);
   const telas = telasDoCarrossel(c, daColecao as { id: string; nome: string }[]);
   const fora = daColecao.filter((d) => !c.pecas.includes(d.id));

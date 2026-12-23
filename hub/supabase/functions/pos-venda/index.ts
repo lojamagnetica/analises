@@ -143,8 +143,13 @@ async function posVenda(admin: SupabaseClient, portal: { id: string; loja: strin
       try {
         const r = await posVendaDia(admin, portal, loja, dia, equipe!);
         feitos += r.feitos;
-        await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: r.vendas, criados: r.feitos, lido_em: new Date().toISOString() });
-      } catch (e) { console.error("pós-venda", portal.id, loja, dia, (e as Error).message); }
+        await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: r.vendas, criados: r.feitos, erro: null, lido_em: new Date().toISOString() });
+      } catch (e) {
+        // Sem loop que gera custo (regra 6): falhou, fica registrado como lido com o erro e não tenta de novo sozinho.
+        // Relê só se a loja trocar os arquivos do dia ou se a equipe pedir o dia de novo (forcar).
+        console.error("pós-venda", portal.id, loja, dia, (e as Error).message);
+        await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: 0, criados: 0, erro: (e as Error).message.slice(0, 500), lido_em: new Date().toISOString() });
+      }
     }
     // Dia com caixa lançado, com venda, sem relatório e sem "Quem comprou hoje": o pós-venda não tem de onde sair.
     let q = admin.from("loja_caixa").select("dia, loja, vendas, vendedoras").eq("portal_id", portal.id).gte("dia", soma(hoje(), -3)).lte("dia", soma(hoje(), -1)).gt("vendas", 0);

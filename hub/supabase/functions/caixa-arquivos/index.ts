@@ -180,8 +180,19 @@ async function rodada(admin: SupabaseClient, desde?: string, portal?: string, su
           const { data: ruim } = await admin.rpc("caixa_id_com_problema", { p_id: atual.id });
           if (!ruim) continue;
         }
+        // Sem loop que gera custo (regra 6): cada dia é lido uma vez por conjunto de arquivos. Leu (achou ou não,
+        // deu erro ou não), fica marcado em caixa_arquivos_lido e só relê se a loja subir ou trocar arquivo do dia.
+        const { data: noDia } = await admin.storage.from(BALDE).list(`${p.id}/gestao/${pastaDaLoja(loja)}/${d}`);
+        const assinatura = (noDia ?? []).map((x) => x.name).filter((x) => x.startsWith("caixa_")).sort().join("|");
+        if (!substituir) {
+          const { data: marca } = await admin.from("caixa_arquivos_lido").select("assinatura").eq("portal_id", p.id).eq("loja", pastaDaLoja(loja)).eq("dia", d).maybeSingle();
+          if (marca && marca.assinatura === assinatura) continue;
+        }
+        const marcar = (achou: boolean, erro: string | null) => admin.from("caixa_arquivos_lido")
+          .upsert({ portal_id: p.id, loja: pastaDaLoja(loja), dia: d, assinatura, achou, erro, lido_em: new Date().toISOString() });
         try {
           const lido = await ler(admin, p.id, loja, d);
+          await marcar(!!lido?.achou, null);
           if (!lido?.achou) continue;
           const novo = completar(substituir ? null : atual, lido, equipe ?? []);
           // Refazendo: o que o arquivo não trouxe (vendedoras, formas) continua como estava.
@@ -194,7 +205,7 @@ async function rodada(admin: SupabaseClient, desde?: string, portal?: string, su
           if (atual) await admin.from("loja_caixa").update({ ...novo, obs }).eq("id", atual.id);
           else await admin.from("loja_caixa").insert({ portal_id: p.id, loja: loja || null, dia: d, ...novo, obs });
           feitos++;
-        } catch (e) { console.error(p.id, d, (e as Error).message); }
+        } catch (e) { console.error(p.id, d, (e as Error).message); await marcar(false, (e as Error).message.slice(0, 500)); }
       }
     }
   }

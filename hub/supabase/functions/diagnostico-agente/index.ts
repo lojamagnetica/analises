@@ -14,6 +14,8 @@ import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.9.1";
 import { conferir as conferirTexto, termosDaLoja, type Conta, type OutraLoja } from "../_shared/diagnostico-conferencia.ts";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
+// Quantas vezes o agente refaz sozinho uma parada bloqueada pela conferência (0 = nunca; regra 6 da Camilla).
+const REFAZER_SOZINHO = 0;
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -954,8 +956,9 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
       const { data: hist } = await admin.from("diagnostico_preparo").select("bloqueios_historico").eq("portal_id", portalId).maybeSingle();
       const historico = [...(((hist?.bloqueios_historico ?? []) as unknown[])), { parada, ...registro }].slice(-50);
       await admin.from("diagnostico_preparo").update({ conferencia: { ...confs, [parada]: registro }, bloqueios_historico: historico, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
-      // Repetição em laço ou dado de outra loja: o agente refaz sozinho (até 2 vezes), sabendo o que foi bloqueado.
-      if (c.regenerar && tentativas < 2) {
+      // Sem loop que gera custo (regra 6, 23/12/2026): bloqueou, para e registra; refazer é decisão da Camilla
+      // (botão da parada). REFAZER_SOZINHO = 0 desliga o refazer automático que existia (até 2 vezes).
+      if (c.regenerar && tentativas < REFAZER_SOZINHO) {
         const inicio = new Date().toISOString();
         await marcarEm(admin, portalId, { parada, estado: "trabalhando", inicio, tentativas: tentativas + 1, refazendo: c.bloqueios.map((b) => b.texto).slice(0, 5) });
         await rodar(admin, portalId, parada, inicio, { tentativas: tentativas + 1 });

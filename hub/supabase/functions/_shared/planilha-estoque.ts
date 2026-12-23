@@ -10,6 +10,8 @@ export type Extracao = {
   aba: string; cabecalho: number; mapa: Mapa; linhas_lidas: number; linhas_produto: number; negativas: number;
   pecas: number; valor_custo: number | null; valor_venda: number | null; referencias: number;
   produtos: Linha[]; total_da_planilha: { pecas: number | null; custo: number | null; venda: number | null } | null;
+  /** Quando o relatório abate o estoque negativo do total (PDF do sistema): quanto ele abate a preço de custo. */
+  custo_negativo?: number;
 };
 
 const sem = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -128,5 +130,5 @@ export function notaDaExtracao(e: Extracao, mapaPelaIa: boolean) {
   const conf = e.total_da_planilha
     ? ` Total do próprio relatório: ${[e.total_da_planilha.pecas != null ? `${e.total_da_planilha.pecas} peças` : "", e.total_da_planilha.custo != null ? `R$ ${br(e.total_da_planilha.custo)} a custo` : "", e.total_da_planilha.venda != null ? `R$ ${br(e.total_da_planilha.venda)} a venda` : ""].filter(Boolean).join(", ")}.`
     : "";
-  return `Lido por código (sem IA${mapaPelaIa ? " nos números; a IA só disse qual coluna é qual" : ""}): ${e.linhas_lidas} linhas da aba "${e.aba}", ${e.linhas_produto} produtos (${e.referencias} referências), ${e.pecas} peças; preço de custo ${e.valor_custo != null ? `R$ ${br(e.valor_custo)}` : "não veio"} · preço de venda ${e.valor_venda != null ? `R$ ${br(e.valor_venda)}` : "não veio"}.${e.negativas ? ` ${e.negativas} linhas com peças negativas ficaram fora da soma.` : ""}${conf}`;
+  return `Lido por código (sem IA${mapaPelaIa ? " nos números; a IA só disse qual coluna é qual" : ""}): ${e.linhas_lidas} linhas da aba "${e.aba}", ${e.linhas_produto} produtos (${e.referencias} referências), ${e.pecas} peças; preço de custo ${e.valor_custo != null ? `R$ ${br(e.valor_custo)}` : "não veio"} · preço de venda ${e.valor_venda != null ? `R$ ${br(e.valor_venda)}` : "não veio"}.${e.negativas ? (e.custo_negativo != null ? ` ${e.negativas} produtos com estoque negativo (furo de estoque) abatem R$ ${br(Math.abs(e.custo_negativo))} do total, como o sistema da loja soma.` : ` ${e.negativas} linhas com peças negativas ficaram fora da soma.`) : ""}${conf}`;
 }

@@ -13,6 +13,7 @@ export type Natureza = "assinatura" | "operacional" | "rotina" | "decisao" | "co
 /** A natureza de cada tipo de item (decisão da Camilla em 18/12/2026). Tipo novo sem natureza = assinatura (nunca desce sozinho). */
 export const NATUREZA: Record<string, Natureza> = {
   "Preparação do Diagnóstico": "assinatura",
+  "Preparação do Diagnóstico (montagem)": "operacional",
   "Diagnóstico": "assinatura",
   "Gestão estratégica": "assinatura",
   "Análise do Instagram": "assinatura",
@@ -26,6 +27,7 @@ export const NATUREZA: Record<string, Natureza> = {
   "Reunião de gestão": "operacional",
   "Reunião gravada": "rotina",
   "Pedido da CS": "decisao",
+  "Decisão": "decisao",
   "Combinados para revisar": "combinado",
   "Meu compromisso": "combinado",
 };

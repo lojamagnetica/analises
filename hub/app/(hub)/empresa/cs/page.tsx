@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { AtalhosEquipe } from "@/components/AtalhosEquipe";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
-import { dataHora, haQuanto } from "@/lib/formato";
+import { dataCurta, dataHora, haQuanto } from "@/lib/formato";
 import { linkZap, painelCs, type AlertaCs, type LojaCs, type Nivel } from "@/lib/cs";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { PendenciasPorCliente } from "@/components/PendenciasPorCliente";
@@ -23,6 +23,7 @@ import { liberarDirecao, painelDia, registrarEmLote, type GrupoAlerta } from "@/
 import { SolicitacoesDaCs } from "@/components/SolicitacoesDaCs";
 import { lembretesNasSolicitacoes } from "@/lib/demandas";
 import { buscarLembretes, marcarLembrete, lembreteDepois } from "@/lib/conversas";
+import { agruparLembretes, tituloDoGrupo } from "@/lib/lembretes-grupo";
 import { buscarLeadsNovos, marcarVisto, primeiroContato, type LeadNovo } from "@/lib/leads-novos";
 import { linkWhats } from "@/lib/clientes";
 import { hoje } from "@/lib/formato";
@@ -134,7 +135,23 @@ function LeadsNovos({ responsavel }: { responsavel: string | null }) {
         <small className="mudo">{dados.length === 1 ? "esperando" : "esperando"} o primeiro contato</small>
       </div>
       {erro && <div className="aviso mt">{erro}</div>}
-      {dados.map((l) => {
+      {agruparLembretes(dados).map((x) => {
+        // Mesmo assunto, data e responsável: um item com a contagem, que abre a lista.
+        if ("grupo" in x) return (
+          <details key={x.grupo.chave} data-lembrete-grupo style={{ padding: "10px 0", borderTop: "1px solid var(--line)" }}>
+            <summary><b>{tituloDoGrupo(x.grupo)}</b>{x.grupo.quando ? <span className="mudo"> · {dataCurta(x.grupo.quando)}</span> : null} <span className="mudo">· ver a lista</span></summary>
+            {x.grupo.itens.map((l) => (
+              <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "4px 0 4px 12px" }}>
+                <span>{l.texto}</span>
+                <span className="linha" style={{ gap: 6 }}>
+                  {l.link && <Link className="btn s peq" href={l.link}>Abrir o lead</Link>}
+                  <button type="button" className="btn p peq" onClick={() => visto(l)}>Feito</button>
+                </span>
+              </div>
+            ))}
+          </details>
+        );
+        const l = x.um;
         const zap = linkWhats(l.lead?.whatsapp, "");
         return (
           <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "10px 0", borderTop: "1px solid var(--line)" }}>

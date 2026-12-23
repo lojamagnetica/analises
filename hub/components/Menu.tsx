@@ -63,7 +63,7 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
         ...(aprova ? [{ href: "/equipe/aprovar", rotulo: "Revisar e liberar", icone: "check", soMentora: true }] : []),
         // Trilha de montagem: a Claudia libera por checklist; a Camilla vê depois e pode recolher.
         ...(monta ? [{ href: "/equipe/liberar", rotulo: "Liberar (montagem)", icone: "check" }] : []),
-        ...(aprova ? [{ href: "/equipe/liberado", rotulo: "Liberado pela Claudia", icone: "refresh", soMentora: true }] : []),
+        ...(aprova ? [{ href: "/equipe/liberado", rotulo: "Liberações da equipe", icone: "refresh", soMentora: true }] : []),
         { href: "/equipe/agenda", rotulo: "Agenda", icone: "cal" },
       ],
     });

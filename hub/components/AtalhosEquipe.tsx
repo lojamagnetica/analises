@@ -8,7 +8,7 @@ import { Icone } from "@/components/Icone";
 import { useDados } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { buscarParaAprovar, meusCompromissos, paraRevisar } from "@/lib/aprovar";
+import { buscarParaAprovar, meusCompromissos, paraRevisar, preparosDaClaudia } from "@/lib/aprovar";
 import { buscarLiberacoes } from "@/lib/liberacoes";
 
 type Atalho = { href: string; rotulo: string; icone: string; n?: number | null; alerta?: string | null };
@@ -43,12 +43,13 @@ export function AtalhosEquipe({ camilla, cobrancas }: { camilla: boolean; cobran
   // A fila de liberações só conta para quem libera (a busca é maior).
   // Revisar (assinatura) e compromissos (tarefa dela) são dois números, nunca somados.
   const { dados: fila } = useDados(async () => {
-    if (!camilla) return null;
     const { itens } = await buscarParaAprovar();
+    // A Claudia: a preparação do Diagnóstico que é montagem entra no número do Liberar (a mesma lista da página).
+    if (!camilla) return { preparos: preparosDaClaudia(itens).length } as { preparos: number; revisar?: number; estouros?: number; compromissos?: number; atrasados?: number; liberadas?: number };
     const comp = meusCompromissos(itens);
     const lib = await buscarLiberacoes(7).catch(() => []);
     return {
-      revisar: paraRevisar(itens).length, estouros: paraRevisar(itens).filter((i) => i.estouro).length,
+      preparos: 0, revisar: paraRevisar(itens).length, estouros: paraRevisar(itens).filter((i) => i.estouro).length,
       compromissos: comp.length, atrasados: comp.filter((i) => i.atrasado).length, liberadas: lib.filter((l) => !l.recolhido_em).length,
     };
   }, [camilla]);
@@ -61,9 +62,9 @@ export function AtalhosEquipe({ camilla, cobrancas }: { camilla: boolean; cobran
     { href: "/equipe/lojas", rotulo: "Lojas", icone: "users", n: n?.lojas },
     { href: "/empresa/combinados?quem=loja", rotulo: "Combinados das lojas", icone: "users", n: n?.combLoja.length, alerta: vencidas(n?.combLoja) ? `${vencidas(n?.combLoja)} vencido${vencidas(n?.combLoja) > 1 ? "s" : ""}` : null },
     // Ver depois, não aprovar antes: o que a Claudia liberou pela trilha de montagem nos últimos 7 dias.
-    { href: "/equipe/liberado", rotulo: "Liberado pela Claudia", icone: "refresh", n: fila?.liberadas },
+    { href: "/equipe/liberado", rotulo: "Liberações da equipe", icone: "refresh", n: fila?.liberadas },
   ] : [
-    { href: "/equipe/liberar", rotulo: "Liberar (montagem)", icone: "check", n: n?.montagem },
+    { href: "/equipe/liberar", rotulo: "Liberar (montagem)", icone: "check", n: n && fila ? n.montagem + fila.preparos : undefined },
     { href: "/empresa/solicitacoes?ver=minhas", rotulo: "Solicitações", icone: "inbox", n: n?.claudia.length, alerta: vencidas(n?.claudia) ? `${vencidas(n?.claudia)} vencida${vencidas(n?.claudia) > 1 ? "s" : ""}` : n?.triagem ? `${n.triagem} a definir` : null },
     { href: "/equipe/conversas", rotulo: "Conversas da equipe", icone: "chat", n: n?.conversas },
     { href: "/empresa/solicitacoes?ver=minhas&tipo=suporte,acesso", rotulo: "Suporte e acesso", icone: "key", n: n?.suporte.length, alerta: vencidas(n?.suporte) ? `${vencidas(n?.suporte)} vencido${vencidas(n?.suporte) > 1 ? "s" : ""}` : null },

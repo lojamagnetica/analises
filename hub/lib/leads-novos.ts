@@ -1,9 +1,10 @@
 // Aviso de lead novo (dentro do Hub): a tarefa de contato que chega do Respondi nasce como "lead novo"
 // (equipe_lembretes.tipo = 'lead_novo') e fica em destaque no Meu dia da responsável até o primeiro contato.
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { hoje } from "@/lib/formato";
 
 export type LeadNovo = {
-  id: string; texto: string; link: string | null; created_at: string; lead_id: string | null;
+  id: string; texto: string; link: string | null; created_at: string; lead_id: string | null; quando: string | null; responsavel: string | null; tipo: string | null;
   lead: { nome: string; loja: string | null; whatsapp: string | null; funil: string | null; origem: string | null; temperatura: string | null; etapa: string | null; crivo: string | null } | null;
 };
 const sb = () => supabaseBrowser();
@@ -12,18 +13,19 @@ const sb = () => supabaseBrowser();
 export async function buscarLeadsNovos(responsavel: string | null) {
   if (!responsavel) return [] as LeadNovo[];
   const { data } = await sb().from("equipe_lembretes")
-    .select("id, texto, link, created_at, lead_id, lead:leads(nome, loja, whatsapp, funil, origem, temperatura, etapa, crivo)")
+    .select("id, texto, link, created_at, lead_id, quando, responsavel, tipo, lead:leads(nome, loja, whatsapp, funil, origem, temperatura, etapa, crivo)")
     .eq("tipo", "lead_novo").eq("feito", false).eq("responsavel", responsavel).order("created_at", { ascending: false });
-  return (data ?? []) as unknown as LeadNovo[];
+  // Lead com data marcada (ex.: Turma nova para 05/01) só entra no Meu dia nesse dia.
+  const hj = hoje();
+  return ((data ?? []) as unknown as LeadNovo[]).filter((l) => !l.quando || l.quando.slice(0, 10) <= hj);
 }
 
 /** O contador do menu: quantos leads novos esperam o primeiro contato de quem está logada. */
 export async function contarMeusLeadsNovos() {
   const { data: u } = await sb().auth.getUser();
   if (!u.user) return 0;
-  const { count } = await sb().from("equipe_lembretes").select("id", { count: "exact", head: true })
-    .eq("tipo", "lead_novo").eq("feito", false).eq("responsavel", u.user.id);
-  return count ?? 0;
+  // A mesma lista do Meu dia (com a data já chegada), para o contador bater.
+  return (await buscarLeadsNovos(u.user.id)).length;
 }
 
 /** Primeiro contato feito: o lead sai de Novo para Conversando (o banco fecha o aviso de todas) e o aviso fica feito. */

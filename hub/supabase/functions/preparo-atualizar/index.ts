@@ -161,8 +161,15 @@ Deno.serve(async (req) => {
       if (dt.sumiram.length) motivos.push(`datas mudadas ou tiradas: ${dt.sumiram.join(", ")}`);
       if (dt.novas.length) motivos.push(`datas novas que não estão no resumo: ${dt.novas.join(", ")}`);
       const corpus = `${await lastro(admin, portal, parte)}\n${resumoTexto}\n${correcoes}`;
-      const conf = conferirTexto(depois, { corpus, outras: await outrasLojas(admin, portal), contas: ((depois as { contas?: Conta[] })?.contas ?? []) as Conta[] });
-      if (conf.bloqueia) motivos.push(`a conferência bloqueou: ${conf.bloqueios.map((x) => x.texto).slice(0, 5).join(" · ")}`);
+      const outras = await outrasLojas(admin, portal);
+      const conf = conferirTexto(depois, { corpus, outras, contas: ((depois as { contas?: Conta[] })?.contas ?? []) as Conta[] });
+      // Só bloqueia o problema NOVO: o que a conferência já achava na versão aprovada (ex.: a mesma frase em dois campos)
+      // não é desta atualização e fica como estava.
+      const antesConf = conferirTexto(antes, { corpus, outras, contas: ((antes as { contas?: Conta[] })?.contas ?? []) as Conta[] });
+      const chave = (x: { texto: string; valor?: string }) => `${x.texto}|${x.valor ?? ""}`;
+      const jaTinha = new Set(antesConf.bloqueios.map(chave));
+      const novos = conf.bloqueios.filter((x) => !jaTinha.has(chave(x)));
+      if (novos.length) motivos.push(`a conferência bloqueou: ${novos.map((x) => x.texto).slice(0, 5).join(" · ")}`);
       const gravar = !!b.salvar && !motivos.length;
       const semFonte = conf.semLastro.map((x) => ({ valor: x.valor, onde: x.onde }));
       await admin.from("diagnostico_preparo_versoes").insert({ portal_id: portal, parte, motivo: String(b.motivo ?? ""), antes, depois, estado: gravar ? "gravada" : motivos.length ? "recusada" : "simulada", recusa: motivos, sem_fonte: semFonte, resumo: r });

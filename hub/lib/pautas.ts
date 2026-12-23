@@ -3,6 +3,7 @@
 // Pautas quentes da semana: escritas pela equipe, liberadas pela Camilla, usadas pela loja na Programação.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Objetivo, Post } from "@/lib/instagram";
+import { pastaDe } from "@/lib/biblioteca";
 
 export type Pauta = {
   id: string; semana: string; titulo: string; porque: string; angulo: string; objetivo: Objetivo;
@@ -19,10 +20,11 @@ export async function pautasDaEquipe(semana: string) {
   return (data ?? []) as Pauta[];
 }
 
-/** Loja: as liberadas da semana mais recente até a semana pedida, que valem para o segmento da loja. */
-export async function pautasDaLoja(semana: string, segmento: string | null) {
+/** Loja: as liberadas da semana mais recente até a semana pedida, que valem para algum dos segmentos da loja
+ *  (`pastas`: as pastas dos segmentos da loja, multimarca; pastasDaLoja em lib/biblioteca.ts). */
+export async function pautasDaLoja(semana: string, pastas: string[]) {
   const { data } = await sb().from("pautas").select(COLUNAS).eq("liberada", true).lte("semana", semana).order("semana", { ascending: false }).order("ordem").limit(60);
-  const todas = ((data ?? []) as Pauta[]).filter((p) => !p.segmentos?.length || (!!segmento && p.segmentos.includes(segmento)));
+  const todas = ((data ?? []) as Pauta[]).filter((p) => !p.segmentos?.length || p.segmentos.some((x) => pastas.includes(pastaDe(x))));
   const ultima = todas[0]?.semana;
   return todas.filter((p) => p.semana === ultima);
 }

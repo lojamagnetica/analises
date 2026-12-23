@@ -1,7 +1,7 @@
 "use client";
 
 import { confirmar, avisar } from "@/components/Confirmar";
-import { SEGMENTOS, segmentoDaLoja } from "@/lib/capa";
+import { SEGMENTOS, gravarSegmentos, nomeSegmento, segmentoDaLoja, segmentosDaLoja, type Segmento } from "@/lib/capa";
 import Link from "next/link";
 import { NovaTarefaPlano } from "@/components/NovaTarefaPlano";
 import { Suspense, useEffect, useState } from "react";
@@ -296,20 +296,8 @@ function EditarPortal() {
       </div>
 
       <div className="card mb">
-        <h2 style={{ marginTop: 0 }}>Foto do topo do Início</h2>
-        <p className="ajuda" style={{ marginTop: -4 }}>A loja não sobe essa foto: ela usa a foto oficial do segmento (Empresa › Marca). Hoje: <b>{SEGMENTOS.find((x) => x.id === segmentoDaLoja(p))?.nome}</b>{p.segmento_capa ? "" : " (deduzido pelo segmento e pelo nome)"}.</p>
-        <div className="chips">
-          {SEGMENTOS.map((sg) => {
-            const escolhido = segmentoDaLoja(p) === sg.id;
-            return (
-              <button key={sg.id} type="button" className={`chip ${escolhido ? "escolhido" : ""}`} onClick={async () => {
-                const { data, error } = await supabaseBrowser().from("portais").update({ segmento_capa: sg.id }).eq("id", p.id).select("id");
-                setAviso(error ? { erro: error.message } : !data?.length ? { erro: "Não salvou: nada mudou no banco." } : { ok: `Topo da loja com a foto de ${sg.nome.toLowerCase()}.` });
-                recarregar();
-              }}>{sg.nome}</button>
-            );
-          })}
-        </div>
+        <h2 style={{ marginTop: 0 }}>Segmentos da loja e foto do topo do Início</h2>
+        <SegmentosDaLoja p={p} setAviso={setAviso} recarregar={recarregar} />
       </div>
 
       <div className="card mb">
@@ -541,4 +529,50 @@ const PAGINAS_ATIVAVEIS: [string, string][] = [["vip", "Grupo VIP"], ["live", "L
 
 export default function Pagina() {
   return <Suspense fallback={<Carregando />}><EditarPortal /></Suspense>;
+}
+
+/** Segmentos da loja (multimarca marca mais de um) e o principal, que define a foto oficial do topo do Início.
+ *  Os outros valem para o Montador e as Pautas quentes. */
+function SegmentosDaLoja({ p, setAviso, recarregar }: { p: Portal; setAviso: (a: { ok?: string; erro?: string }) => void; recarregar: () => void }) {
+  const atuais = segmentosDaLoja(p);
+  const [marcados, setMarcados] = useState<Segmento[]>(atuais);
+  const [principal, setPrincipal] = useState<Segmento>(atuais[0]);
+  const [salvando, setSalvando] = useState(false);
+  const mudou = principal !== atuais[0] || marcados.length !== atuais.length || marcados.some((x) => !atuais.includes(x));
+  const alternar = (id: Segmento) => {
+    if (marcados.includes(id)) {
+      if (marcados.length === 1) return;
+      const resto = marcados.filter((x) => x !== id);
+      setMarcados(resto);
+      if (principal === id) setPrincipal(resto[0]);
+    } else setMarcados([...marcados, id]);
+  };
+  const salvar = async () => {
+    setSalvando(true);
+    try {
+      const r = await gravarSegmentos(p.id, marcados, principal);
+      setAviso({ ok: `Segmentos salvos: ${r.segmentos.map(nomeSegmento).join(", ")}. Foto do topo: ${nomeSegmento(r.segmento_capa).toLowerCase()}.` });
+      recarregar();
+    } catch (e) { setAviso({ erro: (e as Error).message }); }
+    setSalvando(false);
+  };
+  return (
+    <div data-segmentos-da-loja>
+      <p className="ajuda" style={{ marginTop: -4 }}>Marque todos os segmentos que a loja vende: o Montador e as Pautas mostram os modelos de todos eles. O <b>principal</b> define a foto do topo do Início (a foto oficial do segmento, em Empresa › Marca; a loja não sobe essa foto). Hoje: <b>{atuais.map(nomeSegmento).join(", ")}</b>, principal <b>{nomeSegmento(atuais[0]).toLowerCase()}</b>{p.segmento_capa ? "" : " (deduzido pelo segmento e pelo nome)"}.</p>
+      <div className="grade g3" style={{ gap: 8 }}>
+        {SEGMENTOS.map((sg) => {
+          const on = marcados.includes(sg.id);
+          return (
+            <div key={sg.id} className="marcar linha entre" style={{ gap: 8 }}>
+              <label className="linha" style={{ gap: 8 }}><input type="checkbox" checked={on} onChange={() => alternar(sg.id)} data-segmento={sg.id} /> {sg.nome}</label>
+              {on && (principal === sg.id
+                ? <span className="selo feito">principal</span>
+                : <button type="button" className="btn s peq" onClick={() => setPrincipal(sg.id)} data-principal={sg.id}>Tornar principal</button>)}
+            </div>
+          );
+        })}
+      </div>
+      <button type="button" className="btn p peq mt" disabled={!mudou || salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar os segmentos"}</button>
+    </div>
+  );
 }

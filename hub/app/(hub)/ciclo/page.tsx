@@ -48,13 +48,13 @@ function MetaDoMes({ portalId }: { portalId: string }) {
     const time = quemVende((equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[]).filter((p) => !loja || !p.loja || p.loja === loja);
     const meta = plano?.dados ? metaDoPlano(plano.dados, loja) : null;
     const por = plano?.dados ? metasDasVendedoras(plano.dados, (equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[]) : {};
-    return { meta, pessoas: time.filter((p) => por[p.id]).map((p) => ({ nome: p.nome, meta: por[p.id] })) };
+    return { meta, pessoas: time.filter((p) => por[p.id] !== 0).map((p) => ({ nome: p.nome, meta: por[p.id] ?? null })) };
   }, [portalId, loja]);
   if (!dados) return null;
   return (
     <div className="card mb">
       <div className="linha entre" style={{ gap: 8 }}><b>Meta do mês{loja ? ` · ${loja}` : ""}</b><span style={{ fontWeight: 700 }}>{dados.meta ? moeda(dados.meta) : "ainda sem meta no Plano Mensal"}</span></div>
-      {dados.pessoas.length > 0 && <p className="mudo" style={{ margin: "4px 0 0" }}>{dados.pessoas.map((p) => `${p.nome}: ${moeda(p.meta)}`).join(" · ")}</p>}
+      {dados.pessoas.length > 0 && <p className="mudo" style={{ margin: "4px 0 0" }}>{dados.pessoas.map((p) => `${p.nome}: ${p.meta != null ? moeda(p.meta) : "sem meta no plano"}`).join(" · ")}</p>}
     </div>
   );
 }

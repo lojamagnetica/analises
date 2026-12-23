@@ -320,8 +320,8 @@ async function numeros(admin: SupabaseClient, portalId: string, semanaFixa?: str
     return d.base ? Math.round((d.base * (1 + (d.crescimento ?? 20) / 100)) / 100) * 100 : null;
   };
   const meta = metaDoPlano();
-  // Meta de cada vendedora: a mesma conta das telas (metasDasVendedoras em lib/metas-vendedoras.ts: quemVende +
-  // metasDasPessoas + metasDoTime). Dono, administrativo e financeiro ficam fora; quem não tem loja só tem meta combinada.
+  // Meta de cada vendedora: a mesma regra das telas (metasDasVendedoras em lib/metas-vendedoras.ts: quemVende + o valor
+  // gravado no plano). Dono, administrativo e financeiro ficam fora.
   const metasDasVendedoras = () => {
     const vende = (f: string | null) => /vend|consult|atend/i.test(f ?? "");
     const soDono = (f: string | null) => /dono|dona|propriet|s[óo]ci/i.test(f ?? "") && !vende(f);
@@ -329,26 +329,8 @@ async function numeros(admin: SupabaseClient, portalId: string, semanaFixa?: str
     const combinadas = Object.entries(d.metas ?? {}).filter(([, v]) => Number(v) > 0).map(([id]) => id);
     let time = todos.filter((p) => !soDono(p.funcao) && (vende(p.funcao) || (combinadas.includes(p.id) && !/\badm|administrativ|financ/i.test(p.funcao ?? ""))));
     if (!time.length) time = todos.filter((p) => !(p.funcao ?? "").trim());
-    const doTime = (m: number | null, ids: string[]) => {
-      const o: Record<string, number> = {};
-      if (!m || !ids.length) return o;
-      const fixas = ids.filter((id) => d.metas?.[id] != null);
-      const resto = Math.max(0, m - fixas.reduce((t, id) => t + (d.metas![id] ?? 0), 0));
-      const livres = ids.filter((id) => d.metas?.[id] == null);
-      for (const id of fixas) o[id] = d.metas![id];
-      for (const id of livres) o[id] = Math.round(resto / livres.length);
-      return o;
-    };
-    const nomes = new Set((d.canais ?? []).map((c) => c.canal));
-    const porLojaMeta = [...nomes].some((c) => !["Loja", "Site", "Atacado"].includes(c));
-    const grupos = new Map<string, string[]>();
-    for (const p of time) { const k = p.loja && nomes.has(p.loja) ? p.loja : ""; grupos.set(k, [...(grupos.get(k) ?? []), p.id]); }
-    const out: Record<string, number> = {};
-    for (const [k, ids] of grupos) {
-      if (k === "" && porLojaMeta) { for (const id of ids) if (d.metas?.[id] != null) out[id] = d.metas[id]; continue; }
-      Object.assign(out, doTime(metaDoPlano(k || undefined), ids));
-    }
-    return Object.fromEntries(Object.entries(out).map(([id, v]) => [todos.find((p) => p.id === id)?.nome ?? id, v]));
+    // Meta individual (23/12/2026): só o valor gravado no plano para cada pessoa; sem valor, "sem meta no plano".
+    return Object.fromEntries(time.map((p) => [p.nome, d.metas?.[p.id] != null ? Number(d.metas[p.id]) : "sem meta no plano"]));
   };
   const ontem = soma(h, -1);
   // Venda do mês: fonte única (venda_do_mes: caixa → relatório de vendas por produto → declarado), por loja quando há mais de uma.

@@ -434,7 +434,9 @@ Deno.serve(async (req) => {
       const { data: arq } = await admin.storage.from(BALDE).download(caminho);
       if (!arq) return json({ erro: "o arquivo não abriu" });
       const wb = XLSX.read(new Uint8Array(await arq.arrayBuffer()), { type: "array", cellDates: false });
-      return json(wb.SheetNames.map((nome) => ({ nome, linhas: (XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: "" }) as unknown[][]).slice(0, 4) })));
+      const ate = Math.min(80, Number(b?.ate ?? 4));
+      return json(wb.SheetNames.map((nome) => { const ls = XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: "" }) as unknown[][];
+        return { nome, total: ls.length, linhas: ls.slice(0, ate), fim: b?.ate ? ls.slice(-12) : [] }; }));
     }
     if (b?.simular) {
       const r = await comLoja(caminho.split("/")[0], () => (/\.pdf$/i.test(caminho) ? estoqueDoPdf(admin, caminho) : estoqueDaPlanilha(admin, caminho)));

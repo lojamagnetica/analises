@@ -24,10 +24,12 @@ export function reconhecePosicaoDosProdutos(linhas: LinhaPdf[]) {
   return /POSI[CÇ][AÃ]O DOS PRODUTOS/.test(topo) && /ESTOQUE/.test(topo) && /CUSTO/.test(topo);
 }
 
-/** Soma o PDF "POSIÇÃO DOS PRODUTOS". Peças negativas ficam fora da soma (e entram na nota). */
+/** Soma o PDF "POSIÇÃO DOS PRODUTOS" do jeito que o próprio sistema soma (conferido com o rodapé de um relatório de
+ *  977 páginas: 44.591 produtos, custo R$ 1.381.962,28): o estoque negativo (furo de estoque) abate do total.
+ *  Quantos produtos estão negativos e quanto abatem vai na nota. */
 export function estoquePosicaoDosProdutos(linhas: LinhaPdf[], aba = "PDF"): Extracao {
   const produtos: Linha[] = [];
-  let fornecedor = "", pecas = 0, custo = 0, venda = 0, negativas = 0, lidas = 0, custoComNegativas = 0;
+  let fornecedor = "", pecas = 0, custo = 0, venda = 0, negativas = 0, lidas = 0, custoNegativo = 0;
   const total = { pecas: null as number | null, custo: null as number | null, venda: null as number | null };
   for (let i = 0; i < linhas.length; i++) {
     const p = linhas[i].partes;
@@ -53,9 +55,8 @@ export function estoquePosicaoDosProdutos(linhas: LinhaPdf[], aba = "PDF"): Extr
       // O preço que caiu sozinho na linha de baixo.
       const prox = linhas[i + 1]?.partes ?? [];
       if (pv == null && prox.length === 1 && VALOR.test(prox[0])) { pv = numero(prox[0]); i++; }
-      if (q < 0) negativas++;
-      if (cu != null) custoComNegativas += cu * q;
-      if (q > 0) { pecas += q; if (cu != null) custo += cu * q; if (pv != null) venda += pv * q; }
+      if (q < 0) { negativas++; if (cu != null) custoNegativo += cu * q; }
+      pecas += q; if (cu != null) custo += cu * q; if (pv != null) venda += pv * q;
       produtos.push({ produto: desc || p[0], codigo: p[0], quantidade: q, custo: cu, venda: pv, ultima_entrada: "", marca: fornecedor, categoria: "" });
       continue;
     }
@@ -65,11 +66,10 @@ export function estoquePosicaoDosProdutos(linhas: LinhaPdf[], aba = "PDF"): Extr
   const r2 = (x: number) => Math.round(x * 100) / 100;
   return {
     aba, cabecalho: 0, mapa: {}, linhas_lidas: lidas, linhas_produto: produtos.length, negativas,
-    pecas: r2(pecas), valor_custo: r2(custo), valor_venda: venda > 0 ? r2(venda) : null,
+    pecas: r2(pecas), valor_custo: r2(custo), valor_venda: venda !== 0 ? r2(venda) : null,
     referencias: new Set(produtos.map((x) => x.codigo)).size,
     produtos: produtos.sort((a, b) => (b.quantidade ?? 0) * (b.custo ?? 0) - (a.quantidade ?? 0) * (a.custo ?? 0)),
     total_da_planilha: total.custo != null || total.venda != null ? { pecas: null, custo: total.custo, venda: total.venda } : null,
-    // deno-lint-ignore no-explicit-any
-    ...( { custo_com_negativas: r2(custoComNegativas) } as any),
+    custo_negativo: r2(custoNegativo),
   };
 }

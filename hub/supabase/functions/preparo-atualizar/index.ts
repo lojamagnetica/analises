@@ -78,10 +78,19 @@ function forma(x: unknown): unknown {
 const datas = (t: string) => (t.match(/\b\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b/g) ?? []);
 function contar(l: string[]) { const m = new Map<string, number>(); for (const d of l) m.set(d, (m.get(d) ?? 0) + 1); return m; }
 
-/** Datas: toda data do texto antigo continua (nenhuma redatada); data nova só se estiver no resumo calculado. */
-function conferirDatas(antes: string, depois: string, resumoTexto: string) {
+/** Datas: toda data do texto antigo continua (nenhuma redatada); data nova só se estiver no resumo calculado.
+ *  Exceção: a data de um RELATÓRIO trocado pelo novo (ex.: "Estoque (11/12)" → o relatório de 23/12) pode sair, só nas
+ *  vezes em que aparece perto da palavra do assunto (ex.: estoque). Data de missão, decisão ou mês continua travada. */
+function conferirDatas(antes: string, depois: string, resumoTexto: string, deRelatorio: { data: string; perto: string }[] = []) {
   const a = contar(datas(antes)), d = contar(datas(depois));
-  const sumiram = [...a].filter(([k, n]) => (d.get(k) ?? 0) < n).map(([k]) => k);
+  // Cada vez que a data aparece, olha 60 letras antes e depois: só conta a que está perto da palavra do assunto.
+  const podeSair = (k: string) => deRelatorio.filter((x) => x.data === k).reduce((n, x) => {
+    const perto = new RegExp(x.perto, "i");
+    let i = antes.indexOf(k), c = 0;
+    while (i >= 0) { if (perto.test(antes.slice(Math.max(0, i - 60), i + k.length + 60))) c++; i = antes.indexOf(k, i + k.length); }
+    return n + c;
+  }, 0);
+  const sumiram = [...a].filter(([k, n]) => (d.get(k) ?? 0) < n - podeSair(k)).map(([k]) => k);
   const novas = [...d.keys()].filter((k) => !a.has(k) && !resumoTexto.includes(k));
   return { sumiram, novas };
 }
@@ -109,7 +118,7 @@ const TAREFA = [
   "1. Devolva SÓ o JSON da parte, com exatamente as mesmas chaves e o mesmo número de itens em cada lista. Não acrescente nem tire item.",
   "2. Troque um número só quando o RESUMO CALCULADO trouxer o número certo do mesmo assunto, ou quando uma CORREÇÃO pedir. Ao trocar, atualize junto o que depende dele no mesmo trecho (percentual da meta, peças por venda, ticket) com a conta feita sobre o resumo, e cite a fonte do resumo onde houver campo de fonte.",
   "3. Número que não tem correspondente no resumo fica como está. Não invente número.",
-  "4. Não mude nenhuma data (dd/mm). Data vencida continua como está: quem redata é a Camilla.",
+  "4. Não mude nenhuma data (dd/mm) de missão, decisão, reunião ou mês. Data vencida continua como está: quem redata é a Camilla. Só a data de um relatório trocado pelo novo muda junto com o número dele.",
   "5. Mantenha o tom e o tamanho de cada frase; mude só o necessário.",
   "6. Português do Brasil, linguagem simples da cliente.",
 ].join("\n");
@@ -149,7 +158,7 @@ Deno.serve(async (req) => {
       const motivos: string[] = [];
       if (msg.stop_reason === "max_tokens") motivos.push("a resposta foi cortada (limite de tamanho)");
       if (JSON.stringify(forma(antes)) !== JSON.stringify(forma(depois))) motivos.push("a estrutura mudou (chaves ou número de itens)");
-      const dt = conferirDatas(JSON.stringify(antes), JSON.stringify(depois), resumoTexto);
+      const dt = conferirDatas(JSON.stringify(antes), JSON.stringify(depois), resumoTexto, (b.datas_de_relatorio ?? []) as { data: string; perto: string }[]);
       if (dt.sumiram.length) motivos.push(`datas mudadas ou tiradas: ${dt.sumiram.join(", ")}`);
       if (dt.novas.length) motivos.push(`datas novas que não estão no resumo: ${dt.novas.join(", ")}`);
       const corpus = `${await lastro(admin, portal, parte)}\n${resumoTexto}\n${correcoes}`;

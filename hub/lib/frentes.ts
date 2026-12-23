@@ -7,7 +7,7 @@ import { hoje, moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
-import { MESES_MINIMO_CONFIAVEL, diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, comVendaDaFonte, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+import { MESES_MINIMO_CONFIAVEL, comTotalDoRelatorio, diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, comVendaDaFonte, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
 const sb = () => supabaseBrowser();
 const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -193,13 +193,13 @@ export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhid
   const hj = hoje();
   const [fontes, venda, { data: brutas }, itens, manual, envios] = await Promise.all([
     buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined),
-    sb().from("loja_estoque_foto").select("id, loja, data, criado_em, arquivo, valor_custo, valor_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
+    sb().from("loja_estoque_foto").select("id, loja, data, criado_em, arquivo, valor_custo, valor_venda, total_relatorio_custo, total_relatorio_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
       .eq("portal_id", portalId).order("data", { ascending: false }).limit(200),
     porLoja(sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId), loja).gte("dia", dias(hj, -90)).limit(5000),
     buscarManual(portalId, "estoque"),
     enviosDeEstoque(portalId, loja, lojas).catch(() => [] as EnvioEstoque[]),
   ]);
-  const todas = (brutas ?? []) as FotoComPartes[];
+  const todas = ((brutas ?? []) as FotoComPartes[]).map(comTotalDoRelatorio);
   // Histórico por data: as fotos completas da loja marcada (ou da única loja); a vigente primeiro.
   const chaves = [...new Set(todas.map((f) => (f.loja ?? "").trim()))];
   const daLoja = loja ? (chaves.includes(loja) ? loja : "") : (chaves.filter((c) => c).length === 1 ? chaves.find((c) => c)! : chaves.length === 1 ? "" : null);

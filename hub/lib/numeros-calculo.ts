@@ -93,6 +93,11 @@ export type FotoVigente = FotoEstoque & { ids: string[]; lojas: { loja: string; 
   /** Leitura suspeita de parcial (o total do relatório pode não ter vindo inteiro): o motivo. Sem selo nem orientação. */
   suspeita?: string | null };
 
+/** O total que vale é o do próprio relatório (rodapé "Total CUSTO * ESTOQUE"), quando ele traz: a soma lida fica como conferência. */
+export function comTotalDoRelatorio<T extends { valor_custo: number | null; valor_venda: number | null; total_relatorio_custo?: number | null; total_relatorio_venda?: number | null }>(f: T): T {
+  return { ...f, valor_custo: f.total_relatorio_custo ?? f.valor_custo, valor_venda: f.total_relatorio_venda ?? f.valor_venda };
+}
+
 /** Sinais de que a foto não traz o total do relatório (proteção imediata, 23/12/2026): o mesmo relatório lido em
  *  partes separadas na mesma data (totais muito diferentes entre si) ou um total que despencou desde a foto anterior. */
 export function suspeitaDaFoto(atual: FotoComPartes, daLoja: FotoComPartes[]): string | null {

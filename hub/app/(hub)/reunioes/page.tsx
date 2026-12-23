@@ -21,7 +21,13 @@ export default function Reunioes() {
     async () => (await supabaseBrowser().from("reunioes").select("*").eq("portal_id", portal.id).order("data", { ascending: false })).data ?? [],
     [portal.id],
   );
-  if (!data) return <Carregando />;
+  // Os combinados de cada reunião: a mesma linha do combinado (loja_combinados), ligada à reunião de origem.
+  const { dados: comb } = useDados(async () => ((await supabaseBrowser().from("loja_combinados").select("id, texto, quem, prazo, status, vinculo_id")
+    .eq("portal_id", portal.id).eq("vinculo_origem", "reuniao").in("status", ["aberto", "feito", "cancelado"]).order("prazo", { ascending: true })).data ?? []) as { id: string; texto: string; quem: string; prazo: string | null; status: string; vinculo_id: string }[], [portal.id]);
+  if (!data || !comb) return <Carregando />;
+  const STATUS_COMB: Record<string, [string, string]> = { aberto: ["em aberto", "andamento"], feito: ["feito", "feito"], cancelado: ["cancelado", "espera"] };
+  // A loja vê os combinados dela; a equipe vê também os da equipe.
+  const combinadosDa = (id: string) => comb.filter((c) => c.vinculo_id === id && (equipe || c.quem === "loja"));
 
   // Próximas: as que ainda vão acontecer (ou estão acontecendo), sem as desmarcadas, da mais perto para a mais longe.
   // Histórico: as que já passaram (com o resumo quando a equipe libera) e as desmarcadas.
@@ -74,6 +80,17 @@ export default function Reunioes() {
                     {r.ata
                       ? <details className="mt"><summary style={{ cursor: "pointer" }}>Ver o resumo</summary><div style={{ whiteSpace: "pre-wrap", fontSize: "var(--fs-texto-p)", marginTop: 6 }}>{r.ata}</div></details>
                       : r.selecionar !== "Adiado" && <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>O resumo aparece aqui assim que a equipe publicar.</div>}
+                    {combinadosDa(r.id).length > 0 && (
+                      <div className="mt" data-combinados-da-reuniao>
+                        <small className="mudo">Combinados desta reunião</small>
+                        {combinadosDa(r.id).map((c) => (
+                          <div key={c.id} style={{ fontSize: "var(--fs-apoio)", marginTop: 4 }}>
+                            <span className={`selo ${STATUS_COMB[c.status]?.[1] ?? "espera"}`}>{STATUS_COMB[c.status]?.[0] ?? c.status}</span> {c.texto}
+                            <span className="mudo">{c.quem === "loja" ? " · com a loja" : " · com a equipe"}{c.prazo ? ` · até ${c.prazo.slice(8)}/${c.prazo.slice(5, 7)}` : ""}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     {/* A equipe revisa o rascunho e libera aqui mesmo (a loja só vê o resumo liberado). */}
                     {equipe && r.selecionar !== "Adiado" && (
                       <details className="mt" open={!r.ata}>

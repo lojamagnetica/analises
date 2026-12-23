@@ -5,6 +5,7 @@
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 import { linkWhatsapp } from "@/lib/leads";
+import { buscarCampanhaAtiva } from "@/lib/campanha";
 
 export type TipoBloco = "whatsapp" | "destaque" | "acao" | "local" | "link" | "texto" | "faq";
 export type Bloco = {
@@ -18,8 +19,20 @@ export type AcaoBio = { titulo: string; resumo: string | null; oferta: string | 
 export type PaginaBio = {
   id?: string; portal_id: string; slug: string; perfil: PerfilBio; blocos: Bloco[]; aparencia: AparenciaBio; publicada: boolean; publicada_em?: string | null;
 };
+/** A marca da loja (kit, fonte única): as cores dos papéis e a logo principal. */
+export type MarcaBio = { cores?: Partial<Record<"fundo" | "apoio" | "destaque" | "texto", string>> | null; logo?: string | null } | null;
 /** O que a página pública recebe. */
-export type BioPublica = Pick<PaginaBio, "slug" | "perfil" | "blocos" | "aparencia"> & { acao: AcaoBio };
+export type BioPublica = Pick<PaginaBio, "slug" | "perfil" | "blocos" | "aparencia"> & { acao: AcaoBio; marca?: MarcaBio };
+
+const claro = (hex: string) => { const h = hex.replace("#", ""); if (h.length !== 6) return true; const n = parseInt(h, 16); return (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 > 0.6; };
+/** O modelo da Bio é só o desenho; as cores vêm do kit da marca (sem kit, as cores do próprio modelo). */
+export function modeloComMarca(m: Modelo, marca: MarcaBio | undefined): Modelo {
+  const c = marca?.cores;
+  if (!c?.fundo || !c?.texto || !c?.destaque) return m;
+  const apoio = c.apoio || c.fundo;
+  return { ...m, fundo: c.fundo, texto: c.texto, suave: c.texto, botao: m.elegante ? "transparent" : apoio, botaoTexto: claro(apoio) ? c.texto : c.fundo,
+    principal: c.destaque, principalTexto: claro(c.destaque) ? c.texto : c.fundo, dourado: c.destaque };
+}
 
 export type Modelo = { id: string; nome: string; fundo: string; texto: string; suave: string; botao: string; botaoTexto: string; principal: string; principalTexto: string; elegante?: boolean; dourado?: string };
 export const MODELOS: Modelo[] = [
@@ -97,25 +110,22 @@ export function paginaInicial(portalId: string, d: { loja: string; instagram: st
 
 export async function buscarBio(portalId: string) {
   const sbc = sb();
-  const [{ data: pagina }, acao] = await Promise.all([
+  const [{ data: pagina }, acao, { data: kit }] = await Promise.all([
     sbc.from("bio_paginas").select("*").eq("portal_id", portalId).maybeSingle(),
     acaoAtiva(portalId),
+    sbc.from("loja_marca_kit").select("identidade").eq("portal_id", portalId).maybeSingle(),
   ]);
+  const id = (kit?.identidade ?? null) as { cores?: Record<string, string> | null; logo_img?: string } | null;
+  const marca: MarcaBio = id ? { cores: (id.cores ?? null) as NonNullable<MarcaBio>["cores"], logo: id.logo_img ?? null } : null;
   const p = (pagina ?? null) as PaginaBio | null;
   const { data: cliques } = p?.id ? await sbc.from("bio_cliques").select("bloco, total").eq("pagina_id", p.id) : { data: [] };
-  return { pagina: p, acao, cliques: Object.fromEntries((cliques ?? []).map((c) => [c.bloco as string, Number(c.total) || 0])) as Record<string, number> };
+  return { pagina: p, acao, marca, cliques: Object.fromEntries((cliques ?? []).map((c) => [c.bloco as string, Number(c.total) || 0])) as Record<string, number> };
 }
 
-/** A ação que a loja ativou em Vendas › Ações do Mês e que está valendo hoje (a mesma regra do bio_publica). */
+/** A "Ação do mês" da Bio é a Campanha do mês em foco hoje (status único, campanhaNoFoco; a mesma regra do bio_publica). */
 export async function acaoAtiva(portalId: string): Promise<AcaoBio> {
-  const { data: la } = await sb().from("loja_acoes").select("acao_id, concluida").eq("portal_id", portalId);
-  const ids = (la ?? []).filter((x) => !x.concluida).map((x) => x.acao_id as string);
-  if (!ids.length) return null;
-  const h = hoje();
-  const { data } = await sb().from("acoes").select("titulo, resumo, oferta, inicio, fim, venda_inicio, data_acao, publicada").in("id", ids);
-  const a = (data ?? []).filter((x) => x.publicada && x.inicio <= h && x.fim >= h)
-    .sort((x, y) => String(x.venda_inicio ?? x.data_acao).localeCompare(String(y.venda_inicio ?? y.data_acao)))[0];
-  return a ? { titulo: a.titulo, resumo: a.resumo, oferta: a.oferta, fim: a.fim } : null;
+  const c = await buscarCampanhaAtiva(portalId, hoje()).catch(() => null);
+  return c ? { titulo: c.nome, resumo: c.chamada || null, oferta: null, fim: c.fim } : null;
 }
 
 export async function salvarBio(p: PaginaBio) {

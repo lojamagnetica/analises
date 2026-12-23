@@ -1,11 +1,14 @@
 "use client";
 
 import { Icone } from "@/components/Icone";
-import { linkDoBloco, modeloDe, raioDe, type AcaoBio, type BioPublica, type Bloco } from "@/lib/bio";
+import { linkDoBloco, modeloComMarca, modeloDe, raioDe, type AcaoBio, type BioPublica, type Bloco } from "@/lib/bio";
 
 /** A página do Link da Bio. É a mesma na prévia do editor e na página pública. */
 export function BioPagina({ p, aoClicar, previa }: { p: BioPublica; aoClicar?: (bloco: string) => void; previa?: boolean }) {
-  const m = modeloDe(p.aparencia?.modelo);
+  // O modelo é o desenho da página; as cores e a logo vêm do kit da marca da loja (fonte única).
+  const m = modeloComMarca(modeloDe(p.aparencia?.modelo), p.marca);
+  // eslint-disable-next-line @next/next/no-img-element
+  const logo = p.marca?.logo ? <img src={p.marca.logo} alt="" data-logo-da-marca style={{ maxHeight: 56, maxWidth: 200, objectFit: "contain", display: "block", margin: "0 auto 12px" }} /> : null;
   const raio = raioDe(p.aparencia?.botao);
   const botao = (principal: boolean): React.CSSProperties => ({
     display: "flex", alignItems: "center", justifyContent: "center", gap: 8, width: "100%", padding: principal ? "15px 18px" : "13px 18px",
@@ -39,6 +42,7 @@ export function BioPagina({ p, aoClicar, previa }: { p: BioPublica; aoClicar?: (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={p.perfil.foto} alt="" style={{ width: 104, height: 104, borderRadius: "50%", objectFit: "cover", display: "block", margin: "0 auto 18px" }} />
             )}
+            {logo}
             <div style={{ fontSize: "var(--fs-texto)", letterSpacing: ".34em", textTransform: "uppercase", fontWeight: 400 }}>{p.perfil?.nome}</div>
             {p.perfil?.frase && <p style={{ margin: "12px 0 0", fontSize: "var(--fs-apoio)", fontWeight: 300, letterSpacing: ".03em", color: m.texto }}>{p.perfil.frase}</p>}
             <div style={{ width: 40, borderTop: `1px solid ${ouro}`, margin: "22px auto 4px" }} />
@@ -88,6 +92,7 @@ export function BioPagina({ p, aoClicar, previa }: { p: BioPublica; aoClicar?: (
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {p.perfil?.foto ? <img src={p.perfil.foto} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (p.perfil?.nome || "?").trim().charAt(0).toUpperCase()}
           </div>
+          {logo}
           <div style={{ fontSize: "var(--fs-secao)", fontWeight: 700, color: m.texto }}>{p.perfil?.nome}</div>
           {p.perfil?.arroba && <div style={{ color: m.suave, fontSize: "var(--fs-texto-p)" }}>@{p.perfil.arroba}</div>}
           {p.perfil?.frase && <p style={{ margin: "8px 0 0", fontSize: "var(--fs-texto)", color: m.texto }}>{p.perfil.frase}</p>}

@@ -5,6 +5,7 @@
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
+import { corrigir } from "@/lib/ajustar";
 
 export type Quem = "loja" | "claudia" | "camilla" | "sistema";
 
@@ -42,19 +43,15 @@ export function faltaNoCombinado(c: { quem: string; impacta?: boolean | null; ex
 }
 
 /** Refazer: novo prazo, com o antigo guardado no histórico. Sai da pauta da próxima reunião. */
-export async function refazerCombinado(c: Combinado, prazo: string, por: string) {
-  const h: Historico = { em: new Date().toISOString(), por, acao: "refeito", prazo_antes: c.prazo, prazo_novo: prazo };
-  const { data, error } = await sb().from("loja_combinados").update({ prazo, historico: [...(c.historico ?? []), h] }).eq("id", c.id).select("id");
-  if (error) throw new Error(error.message);
-  if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
+// Toda mudança passa pelo registro (combinado_corrigir): quem, quando, de/para, motivo e prazo antes e depois.
+export async function refazerCombinado(c: Combinado, prazo: string, _por?: string) {
+  if (!prazo) throw new Error("Escolha o novo prazo.");
+  await corrigir(c.id, "reagendar", "", prazo);
 }
 /** Cancelar: só com o motivo escrito, que fica no histórico. Nada é cancelado sozinho. */
-export async function cancelarCombinado(c: Combinado, motivo: string, por: string) {
+export async function cancelarCombinado(c: Combinado, motivo: string, _por?: string) {
   if (!motivo.trim()) throw new Error("Escreva o motivo do cancelamento.");
-  const h: Historico = { em: new Date().toISOString(), por, acao: "cancelado", motivo: motivo.trim(), prazo_antes: c.prazo };
-  const { data, error } = await sb().from("loja_combinados").update({ status: "cancelado", historico: [...(c.historico ?? []), h] }).eq("id", c.id).select("id");
-  if (error) throw new Error(error.message);
-  if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
+  await corrigir(c.id, "cancelar", motivo.trim());
 }
 
 const sb = () => supabaseBrowser();
@@ -82,7 +79,8 @@ export const SUGESTOES: { texto: string; prazo: () => string }[] = [
 ];
 
 export async function buscarCombinados(portalId: string): Promise<Combinado[]> {
-  const { data } = await sb().from("loja_combinados").select("*").eq("portal_id", portalId).order("status", { ascending: true }).order("prazo", { ascending: true });
+  // O excluído fica guardado (com o registro), mas sai de todas as listas.
+  const { data } = await sb().from("loja_combinados").select("*").eq("portal_id", portalId).neq("status", "excluido").order("status", { ascending: true }).order("prazo", { ascending: true });
   return (data ?? []) as Combinado[];
 }
 
@@ -102,7 +100,10 @@ export async function liberarAcompanhamento(portalId: string, itens: NovoCombina
 export const marcarCombinado = (id: string, feito: boolean) => sb().rpc("combinado_marcar", { p_id: id, p_feito: feito });
 /** A pergunta de todo combinado da loja: vira o resultado (a CS acompanha) ou é rotina (o Hub lembra a loja)? */
 export const marcarImpacto = (id: string, impacta: boolean) => sb().from("loja_combinados").update({ impacta }).eq("id", id).select("id");
-export const excluirCombinado = (id: string) => sb().from("loja_combinados").delete().eq("id", id);
+/** Excluir vira o status "excluído" pelo registro: nada se apaga e a linha guarda quem, quando e o porquê. */
+export const excluirCombinado = async (id: string, motivo = ""): Promise<{ error: { message: string } | null }> => {
+  try { await corrigir(id, "excluir", motivo); return { error: null }; } catch (e) { return { error: { message: (e as Error).message } }; }
+};
 
 /** Quem acompanha a loja (a CS): nome e, se cadastrado, o WhatsApp. */
 export async function buscarCs(): Promise<{ nome: string; whatsapp: string | null }> {

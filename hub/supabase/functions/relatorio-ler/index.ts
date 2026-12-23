@@ -344,7 +344,7 @@ async function processar_(admin: SupabaseClient, caminho: string, reler: boolean
         // (duas partes lidas ao mesmo tempo não perdem a soma uma da outra). O rodapé (última página) fica guardado.
         const rodape = porCodigo?.e.total_da_planilha ?? null;
         const { data: id, error: erroSoma } = await admin.rpc("estoque_parte_somar", {
-          p_portal: cx.portal, p_loja: loja, p_data: dataFoto, p_inteiro: inteiro, p_custo: custo, p_venda: venda, p_pecas: pecas,
+          p_portal: cx.portal, p_loja: loja, p_data: dataFoto, p_inteiro: inteiro, p_parte: caminho, p_custo: custo, p_venda: venda, p_pecas: pecas,
           p_produtos: e.produtos.length, p_lido_por: porCodigo ? "codigo" : "modelo", p_rodape_custo: rodape?.custo ?? null, p_rodape_venda: rodape?.venda ?? null,
         });
         if (erroSoma) throw new Error(`soma da parte: ${erroSoma.message}`);
@@ -355,7 +355,7 @@ async function processar_(admin: SupabaseClient, caminho: string, reler: boolean
       }
       if (foto) {
         // Lido por código: a lista inteira entra (é o que dá a análise completa); pelo modelo, até 600.
-        const rows = e.produtos.slice(0, porCodigo ? e.produtos.length : MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto!.id, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null, marca: p.marca?.trim() || null, categoria: p.categoria?.trim() || null }));
+        const rows = e.produtos.slice(0, porCodigo ? e.produtos.length : MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto!.id, parte: inteiro !== caminho ? caminho : null, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null, marca: p.marca?.trim() || null, categoria: p.categoria?.trim() || null }));
         for (let i = 0; i < rows.length; i += 500) await admin.from("loja_estoque_posicao").insert(rows.slice(i, i + 500));
         linhas = rows.length || 1;
         // Arquivo inteiro com a lista incompleta (o leitor não trouxe todas as linhas): pede a leitura total em partes.

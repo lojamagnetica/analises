@@ -1,0 +1,115 @@
+// Teste de tela (plano aprovado pela Camilla em 23/12/2026): o Montador no formato Canva.
+// Loja: atalhos por segmento + Datas comemorativas + Avisos; dentro do segmento, Modelos do mês (sem a referência ao post
+// original), Coleções (capa + carrosséis dentro) e Imagem única (sem as peças de carrossel aprovado). O carrossel abre
+// como unidade (telas em ordem, baixar e salvar com data juntas). Carrossel em revisão não aparece para a loja.
+// Datas: uma pasta por data. Equipe: a fila de carrosséis recompostos com a sequência e o Aprovar.
+// Rode com o site servido: node testes/montador-indice.mjs [porta]
+import { createRequire } from "node:module";
+import { conteudoLiberado, lojaBase, simular } from "./simulado.mjs";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
+const falhas = [];
+const ok = (c, msg) => { if (!c) { falhas.push(msg); console.log("✗", msg); } else console.log("✓", msg); };
+const fuso = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date(t));
+const amanha = fuso(Date.now() + 86400000);
+const browser = await chromium.launch();
+
+const html = (cor) => `<div style="width:1080px;height:1350px;background:${cor}"><h1 data-campo="t1">Título</h1></div>`;
+const design = (id, nome, colecao, segmento, ordem, extra = {}) => ({
+  id, segmento, colecao, nome, grupo: colecao, ordem, largura: 1080, altura: 1350,
+  campos: [{ chave: "t1", rotulo: "Título", tipo: "texto", valor: "Título" }], liberado: true, categoria: null, objetivo: "desejo",
+  capa: null, origem: "canva", situacao: "aprovado", motivo: null, original: null, html: html("#fca"), ...extra,
+});
+const slide = (tit) => ({ tipo: "capa", kic: "", tit, pre: "", dica: tit });
+const data = (id, nome, ordem) => ({ id, data_comemorativa: "Dia das Mães", segmento: "Todos", ordem, nome, descricao: nome, referencia_url: "https://exemplo/ref", referencia_perfil: "perfil", curtidas: null, comentarios: null, slides: [slide(nome)], liberado: true });
+const car = (id, nome, colecao, pecas, situacao = "aprovado", fonte = "design") => ({ id, nome, colecao, fonte, pecas, situacao, motivo: null, ordem: 1, revisado_por: null, revisado_em: null });
+function tabelas() {
+  const l = lojaBase();
+  const P = l.portal;
+  Object.assign(l.tabelas.portais[0], { segmentos: ["feminino"], segmento_capa: "feminino" });
+  Object.assign(l.tabelas.portal_entrada[0], { concluida_em: "2026-12-23T12:00:00Z", historico: [] });
+  return { P, t: { ...l.tabelas, ...conteudoLiberado(P),
+    loja_marca_kit: [{ portal_id: P, identidade: { cores: { fundo: "#F7F2EA", apoio: "#E8DCCB", destaque: "#A8743F", texto: "#3A2A20" } } }],
+    loja_montadores: [], loja_posts: [], plano_mensal_itens: [], datas_comerciais: [], loja_acoes: [],
+    modelos_design: [
+      design("c1", "Capa da coleção", "Coleção Teste", "Multimarca feminina", 1), design("c2", "Look do dia", "Coleção Teste", "Multimarca feminina", 2),
+      design("c3", "Depoimento", "Coleção Teste", "Multimarca feminina", 3), design("c4", "Frase solta", "Coleção Teste", "Multimarca feminina", 4),
+      design("c5", "Peça com preço", "Coleção Teste", "Multimarca feminina", 5), design("c6", "Peça nova", "Coleção Teste", "Multimarca feminina", 6),
+      design("n1", "Feliz Natal teste", "Fim de ano", "Todos os nichos", 1),
+    ],
+    modelos_carrossel: [car("k1", "Carrossel aprovado", "Coleção Teste", ["c1", "c2", "c3"]), car("k2", "Carrossel em revisão", "Coleção Teste", ["c5", "c6"], "revisar"),
+      car("k3", "Homenagem teste", "Dia das Mães", ["m1", "m2"], "aprovado", "data")],
+    modelos_datas: [data("m1", "Capa lisa", 1), data("m2", "Notas do celular", 2), data("m3", "Oferta com botão", 3)],
+    modelos_mes: [{ id: "mm1", mes: "2026-12", segmento: "Multimarca feminina", ordem: 1, nome: "Coleção nova em poucas fotos", descricao: null, referencia_url: "https://exemplo/ref", referencia_perfil: "perfil", referencia_data: null, curtidas: null, comentarios: null, slides: [slide("Capa"), slide("Look 1"), slide("Look 2")], liberado: true }],
+  } };
+}
+const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
+
+// Loja
+{
+  const { t } = tabelas();
+  const page = await browser.newPage({ viewport: { width: 1300, height: 2600 } });
+  page.on("pageerror", (e) => console.log("erro na página:", e.message));
+  const banco = await simular(page, { tabelas: t, rpc });
+  await page.goto(`${BASE}/conteudo/montador/`);
+  const indice = page.locator("[data-indice-montador]");
+  await indice.waitFor({ timeout: 20000 });
+  await page.locator("[data-colecoes]").waitFor({ timeout: 20000 });
+  const abas = await indice.getByRole("tab").allInnerTexts();
+  ok(abas.some((a) => /Feminino/.test(a)) && abas.some((a) => /Datas comemorativas/.test(a)) && !abas.some((a) => /Masculino/.test(a)), `atalhos do segmento da loja e Datas (${abas.join(" · ")})`);
+  ok(await indice.getByRole("link", { name: /Avisos da loja/ }).count() === 1, "atalho Avisos da loja");
+  const txt = await indice.innerText();
+  ok(/Modelos do mês · dezembro de 2026/.test(txt) && /Coleção nova em poucas fotos/.test(txt), "Modelos do mês dentro do atalho do segmento");
+  ok(!/Referência/.test(await page.locator("main").innerText()), "a loja não vê a referência ao post original");
+  // Imagem única: sem as peças do carrossel aprovado; as do carrossel em revisão continuam soltas.
+  const unicas = await indice.locator("[data-segmento] > .capas .capa-nome, [data-segmento] .capas:last-of-type .capa-nome").allInnerTexts();
+  ok(unicas.includes("Frase solta") && !unicas.includes("Look do dia") && !unicas.includes("Capa da coleção"), `Imagem única sem as telas do carrossel aprovado (${unicas.join(", ")})`);
+  ok(!/Carrossel em revisão/.test(txt), "carrossel em revisão não aparece para a loja");
+  ok(!/Feliz Natal teste/.test(txt), "o modelo de Natal fica na pasta da data, não no segmento");
+  // Coleção: capa + carrosséis dentro; o carrossel abre como unidade.
+  await indice.getByRole("button", { name: "Abrir a coleção Coleção Teste" }).click();
+  await indice.getByRole("button", { name: "Abrir o carrossel Carrossel aprovado" }).click();
+  const unidade = page.locator("[data-carrossel-unidade]");
+  await unidade.waitFor({ timeout: 20000 });
+  const telas = await unidade.getByRole("tab").allInnerTexts();
+  ok(telas.length === 3 && /Capa/.test(telas[0]), `o carrossel abre inteiro, com as telas em ordem (${telas.join(" · ")})`);
+  ok(await unidade.getByRole("button", { name: "Baixar o carrossel (3 imagens)" }).count() === 1, "baixar o carrossel inteiro");
+  await unidade.locator("input[type=date]").fill(amanha);
+  await unidade.getByRole("button", { name: "Salvar o carrossel com data" }).click();
+  await unidade.getByText(/já está no Conteúdo da semana/).waitFor({ timeout: 30000 }).catch(() => null);
+  const post = banco.tabelas.loja_posts[0];
+  ok(post && post.formato === "Carrossel" && (post.imagens ?? []).length === 3 && post.status === "Programado", `com data, as 3 telas entram juntas num post Programado (${post ? `${post.formato}, ${(post.imagens ?? []).length} imagens` : "sem post"})`);
+  // Datas: uma pasta por data; a de Mães com o carrossel e as soltas.
+  await indice.getByRole("tab", { name: /Datas comemorativas/ }).click();
+  const pastas = await page.locator("[data-datas] .capa-nome").allInnerTexts();
+  ok(pastas.includes("Dia das Mães") && pastas.includes("Natal e Ano Novo") && pastas.indexOf("Dia das Mães") < pastas.indexOf("Natal e Ano Novo"), `uma pasta por data, na ordem do ano (${pastas.join(", ")})`);
+  await page.getByRole("button", { name: "Abrir a pasta Dia das Mães" }).click();
+  const dt = await page.locator("[data-datas]").innerText();
+  ok(/Homenagem teste/.test(dt) && /Oferta com botão/.test(dt) && !/Notas do celular\n/.test(dt.split("Imagem única")[1] ?? ""), "na pasta da data: o carrossel e, à parte, as soltas que não estão nele");
+  await page.close();
+}
+
+// Equipe: a fila de carrosséis recompostos, com a sequência e o Aprovar.
+{
+  const { t } = tabelas();
+  t.perfis.push({ id: "u-eq", nome: "Camilla Teste", email: "e@e.com", papel: "equipe", portal_id: null, aprova: true, monta: true, foto: null });
+  const page = await browser.newPage({ viewport: { width: 1300, height: 2400 } });
+  page.on("pageerror", (e) => console.log("erro na página:", e.message));
+  const banco = await simular(page, { tabelas: t, rpc, usuario: { id: "u-eq", email: "e@e.com" } });
+  await page.goto(`${BASE}/equipe/modelos/`);
+  await page.getByRole("button", { name: /Carrosséis recompostos para revisar · 1/ }).click({ timeout: 20000 });
+  const cartao = page.locator("[data-carrossel=k2]");
+  await cartao.waitFor({ timeout: 10000 });
+  ok(await cartao.locator("[data-tela]").count() === 2 && /1 · Capa/.test(await cartao.innerText()), "a sequência proposta aparece tela por tela");
+  await cartao.getByRole("button", { name: "Tela 1 para depois" }).click();
+  await page.waitForTimeout(500);
+  ok(JSON.stringify(banco.tabelas.modelos_carrossel.find((c) => c.id === "k2").pecas) === JSON.stringify(["c6", "c5"]), "reordenar grava a sequência");
+  await cartao.getByRole("button", { name: "Aprovar o carrossel" }).click();
+  await page.waitForTimeout(500);
+  ok(banco.tabelas.modelos_carrossel.find((c) => c.id === "k2").situacao === "aprovado", "Aprovar libera o carrossel para as lojas");
+  await page.close();
+}
+
+await browser.close();
+if (falhas.length) { console.log(`\n${falhas.length} falha(s)`); process.exit(1); }
+console.log("montador-indice: tudo certo");

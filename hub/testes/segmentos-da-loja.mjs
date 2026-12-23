@@ -2,7 +2,7 @@
 // na lista e UM principal, que define a foto do topo do Início. Os outros valem para o Montador (biblioteca e Modelos do mês).
 // 1) A equipe marca Feminino + Masculino + Acessórios no Editar portal, salva e recarrega: os 3 continuam marcados.
 // 2) O topo do Início continua com a foto oficial de Moda feminina (o principal).
-// 3) O Montador abre em "Os seus segmentos" com os modelos de feminino, masculino e acessórios (e não os de calçados).
+// 3) O Montador tem um atalho para cada segmento da loja (feminino, masculino, acessórios; não calçados), cada um com os seus modelos.
 // 4) Loja com um segmento só: o Montador mostra só o dela, como antes.
 // Rode com o site servido: node testes/segmentos-da-loja.mjs [porta]
 import { createRequire } from "node:module";
@@ -72,14 +72,20 @@ const nomes = async (page) => page.locator(".capa-modelo .capa-nome").allInnerTe
   const estilo = await page.locator(".heroi").first().getAttribute("style");
   ok(/segmentos\/feminino\.jpg/.test(estilo ?? ""), "o topo do Início continua com a foto oficial de Moda feminina (principal)");
   await page.goto(`${BASE}/conteudo/montador/`);
-  await page.getByRole("tab", { name: /Os seus segmentos/ }).waitFor({ timeout: 20000 });
-  await page.locator(".capa-modelo").first().waitFor({ timeout: 20000 });
-  const n = await nomes(page);
-  ok(["Look feminino", "Look masculino", "Bolsa da semana"].every((x) => n.includes(x)) && !n.includes("Sandália nova"), `Montador abre em "Os seus segmentos" com feminino, masculino e acessórios (${n.join(", ")})`);
-  const abas = await page.getByRole("tab").allInnerTexts();
-  ok(abas.some((a) => /Feminino/.test(a)) && abas.some((a) => /Masculino/.test(a)) && abas.some((a) => /Acessórios/.test(a)), "as pastas da loja aparecem como abas");
+  await page.locator("[data-indice-montador]").waitFor({ timeout: 20000 });
+  const abas = await page.locator("[data-indice-montador]").getByRole("tab").allInnerTexts();
+  ok(abas.some((a) => /Feminino/.test(a)) && abas.some((a) => /Masculino/.test(a)) && abas.some((a) => /Acessórios/.test(a)) && !abas.some((a) => /Calçados/.test(a)), `um atalho por segmento da loja (${abas.join(" · ")})`);
+  const vistos = [];
+  for (const [aba, nome] of [["Feminino", "Look feminino"], ["Masculino", "Look masculino"], ["Acessórios", "Bolsa da semana"]]) {
+    await page.locator("[data-indice-montador]").getByRole("tab", { name: new RegExp(aba) }).click();
+    await page.locator(".capa-modelo").first().waitFor({ timeout: 20000 });
+    const n = await nomes(page);
+    if (n.includes(nome) && !n.includes("Sandália nova")) vistos.push(aba);
+  }
+  ok(vistos.length === 3, `cada atalho mostra os modelos do seu segmento, sem os de calçados (${vistos.join(", ")})`);
+  await page.locator("[data-indice-montador]").getByRole("tab", { name: /Masculino/ }).click();
   const txt = await page.locator("main").innerText();
-  ok(/Mês feminino/.test(txt) && /Mês masculino/.test(txt) && !/Mês calçados/.test(txt), "Modelos do mês de feminino e masculino juntos, sem os de calçados");
+  ok(/Mês masculino/.test(txt) && !/Mês calçados/.test(txt), "Modelos do mês do masculino dentro do atalho Masculino, sem os de calçados");
   await page.close();
 }
 
@@ -92,7 +98,7 @@ const nomes = async (page) => page.locator(".capa-modelo .capa-nome").allInnerTe
   await page.locator(".capa-modelo").first().waitFor({ timeout: 20000 });
   const n = await nomes(page);
   ok(n.includes("Look feminino") && !n.includes("Look masculino") && !n.includes("Bolsa da semana"), `loja de um segmento: só os modelos dele (${n.join(", ")})`);
-  ok((await page.getByRole("tab", { name: /Os seus segmentos/ }).count()) === 0, "loja de um segmento: sem a aba \"Os seus segmentos\"");
+  ok((await page.locator("[data-indice-montador]").getByRole("tab", { name: /Masculino|Acessórios/ }).count()) === 0, "loja de um segmento: só o atalho dele");
   const txt = await page.locator("main").innerText();
   ok(/Mês feminino/.test(txt) && !/Mês masculino/.test(txt), "loja de um segmento: Modelos do mês só do segmento dela");
   await page.close();

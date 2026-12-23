@@ -78,6 +78,12 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
             ? <p className="aviso" data-estoque-parcial style={{ margin: "6px 0" }}><b>Análise parcial:</b> estes são os valores que o Hub leu do relatório, mas {suspeita}. Não é o total do estoque: nenhuma orientação de compra sai daqui até a leitura completa.</p>
             : <div>{r.meses != null && <small className="frente-sub">Dá {meses(r.meses)} {r.meses >= 1.5 ? "meses" : "mês"} de venda</small>}</div>}
           <p className="frente-frase">Pela foto de {r.data?.split("-").reverse().join("/")}{(d.foto?.lojas.length ?? 0) > 1 ? ` (${d.foto!.lojas.map((x) => `${x.loja}: ${x.data.split("-").reverse().join("/")}`).join(" · ")})` : ""}.{varTxt(r.varCusto, r.varVenda)}</p>
+          {d.foto?.parciais?.length ? (
+            <p className="aviso" data-estoque-parcial-de-lado style={{ margin: "6px 0" }}>
+              <b>Análise parcial (não substitui o total):</b>{" "}
+              {d.foto.parciais.map((p) => `o relatório de ${p.data.split("-").reverse().join("/")}${p.loja ? ` (${p.loja})` : ""} trouxe só parte do estoque (${[p.pecas != null ? `${Number(p.pecas).toLocaleString("pt-BR")} peças` : "", doisPrecos(p.valor_custo != null ? Number(p.valor_custo) : null, p.valor_venda != null ? Number(p.valor_venda) : null, centavos)].filter(Boolean).join(" · ")})`).join("; ")}. Vale o relatório completo de {d.foto.data.split("-").reverse().join("/")}.
+            </p>
+          ) : null}
           {d.foto && (
             <p className="frente-frase" style={{ marginTop: 4 }}>
               Relatório de {d.foto.data.split("-").reverse().join("/")}:{" "}

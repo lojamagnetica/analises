@@ -1,6 +1,6 @@
 // Rode com: node --experimental-strip-types lib/numeros-calculo.test.ts
 import assert from "node:assert/strict";
-import { campeoes, estoqueVigente, fraseEmLeitura, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta } from "./numeros-calculo.ts";
+import { campeoes, estoqueVigente, fraseEmLeitura, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, parcialFrente } from "./numeros-calculo.ts";
 
 // Venda × meta: até ontem, com o ritmo pelos dias de loja (segunda a sábado).
 const v = vendaMeta([{ dia: "2026-12-01", faturamento: 1000 }, { dia: "2026-12-17", faturamento: 500 }, { dia: "2026-12-18", faturamento: 999 }], 30000, "2026-12-18");
@@ -67,3 +67,18 @@ console.log("numeros-calculo: ok");
   assert.equal(estoqueVigente([...todas, semValor], "A").fotos[0].valor_custo, 120);
 }
 console.log("estoque vigente: ok");
+
+// Adendo do Envio 2: relatório parcial mais novo não substitui o total (caso de controle no formato da Francis).
+{
+  const total = { id: "t", loja: null, data: "2026-10-05", valor_custo: 1381962.28, valor_venda: 2785137.7, pecas: 32548, completa: true };
+  const parte = { id: "p", loja: null, data: "2026-10-06", valor_custo: null, valor_venda: 1021157.25, pecas: 274, completa: true };
+  const v = estoqueVigente([parte, total]);
+  assert.equal(v.fotos[0].valor_custo, 1381962.28, "vale o relatório completo");
+  assert.equal(v.fotos[0].parciais?.[0].data, "2026-10-06", "o parcial fica de lado, com aviso");
+  assert.equal(resumoEstoque(v.fotos, null).custo, 1381962.28);
+  // Relatório novo do mesmo tamanho continua valendo (nada de esconder o novo).
+  const novo = { ...total, id: "n", data: "2026-10-20", valor_custo: 1300000, valor_venda: 2600000, pecas: 31000 };
+  assert.equal(estoqueVigente([novo, total]).fotos[0].valor_custo, 1300000);
+  assert.ok(parcialFrente(parte, total) && !parcialFrente(novo, total));
+  console.log("parcial não substitui o total: ok");
+}

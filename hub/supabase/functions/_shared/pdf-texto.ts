@@ -4,9 +4,12 @@ import { getDocumentProxy } from "npm:unpdf@1.9.1";
 
 export type LinhaPdf = { pagina: number; texto: string; partes: string[] };
 
-export async function linhasDoPdf(buf: Uint8Array, maxPaginas = 2000): Promise<LinhaPdf[]> {
+/** As linhas levam junto quantas páginas o PDF tem (paginas) e quantas foram lidas (lidas), para a nota dizer "X de Y". */
+export async function linhasDoPdf(buf: Uint8Array, maxPaginas = 2000): Promise<LinhaPdf[] & { paginas?: number; lidas?: number }> {
   const pdf = await getDocumentProxy(new Uint8Array(buf));
-  const linhas: LinhaPdf[] = [];
+  const linhas: LinhaPdf[] & { paginas?: number; lidas?: number } = [];
+  linhas.paginas = pdf.numPages;
+  linhas.lidas = Math.min(pdf.numPages, maxPaginas);
   for (let p = 1; p <= Math.min(pdf.numPages, maxPaginas); p++) {
     const page = await pdf.getPage(p);
     const tc = await page.getTextContent();

@@ -19,3 +19,12 @@ ok(e.total_da_planilha?.pecas === 4, "a linha TOTAL vira conferência, não prod
 ok(e.produtos[0].produto === "Vestido Midi" && e.produtos[0].categoria === "Vestidos" && e.produtos[0].ultima_entrada === "2026-11-10", "lista com categoria e data, maior valor parado primeiro");
 ok(/^20\d\d-\d\d-\d\d$/.test(e.produtos[1].ultima_entrada), "data em número do Excel vira data");
 console.log(notaDaExtracao(e, false));
+
+// Sistema que chama a venda de "Revenda total" (custo e revenda por linha, já multiplicados pela quantidade).
+{
+  const ls = [["ID", "SKU", "Nome", "Estoque", "Vendidos", "Custo total", "Revenda total"], [1, "a1", "Regata", 6, 52, 209.7, 419.4], [2, "a2", "Blusa", 3, 9, 135, 299.7]];
+  const c2 = acharCabecalho(ls)!;
+  const e2 = extrair("Worksheet", ls, c2.cabecalho, c2.mapa);
+  ok(c2.mapa.venda_total === 6 && c2.mapa.custo_total === 5 && c2.mapa.quantidade === 3, "reconhece \"Revenda total\" como preço de venda total");
+  ok(e2.pecas === 9 && e2.valor_custo === 344.7 && e2.valor_venda === 719.1, "soma custo e revenda totais por linha");
+}

@@ -49,7 +49,7 @@ assert.ok(f[1].frase.startsWith("2 de 3 no ritmo") && f[1].frase.includes("Lu"))
 assert.ok(f[2].frase.includes("Venceu") && f[2].frase.includes("6 clientes para o time chamar"));
 assert.ok(f[3].frase.includes("3 de 5") && f[3].frase.includes("Natal"));
 const sem = frentesDoDia({ ...ent, estoque: { ...ent.estoque, valor: null, semFonte: true }, clientes: { crediario: { semFonte: true, naoSeAplica: false, vencido: null, aReceber: null, emAtraso: null }, chamar: 0, ativar: "Mandar o crediário no sábado." }, conteudo: { planejados: 0, publicados: 0, campanha: null } });
-assert.equal(sem[0].cor, "apagada"); assert.ok(sem[0].frase.startsWith("Esta frente acende"));
+assert.equal(sem[0].cor, "apagada"); assert.ok(sem[0].frase.startsWith("Sem base: esta frente acende"));
 assert.equal(sem[2].cor, "apagada"); assert.ok(sem[2].frase.includes("crediário"));
 assert.equal(sem[3].cor, "apagada");
 assert.equal(frentesDoDia({ ...ent, pessoas: { solo: true, vendedoras: [] } })[1].cor, "apagada");
@@ -89,3 +89,33 @@ console.log("direcao-calculo: tudo certo");
 const comPlano: EstadoDia = { ...cheio, planoMes: [{ texto: "Feedback com a Ana", prazo: "2026-12-20", responsavel: "Isa" }, { texto: "Queima das peças paradas", prazo: "2026-12-15" }] };
 assert.deepEqual(filaDoDia(comPlano).map((a) => a.chave), ["caixa", "foco", "relatorio", "plano_mes", "meta", "chamar", "conteudo"]);
 assert.equal(filaDoDia(comPlano).find((a) => a.chave === "plano_mes")?.titulo, "Queima das peças paradas (e mais 1 do plano)");
+
+// Proteção do estoque (23/12/2026): leitura parcial nunca vira selo, meses de venda ou "siga comprando".
+{
+  const e = (x: Partial<typeof ent.estoque>) => frentesDoDia({ ...ent, estoque: { ...ent.estoque, ...x } })[0];
+  const pouco = e({ valor: 33900, meses: 0.1, parados: null });
+  assert.equal(pouco.cor, "apagada");
+  assert.ok(pouco.frase.startsWith("Análise parcial") && !/siga comprando/i.test(pouco.frase) && !/mês de venda\./.test(pouco.frase));
+  const partes = e({ valor: 27804, meses: 2, suspeita: "o relatório chegou em 81 partes, lidas como relatórios separados" });
+  assert.equal(partes.cor, "apagada");
+  assert.ok(/81 partes/.test(partes.frase) && !/Gire/.test(partes.frase));
+  const diverge = e({ valor: 4491, meses: 2, vendaRelatorio: 10069, declarado: 152117 });
+  assert.equal(diverge.cor, "apagada");
+  assert.ok(/Declarado pela loja/.test(diverge.frase) && /não batem/.test(diverge.frase));
+  const soDeclarado = e({ valor: 152117, meses: 3, daLoja: true });
+  assert.ok(soDeclarado.cor === "apagada" && /Sem base no relatório\. Declarado pela loja/.test(soDeclarado.frase));
+  // Relatório inteiro e coerente continua com cor e orientação.
+  assert.equal(e({ valor: 243131, meses: 2 }).cor, "verde");
+}
+// Foto suspeita: relatório em partes e total que despencou.
+{
+  const { suspeitaDaFoto } = await import("./numeros-calculo.ts");
+  const f = (id: string, data: string, v: number, arquivo: string) => ({ id, loja: null, data, valor_custo: v, valor_venda: null, pecas: 1, arquivo, completa: true });
+  const partes = [f("a", "2026-12-20", 27804, "x_parte115.pdf"), f("b", "2026-12-20", 1381962, "x_parte196.pdf"), f("c", "2026-12-20", 9000, "x_parte120.pdf")];
+  assert.ok(/3 partes/.test(suspeitaDaFoto(partes[0], partes) ?? ""));
+  const queda = [f("n", "2026-12-14", 4491, "b.csv"), f("o", "2026-12-08", 70613, "a.csv")];
+  assert.ok(/caiu 94%/.test(suspeitaDaFoto(queda[0], queda) ?? ""));
+  const dois = [f("s1", "2026-12-14", 218085, "a.pdf"), f("s2", "2026-12-14", 217767, "b.pdf")];
+  assert.equal(suspeitaDaFoto(dois[0], dois), null);
+}
+console.log("proteção do estoque: ok");

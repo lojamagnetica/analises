@@ -68,7 +68,7 @@ ok(await page.locator(".dd-mes .dd-c-barra").count() > 0 && await page.locator("
 // Ordem do Seu mês (23/12/2026): vendido até hoje, quanto falta, meta e %, e só depois o gráfico.
 {
   const mesTx = await page.locator(".dd-mes").innerText();
-  ok(/vendidos até hoje/.test(mesTx) && /% atingido/.test(mesTx), "Seu mês: vendido até hoje em destaque e a linha da meta com o %");
+  ok(/vendidos até hoje/.test(mesTx) && /Você está em \d+% da meta/.test(mesTx), "Seu mês: vendido até hoje em destaque e a frase única do ritmo com o %");
   const ordem = await page.locator(".dd-mes").evaluate((el) => { const v = el.querySelector("[data-vendido-mes]"), f = el.querySelector("figure"); return !!v && !!f && !!(v.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); });
   ok(ordem, "Seu mês: os números vêm antes do gráfico");
 }

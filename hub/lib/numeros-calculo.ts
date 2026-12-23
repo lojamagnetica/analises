@@ -86,10 +86,39 @@ export function resumoEstoque(fotos: FotoEstoque[], vendaMediaMes: number | null
   };
 }
 /** Foto de estoque com a leitura das partes (relatório grande entra em partes; ver migração 0310). */
-export type FotoComPartes = FotoEstoque & { id: string; loja: string | null; criado_em?: string | null; completa?: boolean | null; partes_total?: number | null; partes_lidas?: number | null; partes_falhas?: number | null };
+export type FotoComPartes = FotoEstoque & { id: string; loja: string | null; arquivo?: string | null; criado_em?: string | null; completa?: boolean | null; partes_total?: number | null; partes_lidas?: number | null; partes_falhas?: number | null };
 /** Relatório mais novo que ainda está sendo lido: não vira número, só o aviso "X de Y partes". */
 export type EstoqueEmLeitura = { loja: string; data: string; lidas: number; total: number; falhas: number };
-export type FotoVigente = FotoEstoque & { ids: string[]; lojas: { loja: string; data: string }[] };
+export type FotoVigente = FotoEstoque & { ids: string[]; lojas: { loja: string; data: string }[];
+  /** Leitura suspeita de parcial (o total do relatório pode não ter vindo inteiro): o motivo. Sem selo nem orientação. */
+  suspeita?: string | null };
+
+/** Sinais de que a foto não traz o total do relatório (proteção imediata, 23/12/2026): o mesmo relatório lido em
+ *  partes separadas na mesma data (totais muito diferentes entre si) ou um total que despencou desde a foto anterior. */
+export function suspeitaDaFoto(atual: FotoComPartes, daLoja: FotoComPartes[]): string | null {
+  const v = (f: FotoComPartes) => Number(f.valor_custo ?? f.valor_venda ?? 0);
+  const mesmaData = daLoja.filter((f) => f.data === atual.data && f.completa !== false && (f.valor_custo != null || f.valor_venda != null));
+  const arquivos = new Set(mesmaData.map((f) => f.arquivo ?? f.id));
+  if (arquivos.size > 2 || /_parte\d+/i.test(atual.arquivo ?? "")) {
+    const vs = mesmaData.map(v).filter((x) => x > 0);
+    if (vs.length > 2 || /_parte\d+/i.test(atual.arquivo ?? "")) return `o relatório chegou em ${arquivos.size} partes, lidas como relatórios separados`;
+  }
+  if (arquivos.size === 2) {
+    const vs = mesmaData.map(v).filter((x) => x > 0);
+    if (vs.length === 2 && Math.max(...vs) / Math.min(...vs) > 1.5) return "dois relatórios do mesmo dia com totais muito diferentes";
+  }
+  const anterior = daLoja.find((f) => f.data < atual.data && f.completa !== false && v(f) > 0);
+  if (anterior && v(atual) > 0 && v(atual) < v(anterior) * 0.4) return `o total caiu ${Math.round((1 - v(atual) / v(anterior)) * 100)}% desde a foto de ${anterior.data.split("-").reverse().join("/")}: a leitura pode ter ficado pela metade`;
+  return null;
+}
+
+/** Meses de estoque abaixo de 1 em loja de moda não é estoque enxuto: é sinal de total lido pela metade. */
+export const MESES_MINIMO_CONFIAVEL = 1;
+/** Valor declarado pela loja muito diferente do relatório: mostra os dois, sem orientação. */
+export function divergeDoDeclarado(relatorio: number | null, declarado: number | null) {
+  if (!relatorio || !declarado) return false;
+  return Math.max(relatorio, declarado) / Math.min(relatorio, declarado) > 1.5;
+}
 /** Estoque vigente: em cada loja, a foto COMPLETA mais recente (parcial nunca vira o número de cabeça).
  *  Com várias lojas e nenhuma escolhida, soma a última foto completa de cada uma; a data é a base mais antiga.
  *  Devolve [atual, anterior] (para a variação) e os relatórios mais novos ainda em leitura. */
@@ -111,14 +140,15 @@ export function estoqueVigente(todas: FotoComPartes[], loja = ""): { fotos: Foto
     const v = fs.map((f) => f[campo]).filter((x) => x != null);
     return v.length ? v.reduce((t: number, x) => t + Number(x), 0) : null;
   };
-  const juntar = (fs: FotoComPartes[]): FotoVigente => ({
+  const juntar = (fs: FotoComPartes[], comSuspeita = false): FotoVigente => ({
     data: fs.map((f) => f.data).sort()[0], valor_custo: soma(fs, "valor_custo"), valor_venda: soma(fs, "valor_venda"), pecas: soma(fs, "pecas"),
     ids: fs.map((f) => f.id), lojas: fs.map((f) => ({ loja: k(f), data: f.data })),
+    suspeita: comSuspeita ? fs.map((f) => { const m = suspeitaDaFoto(f, todas.filter((g) => k(g) === k(f)).sort((a, b) => b.data.localeCompare(a.data))); return m ? `${k(f) ? `${k(f)}: ` : ""}${m}` : null; }).filter(Boolean).join(" · ") || null : null,
   });
   const fotos: FotoVigente[] = [];
   const atuais = porLoja.map((x) => x.completas[0]).filter(Boolean);
   if (atuais.length) {
-    fotos.push(juntar(atuais));
+    fotos.push(juntar(atuais, true));
     // Variação só quando todas as lojas têm a foto anterior (senão a conta mistura lojas).
     const anteriores = porLoja.map((x) => x.completas[1]);
     if (porLoja.every((x) => x.completas[0]) && anteriores.every(Boolean)) fotos.push(juntar(anteriores as FotoComPartes[]));

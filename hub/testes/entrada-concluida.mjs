@@ -34,13 +34,14 @@ async function abrir(t, usuario) {
 const passosDaEntrada = async (page) => (await page.locator("main").innerText().catch(() => "")).includes("Assistir ao vídeo de boas-vindas");
 const comeceNoMenu = async (page) => (await page.getByText("COMECE AQUI").count()) > 0;
 
-// 1) Loja veterana sem concluir: o Início mostra os passos da entrada (o problema da Oliva).
+// 1) Loja veterana sem concluir (Diagnóstico já liberado): é loja atual, então cai no Início padrão, sem os passos da
+//    entrada (decisão da Camilla, 23/12/2026: a entrada é só de loja nova; testes/inicio-loja-atual.mjs).
 {
   const { page } = await abrir(veterana(false).tabelas);
   await page.goto(`${BASE}/inicio/`);
   await page.waitForTimeout(3000);
   // Áreas liberadas por estado: não cai mais no vídeo antes de os estados carregarem, mas os passos da entrada seguem no Início.
-  ok(!page.url().includes("/comece") && await passosDaEntrada(page), "veterana com a entrada aberta: não é desviada para o vídeo, e o Início ainda mostra os passos da entrada");
+  ok(!page.url().includes("/comece") && !(await passosDaEntrada(page)), "veterana com Diagnóstico liberado: não é desviada para o vídeo e o Início não mostra os passos da entrada");
   await page.close();
 }
 // 2) A equipe conclui pelo Editar portal; o vídeo continua "ainda não assistiu"; reabrir desfaz.

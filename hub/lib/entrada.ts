@@ -46,7 +46,9 @@ export function requisito(caminho: string): Requisito | null {
 
 /** Onboarding: enquanto o Diagnóstico não sai, a loja vê só a boas-vindas e as áreas onde manda arquivos e informações. */
 const ABERTAS_NO_ONBOARDING = [...LOJA_NA_MAO, "/envios", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/assistente", "/duvidas", "/personalizacao", "/pessoas/teste"];
-export const emOnboarding = (e: Entrada | null | undefined) => !!e && !e.livre && !e.diagnostico;
+/** Só loja nova na fase de entrada: a loja atual (entrada concluída pela equipe ou liberada) nunca está em onboarding,
+ *  com ou sem Diagnóstico liberado (decisão da Camilla, 23/12/2026). */
+export const emOnboarding = (e: Entrada | null | undefined) => !!e && !e.livre && !e.concluida && !e.diagnostico;
 export const abertaNoOnboarding = (caminho: string) => ABERTAS_NO_ONBOARDING.some((b) => casa(caminho, b));
 
 /** A página abre para esta loja agora? Junta o onboarding com as regras de cada área. */
@@ -58,8 +60,10 @@ export function podeAbrir(caminho: string, e: Entrada) {
 /** A página pode abrir? Equipe e lojas liberadas pela equipe veem tudo. */
 export function liberado(req: Requisito | null, e: Entrada) {
   if (!req || e.livre) return true;
-  if (req === "video") return e.video || e.concluida;
-  return (e.video || e.concluida) && e.diagnostico;
+  // Entrada concluída: nenhuma regra da entrada (vídeo, Diagnóstico) trava área; valem só os cadeados das áreas.
+  if (e.concluida) return true;
+  if (req === "video") return e.video;
+  return e.video && e.diagnostico;
 }
 
 /** A entrada da loja está fechada (a loja passou da entrada ou a equipe concluiu por ela). */

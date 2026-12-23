@@ -46,6 +46,7 @@ const design = { id: "d1", segmento: "Multimarca feminina", colecao: "Teste", no
   // Nomes dos símbolos.
   logos[1].nome = "Símbolo dourado"; logos[2].nome = "Símbolo claro";
   await page.goto(`${BASE}/conteudo/montador/`);
+  await page.locator("[data-secao=unica]").click({ timeout: 20000 });
   await page.getByRole("button", { name: "Abrir o modelo Peça com logo" }).waitFor({ timeout: 20000 });
   await page.getByRole("button", { name: "Abrir o modelo Peça com logo" }).click();
   await page.getByRole("group", { name: "Qual logo vai nesta peça" }).waitFor({ timeout: 20000 });

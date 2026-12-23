@@ -513,9 +513,10 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
   const [feito, setFeito] = useState<{ id: string; data: string } | null>(null);
   useEffect(() => {
     Promise.all([listarDesigns(!equipe), listarCarrosseis(equipe)])
-      .then(([l, c]) => { setLista(l.filter((d) => (d.situacao ?? "aprovado") === "aprovado")); setCarrosseis(c.filter((x) => x.situacao === "aprovado" || (equipe && x.situacao === "revisar"))); })
+      // Modelo exclusivo de outra loja não aparece (nem para a equipe vendo esta loja).
+      .then(([l, c]) => { setLista(l.filter((d) => (d.situacao ?? "aprovado") === "aprovado" && (!d.portal_id || d.portal_id === portalId))); setCarrosseis(c.filter((x) => x.situacao === "aprovado" || (equipe && x.situacao === "revisar"))); })
       .catch((e) => { setErro((e as Error).message); setLista([]); });
-  }, [equipe]);
+  }, [equipe, portalId]);
   const chave = kit ? "kit" : "hub";
   const preparar = async (d: Design) => guardarHtml(`bib:${d.id}:${chave}`, vestirHtml(await htmlDoModelo(comoModelo(d)), kit));
   const abrir = async (d: Design) => {

@@ -13,6 +13,8 @@ export type Design = {
   largura: number; altura: number; campos: Campo[]; liberado: boolean;
   /** Categoria de Avisos e datas (horarios, contratacao, datas, avisos). Vazio = design do Montador. */
   categoria?: string | null;
+  /** Modelo exclusivo de uma loja (migração 0344): só ela vê; sem, vale a pasta do segmento. */
+  portal_id?: string | null;
   /** Biblioteca: objetivo (vender, desejo, prova, novidade), capa (imagem do design original), origem (canva ou print),
    *  situação (revisar, aprovado, devolvido, nao_reproduzivel), motivo e o original enviado pela equipe. */
   objetivo?: string | null; capa?: string | null; origem?: string; situacao?: string; motivo?: string | null; original?: string | null;
@@ -21,7 +23,7 @@ export type Design = {
   /** Logo inicial quando a loja abre o modelo ("" como no modelo, "sem", ou um canto) e outros segmentos em que ele aparece. */
   logo_preset?: string | null; segmentos_extra?: string[] | null;
 };
-const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,logo_preset,segmentos_extra";
+const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,logo_preset,segmentos_extra,portal_id";
 
 export async function listarDesigns(soLiberados = false): Promise<Design[]> {
   let q = sb().from("modelos_design").select(COLUNAS).order("segmento").order("colecao").order("ordem");

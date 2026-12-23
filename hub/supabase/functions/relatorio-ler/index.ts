@@ -425,6 +425,13 @@ Deno.serve(async (req) => {
       const ls = await linhasDoPdf(new Uint8Array(await arq.arrayBuffer()), Number(b?.paginas ?? 2));
       return json({ linhas: ls.slice(0, 80).map((l) => `${l.pagina}| ${l.partes.join(" ¦ ")}`), fim: ls.slice(-25).map((l) => `${l.pagina}| ${l.partes.join(" ¦ ")}`) });
     }
+    // Ver as primeiras linhas de cada aba (cabeçalho), sem modelo e sem gravar: para reconhecer coluna nova.
+    if (b?.ver_cabecalho) {
+      const { data: arq } = await admin.storage.from(BALDE).download(caminho);
+      if (!arq) return json({ erro: "o arquivo não abriu" });
+      const wb = XLSX.read(new Uint8Array(await arq.arrayBuffer()), { type: "array", cellDates: false });
+      return json(wb.SheetNames.map((nome) => ({ nome, linhas: (XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: "" }) as unknown[][]).slice(0, 4) })));
+    }
     if (b?.simular) {
       const r = await comLoja(caminho.split("/")[0], () => (/\.pdf$/i.test(caminho) ? estoqueDoPdf(admin, caminho) : estoqueDaPlanilha(admin, caminho)));
       if (!r) return json({ erro: "o script não achou as colunas de estoque nesta planilha" });

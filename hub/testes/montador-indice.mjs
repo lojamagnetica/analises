@@ -37,7 +37,7 @@ function tabelas() {
       design("c5", "Peça com preço", "Coleção Teste", "Multimarca feminina", 5), design("c6", "Peça nova", "Coleção Teste", "Multimarca feminina", 6),
       design("n1", "Feliz Natal teste", "Fim de ano", "Todos os nichos", 1),
     ],
-    modelos_carrossel: [car("k1", "Carrossel aprovado", "Coleção Teste", ["c1", "c2", "c3"]), car("k2", "Carrossel em revisão", "Coleção Teste", ["c5", "c6"], "revisar"),
+    modelos_carrossel: [{ ...car("k1", "Carrossel aprovado", "Coleção Teste", ["c1", "c2", "c3"]), textos: { c1: { t1: "Texto do carrossel" } } }, car("k2", "Carrossel em revisão", "Coleção Teste", ["c5", "c6"], "revisar"),
       car("k3", "Homenagem teste", "Dia das Mães", ["m1", "m2"], "aprovado", "data")],
     modelos_datas: [data("m1", "Capa lisa", 1), data("m2", "Notas do celular", 2), data("m3", "Oferta com botão", 3)],
     modelos_mes: [{ id: "mm1", mes: "2026-12", segmento: "Multimarca feminina", ordem: 1, nome: "Coleção nova em poucas fotos", descricao: null, referencia_url: "https://exemplo/ref", referencia_perfil: "perfil", referencia_data: null, curtidas: null, comentarios: null, slides: [slide("Capa"), slide("Look 1"), slide("Look 2")], liberado: true }],
@@ -75,6 +75,9 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   // Coleção: capa + carrosséis dentro; o carrossel abre como unidade.
   await page.locator("[data-secao=colecoes]").click();
   await indice.getByRole("button", { name: "Abrir a coleção Coleção Teste" }).click();
+  await page.waitForTimeout(1500);
+  const capaTxt = await page.frameLocator("[data-carrossel-capa=k1] iframe").locator("body").innerText().catch(() => "");
+  ok(/Texto do carrossel/.test(capaTxt), "a capa do carrossel mostra o texto reescrito do carrossel (a peça não muda)");
   await indice.getByRole("button", { name: "Abrir o carrossel Carrossel aprovado" }).click();
   const unidade = page.locator("[data-carrossel-unidade]");
   await unidade.waitFor({ timeout: 20000 });
@@ -111,6 +114,12 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await cartao.getByRole("button", { name: "Tela 1 para depois" }).click();
   await page.waitForTimeout(500);
   ok(JSON.stringify(banco.tabelas.modelos_carrossel.find((c) => c.id === "k2").pecas) === JSON.stringify(["c6", "c5"]), "reordenar grava a sequência");
+  await cartao.getByRole("button", { name: "Editar o texto" }).first().click();
+  await cartao.locator("[data-editar-texto] textarea").first().fill("Capa nova do carrossel");
+  await cartao.getByRole("button", { name: "Salvar o texto" }).click();
+  await page.waitForTimeout(500);
+  const k2 = banco.tabelas.modelos_carrossel.find((c) => c.id === "k2");
+  ok(k2.textos?.c6?.t1 === "Capa nova do carrossel" && banco.tabelas.modelos_design.find((d) => d.id === "c6").campos[0].valor === "Título", "editar o texto grava no carrossel, sem mudar a peça");
   await cartao.getByRole("button", { name: "Aprovar o carrossel" }).click();
   await page.waitForTimeout(500);
   ok(banco.tabelas.modelos_carrossel.find((c) => c.id === "k2").situacao === "aprovado", "Aprovar libera o carrossel para as lojas");

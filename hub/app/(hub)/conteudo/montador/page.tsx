@@ -584,7 +584,7 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
     const k = capaDe(c);
     return (
       <button type="button" className={`capa-modelo${unidade?.id === c.id ? " aberta" : ""}`} onClick={() => abrirUnidade(c)} aria-label={`Abrir o carrossel ${c.nome}`} data-carrossel-capa={c.id}>
-        {k && <QuandoVisivel altura={Math.round((180 * k.altura) / k.largura)}><PreviaModelo modelo={comoModelo(k)} marca={kit} largura={180} /></QuandoVisivel>}
+        {k && <QuandoVisivel altura={Math.round((180 * k.altura) / k.largura)}><PreviaModelo modelo={comoModelo(k)} marca={kit} largura={180} valores={c.textos?.[k.id]} /></QuandoVisivel>}
         <span className="capa-nome">{c.nome}</span>
         <span className="capa-obj">Carrossel · {c.pecas.length} telas</span>
         {rascunho(c)}
@@ -676,7 +676,7 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
             <div className="capas" data-colecoes>
               {colecoes.map((n) => { const cs = carDaPasta.filter((c) => c.colecao === n); const k = capaDe(cs[0]); return (
                 <button key={n} type="button" className="capa-modelo" onClick={() => setColecao(n)} aria-label={`Abrir a coleção ${n}`}>
-                  {k && <QuandoVisivel altura={Math.round((180 * k.altura) / k.largura)}><PreviaModelo modelo={comoModelo(k)} marca={kit} largura={180} /></QuandoVisivel>}
+                  {k && <QuandoVisivel altura={Math.round((180 * k.altura) / k.largura)}><PreviaModelo modelo={comoModelo(k)} marca={kit} largura={180} valores={cs[0].textos?.[k.id]} /></QuandoVisivel>}
                   <span className="capa-nome">{n}</span><span className="capa-obj">{cs.length} {cs.length === 1 ? "carrossel" : "carrosséis"}</span>
                 </button>
               ); })}
@@ -766,7 +766,7 @@ function CarrosselUnidade({ c, telas, chave, portalId, loja, post, fechar }: { c
   const modeloDe = (d: Design) => ({ ...comoModelo(d), arquivo: `bib:${d.id}:${chave}` });
   const imagens = async () => {
     const out: Blob[] = [];
-    for (const d of telas) { const m = modeloDe(d); out.push(await gerarImagem(m, { ...valoresPadrao(m), ...(valores[d.id] ?? {}) })); }
+    for (const d of telas) { const m = modeloDe(d); out.push(await gerarImagem(m, { ...valoresPadrao(m), ...(c.textos?.[d.id] ?? {}), ...(valores[d.id] ?? {}) })); }
     return out;
   };
   const baixar = async () => {
@@ -824,7 +824,7 @@ function CarrosselUnidade({ c, telas, chave, portalId, loja, post, fechar }: { c
           </div>
         )}
       </div>
-      <ModeloEditor key={`${d.id}:${chave}`} modelo={modeloDe(d)} rascunho={valores[d.id]} aoMudar={(v) => setValores((x) => ({ ...x, [d.id]: v }))} />
+      <ModeloEditor key={`${d.id}:${chave}`} modelo={modeloDe(d)} inicial={c.textos?.[d.id]} rascunho={valores[d.id]} aoMudar={(v) => setValores((x) => ({ ...x, [d.id]: v }))} />
     </div>
   );
 }

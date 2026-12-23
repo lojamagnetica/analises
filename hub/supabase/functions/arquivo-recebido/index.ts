@@ -5,6 +5,7 @@
 // Só o banco chama (chave x-aviso). Corpo: { caminho } = caminho do arquivo no balde "relatorios".
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -38,6 +39,7 @@ async function vendedorasDoArquivo(admin: SupabaseClient, caminho: string): Prom
     system: "Você lê um relatório de vendas de loja de moda. Liste os nomes das vendedoras (ou logins de vendedor) que fizeram vendas, sem repetir. Não invente.",
     messages: [{ role: "user", content: [bloco, { type: "text", text: "Responda só com o JSON pedido." }] as never }],
   }).finalMessage();
+  await registrarCusto({ portal_id: caminho.split("/")[0], analise: "separar_caixa_por_loja", etapa: null, modelo: r.model, uso: r.usage });
   const t = r.content.find((x) => x.type === "text");
   return t && t.type === "text" ? ((JSON.parse(t.text) as { vendedoras: string[] }).vendedoras ?? []) : [];
 }

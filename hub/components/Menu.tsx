@@ -126,6 +126,7 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
         { href: "/empresa/contratos", rotulo: "Modelos de contrato", icone: "note" },
         { href: "/empresa/acessos", rotulo: "Acessos", icone: "gear" },
         ...(monta ? [{ href: "/empresa/agentes", rotulo: "Agentes", icone: "robot" }] : []),
+        ...(aprova ? [{ href: "/empresa/custos", rotulo: "Custo das análises", icone: "calc" }] : []),
       ],
     });
   }

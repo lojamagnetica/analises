@@ -7,6 +7,9 @@
 // Sem a chave do Claude, monta o rascunho por regras (só com os números), que sempre fica retido.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
+// A loja da análise vai junto no registro de custo (regra 5).
+const rascunho = (...a: Parameters<typeof rascunho_>) => comLoja(a[1], () => rascunho_(...a));
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -534,6 +537,7 @@ Não aponte estilo, tom, opinião ou escolha de ação. Se está tudo certo, dev
       "Responda só com o JSON.",
     ].filter(Boolean).join("\n\n") }] }],
   }).finalMessage();
+  await registrarCusto({ analise: "leitura_semana", etapa: "conferencia", modelo: r.model, uso: r.usage });
   const bloco = r.content.find((b) => b.type === "text");
   if (!bloco || bloco.type !== "text") throw new Error("a conferência não respondeu");
   return (JSON.parse(bloco.text) as { divergencias: Divergencia[] }).divergencias ?? [];
@@ -553,7 +557,7 @@ const motivosDe = (div: Divergencia[]) => div.map((x) => `${NOME_DIV[x.tipo] ?? 
 
 /** encaminhar: é o agendamento de domingo. A Leitura entra na janela de veto (publica segunda às 8h) ou fica retida com o motivo.
  *  teste: devolve o resultado sem gravar. semanaFixa: a segunda da Leitura (refazer uma semana passada). regra: outra chave do metodo. */
-async function rascunho(admin: SupabaseClient, portalId: string, o: { todas?: boolean; encaminhar?: boolean; teste?: boolean; semanaFixa?: string; regra?: string } = {}) {
+async function rascunho_(admin: SupabaseClient, portalId: string, o: { todas?: boolean; encaminhar?: boolean; teste?: boolean; semanaFixa?: string; regra?: string } = {}) {
   const semana = o.semanaFixa ?? segunda(refSemana());
   const { data: atual } = await admin.from("loja_leituras").select("id, publicada, pronta").eq("portal_id", portalId).eq("semana", semana).maybeSingle();
   if (!o.teste && atual?.publicada) return { portal_id: portalId, pulou: "já publicada" };
@@ -633,7 +637,7 @@ async function conferirLinha(admin: SupabaseClient, id: string) {
     faleComCamilla(admin, l.portal_id).catch(() => ""),
     regrasDaConferencia(admin),
   ]);
-  const conf = await conferir(out, nums, !!r.agente && !!CHAVE, extras, r.relatorios ?? [], cadastroDe(nums), contexto, conversas, regrasExtra);
+  const conf = await comLoja(l.portal_id, () => conferir(out, nums, !!r.agente && !!CHAVE, extras, r.relatorios ?? [], cadastroDe(nums), contexto, conversas, regrasExtra));
   // Só grava se ninguém mexeu no texto enquanto conferia.
   await admin.from("loja_leituras").update({ retida: conf.ok ? null : conf.motivos.join("\n"), conferencia: conf, updated_at: new Date().toISOString() })
     .eq("id", id).eq("publicada", false).eq("texto", l.texto);
@@ -760,6 +764,7 @@ async function comAgente(instrucoes: string, exemplos: { rascunho: unknown; fina
       "Monte a Leitura desta semana nos blocos, com 4 ou 5 ações só de gestão e venda e 2 ou 3 perguntas de fechamento. Responda só com o JSON pedido.",
     ].filter(Boolean).join("\n\n") }] }],
   }).finalMessage();
+  await registrarCusto({ analise: "leitura_semana", etapa: "escrita", modelo: r.model, uso: r.usage });
   const bloco = r.content.find((b) => b.type === "text");
   if (!bloco || bloco.type !== "text") throw new Error("O agente não devolveu a leitura.");
   if (r.stop_reason === "max_tokens") throw new Error("A análise ficou maior que o limite e foi cortada: monte de novo.");

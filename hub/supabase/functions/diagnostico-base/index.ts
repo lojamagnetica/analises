@@ -12,6 +12,7 @@ import * as XLSX from "npm:xlsx@0.18.5";
 import { strFromU8, unzipSync } from "npm:fflate@0.8.2";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.9.1";
 import { mesFechado, montarPainel, type ArquivoLido, type Classificacao, type Insumo } from "../_shared/diagnostico-base.ts";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -140,6 +141,7 @@ async function classificar(admin: SupabaseClient, caminho: string): Promise<Leit
     // @ts-ignore: output_config pode não estar no tipo desta versão do SDK
     output_config: { format: { type: "json_schema", schema: ESQUEMA } },
   });
+  await registrarCusto({ portal_id: caminho.split("/")[0], analise: "diagnostico_arquivos", etapa: null, modelo: msg.model, uso: msg.usage });
   const b = msg.content.find((x) => x.type === "text");
   if (!b || b.type !== "text") throw new Error("sem resposta");
   const l = JSON.parse(b.text) as Leitura;

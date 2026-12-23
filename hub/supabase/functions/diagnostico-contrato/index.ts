@@ -3,6 +3,7 @@
 // chama esta função e leva o contrato para a ficha (só nos campos vazios). Só quem monta (Camilla e CS) chama.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -72,6 +73,7 @@ Deno.serve(async (req) => {
       // @ts-ignore: saída estruturada
       output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
     }) as Anthropic.Message;
+    await registrarCusto({ portal_id: portal_id, analise: "contrato_de_foco", etapa: null, modelo: msg.model, uso: msg.usage });
     const bloco = msg.content.find((b) => b.type === "text");
     if (!bloco || bloco.type !== "text") return json({ erro: "O Claude não devolveu o contrato." }, 502);
     const c = JSON.parse(bloco.text);

@@ -8,6 +8,9 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
+// A loja da análise vai junto no registro de custo (regra 5).
+const posVendaDia = (...a: Parameters<typeof posVendaDia_>) => comLoja(a[1].id, () => posVendaDia_(...a));
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -68,6 +71,7 @@ async function lerVendas(blocos: unknown[], dia: string): Promise<Venda[]> {
     system: INSTRUCOES,
     messages: [{ role: "user", content: [...blocos, { type: "text", text: `Dia das vendas: ${dia}. Responda só com o JSON pedido.` }] as never }],
   }).finalMessage();
+  await registrarCusto({ analise: "pos_venda", etapa: dia, modelo: r.model, uso: r.usage });
   const b = r.content.find((x) => x.type === "text");
   return b && b.type === "text" ? ((JSON.parse(b.text) as { vendas: Venda[] }).vendas ?? []) : [];
 }
@@ -89,7 +93,7 @@ async function diasComArquivo(admin: SupabaseClient, portal: string, loja: strin
 }
 
 /** Uma loja num dia: cria o pós-venda de cada cliente na área da vendedora (sem repetir). */
-async function posVendaDia(admin: SupabaseClient, portal: { id: string; loja: string }, loja: string, dia: string, equipe: { id: string; nome: string; loja: string | null }[]) {
+async function posVendaDia_(admin: SupabaseClient, portal: { id: string; loja: string }, loja: string, dia: string, equipe: { id: string; nome: string; loja: string | null }[]) {
   const vendas = await lerVendas(await arquivos(admin, portal.id, loja, dia), dia);
   const h = hoje();
   // Aparece para a vendedora no dia da compra (janela de 24 horas do método); relatório atrasado aparece hoje.

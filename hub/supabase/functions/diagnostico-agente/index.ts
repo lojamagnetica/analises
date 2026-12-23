@@ -13,6 +13,7 @@ import { strFromU8, unzipSync } from "npm:fflate@0.8.2";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.9.1";
 import { conferir as conferirTexto, termosDaLoja, type Conta, type OutraLoja } from "../_shared/diagnostico-conferencia.ts";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -337,6 +338,7 @@ async function transcrever(imagens: { nome: string; tipo: string; buf: Uint8Arra
     model: MODELO, max_tokens: 16000, messages: [{ role: "user", content: conteudo }],
     output_config: { effort: "low", format: { type: "json_schema", schema: obj({ imagens: lista(obj({ arquivo: t, texto: t })) }) } },
   }) as Anthropic.Message;
+  await registrarCusto({ analise: "diagnostico", etapa: "transcrever imagens", modelo: msg.model, uso: msg.usage });
   if (msg.stop_reason === "refusal") throw new Error("recusou");
   if (msg.stop_reason === "max_tokens") throw new Error("resposta cortada");
   const bloco = msg.content.find((b) => b.type === "text");
@@ -350,6 +352,9 @@ async function transcrever(imagens: { nome: string; tipo: string; buf: Uint8Arra
 type Item = { nome: string; blocos: Bloco[]; est: number };
 
 async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp) {
+  return comLoja(portalId, () => arquivos_(admin, portalId, filtro));
+}
+async function arquivos_(admin: SupabaseClient, portalId: string, filtro?: RegExp) {
   const itens: Item[] = [];
   const avisos: string[] = [];
   const [{ data: todos }, { data: dup }] = await Promise.all([
@@ -902,6 +907,8 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
       msg = r.result.message;
     }
     if (!msg) throw new Error("O Claude não devolveu a resposta.");
+    // Cada resposta do lote é cobrada (também as voltas da pesquisa): o custo entra com o desconto de lote.
+    await registrarCusto({ portal_id: portalId, analise: "diagnostico", etapa: parada, modelo: msg.model, uso: msg.usage, lote: true, detalhe: { volta: Number(ag.voltas ?? 0) } });
     if (msg.stop_reason === "refusal") throw new Error("O Claude recusou esta parada. Tente de novo.");
     if (msg.stop_reason === "max_tokens") throw new Error("A resposta ficou longa demais e foi cortada. Tente de novo pedindo mais objetividade nos ajustes.");
     // A pesquisa na internet pode pausar no meio: manda de novo o que já foi feito para ela continuar (até 6 vezes).

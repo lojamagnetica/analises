@@ -943,7 +943,10 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
     }
     if (c.bloqueia) {
       const registro = { em: c.em, bloqueios: c.bloqueios, semLastro: c.semLastro, rascunho_bloqueado: saida, tentativa: tentativas + 1 };
-      await admin.from("diagnostico_preparo").update({ conferencia: { ...confs, [parada]: registro }, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
+      // O bloqueio também entra no histórico (a versão refeita sobrescreve a conferência, o histórico guarda a prova).
+      const { data: hist } = await admin.from("diagnostico_preparo").select("bloqueios_historico").eq("portal_id", portalId).maybeSingle();
+      const historico = [...(((hist?.bloqueios_historico ?? []) as unknown[])), { parada, ...registro }].slice(-50);
+      await admin.from("diagnostico_preparo").update({ conferencia: { ...confs, [parada]: registro }, bloqueios_historico: historico, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
       // Repetição em laço ou dado de outra loja: o agente refaz sozinho (até 2 vezes), sabendo o que foi bloqueado.
       if (c.regenerar && tentativas < 2) {
         const inicio = new Date().toISOString();

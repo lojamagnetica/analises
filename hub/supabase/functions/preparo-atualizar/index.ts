@@ -9,7 +9,6 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
-import { reserva } from "../_shared/modelo.ts";
 import { conferir as conferirTexto, termosDaLoja, type Conta, type OutraLoja } from "../_shared/diagnostico-conferencia.ts";
 import { resumoClientes, resumoProdutos, resumoSaldo } from "../_shared/resumo-planilhas.ts";
 
@@ -150,7 +149,7 @@ Deno.serve(async (req) => {
     const trabalho = async () => {
       const cliente = new Anthropic({ apiKey: CHAVE });
       const pedido = `RESUMO CALCULADO (por código, a base que vale):\n${resumoTexto}\n\nCORREÇÕES PEDIDAS PELA CAMILLA:\n${correcoes || "(nenhuma além do resumo)"}\n\nPARTE "${parte}" (JSON):\n${JSON.stringify(antes)}`;
-      const msg = await comLoja(portal, () => cliente.messages.stream({ model: MODELO, max_tokens: 32000, system: TAREFA, messages: [{ role: "user", content: pedido }], ...reserva(MODELO) } as never).finalMessage());
+      const msg = await comLoja(portal, () => cliente.messages.stream({ model: MODELO, max_tokens: 32000, system: TAREFA, messages: [{ role: "user", content: pedido }] }).finalMessage());
       await registrarCusto({ portal_id: portal, analise: "diagnostico_preparo_atualizar", etapa: parte, modelo: msg.model ?? MODELO, uso: msg.usage, detalhe: { motivo: String(b.motivo ?? "") } });
       const txt = (msg.content.find((x: { type: string }) => x.type === "text") as { text?: string } | undefined)?.text ?? "";
       let depois: unknown;

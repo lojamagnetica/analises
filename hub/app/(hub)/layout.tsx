@@ -55,20 +55,23 @@ function Casca({ children }: { children: React.ReactNode }) {
   // Estado por área (liberações, dez/2026): a loja que tem os estados gravados deixa de usar o "Liberar tudo" e a trava
   // do Diagnóstico; cada área abre pelo seu estado. Sem estados gravados, tudo segue como antes.
   const [estados, setEstados] = useState<AreaEstado[] | null>(null);
+  // Só desvia para o vídeo depois de saber os estados das áreas (antes, a loja liberada por estado caía no vídeo).
+  const [estadosDe, setEstadosDe] = useState<string | undefined>(undefined);
   const idLoja = !equipe && !hub.soCaixa ? hub.portal?.id : undefined;
   useEffect(() => {
-    if (!idLoja) { setEstados(null); return; }
-    buscarEstadosDaLoja(idLoja).then(setEstados).catch(() => setEstados(null));
+    if (!idLoja) { setEstados(null); setEstadosDe(undefined); return; }
+    buscarEstadosDaLoja(idLoja).then(setEstados).catch(() => setEstados(null)).finally(() => setEstadosDe(idLoja));
   }, [idLoja]);
   const porEstado = estados?.length ? new Map(estados.map((e) => [e.area, e])) : null;
   const entBase = entReal && demo ? { ...entReal, video: true } : entReal;
   const ent = entBase && porEstado ? { ...entBase, livre: true } : entBase;
   // Fora do onboarding a página fechada mostra o caminho até o Diagnóstico.
   const req = requisito(caminho) ?? (ent && !podeAbrir(caminho, ent) ? "diagnostico" : null);
-  const semVideo = !!ent && !ent.video && !ent.livre && !ANTES_DO_VIDEO.some((b) => caminho.startsWith(b));
+  const semVideo = !!ent && !ent.video && !ent.livre && !ent.concluida && !ANTES_DO_VIDEO.some((b) => caminho.startsWith(b));
   const travado = !!ent && !podeAbrir(caminho, ent);
   const onboarding = emOnboarding(ent);
-  const completa = !ent || ent.livre || (ent.video && ent.loja && ent.equipe);
+  // Entrada concluída pela equipe: o "Comece aqui" sai da frente e a faixa de próximo passo some.
+  const completa = !ent || ent.livre || ent.concluida || (ent.video && ent.loja && ent.equipe);
 
   useEffect(() => { if (destino) router.replace(destino); }, [destino, router]);
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -80,7 +83,8 @@ function Casca({ children }: { children: React.ReactNode }) {
     window.addEventListener("keydown", tecla);
     return () => window.removeEventListener("keydown", tecla);
   }, [hub.apresentacao]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (!destino && semVideo) router.replace("/comece"); }, [destino, semVideo, router]);
+  const estadosProntos = !idLoja || estadosDe === idLoja;
+  useEffect(() => { if (!destino && semVideo && estadosProntos) router.replace("/comece"); }, [destino, semVideo, estadosProntos, router]);
   // Enquanto a entrada não termina, confere de novo a cada página (ex.: acabou de cadastrar a equipe).
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (!completa) hub.recarregar(); }, [caminho]);

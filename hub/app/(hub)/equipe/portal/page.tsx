@@ -23,7 +23,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { ETAPAS, tituloMes, type Respostas } from "@/lib/conteudo";
 import { TituloMesPlano } from "@/components/TituloMesPlano";
 import { dataHora, haQuanto, isoParaLocal, quandoReuniao } from "@/lib/formato";
-import { liberarTudo } from "@/lib/entrada";
+import { concluirEntrada, liberarTudo } from "@/lib/entrada";
 import {
   atualizarPortal, convidarPessoa, desligarPessoa, gerarLink, linkFixoVendedora, planoApagar, reuniaoApagar, reuniaoSalvar,
   type Acesso,
@@ -130,16 +130,18 @@ function EditarPortal() {
       sb.from("plano_itens").select("id, mes, texto, feito").eq("portal_id", id).order("mes").order("ordem"),
       sb.from("reunioes").select("*").eq("portal_id", id).order("data", { ascending: false }),
       sb.from("personalizacao").select("etapa, respostas, concluida").eq("portal_id", id),
-      sb.from("portal_entrada").select("video_visto_em, livre").eq("portal_id", id).maybeSingle(),
+      sb.from("portal_entrada").select("video_visto_em, livre, concluida_em, concluida_por, historico").eq("portal_id", id).maybeSingle(),
       sb.from("loja_equipe").select("id", { count: "exact", head: true }).eq("portal_id", id).eq("ativo", true),
       sb.from("jornada_passos").select("numero, titulo").order("numero"),
     ]);
     // Com o estado por área gravado (liberações, dez/2026), o "Liberar tudo" deixa de existir para esta loja.
     const { count: nEstados } = await sb.from("loja_area_estado").select("area", { count: "exact", head: true }).eq("portal_id", id);
+    // Passo 4 da entrada: a marca cadastrada (o kit da loja), com o estado real.
+    const { count: nKit } = await sb.from("loja_marca_kit").select("portal_id", { count: "exact", head: true }).eq("portal_id", id).not("identidade", "is", null);
     return {
       portal: portal as Portal | null, pessoas: pessoas ?? [], plano: plano ?? [], reunioes: (reunioes ?? []) as Reuniao[], pers: pers ?? [],
-      entrada: entrada as { video_visto_em: string | null; livre: boolean } | null, equipeLoja: equipeLoja ?? 0,
-      passos: (passos ?? []) as { numero: number; titulo: string }[], porEstado: (nEstados ?? 0) > 0,
+      entrada: entrada as { video_visto_em: string | null; livre: boolean; concluida_em: string | null; concluida_por: string | null; historico: { em: string; por: string; acao: string }[] | null } | null, equipeLoja: equipeLoja ?? 0,
+      passos: (passos ?? []) as { numero: number; titulo: string }[], porEstado: (nEstados ?? 0) > 0, marca: (nKit ?? 0) > 0,
     };
   }, [id]);
   if (!dados) return <Carregando />;
@@ -181,10 +183,32 @@ function EditarPortal() {
                 <span>Liberar tudo mesmo assim</span>
               </label>}
             </div>
-            <div className="grade g3 mt" style={{ gap: 10 }}>
+            <div className="grade g4 mt" style={{ gap: 10 }}>
               <div><span className={`selo ${dados.entrada?.video_visto_em ? "feito" : "espera"}`}>{dados.entrada?.video_visto_em ? "✓" : "1"}</span> Vídeo de boas-vindas<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.entrada?.video_visto_em ? `assistido ${dataHora(dados.entrada.video_visto_em)}` : "ainda não assistiu"}</div></div>
               <div><span className={`selo ${etapas === ETAPAS.length ? "feito" : "espera"}`}>{etapas === ETAPAS.length ? "✓" : "2"}</span> Dados da loja<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{etapas} de {ETAPAS.length} etapas</div></div>
               <div><span className={`selo ${dados.equipeLoja > 0 ? "feito" : "espera"}`}>{dados.equipeLoja > 0 ? "✓" : "3"}</span> Equipe cadastrada<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.equipeLoja} {dados.equipeLoja === 1 ? "pessoa" : "pessoas"}</div></div>
+              <div><span className={`selo ${dados.marca ? "feito" : "espera"}`}>{dados.marca ? "✓" : "4"}</span> Marca cadastrada<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.marca ? "kit da marca salvo" : "ainda sem a marca"}</div></div>
+            </div>
+            {/* Loja veterana: a equipe conclui a entrada. Só muda o que a loja vê; os passos acima seguem com o estado real. */}
+            <div className="card mt" style={{ background: "var(--bg)" }} data-entrada-concluir>
+              {dados.entrada?.concluida_em ? (
+                <>
+                  <b>Entrada concluída pela equipe</b>
+                  <p className="mudo" style={{ margin: "4px 0 8px", fontSize: "var(--fs-apoio)" }}>Por {dados.entrada.concluida_por ?? "Equipe"} em {dataHora(dados.entrada.concluida_em)}. A loja cai direto no Início, sem o "Comece aqui", e nenhum passo pendente trava área. O vídeo e a marca continuam com o estado real acima.</p>
+                  <button type="button" className="btn s peq" onClick={async () => { if (!(await confirmar("Reabrir a entrada? A loja volta a ver o \"Comece aqui\" e os passos que faltam."))) return; try { await concluirEntrada(p.id, false); recarregar(); } catch (e) { avisar((e as Error).message); } }}>Reabrir a entrada</button>
+                </>
+              ) : (
+                <>
+                  <b>Entrada aberta</b>
+                  <p className="mudo" style={{ margin: "4px 0 8px", fontSize: "var(--fs-apoio)" }}>Para loja que já passou da entrada (mentorado atual): concluir tira o "Comece aqui" da frente dela. Não marca o vídeo como assistido nem preenche a marca.</p>
+                  <button type="button" className="btn p peq" onClick={async () => { if (!(await confirmar("Concluir a entrada desta loja? Ela passa a cair direto no Início."))) return; try { await concluirEntrada(p.id, true); recarregar(); } catch (e) { avisar((e as Error).message); } }}>Concluir a entrada desta loja</button>
+                </>
+              )}
+              {(dados.entrada?.historico ?? []).length > 0 && (
+                <details className="mt"><summary style={{ cursor: "pointer", fontSize: "var(--fs-apoio)" }}>Registro</summary>
+                  {(dados.entrada?.historico ?? []).slice().reverse().map((h, i) => <div key={i} className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dataHora(h.em)} · {h.por} {h.acao === "concluiu" ? "concluiu a entrada" : "reabriu a entrada"}</div>)}
+                </details>
+              )}
             </div>
             <p className="ajuda">{dados.porEstado ? "Cada área desta loja abre pelo seu estado (veja Estado das áreas na visão da loja)." : livre ? "Todas as áreas estão abertas para esta loja, mesmo sem as etapas." : "As áreas abrem conforme a loja avança. Marque \"Liberar tudo\" para casos especiais."}</p>
           </div>

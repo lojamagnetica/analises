@@ -147,7 +147,7 @@ export default function Inicio() {
     if (!equipe && href.startsWith("/conteudo") && (portal.menu_trancado ?? []).includes("conteudo")) return true;
     if (!equipe && (portal.menu_trancado ?? []).includes(href.split(/[?#]/)[0])) return true;
     if (!equipe && href === "/conteudo/montador" && temMontador === false && (portal.menu_trancado ?? []).includes("marca")) return true; const r = requisito(href.split("?")[0]); return !!ent && !!r && !liberado(r, ent); };
-  const entradaAberta = !!ent && !ent.livre && !dadosCompletos(ent);
+  const entradaAberta = !!ent && !ent.livre && !ent.concluida && !dadosCompletos(ent);
   // Onboarding: o Início mostra só a boas-vindas e o passo a passo de envio.
   const onboarding = emOnboarding(ent);
   // Mandou tudo e o Diagnóstico ainda não foi liberado: mostra o prazo.
@@ -324,7 +324,7 @@ export default function Inicio() {
       {/* Com a direção do dia, os combinados estão em "Sua semana" (com o prazo e o Feito): não se repetem aqui. */}
       {!onboarding && !quadro && !direcao && <SeusCombinados portalId={portal.id} />}
 
-      {ent && (ent.livre || (ent.video && ent.loja && ent.equipe)) && (
+      {ent && (ent.livre || ent.concluida || (ent.video && ent.loja && ent.equipe)) && (
         <p className="ajuda"><Link className="link-loja" href="/comece">Rever o passo a passo da entrada</Link></p>
       )}
 

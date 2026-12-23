@@ -16,7 +16,7 @@ import { dia, dataCurta, hoje, moeda } from "@/lib/formato";
 import { buscarAcoes } from "@/lib/acoes-mes";
 import { fimDoMes, mesValido } from "@/lib/caixa";
 import { quemVende } from "@/lib/pessoas";
-import { metasDasVendedoras } from "@/lib/metas-vendedoras";
+import { metasDasVendedoras, sugestaoDeMetas } from "@/lib/metas-vendedoras";
 import {
   CRESCIMENTO_PADRAO, RESULTADOS, canaisDoPlano, STATUS_PLANO, buscarPlano, completar, faltaNoPlano, metaDoPlano, nomeMes, prazoDoPlano, salvarPlano,
   diasDeLoja, metasDoTime, semanasDoMes, sugerirSemanas, vendaDoAnoPassado, type DadosPlano, type StatusPlano,
@@ -114,7 +114,7 @@ function Plano({ mes }: { mes: string }) {
   // Plano aprovado não recebe sugestão sozinho (só com pedido da Camilla).
   useEffect(() => {
     if (!base || !d || status === "ok") return;
-    const sugestao = metasDasVendedoras({ ...d, metas: {} }, base.time);
+    const sugestao = sugestaoDeMetas(d, base.time);
     const faltam = Object.keys(sugestao).filter((id) => d.metas?.[id] == null);
     if (faltam.length) setD({ ...d, metas: { ...Object.fromEntries(faltam.map((id) => [id, sugestao[id]])), ...(d.metas ?? {}) } });
   }, [base, d, status]);
@@ -181,7 +181,7 @@ function Plano({ mes }: { mes: string }) {
           <div className="mt">
             <div className="linha entre">
               <b>Meta de cada vendedora</b>
-              <button type="button" className="link-loja" onClick={() => muda({ metas: { ...(d.metas ?? {}), ...metasDasVendedoras({ ...d, metas: {} }, base.time) } })}>Refazer a sugestão (meta da loja dividida)</button>
+              <button type="button" className="link-loja" onClick={() => muda({ metas: { ...(d.metas ?? {}), ...sugestaoDeMetas(d, base.time) } })}>Refazer a sugestão (meta da loja dividida)</button>
             </div>
             <p className="ajuda" style={{ marginTop: 2 }}>Cada vendedora tem a sua meta, gravada aqui. O Hub sugeriu a meta da loja dividida quando o plano foi montado; mudar o valor de uma não mexe nas outras, e todas as telas e o aplicativo dela mostram o valor gravado. Aqui aparece quem tem função de venda no cadastro da equipe.</p>
             <div className="grade g3" style={{ gap: "0 12px" }}>

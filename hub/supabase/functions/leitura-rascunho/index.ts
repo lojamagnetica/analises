@@ -168,7 +168,7 @@ async function arquivosDaSemana(admin: SupabaseClient, portalId: string, de: str
   for (const a of escolhidos) {
     if (blocos.length >= 12 || bytes > 12 * 1024 * 1024) break;
     const info = lido.get(a.caminho);
-    if (/_parte\d{2}\.[a-z]+$/i.test(a.caminho)) continue;
+    if (/_parte\d{2,}\.[a-z]+$/i.test(a.caminho)) continue;
     const nome = a.caminho.split("/").slice(-2).join("/"), baixo = nome.toLowerCase();
     const rotulo = `${SLOT_TITULO[a.slot] ?? a.slot} · enviado em ${dm(a.subiu)}${a.daSemana ? "" : " (relatório anterior à semana: cite com a data, sem urgência emprestada)"}`;
     const jaLido = async () => {

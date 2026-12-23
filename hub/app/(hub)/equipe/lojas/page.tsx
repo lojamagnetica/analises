@@ -10,6 +10,7 @@ import { dataHora, haQuanto } from "@/lib/formato";
 import { ETAPAS } from "@/lib/jornada";
 import { buscarMinhasLojas, type LinhaLoja } from "@/lib/minhas-lojas";
 import { exibirLoja } from "@/lib/nome-loja";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 const FILTROS = [
   { id: "todas", rotulo: "Todas", f: () => true },
@@ -41,6 +42,17 @@ function Situacao({ l }: { l: LinhaLoja }) {
 
 export default function MinhasLojas() {
   const { dados } = useDados(() => buscarMinhasLojas(), []);
+  // Estado da entrada de cada loja: quem ainda está presa na tela de entrada ("Comece aqui").
+  const { dados: entradas } = useDados(async () => {
+    const { data } = await supabaseBrowser().from("portal_entrada").select("portal_id, video_visto_em, dados_enviados_em, concluida_em");
+    return new Map(((data ?? []) as { portal_id: string; video_visto_em: string | null; dados_enviados_em: string | null; concluida_em: string | null }[]).map((e) => [e.portal_id, e]));
+  }, []);
+  const estadoEntrada = (id: string) => {
+    const e = entradas?.get(id);
+    if (e?.concluida_em) return { texto: "entrada concluída (equipe)", classe: "feito" };
+    if (e?.video_visto_em && e?.dados_enviados_em) return { texto: "entrada concluída", classe: "feito" };
+    return { texto: "em entrada", classe: "alerta" };
+  };
   const [filtro, setFiltro] = useState<(typeof FILTROS)[number]["id"]>("todas");
   const [modo, setModo] = useState<"tabela" | "quadro">("tabela");
   const [busca, setBusca] = useState("");
@@ -69,12 +81,13 @@ export default function MinhasLojas() {
         <div className="card" style={{ overflowX: "auto", padding: 0 }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "var(--fs-texto-p)" }}>
             <thead><tr style={{ textAlign: "left" }}>
-              {["Loja", "Situação", "Etapa", "Termômetro", "Última conversa", "Entrou no Hub", "Pronta para a Claudia", "Caixa da semana", "Próxima reunião"].map((h) => <th key={h} style={{ padding: "10px 12px", borderBottom: "1px solid var(--line)", whiteSpace: "nowrap" }}>{h}</th>)}
+              {["Loja", "Entrada", "Situação", "Etapa", "Termômetro", "Última conversa", "Entrou no Hub", "Pronta para a Claudia", "Caixa da semana", "Próxima reunião"].map((h) => <th key={h} style={{ padding: "10px 12px", borderBottom: "1px solid var(--line)", whiteSpace: "nowrap" }}>{h}</th>)}
             </tr></thead>
             <tbody>
               {lista.map((l) => (
                 <tr key={l.id} style={{ borderBottom: "1px solid var(--line)" }}>
                   <td style={{ padding: "8px 12px" }}><Link href={`/equipe/loja?id=${l.id}`} style={{ fontWeight: 700, color: "inherit" }}>{exibirLoja(l.loja)}</Link>{l.responsavel && <div><small className="mudo">{l.responsavel}</small></div>}</td>
+                  <td style={{ padding: "8px 12px", whiteSpace: "nowrap" }} data-entrada-da-loja>{(() => { const e = estadoEntrada(l.id); return <span className={`selo ${e.classe}`}>{e.texto}</span>; })()}</td>
                   <td style={{ padding: "8px 12px" }}><Situacao l={l} /></td>
                   <td style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>{nomeEtapa(l.etapa)}{l.dia != null && <div><small className="mudo">dia {l.dia}</small></div>}</td>
                   <td style={{ padding: "8px 12px" }}><Termometro valor={l.termometro} /></td>

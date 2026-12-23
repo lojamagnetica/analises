@@ -13,6 +13,11 @@ export type Entrada = {
   diagnostico: boolean; // a equipe liberou o Diagnóstico
   diagnosticoEm: string | null; // quando foi liberado
   livre: boolean;       // a equipe liberou tudo para esta loja
+  /** A equipe concluiu a entrada (loja veterana): o "Comece aqui" sai da frente e nenhum passo pendente trava área.
+   *  Não marca o vídeo nem a marca: video, loja e equipe continuam com o estado real. */
+  concluida: boolean;
+  concluidaEm: string | null;
+  concluidaPor: string | null;
   videoEm: string | null;
   dadosEm: string | null; // quando a loja terminou de mandar tudo
   pessoas: number;
@@ -53,8 +58,17 @@ export function podeAbrir(caminho: string, e: Entrada) {
 /** A página pode abrir? Equipe e lojas liberadas pela equipe veem tudo. */
 export function liberado(req: Requisito | null, e: Entrada) {
   if (!req || e.livre) return true;
-  if (req === "video") return e.video;
-  return e.video && e.diagnostico;
+  if (req === "video") return e.video || e.concluida;
+  return (e.video || e.concluida) && e.diagnostico;
+}
+
+/** A entrada da loja está fechada (a loja passou da entrada ou a equipe concluiu por ela). */
+export const entradaFechada = (e: Entrada) => e.concluida || (e.video && e.loja && e.equipe);
+
+/** Equipe: conclui ou reabre a entrada da loja (grava quem e quando no registro da entrada). */
+export async function concluirEntrada(portalId: string, concluir: boolean) {
+  const { error } = await supabaseBrowser().rpc("entrada_concluir", { p_portal: portalId, p_concluir: concluir });
+  if (error) throw new Error(error.message);
 }
 
 /** A loja já mandou tudo o que o Diagnóstico precisa. */
@@ -98,7 +112,7 @@ export function videoVistoNaAba(portalId: string) {
 export async function buscarEntrada(portalId: string, etapasFeitas: boolean, comoLoja: boolean, semEquipe = false): Promise<Entrada> {
   const sb = supabaseBrowser();
   const [{ data: e, error: eEnt }, { count }, { data: diag }] = await Promise.all([
-    sb.from("portal_entrada").select("video_visto_em, livre, dados_enviados_em").eq("portal_id", portalId).maybeSingle(),
+    sb.from("portal_entrada").select("video_visto_em, livre, dados_enviados_em, concluida_em, concluida_por").eq("portal_id", portalId).maybeSingle(),
     sb.from("loja_equipe").select("id", { count: "exact", head: true }).eq("portal_id", portalId).eq("ativo", true),
     sb.from("loja_diagnostico").select("liberada_em").eq("portal_id", portalId).eq("status", "liberada"),
   ]);
@@ -113,6 +127,9 @@ export async function buscarEntrada(portalId: string, etapasFeitas: boolean, com
     diagnostico: (diag ?? []).length > 0,
     diagnosticoEm: (diag ?? []).map((d) => d.liberada_em as string | null).filter(Boolean).sort()[0] ?? null,
     livre: !!e?.livre,
+    concluida: !!e?.concluida_em,
+    concluidaEm: e?.concluida_em ?? null,
+    concluidaPor: e?.concluida_por ?? null,
     videoEm: e?.video_visto_em ?? null,
     dadosEm: e?.dados_enviados_em ?? null,
     pessoas,

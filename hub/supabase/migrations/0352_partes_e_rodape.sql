@@ -30,3 +30,30 @@ begin
   end if;
   return new;
 end $function$;
+
+-- Soma de uma parte no inteiro, com o inteiro travado (partes lidas ao mesmo tempo não perdem a soma).
+create or replace function public.estoque_parte_somar(p_portal uuid, p_loja text, p_data date, p_inteiro text, p_custo numeric, p_venda numeric,
+  p_pecas numeric, p_produtos int, p_lido_por text, p_rodape_custo numeric, p_rodape_venda numeric) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  perform pg_advisory_xact_lock(hashtext(p_inteiro));
+  select id into v_id from loja_estoque_foto where arquivo = p_inteiro order by criado_em limit 1;
+  if v_id is null then
+    insert into loja_estoque_foto (portal_id, loja, data, arquivo, produtos, valor_custo, valor_venda, pecas, lido_por, total_relatorio_custo, total_relatorio_venda)
+    values (p_portal, p_loja, p_data, p_inteiro, p_produtos, p_custo, p_venda, p_pecas, p_lido_por, p_rodape_custo, p_rodape_venda)
+    returning id into v_id;
+  else
+    update loja_estoque_foto set
+      valor_custo = case when valor_custo is null and p_custo is null then null else coalesce(valor_custo, 0) + coalesce(p_custo, 0) end,
+      valor_venda = case when valor_venda is null and p_venda is null then null else coalesce(valor_venda, 0) + coalesce(p_venda, 0) end,
+      pecas = case when pecas is null and p_pecas is null then null else coalesce(pecas, 0) + coalesce(p_pecas, 0) end,
+      produtos = coalesce(produtos, 0) + coalesce(p_produtos, 0),
+      total_relatorio_custo = coalesce(p_rodape_custo, total_relatorio_custo),
+      total_relatorio_venda = coalesce(p_rodape_venda, total_relatorio_venda)
+    where id = v_id;
+  end if;
+  return v_id;
+end $$;
+revoke all on function public.estoque_parte_somar(uuid, text, date, text, numeric, numeric, numeric, int, text, numeric, numeric) from public, anon, authenticated;
+grant execute on function public.estoque_parte_somar(uuid, text, date, text, numeric, numeric, numeric, int, text, numeric, numeric) to service_role;

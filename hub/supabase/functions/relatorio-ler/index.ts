@@ -340,16 +340,15 @@ async function processar_(admin: SupabaseClient, caminho: string, reler: boolean
         const { data: orig } = await admin.from("loja_estoque_foto").select("id").eq("portal_id", cx.portal).like("arquivo", `${listaDe}.%`).order("criado_em", { ascending: false }).limit(1).maybeSingle();
         foto = orig ? { id: orig.id as string } : null;
       } else if (inteiro !== caminho) {
-        const { data: ja } = await admin.from("loja_estoque_foto").select("id, valor_custo, valor_venda, pecas, produtos").eq("arquivo", inteiro).maybeSingle();
-        const mais = (a: unknown, b: number | null) => (a == null && b == null ? null : Number(a ?? 0) + Number(b ?? 0));
-        // Total do rodapé do relatório (vem na última parte): fica guardado no inteiro, para conferir a soma das partes.
-        const rodape = porCodigo?.e.total_da_planilha ? { total_relatorio_custo: porCodigo.e.total_da_planilha.custo, total_relatorio_venda: porCodigo.e.total_da_planilha.venda } : {};
-        if (ja) {
-          await admin.from("loja_estoque_foto").update({ valor_custo: mais(ja.valor_custo, custo), valor_venda: mais(ja.valor_venda, venda), pecas: mais(ja.pecas, pecas), produtos: Number(ja.produtos ?? 0) + e.produtos.length, ...rodape }).eq("id", ja.id);
-          foto = { id: ja.id as string };
-        } else {
-          foto = (await admin.from("loja_estoque_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: inteiro, produtos: e.produtos.length, valor_custo: custo, valor_venda: venda, pecas, lido_por: porCodigo ? "codigo" : "modelo", ...rodape }).select("id").single()).data;
-        }
+        // Parte de relatório grande: soma no inteiro por uma função do banco que trava o inteiro enquanto soma
+        // (duas partes lidas ao mesmo tempo não perdem a soma uma da outra). O rodapé (última página) fica guardado.
+        const rodape = porCodigo?.e.total_da_planilha ?? null;
+        const { data: id, error: erroSoma } = await admin.rpc("estoque_parte_somar", {
+          p_portal: cx.portal, p_loja: loja, p_data: dataFoto, p_inteiro: inteiro, p_custo: custo, p_venda: venda, p_pecas: pecas,
+          p_produtos: e.produtos.length, p_lido_por: porCodigo ? "codigo" : "modelo", p_rodape_custo: rodape?.custo ?? null, p_rodape_venda: rodape?.venda ?? null,
+        });
+        if (erroSoma) throw new Error(`soma da parte: ${erroSoma.message}`);
+        foto = id ? { id: id as string } : null;
       } else {
         await admin.from("loja_estoque_foto").delete().eq("arquivo", caminho);
         foto = (await admin.from("loja_estoque_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, produtos: e.produtos.length, valor_custo: custo, valor_venda: venda, pecas, lido_por: porCodigo ? "codigo" : "modelo", ...(porCodigo?.e.total_da_planilha ? { total_relatorio_custo: porCodigo.e.total_da_planilha.custo, total_relatorio_venda: porCodigo.e.total_da_planilha.venda } : {}) }).select("id").single()).data;

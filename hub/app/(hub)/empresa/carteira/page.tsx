@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
-import { ETAPAS_JORNADA, SITUACOES, contratoAtual } from "@/lib/carteira";
+import { ETAPAS_JORNADA, SITUACOES, contratoAtual, termometroDe } from "@/lib/carteira";
+import { origemDoTermometro } from "@/lib/situacao-lojas";
 import { PERIODOS, buscarGestao, numeros, precisaAtencao, resumoPorLoja, type Periodo } from "@/lib/gestao-clientes";
 import { dataHora, dia, diasAte, diasDesde, haQuanto, moeda } from "@/lib/formato";
 import { exibirLoja } from "@/lib/nome-loja";
@@ -42,7 +43,7 @@ export default function GestaoDeClientes() {
     })
     .sort((a, b) => {
       if (ordem === "fim") return (a.c?.fim ?? "9999").localeCompare(b.c?.fim ?? "9999");
-      if (ordem === "termometro") return (ordemTermometro[a.f?.termometro ?? ""] ?? 3) - (ordemTermometro[b.f?.termometro ?? ""] ?? 3);
+      if (ordem === "termometro") return (ordemTermometro[termometroDe(a) ?? ""] ?? 3) - (ordemTermometro[termometroDe(b) ?? ""] ?? 3);
       return a.loja.localeCompare(b.loja);
     });
 
@@ -122,7 +123,7 @@ export default function GestaoDeClientes() {
                   <td>{nomePlano(l.f?.plano_id ?? l.c?.plano_id) ?? <span className="mudo">—</span>}</td>
                   <td>{l.f?.situacao ?? "—"}</td>
                   <td>{l.f?.etapa ? `${l.f.etapa} · ${ETAPAS_JORNADA[l.f.etapa]}` : <span className="mudo">—</span>}</td>
-                  <td><Termometro valor={l.f?.termometro} /></td>
+                  <td data-termometro-loja><Termometro valor={termometroDe(l)} />{l.situacao && <div><small className="mudo">{origemDoTermometro(l.situacao)}</small></div>}</td>
                   <td style={{ whiteSpace: "nowrap" }}>{l.f?.fundamentos.length ?? 0}/16{l.f?.fundamentos_trabalhando?.length ? <small className="mudo"> · {l.f.fundamentos_trabalhando.length} trabalhando</small> : null}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
                     {dia(l.c?.fim)}

@@ -29,7 +29,7 @@ const ABAS: { id: Prioridade; rotulo: string; desc: string }[] = [
   { id: "cobrar", rotulo: "Cobrar", desc: "Não é entrega sua: é da loja ou da Claudia. Cobrou? Toque em Cobrei: fica no histórico da loja." },
 ];
 const NIVEIS: { id: Nivel | "prioridade" | "todos"; rotulo: string }[] = [
-  { id: "prioridade", rotulo: "Prioridade" }, { id: "critico", rotulo: "Crítico" }, { id: "atencao", rotulo: "Atenção" },
+  { id: "prioridade", rotulo: "Prioridade do dia" }, { id: "critico", rotulo: "Crítico" }, { id: "atencao", rotulo: "Atenção" },
   { id: "emdia", rotulo: "Em dia" }, { id: "semcontato", rotulo: "Sem contato" }, { id: "todos", rotulo: "Todos" },
 ];
 

@@ -27,6 +27,7 @@ import { buscarLeadsNovos, marcarVisto, primeiroContato, type LeadNovo } from "@
 import { linkWhats } from "@/lib/clientes";
 import { hoje } from "@/lib/formato";
 import { exibirLoja } from "@/lib/nome-loja";
+import { REGRA_ATENCAO, buscarSituacao } from "@/lib/situacao-lojas";
 
 const COR: Record<Nivel, string> = { vermelho: "var(--red)", amarelo: "var(--orange)", verde: "var(--feito)" };
 const ROTULO: Record<Nivel, string> = { vermelho: "Precisa de você hoje", amarelo: "Atenção", verde: "Em dia" };
@@ -164,6 +165,8 @@ export default function InicioCs() {
   const [ver, setVer] = useState<"painel" | "agora" | "depois" | "todas" | "contatos">("painel");
   const { dados: pd, recarregar: recarregarPd } = useDados(() => painelDia(), []);
   const { dados: ct, recarregar: recarregarCt } = useDados(() => contatosDoDia(), []);
+  // A conta única de "precisa de atenção" (lojas_situacao), a mesma de Minhas lojas, do Painel e da Gestão.
+  const { dados: situacoes } = useDados(() => buscarSituacao().catch(() => null), []);
   // As demandas do dia vão direto para a Claudia (sem esperar a aprovação da Camilla): acesso, suporte, informação e
   // conteúdo são operação. Os lembretes que viraram solicitação aparecem só nas solicitações (nada em dois lugares).
   const { dados: lembretes, recarregar: recarregarLembretes } = useDados(async () => {
@@ -204,8 +207,8 @@ export default function InicioCs() {
         </p>
       )}
       <div className="grade g4 mb">
-        <div className="kpi"><small>Precisam de você hoje</small><b style={{ fontSize: "var(--fs-numero)", color: vermelhas.length ? "var(--red)" : "var(--feito)" }}>{vermelhas.length}</b><small className="mudo">de {lojas.length} lojas</small></div>
-        <div className="kpi"><small>Em atenção</small><b style={{ fontSize: "var(--fs-numero)" }}>{amarelas.length}</b></div>
+        <div className="kpi"><small>Com urgente hoje</small><b style={{ fontSize: "var(--fs-numero)", color: vermelhas.length ? "var(--red)" : "var(--feito)" }}>{vermelhas.length}</b><small className="mudo">de {lojas.length} lojas acompanhadas</small></div>
+        <div className="kpi" data-kpi-atencao title={REGRA_ATENCAO}><small>Precisam de atenção</small><b style={{ fontSize: "var(--fs-numero)" }}>{situacoes ? lojas.filter((l) => situacoes.get(l.id)?.precisa_atencao).length : "…"}</b><small className="mudo">mesma conta de Minhas lojas</small></div>
         <div className="kpi"><small>Caixa da semana completo</small><b style={{ fontSize: "var(--fs-numero)" }}>{caixaOk}<span className="mudo" style={{ fontSize: "var(--fs-texto)" }}> de {comCaixa.length}</span></b></div>
         <div className="kpi"><small>Reuniões nos próximos 7 dias</small><b style={{ fontSize: "var(--fs-numero)" }}>{reunioes.length}</b></div>
       </div>

@@ -66,7 +66,7 @@ export default function PainelEmpresa() {
     .sort((a, b) => a.faltam - b.faltam);
   const ultimoAcesso = (id: string) =>
     dados.acessos.filter((a) => a.portal_id === id && a.ultimo_acesso).map((a) => a.ultimo_acesso as string).sort().reverse()[0] ?? null;
-  const atencao = ativas.filter((l) => { const a = ultimoAcesso(l.id); return l.fichas?.termometro === "Vermelho" || l.fichas?.termometro === "Amarelo" || (a && diasDesde(a) >= 14); }).length;
+  const atencao = ativas.filter((l) => { if (l.situacao) return l.situacao.precisa_atencao; const a = ultimoAcesso(l.id); return l.fichas?.termometro === "Vermelho" || l.fichas?.termometro === "Amarelo" || (a && diasDesde(a) >= 14); }).length;
 
   // Financeiro: o mês, o mês passado e o ano.
   const r = dados.fin ? resumo(dados.fin.lancs, dados.fin.config) : null;

@@ -36,6 +36,12 @@ import { gamificacaoLigada } from "@/lib/vez";
 import { analisePendente } from "@/lib/instagram";
 import { exibirLoja } from "@/lib/nome-loja";
 
+/** Saudação do Início da loja atual pela hora de Recife (a boas-vindas "Que bom ter você aqui" é só da loja nova). */
+function saudacaoDoDia() {
+  const h = Number(new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Recife", hour: "numeric", hour12: false }).format(new Date()));
+  return h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
+}
+
 const PASSOS_ENTRADA = [
   { chave: "video" as const, titulo: "Assistir ao vídeo de boas-vindas", href: "/comece" },
   { chave: "loja" as const, titulo: "Preencher os Dados da loja", href: "/personalizacao" },
@@ -147,11 +153,12 @@ export default function Inicio() {
     if (!equipe && href.startsWith("/conteudo") && (portal.menu_trancado ?? []).includes("conteudo")) return true;
     if (!equipe && (portal.menu_trancado ?? []).includes(href.split(/[?#]/)[0])) return true;
     if (!equipe && href === "/conteudo/montador" && temMontador === false && (portal.menu_trancado ?? []).includes("marca")) return true; const r = requisito(href.split("?")[0]); return !!ent && !!r && !liberado(r, ent); };
-  const entradaAberta = !!ent && !ent.livre && !ent.concluida && !dadosCompletos(ent);
-  // Onboarding: o Início mostra só a boas-vindas e o passo a passo de envio.
+  // Onboarding = só loja nova na fase de entrada. A boas-vindas, o passo a passo e a espera do Diagnóstico são só dela:
+  // a loja atual (entrada concluída ou liberada) cai direto no Início padrão (decisão da Camilla, 23/12/2026).
   const onboarding = emOnboarding(ent);
+  const entradaAberta = onboarding && !!ent && !dadosCompletos(ent);
   // Mandou tudo e o Diagnóstico ainda não foi liberado: mostra o prazo.
-  const esperandoDiag = !!ent && !ent.livre && dadosCompletos(ent) && !ent.diagnostico;
+  const esperandoDiag = onboarding && !!ent && dadosCompletos(ent);
   // Diagnóstico liberado nos últimos 15 dias: avisa no Início.
   // Plano do mês: o foco da semana do plano deste mês e o lembrete do próximo (até o dia 20).
   const meses = mesesDoInicio();
@@ -215,7 +222,7 @@ export default function Inicio() {
       <div className="heroi compacto mt" style={estiloCapa(fotoDoSegmento(fotosSeg, segmentoDaLoja(portal)))}>
         <div className="heroi-saudacao">
           <h1 title={portal.lojas?.length > 1 ? `Hub da ${portal.lojas.map(exibirLoja).join(" e ")}` : `Hub da ${exibirLoja(portal.loja)}`}>
-            {socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`}
+            {onboarding ? (socias ? `Que bom ter vocês aqui, ${socias}!` : `Que bom ter você aqui, ${quem}!`) : `${saudacaoDoDia()}, ${socias || quem}!`}
           </h1>
           <EmAtualizacao portalId={portal.id} superficie="saudacao" style={{ marginTop: 4 }} />
           {/* Loja marcada no seletor: a página inteira é dela, e o topo diz qual é. */}
@@ -324,7 +331,7 @@ export default function Inicio() {
       {/* Com a direção do dia, os combinados estão em "Sua semana" (com o prazo e o Feito): não se repetem aqui. */}
       {!onboarding && !quadro && !direcao && <SeusCombinados portalId={portal.id} />}
 
-      {ent && (ent.livre || ent.concluida || (ent.video && ent.loja && ent.equipe)) && (
+      {onboarding && ent && dadosCompletos(ent) && (
         <p className="ajuda"><Link className="link-loja" href="/comece">Rever o passo a passo da entrada</Link></p>
       )}
 

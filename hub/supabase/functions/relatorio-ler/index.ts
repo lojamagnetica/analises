@@ -14,6 +14,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
 import { chamarComPiloto, reserva } from "../_shared/modelo.ts";
+import { linhasDoPdf } from "../_shared/pdf-texto.ts";
 import { acharCabecalho, extrair, mapaServe, notaDaExtracao, type Coluna, type Extracao, type Mapa } from "../_shared/planilha-estoque.ts";
 // A loja da análise vai junto no registro de custo (regra 5).
 const relerLista = (...a: Parameters<typeof relerLista_>) => comLoja(String(a[1]).split("/")[0], () => relerLista_(...a));
@@ -403,6 +404,13 @@ Deno.serve(async (req) => {
     const caminho = String(b?.caminho ?? "");
     if (!caminho) return json({ erro: "falta o caminho" }, 400);
     // Conferência da extração por código sem gravar nada (aceite da regra 1): devolve os totais calculados e a nota.
+    // Ver o texto de um PDF como o script lê (sem modelo), para escrever o leitor do formato do sistema.
+    if (b?.pdf_linhas) {
+      const { data: arq } = await admin.storage.from(BALDE).download(caminho);
+      if (!arq) return json({ erro: "o arquivo não abriu" });
+      const ls = await linhasDoPdf(new Uint8Array(await arq.arrayBuffer()), Number(b?.paginas ?? 2));
+      return json({ linhas: ls.slice(0, 80).map((l) => `${l.pagina}| ${l.partes.join(" ¦ ")}`), fim: ls.slice(-25).map((l) => `${l.pagina}| ${l.partes.join(" ¦ ")}`) });
+    }
     if (b?.simular) {
       const r = await comLoja(caminho.split("/")[0], () => estoqueDaPlanilha(admin, caminho));
       if (!r) return json({ erro: "o script não achou as colunas de estoque nesta planilha" });

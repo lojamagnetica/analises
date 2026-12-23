@@ -4,6 +4,7 @@
 // o dia de mentoria e os alertas de prazo. A passagem do Comercial abre a jornada.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
+import { buscarSituacao, type SituacaoLoja } from "@/lib/situacao-lojas";
 
 export type Check = { chave: string; texto: string; prazo?: number; data?: boolean; ajuda?: string; acao?: "contrato" | "acesso" | "pendencias" | "diagnostico" | "plano" | "reunioes" | "boasvindas" | "post" };
 export type Etapa = { n: number; nome: string; quem: string; janela: [number, number]; checks: Check[] };
@@ -107,7 +108,7 @@ export type Passagem = {
 export type CheckFeito = { portal_id: string; chave: string; feito: boolean; marcado_para: string | null; obs: string | null; por_nome: string | null; updated_at: string };
 export type ClienteJornada = {
   id: string; loja: string; responsavel: string | null; email: string | null; whatsapp: string | null; tipo: string; inicio: string | null;
-  etapa: number; plano: string | null; termometro: string | null; passagem: Passagem | null; checks: Map<string, CheckFeito>;
+  etapa: number; plano: string | null; termometro: string | null; situacaoLoja?: SituacaoLoja | null; passagem: Passagem | null; checks: Map<string, CheckFeito>;
   dia: number | null; base: string | null;
 };
 
@@ -135,10 +136,11 @@ export function situacao(c: ClienteJornada) {
 export async function buscarJornada(portalId?: string): Promise<ClienteJornada[]> {
   let q = sb().from("portais").select("id, loja, responsavel, email, whatsapp, tipo, inicio, fichas(etapa, plano_id, termometro), contratos(plano_id, inicio, status)").eq("ativo", true).order("loja");
   if (portalId) q = q.eq("id", portalId);
-  const [{ data: portais }, { data: passagens }, { data: checks }] = await Promise.all([
+  const [{ data: portais }, { data: passagens }, { data: checks }, sit] = await Promise.all([
     q,
     portalId ? sb().from("passagens").select("*").eq("portal_id", portalId) : sb().from("passagens").select("*"),
     portalId ? sb().from("jornada_checks").select("*").eq("portal_id", portalId) : sb().from("jornada_checks").select("*"),
+    buscarSituacao().catch(() => new Map<string, SituacaoLoja>()),
   ]);
   return (portais ?? []).map((p) => {
     const f = (Array.isArray(p.fichas) ? p.fichas[0] : p.fichas) as { etapa: number | null; plano_id: string | null; termometro: string | null } | null;
@@ -153,7 +155,7 @@ export async function buscarJornada(portalId?: string): Promise<ClienteJornada[]
     return {
       id: p.id, loja: p.loja, responsavel: p.responsavel, email: p.email, whatsapp: p.whatsapp, tipo: p.tipo, inicio: p.inicio,
       etapa: f?.etapa ?? (pas ? (pas.recebida_em ? 1 : 0) : -1), plano: f?.plano_id ?? pas?.plano_id ?? ct?.plano_id ?? null,
-      termometro: f?.termometro ?? null, passagem: pas, checks: mapa, dia: diaDeMentoria(base), base,
+      termometro: sit.get(p.id)?.termometro ?? f?.termometro ?? null, situacaoLoja: sit.get(p.id) ?? null, passagem: pas, checks: mapa, dia: diaDeMentoria(base), base,
     } as ClienteJornada;
   });
 }

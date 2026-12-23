@@ -10,16 +10,18 @@ import { dataHora, haQuanto } from "@/lib/formato";
 import { ETAPAS } from "@/lib/jornada";
 import { buscarMinhasLojas, type LinhaLoja } from "@/lib/minhas-lojas";
 import { exibirLoja } from "@/lib/nome-loja";
+import { REGRA_ATENCAO } from "@/lib/situacao-lojas";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
 const FILTROS = [
   { id: "todas", rotulo: "Todas", f: () => true },
-  { id: "atencao", rotulo: "Precisam de atenção", f: (l: LinhaLoja) => l.graves > 0 || l.atrasoJornada },
-  { id: "acompanhadas", rotulo: "No acompanhamento", f: (l: LinhaLoja) => l.acompanhada },
+  { id: "atencao", rotulo: "Precisam de atenção", f: (l: LinhaLoja) => l.atencao },
+  { id: "urgentes", rotulo: "Com urgente ou jornada atrasada", f: (l: LinhaLoja) => l.graves > 0 || l.atrasoJornada },
+  { id: "acompanhadas", rotulo: "Acompanhadas pela CS", f: (l: LinhaLoja) => l.acompanhada },
   { id: "caminho", rotulo: "A caminho da Claudia", f: (l: LinhaLoja) => !l.acompanhada },
   { id: "incompletas", rotulo: "Com a Claudia, mas incompletas", f: (l: LinhaLoja) => l.acompanhada && !!l.pronta && l.pronta.feitos < l.pronta.total },
   { id: "semacesso", rotulo: "Sem acesso ao Hub", f: (l: LinhaLoja) => !l.temAcesso },
-  { id: "semconversa", rotulo: "Sem conversa há 7 dias", f: (l: LinhaLoja) => l.acompanhada && (!l.ultimaConversa || Date.now() - Date.parse(l.ultimaConversa) > 7 * 86_400_000) },
+  { id: "semconversa", rotulo: "Sem conversa há 7 dias", f: (l: LinhaLoja) => l.acompanhada && (l.diasSemConversa == null || l.diasSemConversa > 7) },
 ] as const;
 const nomeEtapa = (n: number) => (n < 0 ? "Sem etapa" : `${n} · ${ETAPAS.find((e) => e.n === n)?.nome ?? ""}`);
 
@@ -66,6 +68,7 @@ export default function MinhasLojas() {
   return (
     <>
       <Titulo titulo="Minhas lojas" sub="Todas as clientes numa lista só. Toque no nome para abrir a ficha da loja." />
+      <p className="ajuda mb" data-regra-atencao>Precisa de atenção: {REGRA_ATENCAO.toLowerCase()}. O termômetro é o da regra (combinados vencidos); o ajuste à mão vale 7 dias, com motivo.</p>
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
         <input type="search" placeholder="Buscar loja ou responsável" value={busca} onChange={(e) => setBusca(e.target.value)} style={{ maxWidth: 300 }} />
         <div className="chips">
@@ -88,9 +91,9 @@ export default function MinhasLojas() {
                 <tr key={l.id} style={{ borderBottom: "1px solid var(--line)" }}>
                   <td style={{ padding: "8px 12px" }}><Link href={`/equipe/loja?id=${l.id}`} style={{ fontWeight: 700, color: "inherit" }}>{exibirLoja(l.loja)}</Link>{l.responsavel && <div><small className="mudo">{l.responsavel}</small></div>}</td>
                   <td style={{ padding: "8px 12px", whiteSpace: "nowrap" }} data-entrada-da-loja>{(() => { const e = estadoEntrada(l.id); return <span className={`selo ${e.classe}`}>{e.texto}</span>; })()}</td>
-                  <td style={{ padding: "8px 12px" }}><Situacao l={l} /></td>
+                  <td style={{ padding: "8px 12px" }}><Situacao l={l} />{l.atencao && <div data-atencao-motivos><small className="mudo">{l.motivosAtencao.join(" · ")}</small></div>}</td>
                   <td style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>{nomeEtapa(l.etapa)}{l.dia != null && <div><small className="mudo">dia {l.dia}</small></div>}</td>
-                  <td style={{ padding: "8px 12px" }}><Termometro valor={l.termometro} /></td>
+                  <td style={{ padding: "8px 12px" }} data-termometro-loja><Termometro valor={l.termometro} />{l.termoOrigem && <div><small className="mudo">{l.termoOrigem}</small></div>}</td>
                   <td style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>{l.ultimaConversa ? haQuanto(l.ultimaConversa) : <span className="mudo">nunca</span>}</td>
                   <td style={{ padding: "8px 12px", whiteSpace: "nowrap" }}>{!l.temAcesso ? <span className="mudo">sem acesso</span> : l.ultimoAcesso ? haQuanto(l.ultimoAcesso) : <span className="mudo">nunca entrou</span>}</td>
                   <td style={{ padding: "8px 12px", minWidth: 170 }}>{l.pronta && <><span className={`selo ${l.pronta.feitos === l.pronta.total ? "feito" : l.acompanhada ? "alerta" : "espera"}`}>{l.pronta.feitos} de {l.pronta.total}</span>{l.pronta.falta.length > 0 && <div><small className="mudo">Falta: {l.pronta.falta.join(" · ")}</small></div>}</>}</td>

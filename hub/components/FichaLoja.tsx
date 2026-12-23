@@ -98,10 +98,18 @@ export function FichaLoja({ portalId }: { portalId: string }) {
             <select name="jornada" defaultValue={f?.jornada ?? ""}><option value="">—</option><option>Nova jornada</option><option>Contrato anterior</option></select>
           </div>
           <div>
-            <label className="rotulo">Termômetro</label>
-            <select name="termometro" defaultValue={f?.termometro ?? ""}><option value="">—</option>{TERMOMETROS.map((t) => <option key={t}>{t}</option>)}</select>
-            <div className="ajuda"><Termometro valor={f?.termometro} desde={f?.termometro_em ? dia(f.termometro_em) : null} /></div>
-            <div className="ajuda">Marcado à mão: não muda sozinho. Confira antes as <a href="#pendencias">pendências vencidas</a> no fim da página.</div>
+            <label className="rotulo">Ajuste à mão do termômetro (vale 7 dias)</label>
+            <select name="termometro" defaultValue={f?.termometro ?? ""}><option value="">— usar a regra</option>{TERMOMETROS.map((t) => <option key={t}>{t}</option>)}</select>
+            <input name="termometro_motivo" className="mt" placeholder="Motivo do ajuste (obrigatório)" defaultValue={f?.termometro_motivo ?? ""} maxLength={300} data-termometro-motivo />
+            <div className="ajuda" data-ajuste-estado>{(() => {
+              if (!f?.termometro) return "Sem ajuste: vale a cor da regra (combinados vencidos).";
+              const ate = f.termometro_em ? new Date(Date.parse(f.termometro_em.slice(0, 10) + "T12:00:00-03:00") + 7 * 86_400_000).toISOString().slice(0, 10) : null;
+              const vale = !!f.termometro_motivo?.trim() && !!ate && ate >= new Date().toISOString().slice(0, 10);
+              return vale
+                ? <>Ajuste em vigor até {dia(ate!)}: <Termometro valor={f.termometro} /> (marcado como ajuste nas telas).</>
+                : <>Ajuste {f.termometro_motivo?.trim() ? `vencido${ate ? ` em ${dia(ate)}` : ""}` : "sem motivo"}: as telas mostram a cor da regra.</>;
+            })()}</div>
+            <div className="ajuda">O termômetro das telas é o da regra. O ajuste à mão só vale com motivo e por 7 dias. Confira antes as <a href="#pendencias">pendências vencidas</a> no fim da página.</div>
           </div>
           <div>
             <label className="rotulo">Responsável (CS)</label>

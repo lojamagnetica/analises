@@ -1,5 +1,5 @@
 // Teste de tela: a ficha da loja e o bloco Pendências não dizem "tudo em dia" quando há plano, combinados ou reuniões vencidos,
-// e o termômetro pela regra (rpc termometro_regra, o mesmo do alerta da loja vermelha) mostra cor, motivos e a divergência
+// e o termômetro da fonte única (lojas_situacao, a mesma regra do alerta da loja vermelha) mostra cor, motivos e a divergência
 // com o Verde marcado à mão; o link do alerta (#termometro-motivos) abre a ficha já nos motivos.
 // Rode com o site servido: node testes/ficha-vencidos.mjs [porta]
 import { createRequire } from "node:module";
@@ -36,12 +36,14 @@ const tabelas = (comVencidos) => ({
 {
   const page = await browser.newPage({ viewport: { width: 1200, height: 1400 } });
   page.on("pageerror", (e) => console.log("erro na página:", e.message, (e.stack ?? "").split("\n").slice(1, 3).join(" | ")));
-  const regra = { cor: "Vermelho", desde: dias(-3), manual: "Verde", divergente: true, motivos: [
+  // Fonte única (lojas_situacao): a cor das telas é a da regra; o Verde manual antigo (sem motivo, vencido) não vale.
+  const sit = [{ portal_id: "A", loja: "Loja A", cs_acompanha: true, termometro: "Vermelho", termometro_origem: "regra", termometro_desde: dias(-3),
+    ajuste_motivo: null, ajuste_ate: null, regra_cor: "Vermelho", regra_desde: dias(-3), manual: "Verde", regra_motivos: [
     { tipo: "combinado", texto: "Lançar o caixa todos os dias", desde: dias(-10) },
     { tipo: "combinado", texto: "Mandar o estoque", desde: dias(-4) },
     { tipo: "caixa", texto: "Caixa sem lançar em 3 dias de loja da última semana" },
-  ] };
-  await simular(page, { usuario: { id: "u-eq", email: "e@e.com" }, tabelas: tabelas(true), rpc: { termometro_regra: () => regra } });
+  ], ultima_conversa: null, dias_sem_conversa: null, ultimo_acesso: null, dias_sem_acesso: null, precisa_atencao: true, motivos_atencao: ["Termômetro Vermelho"] }];
+  await simular(page, { usuario: { id: "u-eq", email: "e@e.com" }, tabelas: tabelas(true), rpc: { lojas_situacao: () => sit } });
   await page.setViewportSize({ width: 1200, height: 700 });
   await page.goto(`${BASE}/equipe/loja/?id=A&aba=resumo#termometro-motivos`);
   await page.getByText("itens vencidos").first().waitFor({ timeout: 15000 });
@@ -51,15 +53,15 @@ const tabelas = (comVencidos) => ({
   const caixa = await bloco.boundingBox();
   ok(caixa && caixa.y < 700 && caixa.y + 40 > 0, "o link do alerta abre a ficha já nos motivos");
   const tb = await bloco.innerText();
-  ok(/Pela regra, a loja está Vermelho desde/.test(tb), "mostra a cor pela regra e desde quando");
+  ok(/Termômetro: Vermelho desde/.test(tb) && /pela regra/.test(tb), "mostra a cor pela regra e desde quando");
   ok(/Mandar o estoque/.test(tb) && /Caixa sem lançar em 3 dias/.test(tb), "lista os motivos");
-  ok(/Divergência/.test(tb) && /marcado à mão como Verde/.test(tb), "avisa a divergência com o Verde manual");
+  ok(!/Verde/.test(tb), "o Verde marcado à mão (sem motivo, vencido) não aparece como cor da loja");
   const t = await page.locator("main").innerText();
   ok(!/Nada pendente com esta loja/.test(t), "a ficha não diz mais 'nada pendente'");
   ok(/4 itens vencidos/.test(t) && /1 tarefa do plano, 2 combinados e 1 reunião sem resumo/.test(t), "mostra o total e o resumo dos vencidos");
   ok(/Lançar o caixa todos os dias/.test(t) && /Marcar as reuniões quinzenais/.test(t) && /Reunião individual/.test(t), "lista os combinados e a reunião vencidos");
   ok(!/Campanha de Natal/.test(t.split("itens vencidos")[1].split("Combinados abertos")[0]), "tarefa do mês que ainda não acabou não entra");
-  ok(/termômetro marcado à mão/.test(t), "deixa claro que o termômetro é manual");
+  ok(!/termômetro marcado à mão/.test(t), "a ficha não mostra mais o termômetro manual como se valesse");
   await page.screenshot({ path: "/tmp/ficha-vencidos.png", fullPage: true });
   await page.close();
 }
@@ -83,12 +85,13 @@ const tabelas = (comVencidos) => ({
 {
   const page = await browser.newPage({ viewport: { width: 1200, height: 1200 } });
   page.on("pageerror", (e) => console.log("erro na página:", e.message, (e.stack ?? "").split("\n").slice(1, 3).join(" | ")));
-  await simular(page, { usuario: { id: "u-eq", email: "e@e.com" }, tabelas: tabelas(false), rpc: { termometro_regra: () => ({ cor: null, desde: null, motivos: [], manual: "Verde", divergente: false }) } });
+  await simular(page, { usuario: { id: "u-eq", email: "e@e.com" }, tabelas: tabelas(false), rpc: { lojas_situacao: () => [{ portal_id: "A", loja: "Loja A", termometro: "Verde", termometro_origem: "regra", regra_cor: "Verde", regra_motivos: [], manual: "Verde", precisa_atencao: false, motivos_atencao: [] }] } });
   await page.goto(`${BASE}/equipe/loja/?id=A`);
   await page.getByText("Nada pendente com esta loja").first().waitFor({ timeout: 15000 });
   const t = await page.locator("main").innerText();
-  ok(!/itens vencidos/.test(t) && !/pela regra/i.test(t), "sem vencidos, sem lista e sem aviso");
-  ok(await page.locator("#termometro-motivos").count() === 0, "sem cor pela regra, sem bloco de motivos");
+  ok(!/itens vencidos/.test(t), "sem vencidos, sem lista");
+  const tv = await page.locator("#termometro-motivos").innerText();
+  ok(/Termômetro: Verde/.test(tv) && !/motivos da regra/.test(tv) && !/Precisa de atenção/.test(tv), "Verde pela regra, sem motivos e sem aviso");
   await page.close();
 }
 

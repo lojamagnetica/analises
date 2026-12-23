@@ -5,21 +5,25 @@ import Link from "next/link";
 import { statusCampanha } from "@/lib/acoes-mes";
 import { useEffect } from "react";
 import { Titulo } from "@/components/Titulo";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
-import { buscarCampanhas, type Campanha } from "@/lib/campanha";
-import { CampanhasMapa } from "@/components/CampanhaVitrine";
+import { buscarCampanhas, campanhaEmFoco, daLojaMarcada, type Campanha } from "@/lib/campanha";
 import { campanhaAtivada, campanhaNoFoco } from "@/lib/acoes-mes";
+import { CampanhasMapa } from "@/components/CampanhaVitrine";
 
 export default function Campanhas() {
   const { portal, equipe } = usePortal();
   useEffect(() => { document.title = "Campanha do mês · magnética.hub"; }, []);
-  const { dados } = useDados(() => buscarCampanhas(portal.id), [portal.id]);
+  const [lojaFoco] = useLojaFoco();
+  // Trava de loja: só as campanhas da loja marcada e as das lojas juntas.
+  const { dados } = useDados(async () => (await buscarCampanhas(portal.id)).filter((c) => daLojaMarcada(c, lojaFoco)), [portal.id, lojaFoco]);
   if (dados === undefined) return <Carregando />;
   const lista = dados ?? [];
   const dia = hoje();
-  // Status único: "Agora" é a campanha em foco (vendendo, ou em preparação a partir do preparo), a mesma do Início e do Mural.
-  const agora = lista.filter((c) => campanhaNoFoco(c, campanhaAtivada(c, equipe), dia));
+  // Status único: "Agora" é a campanha em foco, escolhida pela MESMA função do Início e do Mural (campanhaEmFoco).
+  // A primeira de "Agora" é a do Início e do Mural; as outras no foco (ex.: lojas juntas + a loja) vêm depois.
+  const foco = campanhaEmFoco(lista, lojaFoco, equipe, dia);
+  const agora = foco ? [foco, ...lista.filter((c) => c !== foco && campanhaNoFoco(c, campanhaAtivada(c, equipe), dia))] : [];
   const proximas = lista.filter((c) => !agora.includes(c) && c.fim >= dia);
   const passadas = lista.filter((c) => c.fim < dia).reverse();
   return (

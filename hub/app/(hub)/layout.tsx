@@ -162,6 +162,8 @@ function Casca({ children }: { children: React.ReactNode }) {
 
   const menuProps: PropsMenu = { canais: hub.portal?.canais ?? [], trancados: equipe ? [] : hub.portal?.menu_trancado ?? [], cursoFechado: cursoFechado && hub.portal?.tipo !== "Curso", ocultos: [...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"]), ...ocultosPorEstado], equipe: equipe, temPortal: !!hub.portal, consultoria: hub.portal?.tipo === "Consultoria", estudio: hub.estudio, aprova: hub.aprova, monta: hub.monta, conversas: hub.conversas, calendario: !!hub.perfilConteudo, soCurso: hub.portal?.tipo === "Curso", persFaltam: hub.persFaltam, trava: trava, semComece: completa && !!ent, soEnvio: onboarding, semEquipe: !!hub.portal?.sem_equipe, apoioConteudo: hub.portal?.apoio_conteudo, vendaDiaria: !!hub.portal?.venda_diaria, extras: hub.portal?.menu_extra ?? [], areaCampanhas: !!hub.portal?.area_campanhas, planoMensal: planoMensal, desafio: desafio, nome: hub.apresentacao ? (hub.portal?.responsavel || exibirLoja(hub.portal?.loja) || "") : hub.nome, email: hub.apresentacao ? "" : hub.email, foto: hub.apresentacao ? null : hub.foto };
   const listaMenu = hub.portal && !areaEquipe ? listaDoMenu(menuProps) : [];
+  // Área da equipe: cada grupo do menu é uma área, com as suas telas como abas no topo (fusões de 23/12/2026).
+  const abasEquipe = equipe && areaEquipe ? listaDoMenu({ ...menuProps, temPortal: false }).map((g) => ({ ...g, area: true })) : [];
   return (
     <div className="app">
       <Menu {...menuProps} />
@@ -185,7 +187,7 @@ function Casca({ children }: { children: React.ReactNode }) {
           <div className="faixa equipe">
             Você está no portal de {exibirLoja(hub.portal.loja)} como equipe
             <button type="button" onClick={() => hub.verComoLoja(true)}>Ver 100% como a loja</button>
-            <Link href="/empresa/carteira">Trocar portal</Link>
+            <Link href="/equipe/lojas">Trocar portal</Link>
             <button type="button" onClick={() => hub.abrirPortal(null)}>Voltar para a empresa</button>
           </div>
         ) : ent && !completa && ent.video ? (
@@ -210,6 +212,7 @@ function Casca({ children }: { children: React.ReactNode }) {
             </div>
           )}
           {/* Abas da área (mapa final): as páginas da mesma área, lidas da mesma lista do menu. */}
+          {abasEquipe.length > 0 && <AbasDaArea lista={abasEquipe} caminho={caminho} trancado={() => false} />}
           {listaMenu.length > 0 && <AbasDaArea lista={listaMenu} caminho={caminho}
             trancado={(h, a) => !!hub.portal?.menu_trancado?.includes(a ?? "") || !!hub.portal?.menu_trancado?.includes(h) || !!trava?.(h)} />}
           {destino || semVideo || fechadaAqui === "some" ? <Carregando /> : fechadaAqui === "loja" && estadoAqui ? (

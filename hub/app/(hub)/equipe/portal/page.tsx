@@ -45,7 +45,7 @@ function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
     const { error } = await supabaseBrowser().from("portais").delete().eq("id", p.id);
     if (error) { setErro("Não deu certo: " + error.message); return; }
     hub.abrirPortal(null);
-    router.push("/empresa/carteira");
+    router.push("/equipe/lojas");
   };
   return (
     <div className="card mt" style={{ borderColor: "var(--red)" }}>
@@ -157,7 +157,7 @@ function EditarPortal() {
 
   return (
     <>
-      <Titulo voltar={{ href: "/empresa/carteira", rotulo: "Gestão de Clientes" }} titulo={exibirLoja(p.loja)} sub={`${p.tipo} · passo ${p.passo_atual} de 7`} />
+      <Titulo voltar={{ href: "/equipe/lojas", rotulo: "Lojas" }} titulo={exibirLoja(p.loja)} sub={`${p.tipo} · passo ${p.passo_atual} de 7`} />
       {aviso.ok && <div className="aviso ok mb">{aviso.ok}</div>}
       {aviso.acesso && <LinkAcesso acesso={aviso.acesso} nome={aviso.pessoa ? "" : p.responsavel ?? ""} whatsapp={aviso.pessoa ? null : p.whatsapp} pessoaDoTime={!!aviso.pessoa} />}
       {aviso.fixo && (

@@ -20,12 +20,14 @@ async function abrir(perfil) {
   }
   return page;
 }
-const rotulos = async (page) => (await page.locator("aside a, nav a").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
+const rotulos = async (page) => (await page.locator("aside a, nav:not(.abas-area) a").allInnerTexts()).map((t) => t.trim()).filter(Boolean);
 
 {
   const page = await abrir({ id: "u-ca", nome: "Camilla", email: "ca@teste.com", papel: "equipe", portal_id: null, aprova: true, monta: true });
   const r = await rotulos(page);
-  for (const t of ["Meu dia", "Para revisar", "Agenda", "Minhas lojas", "Conversas e contatos", "Ações do Mês", "Leituras da semana", "Conteúdo da casa", "Leads e funil", "Produtos e planos", "Agentes"]) ok(r.some((x) => x.includes(t)), `Camilla vê ${t}`);
+  for (const t of ["Meu dia", "Assinatura da Camilla", "Montagem da Claudia", "Histórico", "Agenda", "Lojas", "Ações do Mês", "Leituras da semana", "Conteúdo da casa", "Leads e funil", "Produtos e planos", "Agentes", "Entregas", "Fila (subir e revisar)", "Biblioteca"]) ok(r.some((x) => x.includes(t)), `Camilla vê ${t}`);
+  // Fusões de 23/12/2026: estas telas entraram em outras e saíram do menu.
+  for (const t of ["Painel da empresa", "Minhas lojas", "Conversas e contatos", "Novo portal", "Modelos de carrossel", "Modelos para revisar", "Designs do Canva", "Plano de acompanhamento 2026"]) ok(!r.some((x) => x === t), `${t} saiu do menu (fusão)`);
   for (const t of ["Ficha da loja", "Importar dados", "Ver como a Claudia", "Painel comercial", "Minha central"]) ok(!r.some((x) => x === t), `${t} saiu do menu`);
   ok(r.filter((x) => x === "Agenda").length === 1, "Agenda aparece uma vez só");
   ok(await page.getByRole("link", { name: "Minha central" }).count() === 1, "Minha central abre pelo Meu dia");
@@ -36,7 +38,7 @@ const rotulos = async (page) => (await page.locator("aside a, nav a").allInnerTe
   const page = await abrir({ id: "u-cl", nome: "Claudia CS", email: "cl@teste.com", papel: "equipe", portal_id: null, monta: true, aprova: false, perfil_conteudo: "claudia" });
   const r = await rotulos(page);
   for (const t of ["Meu dia", "Preparar diagnóstico", "Meu calendário de conteúdos", "Gincanas", "Agentes"]) ok(r.some((x) => x.includes(t)), `Claudia vê ${t}`);
-  for (const t of ["Para revisar", "Conteúdo da casa", "Meu estúdio"]) ok(!r.some((x) => x === t), `Claudia não vê ${t}`);
+  for (const t of ["Assinatura da Camilla", "Histórico", "Conteúdo da casa", "Meu estúdio"]) ok(!r.some((x) => x === t), `Claudia não vê ${t}`);
   await page.screenshot({ path: `${SHOTS}/menu-claudia.png`, clip: { x: 0, y: 0, width: 300, height: 1400 } });
   await page.close();
 }

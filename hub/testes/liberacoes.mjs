@@ -77,6 +77,7 @@ async function abrir(perfil, extra, rpc = {}) {
   }, { recolher_liberacao: () => null });
   await page.goto(`${BASE}/equipe/liberado/`);
   await page.getByText("Placar dos 90 dias").waitFor({ timeout: 20000 });
+  await page.getByRole("button", { name: /Recolher/ }).first().waitFor({ timeout: 15000 }).catch(() => {});
   ok((await page.getByRole("button", { name: /Recolher/ }).count()) === 1, "Camilla vê o que a Claudia liberou, com Recolher");
   await page.screenshot({ path: `${SHOTS}/camilla-liberado.png`, fullPage: true });
   // Filas por natureza: o Placar não entra no "para revisar" da Camilla.

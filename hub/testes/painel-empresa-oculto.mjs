@@ -1,4 +1,5 @@
-// Teste de tela: no Painel da empresa, faturamento, clientes e financeiro chegam escondidos e aparecem com um clique. Rode com o `next dev` ligado: node testes/painel-empresa-oculto.mjs [porta]
+// Teste de tela (fusão de 23/12/2026): o Painel da empresa saiu; /empresa abre as Entregas e os números (vendas, lucro,
+// faturamento do ano, ativas por plano) estão no Financeiro, escondidos até um clique. Rode com o `next dev` ligado: node testes/painel-empresa-oculto.mjs [porta]
 import { createRequire } from "node:module";
 import { simular } from "./simulado.mjs";
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -18,16 +19,20 @@ await simular(page, { usuario: { id: "u-ca", email: "ca@teste.com" }, tabelas: {
   fin_fixas: [],
 } });
 await page.goto(`${BASE}/empresa/`);
+await page.waitForURL(/\/empresa\/plano-2026\/?$/, { timeout: 15000 });
+ok(true, "/empresa abre as Entregas");
+await page.goto(`${BASE}/empresa/financeiro/`);
 await page.getByText("Faturamento de").waitFor();
-const texto = () => page.locator("main").innerText();
+const bloco = page.locator("[data-painel-financeiro]");
+const texto = () => bloco.innerText();
 ok(!(await texto()).includes("12.345"), "ao abrir, o faturamento não aparece");
-ok((await page.locator(".oculto").count()) > 5, "os números estão no lugar dos •••••");
+ok((await bloco.locator(".oculto").count()) >= 4, "os números estão no lugar dos •••••");
 await page.screenshot({ path: (process.env.SHOTS ?? "/tmp") + "/painel-oculto.png", fullPage: true });
-await page.locator(".oculto").first().click();
+await bloco.locator(".oculto").first().click();
 ok((await texto()).includes("12.345"), "um clique mostra os números");
-ok((await page.locator(".oculto").count()) === 0, "nada fica escondido depois do clique");
+ok((await bloco.locator(".oculto").count()) === 0, "nada fica escondido depois do clique");
 await page.screenshot({ path: (process.env.SHOTS ?? "/tmp") + "/painel-visivel.png", fullPage: true });
-await page.getByRole("button", { name: "Ocultar os números" }).click();
+await bloco.getByRole("button", { name: "Ocultar os números" }).click();
 ok(!(await texto()).includes("12.345"), "o botão esconde de novo");
 await browser.close();
 console.log("painel-empresa-oculto: tudo certo");

@@ -24,6 +24,7 @@ import { SolicitacoesDaCs } from "@/components/SolicitacoesDaCs";
 import { lembretesNasSolicitacoes } from "@/lib/demandas";
 import { buscarLembretes, marcarLembrete, lembreteDepois } from "@/lib/conversas";
 import { agruparLembretes, tituloDoGrupo } from "@/lib/lembretes-grupo";
+import { AniversariosClientes } from "@/components/PainelBlocos";
 import { buscarLeadsNovos, marcarVisto, primeiroContato, type LeadNovo } from "@/lib/leads-novos";
 import { linkWhats } from "@/lib/clientes";
 import { hoje } from "@/lib/formato";
@@ -189,8 +190,12 @@ export default function InicioCs() {
   const { dados: lembretes, recarregar: recarregarLembretes } = useDados(async () => {
     if (!conversas) return [];
     const [lista, migrados] = await Promise.all([buscarLembretes(null), lembretesNasSolicitacoes()]);
-    return lista.filter((l) => l.tipo !== "lead_novo" && !migrados.has(l.id) && (!l.responsavel || l.responsavel === idDaVisao) && (!l.quando || l.quando <= hoje()));
+    // Os lembretes moram no Meu dia (fusão de 23/12/2026: saíram de Conversas da equipe): os de hoje e, recolhidos, os próximos.
+    const meus = lista.filter((l) => l.tipo !== "lead_novo" && !migrados.has(l.id) && (!l.responsavel || l.responsavel === idDaVisao));
+    setProximos(meus.filter((l) => !!l.quando && l.quando > hoje()));
+    return meus.filter((l) => !l.quando || l.quando <= hoje());
   }, [conversas, idDaVisao]);
+  const [proximos, setProximos] = useState<Awaited<ReturnType<typeof buscarLembretes>>>([]);
   if (!dados) return <Carregando />;
 
   const lojas: LojaCs[] = dados.lojas;
@@ -210,6 +215,9 @@ export default function InicioCs() {
       <LeadsNovos responsavel={idDaVisao ?? null} />
 
       <DiagnosticoForaDoPrazo />
+
+      {/* Aniversários das clientes (vinham do Painel da empresa). */}
+      <AniversariosClientes />
 
       {/* Atalhos do uso diário, fixos no topo: tudo o que cada perfil usa todo dia, a um toque. */}
       <AtalhosEquipe camilla={aprova && !comoCs} cobrancas={pd ? grupos.filter((g) => g.cor !== "verde").reduce((n, g) => n + g.lojas.length, 0) : null} />
@@ -233,8 +241,20 @@ export default function InicioCs() {
       <SolicitacoesDaCs lojas={lojas} />
 
       {lembretes && lembretes.length > 0 && (
-        <Recolhivel id="lembretes" cor="var(--purple)" titulo={`Lembretes de hoje · ${lembretes.length}`}>
-          {lembretes.map((l) => (
+        <Recolhivel id="lembretes" cor="var(--purple)" titulo={`Lembretes de hoje · ${agruparLembretes(lembretes).length}`}>
+          {/* Mesmo assunto, data e responsável: um item com a contagem, que abre a lista. */}
+          {agruparLembretes(lembretes).flatMap((x) => ("grupo" in x ? [x.grupo] : [])).map((g) => (
+            <details key={g.chave} data-lembrete-grupo style={{ padding: "6px 0", borderTop: "1px solid var(--line)" }}>
+              <summary><b>{tituloDoGrupo(g)}</b>{g.quando ? <span className="mudo"> · {dataCurta(g.quando)}</span> : null} <span className="mudo">· ver a lista</span></summary>
+              {g.itens.map((l) => (
+                <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "4px 0 4px 12px" }}>
+                  <span>{l.texto}</span>
+                  <button type="button" className="btn s peq" onClick={async () => { await marcarLembrete(l.id, true); recarregarLembretes(); }}>Feito</button>
+                </div>
+              ))}
+            </details>
+          ))}
+          {agruparLembretes(lembretes).flatMap((x) => ("um" in x ? [x.um] : [])).map((l) => (
             <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0", borderTop: "1px solid var(--line)" }}>
               <span>{l.loja && <b>{exibirLoja(l.loja)} · </b>}{l.texto}{l.quando && l.quando < hoje() ? <span className="selo alerta" style={{ marginLeft: 6 }}>atrasado</span> : null}</span>
               <span className="linha" style={{ gap: 6 }}>
@@ -245,6 +265,19 @@ export default function InicioCs() {
             </div>
           ))}
         </Recolhivel>
+      )}
+      {proximos.length > 0 && (
+        <details className="card mb" data-proximos-lembretes>
+          <summary><b>Próximos lembretes · {agruparLembretes(proximos).length}</b> <small className="mudo">os que têm data mais para frente, agrupados</small></summary>
+          {agruparLembretes(proximos).map((x) => "grupo" in x ? (
+            <div key={x.grupo.chave} style={{ padding: "4px 0", borderTop: "1px solid var(--line)" }}><b>{tituloDoGrupo(x.grupo)}</b>{x.grupo.quando ? <span className="mudo"> · {dataCurta(x.grupo.quando)}</span> : null}</div>
+          ) : (
+            <div key={x.um.id} className="linha entre" style={{ gap: 8, padding: "4px 0", borderTop: "1px solid var(--line)" }}>
+              <span>{x.um.loja && <b>{exibirLoja(x.um.loja)} · </b>}{x.um.texto}{x.um.quando ? <span className="mudo"> · {dataCurta(x.um.quando)}</span> : null}</span>
+              <button type="button" className="btn s peq" onClick={async () => { await marcarLembrete(x.um.id, true); recarregarLembretes(); }}>Feito</button>
+            </div>
+          ))}
+        </details>
       )}
 
       <NovidadesDoDia />

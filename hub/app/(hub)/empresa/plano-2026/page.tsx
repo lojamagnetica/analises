@@ -4,7 +4,8 @@ import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
-import { Carregando, useDados } from "@/lib/hub";
+import { Carregando, useDados, useEquipe } from "@/lib/hub";
+import { AtividadeRecente } from "@/components/AtividadeRecente";
 import { MESES_ABREV, dia, diasAte } from "@/lib/formato";
 import {
   buscarAcompanhamento, mesDe, momentoContrato, salvarGeral, salvarPlanoLoja, semValores, situacaoMarco,
@@ -17,6 +18,7 @@ const SELO_MARCO = { feito: ["feito", "feito"], atrasado: ["erro", "atrasado"], 
 const nomeMes = (m: string) => m === "sem data" ? "Sem data de fim" : `${MESES_ABREV[Number(m.slice(5)) - 1]}/${m.slice(0, 4)}`;
 
 export default function Plano2026() {
+  const { aprova } = useEquipe();
   const { dados, recarregar } = useDados(buscarAcompanhamento, []);
   const [aba, setAba] = useState<(typeof ABAS)[number]>("Por loja");
   const [filtro, setFiltro] = useState<"todas" | "atrasadas" | "60">("todas");
@@ -38,7 +40,7 @@ export default function Plano2026() {
 
   return (
     <>
-      <Titulo titulo="Plano de acompanhamento 2026" sub="Para cada mentorada: a dor, o desejo nas palavras dela, a entrega que garante o resultado e os marcos até o fim do contrato." />
+      <Titulo titulo="Entregas" sub="Plano de acompanhamento 2026. Para cada mentorada: a dor, o desejo nas palavras dela, a entrega que garante o resultado e os marcos até o fim do contrato." />
       <div className="linha mb" style={{ justifyContent: "flex-end" }}>
         <button className="btn s peq" onClick={() => setVer(!ver)}>{ver ? "Ocultar os valores" : "Mostrar os valores"}</button>
       </div>
@@ -154,6 +156,8 @@ export default function Plano2026() {
         </div>
       )}
       {geral.fonte && <p className="mudo" style={{ marginTop: 16 }}><small>Montado a partir do <a href={geral.fonte} target="_blank" rel="noreferrer">Plano de ação por mentorada</a> (14/12/2026).</small></p>}
+      {/* O movimento da equipe no Hub (vinha do Painel da empresa): só a Camilla vê. */}
+      {aprova && <AtividadeRecente />}
     </>
   );
 }

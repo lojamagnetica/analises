@@ -12,7 +12,6 @@ import { AcoesDaMensagem } from "@/components/AcoesDaMensagem";
 import { ConfirmarReuniao } from "@/components/ConfirmarReuniao";
 import { AnexoDaMensagem } from "@/components/AnexoDaMensagem";
 import { converterMensagem, donoPadrao, nasceConvertida, palpiteTipo, prazoPadrao } from "@/lib/demandas";
-import { agruparLembretes, tituloDoGrupo } from "@/lib/lembretes-grupo";
 import { TIPOS_CONVERSA, abertasPorLoja, buscarLembretes, buscarMensagens, buscarPessoas, enviarMensagem, marcarLembrete, type TipoConversa } from "@/lib/conversas";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -61,30 +60,8 @@ export default function ConversasDaEquipe() {
         <Link className="btn s peq mt" href="/conversas">Abrir o app</Link>
       </div>
 
-      {lembretes.length > 0 && (
-        <>
-          <div className="secao">Lembretes abertos · {agruparLembretes(lembretes).length}</div>
-          <div className="card mb">
-            {/* Mesmo assunto, data e responsável viram um item com a contagem (abre a lista). */}
-            {agruparLembretes(lembretes).map((x, i) => "grupo" in x ? (
-              <details key={x.grupo.chave} data-lembrete-grupo style={{ padding: "6px 0", borderTop: i ? "1px solid var(--line)" : 0 }}>
-                <summary><span className={`selo ${x.grupo.quando && x.grupo.quando < hoje() ? "alerta" : "espera"}`}>{x.grupo.quando ? dataCurta(x.grupo.quando) : "sem data"}</span> <b>{tituloDoGrupo(x.grupo)}</b> <span className="mudo">· {pessoa(x.grupo.responsavel) ?? "as duas"} · ver a lista</span></summary>
-                {x.grupo.itens.map((l) => (
-                  <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "4px 0 4px 12px" }}>
-                    <span>{l.texto}</span>
-                    <button type="button" className="btn s peq" onClick={async () => { await marcarLembrete(l.id, true); recarregarLembretes(); }}>Feito</button>
-                  </div>
-                ))}
-              </details>
-            ) : (
-              <div key={x.um.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0", borderTop: i ? "1px solid var(--line)" : 0 }}>
-                <span><span className={`selo ${x.um.quando && x.um.quando < hoje() ? "alerta" : "espera"}`}>{x.um.quando ? dataCurta(x.um.quando) : "sem data"}</span> {x.um.texto} <span className="mudo">· {nomeLoja(x.um.portal_id)} · {pessoa(x.um.responsavel) ?? "as duas"}</span></span>
-                <button type="button" className="btn s peq" onClick={async () => { await marcarLembrete(x.um.id, true); recarregarLembretes(); }}>Feito</button>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+      {/* Os lembretes moram no Meu dia, agrupados (fusão de 23/12/2026). */}
+      {lembretes.length > 0 && <p className="ajuda mb">{lembretes.length} {lembretes.length === 1 ? "lembrete aberto" : "lembretes abertos"}: ficam no <Link href="/empresa/cs#lembretes">Meu dia</Link>, agrupados por assunto.</p>}
 
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap", alignItems: "end" }}>
         <div><label className="rotulo">Conversa</label>

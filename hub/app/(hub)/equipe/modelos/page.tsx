@@ -171,7 +171,7 @@ export default function ModelosParaRevisar() {
   const lista = ver === "prontos" ? prontos : ver === "nao" ? nao : ver === "devolvidos" ? devolvidos : [];
   return (
     <>
-      <Titulo titulo="Modelos para revisar" sub="Designs validados que viraram modelo. Compare o original com o modelo montado: aprovado, entra na biblioteca das lojas na pasta do segmento e com o objetivo escolhido." />
+      <Titulo titulo="Fila do Montador" sub="Suba um print ou link do Canva e revise aqui. Designs validados que viraram modelo. Compare o original com o modelo montado: aprovado, entra na biblioteca das lojas na pasta do segmento e com o objetivo escolhido." />
       <Subir feito={(aba) => { recarregar(); setVer(aba); }} />
       <div className="chips mb">
         <button type="button" className={`chip${ver === "prontos" ? " escolhido" : ""}`} onClick={() => setVer("prontos")}>Prontos para revisar · {prontos.length}</button>

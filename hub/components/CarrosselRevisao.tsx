@@ -8,7 +8,7 @@ import { PreviaModelo, MARCA_EXEMPLO } from "@/components/PreviaModelo";
 import { useEquipe } from "@/lib/hub";
 import { comoModelo, type Design } from "@/lib/modelos-design";
 import type { ModeloData } from "@/lib/montador";
-import { mudarTelas, revisarCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
+import { mudarTelas, mudarTextoDaTela, revisarCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
 
 const SITUACAO: Record<Carrossel["situacao"], [string, string]> = {
   revisar: ["Para revisar", "andamento"], aprovado: ["Aprovado · a loja vê", "feito"], devolvido: ["Devolvido", "espera"], desfeito: ["Desfeito · voltou a imagem única", "espera"],
@@ -20,6 +20,9 @@ export function CarrosselRevisao({ c, designs, datas, mudou }: { c: Carrossel; d
   const [erro, setErro] = useState("");
   const [devolver, setDevolver] = useState(false);
   const [nota, setNota] = useState("");
+  // Texto de uma tela dentro deste carrossel (storytelling): a peça original continua com o texto dela.
+  const [editando, setEditando] = useState<string | null>(null);
+  const [rascunho, setRascunho] = useState<Record<string, string>>({});
   const fazer = async (fn: () => Promise<unknown>) => { setErro(""); try { await fn(); mudou(); } catch (e) { setErro((e as Error).message); } };
   const daColecao = c.fonte === "design" ? designs.filter((d) => d.colecao === c.colecao) : datas.filter((d) => d.data_comemorativa === c.colecao);
   const telas = telasDoCarrossel(c, daColecao as { id: string; nome: string }[]);
@@ -39,7 +42,7 @@ export function CarrosselRevisao({ c, designs, datas, mudou }: { c: Carrossel; d
           <figure key={t.id} style={{ margin: 0, minWidth: 150 }} data-tela={i + 1}>
             <figcaption style={{ fontSize: "var(--fs-apoio)", fontWeight: 700 }}>{i === 0 ? "1 · Capa" : i === telas.length - 1 ? `${i + 1} · Fechamento` : `${i + 1} · Desenvolvimento`}</figcaption>
             {c.fonte === "design"
-              ? <PreviaModelo modelo={comoModelo(t as Design)} marca={MARCA_EXEMPLO} largura={150} />
+              ? <PreviaModelo modelo={comoModelo(t as Design)} marca={MARCA_EXEMPLO} largura={150} valores={c.textos?.[t.id]} />
               : <div className="card" style={{ width: 150, minHeight: 150, fontSize: "var(--fs-apoio)" }}><b>{(t as ModeloData).nome}</b><p className="mudo" style={{ margin: "4px 0 0" }}>{(t as ModeloData).descricao}</p></div>}
             <small className="mudo" style={{ display: "block", maxWidth: 150 }}>{t.nome}</small>
             {editavel && (
@@ -49,9 +52,30 @@ export function CarrosselRevisao({ c, designs, datas, mudou }: { c: Carrossel; d
                 <button type="button" className="btn s peq" disabled={telas.length <= 2} onClick={() => fazer(() => mudarTelas(c.id, c.pecas.filter((x) => x !== t.id)))} aria-label={`Tirar a tela ${i + 1}`}>Tirar</button>
               </span>
             )}
+            {editavel && c.fonte === "design" && <button type="button" className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} onClick={() => { setEditando(t.id); setRascunho({ ...(c.textos?.[t.id] ?? {}) }); }}>{c.textos?.[t.id] ? "Texto reescrito · editar" : "Editar o texto"}</button>}
           </figure>
         ))}
       </div>
+      {editando && (() => {
+        const t = designs.find((x) => x.id === editando);
+        if (!t) return null;
+        const campos = t.campos.filter((x) => x.tipo !== "foto");
+        return (
+          <div className="card mt" data-editar-texto>
+            <b>Texto da tela neste carrossel · {t.nome}</b>
+            <p className="mudo" style={{ margin: "2px 0 8px", fontSize: "var(--fs-apoio)" }}>Vale só dentro deste carrossel. Campo vazio volta ao texto da peça. *palavra* fica em destaque; quebra de linha vira linha nova no card.</p>
+            {campos.map((x) => (
+              <label key={x.chave} className="rotulo" style={{ display: "block", marginTop: 6 }}>{x.rotulo}
+                <textarea rows={2} value={rascunho[x.chave] ?? ""} placeholder={x.valor ?? ""} onChange={(e) => setRascunho({ ...rascunho, [x.chave]: e.target.value })} />
+              </label>
+            ))}
+            <div className="linha mt" style={{ gap: 8 }}>
+              <button type="button" className="btn p peq" onClick={() => fazer(() => mudarTextoDaTela(c, t.id, rascunho)).then(() => setEditando(null))}>Salvar o texto</button>
+              <button type="button" className="btn s peq" onClick={() => setEditando(null)}>Cancelar</button>
+            </div>
+          </div>
+        );
+      })()}
       {editavel && fora.length > 0 && (
         <label className="campo-mini mt" style={{ display: "block", maxWidth: 420 }}>Acrescentar uma tela da mesma coleção
           <select value="" onChange={(e) => e.target.value && fazer(() => mudarTelas(c.id, [...c.pecas, e.target.value]))}>

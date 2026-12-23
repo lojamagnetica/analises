@@ -11,9 +11,11 @@ export type SituacaoCarrossel = "revisar" | "aprovado" | "devolvido" | "desfeito
 export type Carrossel = {
   id: string; nome: string; colecao: string; fonte: "design" | "data"; pecas: string[];
   situacao: SituacaoCarrossel; motivo: string | null; ordem: number; revisado_por: string | null; revisado_em: string | null;
+  /** Texto reescrito para o storytelling do carrossel: {id da peça: {campo: texto}}. A peça original não muda. */
+  textos?: Record<string, Record<string, string>>;
 };
 const sb = () => supabaseBrowser();
-const COLUNAS = "id, nome, colecao, fonte, pecas, situacao, motivo, ordem, revisado_por, revisado_em";
+const COLUNAS = "id, nome, colecao, fonte, pecas, situacao, motivo, ordem, revisado_por, revisado_em, textos";
 
 /** A loja recebe só os aprovados (a RLS também garante); a equipe recebe todos. */
 export async function listarCarrosseis(equipe: boolean): Promise<Carrossel[]> {
@@ -44,6 +46,14 @@ async function mudar(id: string, campos: Partial<Carrossel>) {
 export async function mudarTelas(id: string, pecas: string[]) {
   if (pecas.length < 2) throw new Error("Um carrossel precisa de pelo menos 2 telas.");
   return mudar(id, { pecas });
+}
+
+/** Equipe: grava o texto de uma tela dentro do carrossel (vazio volta ao texto da peça). */
+export async function mudarTextoDaTela(c: Carrossel, pecaId: string, valores: Record<string, string>) {
+  const limpos = Object.fromEntries(Object.entries(valores).filter(([, v]) => v.trim() !== ""));
+  const textos = { ...(c.textos ?? {}) };
+  if (Object.keys(limpos).length) textos[pecaId] = limpos; else delete textos[pecaId];
+  return mudar(c.id, { textos });
 }
 
 /** Equipe: aprova (a loja passa a ver), devolve com o motivo ou desfaz (volta tudo a imagem única). Nada se apaga. */

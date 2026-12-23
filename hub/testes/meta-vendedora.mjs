@@ -69,6 +69,26 @@ for (const loja of ["Morena", "Men"]) {
   }
   await page.close();
 }
+// Loja única, meta pela base do ano passado +0% (R$ 75.733 → R$ 75.700) e meta individual gravada (R$ 37.850 cada):
+// todas as telas mostram a meta da loja e os dois valores gravados, sem divisão própria.
+{
+  const t3 = structuredClone(t);
+  t3.portais[0].lojas = [];
+  t3.loja_equipe = [pessoa("ana", "Ana Teste", "Vendedora", null), pessoa("bea", "Bea Teste", "Vendedora", null), pessoa("rita", "Rita Teste", "Lojista (dona)", null)];
+  t3.loja_caixa = [{ id: "c9", portal_id: P, loja: null, dia: ontem, faturamento: 2000, vendas: 4, pecas: 8, pagamentos: { pix: 2000 }, vendedoras: [{ pessoa_id: "ana", nome: "Ana", faturamento: 1000, vendas: 2, pecas: 4 }, { pessoa_id: "bea", nome: "Bea", faturamento: 1000, vendas: 2, pecas: 4 }], created_at: new Date().toISOString() }];
+  t3.loja_plano_mes = [{ id: "pl3", portal_id: P, mes, status: "ok", dados: { base: 75733, crescimento: 0, metas: { ana: 37850, bea: 37850 }, acoes: [], datas: [], semanas: [] } }];
+  const page = await browser.newPage({ viewport: { width: 1300, height: 2200 } });
+  await simular(page, { tabelas: t3 });
+  for (const pg of ["/inicio/", "/ciclo/", "/gestao/caixa/", "/mural/"]) {
+    await page.goto(`${BASE}${pg}`);
+    await page.waitForTimeout(3000);
+    const tx = await page.locator("main").innerText().catch(() => "");
+    ok(tx.includes("75.700"), `loja única · ${pg}: meta da loja R$ 75.700`);
+    ok((tx.match(/37\.850/g) ?? []).length >= 2, `loja única · ${pg}: Ana e Bea com R$ 37.850 gravados`);
+    ok(!/sem meta no plano/i.test(tx), `loja única · ${pg}: ninguém sem meta`);
+  }
+  await page.close();
+}
 await browser.close();
 if (falhas.length) { console.log(`\n${falhas.length} falha(s)`); process.exit(1); }
 console.log("meta-vendedora: tudo certo");

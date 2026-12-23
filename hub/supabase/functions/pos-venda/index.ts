@@ -9,6 +9,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { chamarComPiloto, reserva } from "../_shared/modelo.ts";
 // A loja da análise vai junto no registro de custo (regra 5).
 const posVendaDia = (...a: Parameters<typeof posVendaDia_>) => comLoja(a[1].id, () => posVendaDia_(...a));
 
@@ -63,14 +64,12 @@ async function arquivos(admin: SupabaseClient, portal: string, loja: string, dia
 async function lerVendas(blocos: unknown[], dia: string): Promise<Venda[]> {
   if (!CHAVE || !blocos.length) return [];
   const client = new Anthropic({ apiKey: CHAVE });
-  const r = await client.beta.messages.stream({
-    model: MODELO, max_tokens: 4000, betas: ["server-side-fallback-2026-07-01"],
-    // @ts-ignore: fallbacks "default" ainda pode não estar no tipo do SDK
-    fallbacks: "default",
+  const r = await chamarComPiloto({ analise: "pos_venda", etapa: dia, padrao: MODELO, chamar: (modelo) => client.beta.messages.stream({
+    model: modelo, max_tokens: 4000, ...reserva(modelo),
     output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
     system: INSTRUCOES,
     messages: [{ role: "user", content: [...blocos, { type: "text", text: `Dia das vendas: ${dia}. Responda só com o JSON pedido.` }] as never }],
-  }).finalMessage();
+  } as never).finalMessage() });
   await registrarCusto({ analise: "pos_venda", etapa: dia, modelo: r.model, uso: r.usage });
   const b = r.content.find((x) => x.type === "text");
   return b && b.type === "text" ? ((JSON.parse(b.text) as { vendas: Venda[] }).vendas ?? []) : [];

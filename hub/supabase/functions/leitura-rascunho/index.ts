@@ -8,6 +8,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { chamarComPiloto, reserva } from "../_shared/modelo.ts";
 // A loja da análise vai junto no registro de custo (regra 5).
 const rascunho = (...a: Parameters<typeof rascunho_>) => comLoja(a[1], () => rascunho_(...a));
 
@@ -511,11 +512,8 @@ const ESQUEMA_CONF = {
 /** A conferência com IA: um segundo olhar, só para achar divergência entre o texto e os dados de entrada. */
 async function conferirComAgente(out: Saida, nums: Nums, extras: { crediario: unknown; conteudo: unknown }, relatorios: string[], cadastro: string, contexto: string, conversas: string, regrasExtra: string): Promise<Divergencia[]> {
   const client = new Anthropic({ apiKey: CHAVE });
-  const r = await client.beta.messages.stream({
-    model: MODELO, max_tokens: 8000,
-    betas: ["server-side-fallback-2026-07-01"],
-    // @ts-ignore: fallbacks "default" ainda pode não estar no tipo do SDK
-    fallbacks: "default",
+  const r = await chamarComPiloto({ analise: "leitura_semana_conferencia", etapa: "conferencia", padrao: MODELO, chamar: (modelo) => client.beta.messages.stream({
+    model: modelo, max_tokens: 8000, ...reserva(modelo),
     output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA_CONF } },
     system: `Você é a CONFERÊNCIA da Leitura da semana da Loja Magnética. Você não reescreve nada: só aponta divergências entre o rascunho e os DADOS DE ENTRADA. Uma divergência segura a Leitura (não chega à loja), então aponte só o que é de fato erro, com o trecho exato.
 Confira:
@@ -536,7 +534,7 @@ Não aponte estilo, tom, opinião ou escolha de ação. Se está tudo certo, dev
       `RASCUNHO\nTEXTO:\n${out.texto}\n\nAÇÕES:\n${out.acoes.map((x, i) => `${i + 1}. ${x}`).join("\n")}\n\nPERGUNTAS:\n${out.perguntas.join("\n")}\n\nMISSÃO: ${JSON.stringify(out.missao ?? null)}`,
       "Responda só com o JSON.",
     ].filter(Boolean).join("\n\n") }] }],
-  }).finalMessage();
+  } as never).finalMessage() });
   await registrarCusto({ analise: "leitura_semana", etapa: "conferencia", modelo: r.model, uso: r.usage });
   const bloco = r.content.find((b) => b.type === "text");
   if (!bloco || bloco.type !== "text") throw new Error("a conferência não respondeu");

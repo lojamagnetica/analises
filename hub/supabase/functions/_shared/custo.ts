@@ -6,6 +6,10 @@ import { AsyncLocalStorage } from "node:async_hooks";
 
 // A loja da análise em andamento, para a chamada de IA que fica num ajudante sem o portal à mão.
 const contexto = new AsyncLocalStorage<{ portal_id: string | null }>();
+/** A loja da análise em andamento (ou null). */
+export function contextoAtual(): string | null {
+  return contexto.getStore()?.portal_id ?? null;
+}
 export function comLoja<T>(portal_id: string | null | undefined, fn: () => Promise<T>): Promise<T> {
   return contexto.run({ portal_id: portal_id || null }, fn);
 }

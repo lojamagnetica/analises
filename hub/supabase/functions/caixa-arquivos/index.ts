@@ -7,6 +7,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { chamarComPiloto, reserva } from "../_shared/modelo.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -97,15 +98,12 @@ async function ler(admin: SupabaseClient, portal: string, loja: string, dia: str
   if (!blocos.length) return null;
   const regras = await regrasDaLoja(admin, portal).catch(() => "");
   const client = new Anthropic({ apiKey: CHAVE });
-  const r = await client.beta.messages.stream({
-    model: MODELO, max_tokens: 3000,
-    betas: ["server-side-fallback-2026-07-01"],
-    // @ts-ignore: fallbacks "default" ainda pode não estar no tipo do SDK
-    fallbacks: "default",
+  const r = await chamarComPiloto({ analise: "caixa_do_dia", etapa: dia, portal_id: portal, padrao: MODELO, chamar: (modelo) => client.beta.messages.stream({
+    model: modelo, max_tokens: 3000, ...reserva(modelo),
     output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
     system: INSTRUCOES,
     messages: [{ role: "user", content: [...blocos, { type: "text", text: `${regras ? `${regras}\n\n` : "A loja ainda não respondeu as Regras do caixa: siga a regra geral e diga em observacao o que você contou e o que deixou de fora (vale-presente, crédito da cliente, consórcio, troca).\n\n"}Dia do fechamento: ${dia}${loja ? ` · loja ${loja}` : ""}. Responda só com o JSON pedido.` }] as never }],
-  }).finalMessage();
+  } as never).finalMessage() });
   await registrarCusto({ portal_id: portal, analise: "caixa_do_dia", etapa: dia, modelo: r.model, uso: r.usage });
   const bloco = r.content.find((b) => b.type === "text");
   if (!bloco || bloco.type !== "text") return null;

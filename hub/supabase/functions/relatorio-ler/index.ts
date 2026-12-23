@@ -13,6 +13,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { chamarComPiloto, reserva } from "../_shared/modelo.ts";
 // A loja da análise vai junto no registro de custo (regra 5).
 const relerLista = (...a: Parameters<typeof relerLista_>) => comLoja(String(a[1]).split("/")[0], () => relerLista_(...a));
 // A loja da análise vai junto no registro de custo (regra 5).
@@ -113,12 +114,12 @@ const instrucoes = (total: boolean) => total
 async function ler(blocos: unknown[], dica: string, total = false): Promise<Leitura> {
   if (!CHAVE) throw new Error("sem a chave do Claude");
   const client = new Anthropic({ apiKey: CHAVE });
-  const r = await client.messages.stream({
-    model: MODELO, max_tokens: 64000, thinking: { type: "adaptive" },
+  const r = await chamarComPiloto({ analise: "relatorio_ler", etapa: total ? "leitura total" : null, padrao: MODELO, chamar: (modelo) => client.messages.stream({
+    model: modelo, max_tokens: 64000, thinking: { type: "adaptive" },
     output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA } },
     system: instrucoes(total),
     messages: [{ role: "user", content: [...blocos, { type: "text", text: `Onde a loja subiu: ${dica}. Devolva só o JSON.` }] as never }],
-  } as never).finalMessage();
+  } as never).finalMessage() });
   await registrarCusto({ analise: "relatorio_ler", etapa: total ? "leitura total" : null, modelo: r.model, uso: r.usage });
   const t = r.content.find((x) => x.type === "text");
   if (!t || t.type !== "text") throw new Error("o agente não devolveu a leitura");

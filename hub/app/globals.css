@@ -1237,6 +1237,12 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 .dd-curva-nums { display: grid; gap: 16px; }
 .dd-curva-num { display: grid; gap: 4px; border-left: 2px solid var(--accent); padding-left: 14px; }
 .dd-curva-num small { font-size: var(--fs-apoio, 12.5px); color: var(--muted); line-height: 1.4; }
+.dd-mes-nums { display: grid; gap: 6px; margin-bottom: 14px; }
+.dd-mes-vendido { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.dd-mes-rot { font-size: var(--fs-texto, 15px); color: var(--muted); }
+.dd-mes-falta { font-size: var(--fs-secao, 22px); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dd-mes-apoio { font-size: var(--fs-apoio, 12.5px); color: var(--muted); line-height: 1.45; }
+.dd-mes-fonte { display: block; margin-top: 10px; }
 .dd-num-g { font-size: var(--fs-numero-g, 40px); font-weight: 600; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .dd-mini { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
 .dd-mini p { margin: 6px 0 10px; font-size: var(--fs-texto-p, 13.5px); line-height: 1.45; }

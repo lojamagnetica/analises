@@ -79,11 +79,18 @@ export async function buscarMontador(portalId: string, equipe: boolean) {
   let q = sb.from("loja_montadores").select("id, portal_id, colecao, liberado, identidade").eq("portal_id", portalId).eq("ativo", true).order("created_at", { ascending: false }).limit(10);
   if (!equipe) q = q.eq("liberado", true);
   const { data } = await q;
-  // A montagem de campanha vem antes da marca da loja; sem campanha, o Montador abre vestido com a Marca (fonte única).
+  // O kit da marca vale sempre (G2c). A identidade de uma montagem de campanha só entra quando a campanha em foco tem
+  // o visual próprio cadastrado pela equipe (loja_campanhas.visual preenchido); sem isso, o Montador abre com o kit.
   const lista = ((data ?? []) as Montador[]).filter((m) => m.colecao !== "Kit da marca");
-  if (lista[0]) return lista[0];
   const { buscarKit } = await import("@/lib/kit");
-  return buscarKit(portalId);
+  const kit = await buscarKit(portalId);
+  if (lista[0]) {
+    const { buscarCampanhaAtiva } = await import("@/lib/campanha");
+    const camp = await buscarCampanhaAtiva(portalId, undefined, "", equipe).catch(() => null);
+    const comVisual = !!camp?.visual && Object.keys(camp.visual).length > 0;
+    if (comVisual || !kit) return lista[0];
+  }
+  return kit;
 }
 
 /** Os nichos que têm modelos (para a loja escolher qual quer aplicar). */

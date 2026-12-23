@@ -201,22 +201,19 @@ export function DirecaoDoDia(props: OpcoesDirecao) {
       {/* 4. SEU MÊS: ritmo, projeção, a leitura da semana e a próxima reunião. */}
       <section className="dd-bloco dd-mes" aria-label="Seu mês">
         <div className="dd-cab"><h3>Seu mês</h3><EmAtualizacao portalId={props.portalId} superficie="total_mes" />{p.meta ? <small className="mudo">meta {moeda(p.meta)}</small> : null}</div>
-        <div className="dd-curva-grade">
-          <CurvaDoMes curva={d.mes.curva} />
-          <div className="dd-curva-nums">
-            <div className="dd-curva-num">
-              <span className="dd-num-g">{p.meta ? `${feitoPct}%` : moeda(p.vendido)}</span>
-              <small>{p.meta ? <>da meta atingida · {moeda(p.vendido)} de {moeda(p.meta)}<br /><span className={feitoPct >= deveriaPct ? "dd-ok" : "dd-alerta"}>o ritmo pede {deveriaPct}% até ontem</span></> : "vendidos no mês"}</small>
-              {p.origem && <small className="mudo">Fonte: {p.origem}</small>}
-            </div>
-            {p.meta && d.mes.projecao != null ? (
-              <div className="dd-curva-num">
-                <span className="dd-num-g">{moeda(d.mes.projecao)}</span>
-                <small>projeção de fechamento · {Math.round((d.mes.projecao / p.meta) * 100)}% da meta de {moeda(p.meta)}</small>
-              </div>
-            ) : null}
-          </div>
+        {/* Ordem de leitura (23/12/2026): vendido até hoje, quanto falta, as duas linhas de apoio e, depois, o gráfico.
+            Os números são os da conta única da G2a (placar: venda_do_mes e metaDoPlano); nenhuma conta nova. */}
+        <div className="dd-mes-nums">
+          <div className="dd-mes-vendido" data-vendido-mes><span className="dd-num-g">{moeda(p.vendido)}</span> <span className="dd-mes-rot">vendidos até hoje</span></div>
+          {p.meta ? (p.vendido < p.meta
+            ? <div className="dd-mes-falta" data-falta-mes>Faltam {moeda(p.meta - p.vendido)}</div>
+            : <div className="dd-mes-falta dd-ok" data-falta-mes>Meta batida · {moeda(p.vendido - p.meta)} acima da meta</div>) : null}
+          {p.meta ? <small className="dd-mes-apoio">Meta {moeda(p.meta)} · {feitoPct}% atingido · <span className={feitoPct >= deveriaPct ? "dd-ok" : "dd-alerta"}>o ritmo pedia {deveriaPct}% até ontem</span></small> : null}
+          {p.meta && d.mes.projecao != null ? (
+            <small className="dd-mes-apoio">Projeção: {moeda(d.mes.projecao)} ({Math.round((d.mes.projecao / p.meta) * 100)}% da meta){p.vendido < p.meta && p.metaHoje ? ` · faltam ${moeda(p.metaHoje)} por dia` : ""}</small>
+          ) : null}
         </div>
+        <CurvaDoMes curva={d.mes.curva} />
         <p className="dd-frase">{d.mes.frase}</p>
         <Botao href={p.meta ? "/gestao/resultado" : `/planeje/mes?m=${d.hoje.slice(0, 7)}`}>{p.meta ? "Ver o resultado do mês" : "Definir a meta"}</Botao>
         <div className="dd-mes-grade">
@@ -240,6 +237,7 @@ export function DirecaoDoDia(props: OpcoesDirecao) {
             </div>
           </div>
         </div>
+        {p.origem && <small className="mudo dd-mes-fonte">Fonte: {p.origem}</small>}
       </section>
     </div>
   );

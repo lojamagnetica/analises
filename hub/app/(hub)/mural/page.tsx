@@ -4,6 +4,7 @@
 // Cada folha tem Imprimir; cada texto tem Copiar. O texto de cada loja fica no banco.
 import { EmAtualizacao } from "@/components/EmAtualizacao";
 import { NumerosDoMural } from "@/components/NumerosDoMural";
+import { CombinadosDoMural } from "@/components/CombinadosDoMural";
 import { Icone as IconeLinha } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -19,7 +20,8 @@ import { semanaDe } from "@/lib/leitura";
 import { buscarCaixa, fimDoMes, nomeMes, somarMes, type Caixa } from "@/lib/caixa";
 import { buscarPlano, metaDoPlano, metasDasPessoas, metasDoTime, vendaDoMes } from "@/lib/plano-mes";
 import { quemVende, type Pessoa } from "@/lib/pessoas";
-import { CORES_EVENTO, bolinha, buscarMural, completarMural, gradeDoMes, salvarMural, semanasDoMes, sortear, sugerirMensagem, type DadosMural } from "@/lib/mural";
+import { buscarKit } from "@/lib/kit";
+import { CORES_EVENTO, bolinha, muralComMarca, buscarMural, completarMural, gradeDoMes, salvarMural, semanasDoMes, sortear, sugerirMensagem, type DadosMural } from "@/lib/mural";
 import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 const somaDias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -51,7 +53,13 @@ export default function Mural() {
   const unico = lojas.length > 1;
   const chave = unico ? "" : loja;
   const { dados: base, recarregar } = useDados(() => buscarMural(portal.id, chave), [portal.id, chave]);
-  const [d, setD] = useState<DadosMural | null>(null);
+  // A marca da loja (kit): as cores e o símbolo das folhas saem dela.
+  const { dados: kit } = useDados(async () => {
+    const k = await buscarKit(portal.id).catch(() => null);
+    return { cores: (k?.identidade?.cores ?? null) as Partial<Record<"fundo" | "apoio" | "destaque" | "texto", string>> | null, logo: k?.identidade?.logo_img ?? null };
+  }, [portal.id]);
+  const [cru, setD] = useState<DadosMural | null>(null);
+  const d = cru && kit ? muralComMarca(cru, kit) : cru;
   const [editando, setEditando] = useState(false);
   const [msg, setMsg] = useState("");
   useEffect(() => { if (base) setD(base); }, [base]);
@@ -62,11 +70,13 @@ export default function Mural() {
   async function guardar(novo: DadosMural) {
     // Login de vendedora: o mural é só para ver e imprimir.
     if (vendedora) return;
+    // As cores e o símbolo da tela vêm do kit: os campos próprios do mural ficam como estavam (nada se apaga).
+    if (cru) novo = { ...novo, cores: cru.cores, simbolo: cru.simbolo, simbolo2: cru.simbolo2 };
     setD(novo);
     try { await salvarMural(portal.id, chave, novo, gravado.current ?? undefined); gravado.current = novo; setMsg("Salvo ✓"); } catch (e) { setMsg(`Não salvou: ${(e as Error).message}`); }
     setTimeout(() => setMsg(""), 2000);
   }
-  if (!d) return <Carregando />;
+  if (!d || !kit) return <Carregando />;
   const c = d.cores;
   const vazio = !d.missao && !d.visao && !d.valores.length;
 
@@ -77,6 +87,7 @@ export default function Mural() {
       <EmAtualizacao portalId={portal.id} superficie="mural" style={{ marginBottom: 10 }} />
       {unico && !lojaMarcada && <p className="mudo mb" style={{ marginTop: 0 }}>Um mural só para as {lojas.length} lojas: as metas trazem as vendedoras de todas.</p>}
       <NumerosDoMural portalId={portal.id} loja={unico && !lojaMarcada ? "" : loja} />
+      <CombinadosDoMural portalId={portal.id} pode={!vendedora} />
       <div className="secao">Recados e folhas da loja <small className="mudo" style={{ textTransform: "none", letterSpacing: 0 }}>· escritos por vocês</small></div>
       <div className={vendedora ? "mu-so-ler" : ""}>
       <div className="linha entre mb mu-edita">

@@ -53,6 +53,18 @@ export const completarMural = (d?: Partial<DadosMural>): DadosMural => {
   return { ...v, ...d, cartaz: { ...v.cartaz, ...(d?.cartaz ?? {}) }, cores: { ...v.cores, ...(d?.cores ?? {}) }, legenda: d?.legenda?.length ? d.legenda.map((l) => ({ ...l, cor: corNova(l.cor) })) : v.legenda, eventos: d?.eventos ?? {}, valores: d?.valores ?? [], conhecimento: d?.conhecimento ?? {}, escala: d?.escala ?? {} };
 };
 
+/** As cores e o símbolo do mural vêm do kit da marca (fonte única): os papéis da paleta e a logo principal.
+ *  Os campos próprios do mural (cores, simbolo) ficam guardados e deixam de ser lidos quando a loja tem kit. */
+export function muralComMarca(d: DadosMural, marca: { cores?: Partial<Record<"fundo" | "apoio" | "destaque" | "texto", string>> | null; logo?: string | null } | null): DadosMural {
+  const c = marca?.cores;
+  const escuro = (hex: string) => { const h = hex.replace("#", ""); const n = parseInt(h, 16); return h.length === 6 && (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255 < 0.5; };
+  const cores = c?.fundo && c?.texto && c?.destaque ? {
+    f1: c.apoio || c.destaque, f2: escuro(c.destaque) ? c.destaque : c.texto, f3: c.fundo, texto: c.texto, destaque: c.destaque,
+    claro: c.fundo, fundo: c.fundo, suave: c.apoio || c.fundo, tinta: c.texto,
+  } : d.cores;
+  return { ...d, cores, simbolo: marca?.logo || d.simbolo };
+}
+
 export async function buscarMural(portalId: string, loja: string) {
   const { data } = await supabaseBrowser().from("loja_mural").select("dados").eq("portal_id", portalId).eq("loja", loja).maybeSingle();
   return completarMural(data?.dados as Partial<DadosMural> | undefined);

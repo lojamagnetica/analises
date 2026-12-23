@@ -4,7 +4,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { BioPagina } from "@/components/BioPagina";
-import { bioPublica, modeloDe, registrarClique, type BioPublica } from "@/lib/bio";
+import { bioPublica, modeloComMarca, modeloDe, registrarClique, type BioPublica } from "@/lib/bio";
 
 function Pagina() {
   const slug = (useSearchParams().get("l") ?? "").trim();
@@ -15,7 +15,7 @@ function Pagina() {
   }, [slug]);
   useEffect(() => {
     if (p) document.title = p.perfil?.nome || "Link da bio";
-    const cor = p ? modeloDe(p.aparencia?.modelo).fundo : "#F4EEE6";
+    const cor = p ? modeloComMarca(modeloDe(p.aparencia?.modelo), p.marca).fundo : "#F4EEE6";
     document.body.style.background = cor;
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", cor);
   }, [p]);

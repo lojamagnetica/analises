@@ -12,6 +12,8 @@ export type Extracao = {
   produtos: Linha[]; total_da_planilha: { pecas: number | null; custo: number | null; venda: number | null } | null;
   /** Quando o relatório abate o estoque negativo do total (PDF do sistema): quanto ele abate a preço de custo. */
   custo_negativo?: number;
+  /** PDF: páginas lidas e páginas do arquivo (a nota diz "X de Y páginas"). */
+  paginas_lidas?: number; paginas_total?: number;
 };
 
 const sem = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -19,10 +21,10 @@ const sem = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g,
 // Nomes de coluna que os sistemas das lojas usam (sem acento, minúsculo). A ordem importa: o mais específico primeiro.
 const NOMES: [Coluna, RegExp][] = [
   ["custo_total", /^(total (a |de |do )?(preco de )?custo|custo total|valor (total )?(de |do |a )?custo( total)?|vl?r? custo total|subtotal custo)$/],
-  ["venda_total", /^(total (a |de |do )?(preco de )?venda|venda total|valor (total )?(de |da |a )?venda( total)?|vl?r? venda total|subtotal venda)$/],
+  ["venda_total", /^(total (a |de |do |da )?(preco de )?(re)?venda|(re)?venda total|valor (total )?(de |da |a )?(re)?venda( total)?|vl?r? (re)?venda total|subtotal (re)?venda)$/],
   ["ultima_entrada", /(ultima|ult|dt|data) (de )?(entrada|compra)|entrada$/],
   ["custo", /^(preco (de )?custo|custo( unit(ario)?| medio| un)?|vl?r? (de )?custo( unit(ario)?)?|p custo|pr custo|custo r)$/],
-  ["venda", /^(preco( de venda| venda| unit(ario)?)?|venda( unit(ario)?)?|vl?r? (de )?venda( unit(ario)?)?|p venda|pr venda|pv|preco r)$/],
+  ["venda", /^(preco( de venda| venda| de revenda| revenda| unit(ario)?)?|(re)?venda( unit(ario)?)?|vl?r? (de )?(re)?venda( unit(ario)?)?|p venda|pr venda|pv|preco r)$/],
   ["quantidade", /^(qtd?e?|quant(idade)?|estoque( atual| fisico)?|saldo( atual| estoque)?|qtd? (em )?estoque|qtd? atual|disponivel|pecas)$/],
   ["codigo", /^(cod(igo)?( do produto| produto| barras| de barras)?|ref(erencia)?|sku|ean|gtin|id)$/],
   ["produto", /^(produto|descricao( do produto)?|nome( do produto)?|item|mercadoria|desc)$/],
@@ -130,5 +132,5 @@ export function notaDaExtracao(e: Extracao, mapaPelaIa: boolean) {
   const conf = e.total_da_planilha
     ? ` Total do próprio relatório: ${[e.total_da_planilha.pecas != null ? `${e.total_da_planilha.pecas} peças` : "", e.total_da_planilha.custo != null ? `R$ ${br(e.total_da_planilha.custo)} a custo` : "", e.total_da_planilha.venda != null ? `R$ ${br(e.total_da_planilha.venda)} a venda` : ""].filter(Boolean).join(", ")}.`
     : "";
-  return `Lido por código (sem IA${mapaPelaIa ? " nos números; a IA só disse qual coluna é qual" : ""}): ${e.linhas_lidas} linhas da aba "${e.aba}", ${e.linhas_produto} produtos (${e.referencias} referências), ${e.pecas} peças; preço de custo ${e.valor_custo != null ? `R$ ${br(e.valor_custo)}` : "não veio"} · preço de venda ${e.valor_venda != null ? `R$ ${br(e.valor_venda)}` : "não veio"}.${e.negativas ? (e.custo_negativo != null ? ` ${e.negativas} produtos com estoque negativo (furo de estoque) abatem R$ ${br(Math.abs(e.custo_negativo))} do total, como o sistema da loja soma.` : ` ${e.negativas} linhas com peças negativas ficaram fora da soma.`) : ""}${conf}`;
+  return `Lido por código (sem IA${mapaPelaIa ? " nos números; a IA só disse qual coluna é qual" : ""}): ${e.paginas_total != null ? `${e.paginas_lidas ?? e.paginas_total} de ${e.paginas_total} páginas lidas${(e.paginas_lidas ?? e.paginas_total) < e.paginas_total ? " (LEITURA PARCIAL)" : " (o arquivo inteiro)"}, ${e.linhas_lidas} linhas` : `${e.linhas_lidas} de ${e.linhas_lidas} linhas lidas (o arquivo inteiro) da aba "${e.aba}"`}, ${e.linhas_produto} produtos (${e.referencias} referências), ${e.pecas} peças; preço de custo ${e.valor_custo != null ? `R$ ${br(e.valor_custo)}` : "não veio"} · preço de venda ${e.valor_venda != null ? `R$ ${br(e.valor_venda)}` : "não veio"}.${e.negativas ? (e.custo_negativo != null ? ` ${e.negativas} produtos com estoque negativo (furo de estoque) abatem R$ ${br(Math.abs(e.custo_negativo))} do total, como o sistema da loja soma.` : ` ${e.negativas} linhas com peças negativas ficaram fora da soma.`) : ""}${conf}`;
 }

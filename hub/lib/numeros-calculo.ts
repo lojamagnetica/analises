@@ -91,7 +91,16 @@ export type FotoComPartes = FotoEstoque & { id: string; loja: string | null; arq
 export type EstoqueEmLeitura = { loja: string; data: string; lidas: number; total: number; falhas: number };
 export type FotoVigente = FotoEstoque & { ids: string[]; lojas: { loja: string; data: string }[];
   /** Leitura suspeita de parcial (o total do relatório pode não ter vindo inteiro): o motivo. Sem selo nem orientação. */
-  suspeita?: string | null };
+  suspeita?: string | null;
+  /** Relatórios mais novos que trouxeram só parte do estoque: ficaram de lado (não substituem o total). */
+  parciais?: { loja: string; data: string; valor_custo: number | null; valor_venda: number | null; pecas: number | null }[] };
+/** A foto mais nova traz só uma parte da anterior? Compara no mesmo preço (venda com venda, custo com custo) e as peças. */
+export function parcialFrente(nova: FotoEstoque, anterior: FotoEstoque): boolean {
+  const r = (a: number | null | undefined, b: number | null | undefined) => (a != null && b != null && Number(b) > 0 ? Number(a) / Number(b) : null);
+  const rv = r(nova.valor_venda, anterior.valor_venda) ?? r(nova.valor_custo, anterior.valor_custo);
+  const rp = r(nova.pecas, anterior.pecas);
+  return (rv != null && rv < 0.4) || (rp != null && rp < 0.4);
+}
 
 /** O total que vale é o do próprio relatório (rodapé "Total CUSTO * ESTOQUE"), quando ele traz: a soma lida fica como conferência. */
 export function comTotalDoRelatorio<T extends { valor_custo: number | null; valor_venda: number | null; total_relatorio_custo?: number | null; total_relatorio_venda?: number | null }>(f: T): T {
@@ -113,7 +122,10 @@ export function suspeitaDaFoto(atual: FotoComPartes, daLoja: FotoComPartes[]): s
     if (vs.length === 2 && Math.max(...vs) / Math.min(...vs) > 1.5) return "dois relatórios do mesmo dia com totais muito diferentes";
   }
   const anterior = daLoja.find((f) => f.data < atual.data && f.completa !== false && v(f) > 0);
-  if (anterior && v(atual) > 0 && v(atual) < v(anterior) * 0.4) return `o total caiu ${Math.round((1 - v(atual) / v(anterior)) * 100)}% desde a foto de ${anterior.data.split("-").reverse().join("/")}: a leitura pode ter ficado pela metade`;
+  // No mesmo preço (custo com custo, venda com venda): misturar os dois dá queda que não existe.
+  const mesmo = (f: FotoComPartes) => Number((atual.valor_custo != null && f.valor_custo != null ? f.valor_custo : atual.valor_venda != null && f.valor_venda != null ? f.valor_venda : null) ?? 0);
+  const va = anterior ? (atual.valor_custo != null && anterior.valor_custo != null ? Number(atual.valor_custo) : atual.valor_venda != null && anterior.valor_venda != null ? Number(atual.valor_venda) : 0) : 0;
+  if (anterior && va > 0 && mesmo(anterior) > 0 && va < mesmo(anterior) * 0.4) return `o total caiu ${Math.round((1 - va / mesmo(anterior)) * 100)}% desde a foto de ${anterior.data.split("-").reverse().join("/")}: a leitura pode ter ficado pela metade`;
   return null;
 }
 
@@ -136,16 +148,23 @@ export function estoqueVigente(todas: FotoComPartes[], loja = ""): { fotos: Foto
     // Mesma data: vale a que chegou por último.
     const daLoja = todas.filter((f) => k(f) === c).sort((a, b) => b.data.localeCompare(a.data) || (b.criado_em ?? "").localeCompare(a.criado_em ?? ""));
     // Foto sem valor (a custo nem a venda) não vira o número: só peças não apaga o estoque da foto anterior.
-    const completas = daLoja.filter((f) => f.completa !== false && (f.valor_custo != null || f.valor_venda != null));
+    const todasCompletas = daLoja.filter((f) => f.completa !== false && (f.valor_custo != null || f.valor_venda != null));
+    // Relatório parcial nunca substitui o total (adendo do Envio 2, 23/12/2026): a foto mais nova que trouxe só uma parte
+    // do estoque da anterior (valor no mesmo preço ou peças abaixo de 40%) fica de lado, com o aviso; vale a anterior.
+    const parciais: FotoComPartes[] = [];
+    let completas = todasCompletas;
+    while (completas.length > 1 && parcialFrente(completas[0], completas[1])) { parciais.push(completas[0]); completas = completas.slice(1); }
     const atual = completas[0];
     const nova = daLoja.find((f) => f.completa === false && (!atual || f.data > atual.data));
-    return { c, completas, nova };
+    return { c, completas, nova, parciais };
   });
   const soma = (fs: FotoComPartes[], campo: "valor_custo" | "valor_venda" | "pecas") => {
     const v = fs.map((f) => f[campo]).filter((x) => x != null);
     return v.length ? v.reduce((t: number, x) => t + Number(x), 0) : null;
   };
+  const deLado = porLoja.flatMap((x) => x.parciais);
   const juntar = (fs: FotoComPartes[], comSuspeita = false): FotoVigente => ({
+    parciais: comSuspeita && deLado.length ? deLado.map((f) => ({ loja: k(f), data: f.data, valor_custo: f.valor_custo, valor_venda: f.valor_venda, pecas: f.pecas })) : undefined,
     data: fs.map((f) => f.data).sort()[0], valor_custo: soma(fs, "valor_custo"), valor_venda: soma(fs, "valor_venda"), pecas: soma(fs, "pecas"),
     ids: fs.map((f) => f.id), lojas: fs.map((f) => ({ loja: k(f), data: f.data })),
     suspeita: comSuspeita ? fs.map((f) => { const m = suspeitaDaFoto(f, todas.filter((g) => k(g) === k(f)).sort((a, b) => b.data.localeCompare(a.data))); return m ? `${k(f) ? `${k(f)}: ` : ""}${m}` : null; }).filter(Boolean).join(" · ") || null : null,

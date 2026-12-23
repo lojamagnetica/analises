@@ -189,6 +189,10 @@ async function estoqueDoPdf(admin: SupabaseClient, caminho: string): Promise<{ e
   const linhas = await linhasDoPdf(new Uint8Array(await b.arrayBuffer()), 40);
   if (!pareceProdutos(linhas)) return null;
   const e = estoquePosicaoDosProdutos(linhas, "PDF");
+  // A nota diz quantas páginas foram lidas de quantas o arquivo tem.
+  e.paginas_lidas = linhas.lidas; e.paginas_total = linhas.paginas;
+  // PDF maior que o lido não vira total: o código não serve, segue pelo caminho das partes.
+  if ((linhas.lidas ?? 0) < (linhas.paginas ?? 0)) return null;
   return e.linhas_produto > 0 || e.total_da_planilha ? { e, ia: false } : null;
 }
 

@@ -26,6 +26,14 @@ senhas, chaves ou tokens. Dados de clientes ficam só no Supabase.
 - Migração nova: olhar o maior número já existente no `main`. Se colidir no merge, renomear a sua para o próximo número livre.
 - Sempre publicar a partir de um branch que já tem o `main` mais recente; senão o site volta a uma versão antiga.
 
+## Custo das análises (regra de trabalho da Camilla, 23/12/2026)
+- Toda chamada de IA do Hub registra loja, análise, etapa, modelo e tokens em `analise_custos` pelo `registrarCusto` (`supabase/functions/_shared/custo.ts`; a loja vem do parâmetro ou de `comLoja`); o custo estimado sai no banco pela tabela `modelo_precos` (US$ por milhão de tokens, lote com 50%). Tela: Empresa › Custo das análises (`/empresa/custos`, por análise, por loja, por modelo e no mês). Análise nova já nasce com o registro. Teste: `testes/custo-analises.mjs`.
+- Extração é código, não modelo: número que script calcula (somar, contar, cruzar xlsx/csv/PDF com texto), o modelo não lê; o modelo recebe o resumo calculado.
+- Modelo certo por tarefa: mecânica (extração, classificação, formatação, conferência) no econômico; interpretação (Leitura, Diagnóstico, Plano) no forte.
+- Piloto antes da frota: análise ou regeneração nova roda primeiro na Pitanga; para todas as lojas, só com OK da Camilla e o motivo registrado.
+- Contexto incremental e cache: análise recorrente recebe o resumo da loja + o que mudou; o fixo (método, exemplos, perfil) vai em cache.
+- Sem loop que gera custo: falhou, para e registra; nada de tentar de novo em sequência sem decisão da Camilla.
+
 ## Supabase pelo MCP
 - `apply_migration` costuma estourar o tempo: aplicar com `execute_sql` em blocos pequenos, com `set lock_timeout='8s';` no começo.
 - SQL com DELETE fica esperando confirmação da Camilla: evitar; pedir antes quando for inevitável.

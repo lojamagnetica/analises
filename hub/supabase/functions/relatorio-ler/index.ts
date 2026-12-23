@@ -12,6 +12,11 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
+// A loja da análise vai junto no registro de custo (regra 5).
+const relerLista = (...a: Parameters<typeof relerLista_>) => comLoja(String(a[1]).split("/")[0], () => relerLista_(...a));
+// A loja da análise vai junto no registro de custo (regra 5).
+const processar = (...a: Parameters<typeof processar_>) => comLoja(String(a[1]).split("/")[0], () => processar_(...a));
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -114,6 +119,7 @@ async function ler(blocos: unknown[], dica: string, total = false): Promise<Leit
     system: instrucoes(total),
     messages: [{ role: "user", content: [...blocos, { type: "text", text: `Onde a loja subiu: ${dica}. Devolva só o JSON.` }] as never }],
   } as never).finalMessage();
+  await registrarCusto({ analise: "relatorio_ler", etapa: total ? "leitura total" : null, modelo: r.model, uso: r.usage });
   const t = r.content.find((x) => x.type === "text");
   if (!t || t.type !== "text") throw new Error("o agente não devolveu a leitura");
   return JSON.parse(t.text) as Leitura;
@@ -198,7 +204,7 @@ async function atualizarCarteira(admin: SupabaseClient, portal: string, loja: st
   return n;
 }
 
-async function processar(admin: SupabaseClient, caminho: string, reler: boolean, dataRelatorio: string | null = null, daFila = false) {
+async function processar_(admin: SupabaseClient, caminho: string, reler: boolean, dataRelatorio: string | null = null, daFila = false) {
   const cx = contexto(caminho);
   if (!/^[0-9a-f-]{36}$/.test(cx.portal)) return { erro: "caminho fora do padrão" };
   const { data: lido } = await admin.from("loja_relatorios_lidos").select("arquivo, motivo").eq("arquivo", caminho).maybeSingle();
@@ -307,7 +313,7 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
 
 // Relê só a lista de produtos de uma foto de estoque (do jeito de sempre: até 600, os de maior valor parado),
 // sem mudar os totais conferidos do relatório nem o registro da leitura. Uma leitura por arquivo.
-async function relerLista(admin: SupabaseClient, caminho: string) {
+async function relerLista_(admin: SupabaseClient, caminho: string) {
   const { data: foto } = await admin.from("loja_estoque_foto").select("id, portal_id").eq("arquivo", caminho).maybeSingle();
   if (!foto) return { erro: "foto de estoque não encontrada" };
   const blocos = await blocosDoArquivo(admin, caminho);

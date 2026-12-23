@@ -3,6 +3,7 @@
 // até a Camilla aprovar em Central do Cliente › Histórias das lojas. Só a equipe chama. Precisa da chave do Claude.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -50,7 +51,7 @@ Deno.serve(async (req) => {
 
   const { id } = await req.json().catch(() => ({}));
   const admin = createClient(URL, SERVICO, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: h } = await admin.from("loja_historia").select("loja, nome, respostas, fotos, narrativa_aprovada").eq("id", String(id ?? "")).maybeSingle();
+  const { data: h } = await admin.from("loja_historia").select("portal_id, loja, nome, respostas, fotos, narrativa_aprovada").eq("id", String(id ?? "")).maybeSingle();
   if (!h) return json({ erro: "História não encontrada." }, 404);
   // Montar de novo tira o aprovado do ar: só quem aprova pode.
   if (h.narrativa_aprovada) {
@@ -77,6 +78,7 @@ Deno.serve(async (req) => {
         "Monte a Nossa história. Responda só com o JSON pedido.",
       ].join("\n\n") }],
     }).finalMessage();
+    await registrarCusto({ portal_id: h.portal_id, analise: "nossa_historia", etapa: null, modelo: r.model, uso: r.usage });
     const bloco = r.content.find((b) => b.type === "text");
     if (!bloco || bloco.type !== "text") throw new Error("O agente não devolveu o texto.");
     const narrativa = JSON.parse(bloco.text);

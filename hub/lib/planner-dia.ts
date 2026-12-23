@@ -55,7 +55,7 @@ export async function buscarPlanner(perfilId: string): Promise<Planner> {
   const [portais, combs, lembs, contatos, reunioes, posts, reg, agenda] = await Promise.all([
     sb().from("portais").select("id, loja, tipo, ativo, whatsapp, meet_url"),
     sb().from("loja_combinados").select("id, portal_id, texto, quem, prazo, status, link").eq("status", "aberto"),
-    sb().from("equipe_lembretes").select("id, portal_id, texto, quando, link").eq("feito", false).eq("responsavel", perfilId),
+    sb().from("equipe_lembretes").select("id, portal_id, texto, quando, link, tipo").eq("feito", false).eq("responsavel", perfilId),
     sb().from("cs_contatos").select("portal_id, tipo, ref, feito_em, proximo_em").order("feito_em", { ascending: false }).limit(2000),
     sb().from("reunioes").select("portal_id, data").gte("data", somarDias(dia, -120)).order("data"),
     sb().from("conteudo_casa").select("id, horario, formato, titulo, status").eq("data", dia).order("horario"),
@@ -90,6 +90,8 @@ export async function buscarPlanner(perfilId: string): Promise<Planner> {
   }
   for (const l of (lembs.data ?? []) as Lemb[]) {
     if (l.quando && l.quando > ate3) continue;
+    // Lead novo tem o bloco dele no Meu dia (agrupado), não entra na fila do planner.
+    if ((l as { tipo?: string | null }).tipo === "lead_novo") continue;
     const atraso = l.quando ? diasEntre(l.quando, dia) : 0;
     const prioridade: Prioridade = !l.quando || atraso === 0 ? "p1" : atraso > 0 ? "p2" : "p3";
     fila.push({ id: l.id, origem: "lembrete", prioridade, portalId: l.portal_id, loja: l.portal_id ? nomeDe.get(l.portal_id) ?? "Lembrete" : "Lembrete", texto: l.texto, prazo: l.quando, atraso, link: l.link, whatsapp: l.portal_id ? zapDe.get(l.portal_id) ?? null : null });

@@ -12,7 +12,7 @@ import { buscarParaAprovar, combinadosParaRevisar, decisoes, meusCompromissos, p
 type Fila = "revisar" | "decisoes" | "combinados" | "compromissos";
 
 /** A tela da Camilla: cada natureza na sua fila, com o seu número (nunca somados). O operacional fica com a Claudia
- *  (/equipe/liberar) e aparece aqui só depois, no resumo "Liberado pela Claudia", com o Recolher. */
+ *  (/equipe/liberar) e aparece aqui só depois, no resumo "Liberações da equipe", com o Recolher. */
 export default function Aprovar() {
   const { abrirPortal, aprova } = useEquipe();
   const [erro, setErro] = useState("");
@@ -50,7 +50,7 @@ export default function Aprovar() {
   return (
     <>
       <Titulo titulo={aprova ? "Revisar e liberar" : "Esperando a Camilla"} sub={aprova
-        ? "Só o que é seu, cada coisa na sua fila: o que espera a sua assinatura (Diagnóstico, Leitura, Análise do Instagram, Modelos…), as decisões que a Claudia te passou, os combinados em rascunho e o que você mesma ficou de fazer. O que é de montagem (Placar, campanhas, reuniões de gestão) a Claudia libera pelo checklist e aparece em \"Liberado pela Claudia\"."
+        ? "Só o que é seu, cada coisa na sua fila: o que espera a sua assinatura (Diagnóstico, Leitura, Análise do Instagram, Modelos…), as decisões que a Claudia te passou, os combinados em rascunho e o que você mesma ficou de fazer. O que é de montagem (Placar, campanhas, reuniões de gestão) a Claudia libera pelo checklist e aparece em \"Liberações da equipe\"."
         : "O que está pronto e espera a assinatura da Camilla. Abra para conferir e completar o que faltar; liberar é com a Camilla. O que é de montagem você libera em Liberar (checklist)."} />
       <div className="filas-camilla mb" role="tablist">
         {aba("revisar", "check", "Assinatura", revisar.length, estouros ? `${estouros} com prazo estourado` : "esperam a sua assinatura", estouros > 0)}
@@ -58,7 +58,7 @@ export default function Aprovar() {
         {aba("combinados", "users", "Combinados para revisar", comb.length, "em rascunho, por loja")}
         {aprova && aba("compromissos", "note", "Meus compromissos", compromissos.length, atrasados ? `${atrasados} atrasado${atrasados > 1 ? "s" : ""}` : "nada atrasado", atrasados > 0)}
       </div>
-      {aprova && <p className="ajuda mb"><Link href="/equipe/liberado">Liberado pela Claudia</Link>: o que saiu pela trilha de montagem, com o botão Recolher.</p>}
+      {aprova && <p className="ajuda mb"><Link href="/equipe/liberado">Liberações da equipe</Link>: o que saiu pela trilha de montagem, com o botão Recolher.</p>}
       {tipos.length > 1 && <div className="chips mb">
         <button type="button" className={`chip ${!filtro ? "escolhido" : ""}`} aria-pressed={!filtro} onClick={() => setFiltro("")}>Tudo · {itens.length}</button>
         {tipos.map((t) => (

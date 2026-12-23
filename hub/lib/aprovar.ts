@@ -15,6 +15,14 @@ import { idadeUtil, naturezaDe, type Natureza } from "@/lib/liberacoes";
 
 const AREAS: Record<string, string> = { estoque: "Estoque", compras: "Compras", linhas: "Linhas", fornecedores: "Fornecedores" };
 
+/** Paradas da preparação do Diagnóstico que são montagem (regra aprovada: só fica na assinatura o que é autoria ou
+ *  estratégia da Camilla). Guia da reunião, pesquisa de mercado e nova versão do Diagnóstico no Hub vão para a fila da
+ *  Claudia; Raio-X (escolha do gargalo), perguntas, solução e Plano ficam na assinatura. Bloqueio da conferência: sempre Camilla. */
+export const PREPARO_MONTAGEM = new Set(["guia", "mercado", "hub"]);
+export const PREPARO_DA_CLAUDIA = "Preparação do Diagnóstico (montagem)";
+/** A parte da preparação do Diagnóstico que está na fila da Claudia (Liberar). */
+export const preparosDaClaudia = (itens: ItemAprovar[]) => itens.filter((i) => i.tipo === PREPARO_DA_CLAUDIA);
+
 export type ItemAprovar = {
   chave: string; portal: string | null; tipo: string; titulo: string; quando: string | null;
   /** Abre no portal da loja (destino) ou numa página da equipe (href). */
@@ -74,7 +82,7 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
   const daLoja = (id: string) => ativos.has(id);
   const itens: ItemAprovar[] = [
     ...doAgente.filter((x) => daLoja(x.portal_id)).map((x) => ({
-      chave: `ag${x.portal_id}`, portal: x.portal_id, tipo: "Preparação do Diagnóstico",
+      chave: `ag${x.portal_id}`, portal: x.portal_id, tipo: !x.bloqueado && PREPARO_MONTAGEM.has(x.parada) ? PREPARO_DA_CLAUDIA : "Preparação do Diagnóstico",
       titulo: x.bloqueado
         ? `${ETAPA[x.parada] ?? x.parada}: a conferência bloqueou a parada (veja o motivo)`
         : ETAPA[x.parada] + (x.parada === "hub" && x.liberado ? " (o Diagnóstico atual está liberado: volte para rascunho antes de aplicar)" : "")
@@ -178,6 +186,17 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
       liberar: async () => { const { error } = await sb.from("equipe_lembretes").update({ feito: true }).eq("id", p.id); if (error) throw new Error(error.message); },
     }));
   }
+  // Decisões de verdade: as solicitações (tabela demandas) com a Camilla como dona, ainda abertas.
+  // As tarefas da Claudia (informação, conteúdo, suporte, acesso) ficam nas Solicitações dela, não aqui.
+  // Mesmo critério do atalho "Decisões" (dono Camilla; o lote "sugerido encerrar" não conta), para os números baterem.
+  const { data: dems, error: eDem } = await sb.from("demandas").select("id, portal_id, titulo, prazo, criado_em, sugestao")
+    .neq("status", "feita").eq("dono", "camilla");
+  if (eDem) throw new Error(eDem.message);
+  ((dems ?? []) as { id: string; portal_id: string | null; titulo: string; prazo: string | null; criado_em: string; sugestao: { encerrar?: boolean } | null }[]).filter((d) => !d.sugestao?.encerrar).forEach((d) => itens.push({
+    chave: `dem${d.id}`, portal: d.portal_id && daLoja(d.portal_id) ? d.portal_id : null, tipo: "Decisão",
+    titulo: d.titulo, quando: d.criado_em,
+    atrasado: !!d.prazo && d.prazo < hojeRecife(), href: `/empresa/solicitacoes?id=${d.id}`,
+  }));
   // Cada item ganha a natureza dele e, na assinatura, a idade (3 dias úteis = destaque; 5 = estouro, topo do Meu dia).
   const comNatureza = itens.map((i) => {
     const natureza: Natureza = i.fila === "compromisso" ? "combinado" : naturezaDe(i.tipo);

@@ -94,7 +94,7 @@ function BotaoReconverter({ d, fazer }: { d: Design; fazer: (fn: () => Promise<v
 }
 
 function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
-  const { nome } = useEquipe();
+  const { nome, aprova } = useEquipe();
   const [devolver, setDevolver] = useState(false);
   const [nota, setNota] = useState("");
   const [confirma, setConfirma] = useState(false);
@@ -120,7 +120,7 @@ function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
       {d.situacao !== "devolvido" && (
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
           <BotaoReconverter d={d} fazer={fazer} />
-          {confirma ? (
+          {!aprova ? null : confirma ? (
             <><small>Aprovar e liberar na biblioteca das lojas?</small>
               <button type="button" className="btn p peq" onClick={() => fazer(() => decidirModelo(d.id, "aprovado", por))}>Sim, aprovar</button>
               <button type="button" className="btn s peq" onClick={() => setConfirma(false)}>Cancelar</button></>

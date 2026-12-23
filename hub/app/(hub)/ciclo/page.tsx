@@ -178,7 +178,7 @@ function Editor({ portalId, c, recarregar }: { portalId: string; c: Ciclo | null
       <div className="linha mt" style={{ gap: 8, alignItems: "center" }}><button type="button" className="btn s peq" onClick={salvar}>Salvar o ciclo</button>{msg && <span className="mudo">{msg}</span>}</div>
       <div className="card-borda card mt" style={{ ["--c" as string]: c?.liberado ? "var(--status-ok)" : "var(--acento)" }}>
         {c?.liberado
-          ? <span>A loja já vê este Placar. Para recolher, a Camilla usa o resumo &quot;Liberado pela Claudia&quot;.</span>
+          ? <span>A loja já vê este Placar. Para recolher, a Camilla usa o resumo &quot;Liberações da equipe&quot;.</span>
           : !falta ? <span className="mudo">Conferindo o checklist…</span>
           : falta.length ? (
             <>

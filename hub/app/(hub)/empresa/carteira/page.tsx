@@ -10,12 +10,18 @@ import { origemDoTermometro } from "@/lib/situacao-lojas";
 import { PERIODOS, buscarGestao, numeros, precisaAtencao, resumoPorLoja, type Periodo } from "@/lib/gestao-clientes";
 import { dataHora, dia, diasAte, diasDesde, haQuanto, moeda } from "@/lib/formato";
 import { exibirLoja } from "@/lib/nome-loja";
+import { supabaseBrowser } from "@/lib/supabase/client";
 
 const ordemTermometro: Record<string, number> = { Vermelho: 0, Amarelo: 1, Verde: 2 };
 
 export default function GestaoDeClientes() {
   const hub = useEquipe();
   const { dados } = useDados(buscarGestao, []);
+  // Placar dos 90 dias de cada loja: marcos feitos × total (a mesma conta da página do Placar).
+  const { dados: placares } = useDados(async () => {
+    const { data } = await supabaseBrowser().from("loja_ciclo").select("portal_id, marcos");
+    return new Map(((data ?? []) as { portal_id: string; marcos: { feito_em?: string | null }[] | null }[]).map((c) => [c.portal_id, { feitos: (c.marcos ?? []).filter((m) => m.feito_em).length, total: (c.marcos ?? []).length }]));
+  }, []);
   const [periodo, setPeriodo] = useState<Periodo>("mes");
   const [situacao, setSituacao] = useState("ativas");
   const [plano, setPlano] = useState("");
@@ -111,9 +117,9 @@ export default function GestaoDeClientes() {
 
       <div className="card tabela-wrap">
         <table className="tabela">
-          <thead><tr><th>Loja</th><th>Plano</th><th>Situação</th><th>Etapa</th><th>Termômetro</th><th>Placar</th><th>Fim do contrato</th><th>Próxima reunião</th><th>Último acesso</th><th>CS</th><th /></tr></thead>
+          <thead><tr><th>Loja</th><th>Plano</th><th>Situação</th><th>Etapa</th><th>Termômetro</th><th>Placar (marcos)</th><th>Fundamentos</th><th>Fim do contrato</th><th>Próxima reunião</th><th>Último acesso</th><th>CS</th><th /></tr></thead>
           <tbody>
-            {linhas.length === 0 && <tr><td colSpan={11} className="mudo">Nenhuma loja com esses filtros.</td></tr>}
+            {linhas.length === 0 && <tr><td colSpan={12} className="mudo">Nenhuma loja com esses filtros.</td></tr>}
             {linhas.map((l) => {
               const faltam = diasAte(l.c?.fim);
               const parado = !!l.r?.acesso && diasDesde(l.r.acesso) >= 14;
@@ -124,7 +130,9 @@ export default function GestaoDeClientes() {
                   <td>{l.f?.situacao ?? "—"}</td>
                   <td>{l.f?.etapa ? `${l.f.etapa} · ${ETAPAS_JORNADA[l.f.etapa]}` : <span className="mudo">—</span>}</td>
                   <td data-termometro-loja><Termometro valor={termometroDe(l)} />{l.situacao && <div><small className="mudo">{origemDoTermometro(l.situacao)}</small></div>}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{l.f?.fundamentos.length ?? 0}/16{l.f?.fundamentos_trabalhando?.length ? <small className="mudo"> · {l.f.fundamentos_trabalhando.length} trabalhando</small> : null}</td>
+                  {/* Placar = a mesma contagem do Placar dos 90 dias (marcos do ciclo); os 16 fundamentos são outra coisa, com coluna própria. */}
+                  <td style={{ whiteSpace: "nowrap" }} data-placar-marcos>{(() => { const c = placares?.get(l.id); return c ? `${c.feitos} de ${c.total}` : <span className="mudo">sem Placar</span>; })()}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{l.f?.fundamentos.length ?? 0} de 16 implantados{l.f?.fundamentos_trabalhando?.length ? <small className="mudo"> · {l.f.fundamentos_trabalhando.length} trabalhando</small> : null}</td>
                   <td style={{ whiteSpace: "nowrap" }}>
                     {dia(l.c?.fim)}
                     {faltam >= 0 && faltam <= 60 && <div><span className="selo alerta">em {faltam} dias</span></div>}

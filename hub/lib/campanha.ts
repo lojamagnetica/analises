@@ -64,11 +64,20 @@ const ms = (d: string) => new Date(`${d}T12:00:00Z`).getTime();
  *  A equipe também vê o rascunho. */
 export async function buscarCampanhaAtiva(portalId: string, dia = hoje(), loja = "", equipe = false): Promise<Campanha | null> {
   // Só o fim filtra no banco: o preparo pode vir marcado depois do início (aí vale o início), quem decide é campanhaNoFoco.
-  const { data } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId)
+  const { data, error } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId)
     .gte("fim", dia).order("inicio");
-  const lista = ((data ?? []) as Campanha[]).filter((c) => campanhaNoFoco(c, campanhaAtivada(c, equipe), dia));
-  // Portal com mais de uma loja: a campanha da loja em foco; senão a das lojas juntas; senão a primeira.
-  return (loja ? lista.find((c) => c.loja === loja) : undefined) ?? lista.find((c) => !c.loja) ?? lista[0] ?? null;
+  if (error) throw new Error(error.message);
+  return campanhaEmFoco((data ?? []) as Campanha[], loja, equipe, dia);
+}
+
+/** Campanha vale para a loja marcada: a dela ou a das lojas juntas (sem loja). Sem loja marcada, todas. */
+export const daLojaMarcada = <C extends { loja?: string | null }>(c: C, loja = "") => !loja || !c.loja || c.loja === loja;
+
+/** UMA escolha da campanha em foco (Início, Mural, Campanha do mês e Montador leem esta):
+ *  só campanha da loja (loja_campanhas), pelo status único; a da loja marcada, senão a das lojas juntas, senão a primeira. */
+export function campanhaEmFoco<C extends { loja?: string | null; status?: string | null; preparo_desde?: string | null; inicio: string; fim: string }>(lista: C[], loja = "", equipe = false, dia = hoje()): C | null {
+  const noFoco = lista.filter((c) => campanhaNoFoco(c, campanhaAtivada(c, equipe), dia));
+  return (loja ? noFoco.find((c) => c.loja === loja) : undefined) ?? noFoco.find((c) => !c.loja) ?? (loja ? null : noFoco[0]) ?? null;
 }
 
 /** Filtro dos posts de uma loja: os dela e os das lojas juntas (collab). */
@@ -76,7 +85,9 @@ const daLoja = <Q extends { or: (f: string) => Q }>(q: Q, loja?: string | null) 
 
 /** Todas as campanhas da loja, em ordem de início (área Campanhas). A loja só recebe as liberadas (RLS). */
 export async function buscarCampanhas(portalId: string): Promise<Campanha[]> {
-  const { data } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId).order("inicio");
+  const { data, error } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId).order("inicio");
+  // Falha na carga é erro (tela "Tentar de novo"), nunca "Nenhuma campanha ainda".
+  if (error) throw new Error(error.message);
   return (data ?? []) as Campanha[];
 }
 

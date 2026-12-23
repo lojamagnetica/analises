@@ -71,6 +71,47 @@ for (const d of DATAS) {
   ok((await page.locator("main").innerText()).includes("Campanha Campanha Aurora: vendendo."), "preparo depois do início · /inicio/: vendendo");
   await page.close();
 }
+// Loja sem nenhuma campanha (caso Eleganza): nenhuma tela mostra campanha nem status; o modelo do calendário nunca vira campanha da loja.
+const vazio = { ...l.tabelas, ...conteudoLiberado(P), loja_equipe: [], loja_posts: [], loja_rotina: [], loja_planner: [], loja_clientes: [], loja_combinados: [], loja_crediario_foto: [], loja_estoque_foto: [], loja_chamar: [], plano_itens: [], reunioes: [], loja_leituras: [], loja_fontes: [], plano_mensal_itens: [] };
+{
+  const page = await browser.newPage({ viewport: { width: 1200, height: 1600 } });
+  page.on("pageerror", (e) => console.log("erro na página:", e.message));
+  await page.clock.setFixedTime(new Date("2026-12-23T10:00:00-03:00"));
+  await simular(page, { tabelas: { ...vazio, loja_campanhas: [] } });
+  await page.addInitScript((id) => { try { localStorage.setItem("lm_portal", id); } catch {} }, P);
+  for (const pg of ["/campanhas/", "/mural/", "/inicio/"]) {
+    await page.goto(`${BASE}${pg}`);
+    await page.waitForTimeout(2500);
+    const s = await page.locator("[data-status-campanha]").count();
+    const txt = await page.locator("main").innerText().catch(() => "");
+    ok(s === 0 && !/: vendendo\.|: em preparação\./.test(txt), `sem campanha · ${pg}: nenhum status de campanha`);
+  }
+  await page.goto(`${BASE}/campanhas/`);
+  await page.waitForTimeout(2000);
+  ok((await page.locator("main").innerText()).includes("Nenhuma campanha ainda"), "sem campanha · /campanhas/: diz que não há campanha");
+  await page.close();
+}
+// Portal com duas lojas (caso Pitanga): cada loja vê só a campanha dela, e a primeira de "Agora" é a mesma do Início e do Mural.
+{
+  const page = await browser.newPage({ viewport: { width: 1200, height: 1600 } });
+  page.on("pageerror", (e) => console.log("erro na página:", e.message));
+  await page.clock.setFixedTime(new Date("2027-03-20T10:00:00-03:00"));
+  const t = structuredClone(vazio);
+  t.portais = t.portais.map((p) => ({ ...p, lojas: ["Loja A", "Loja B"] }));
+  const ca = { ...structuredClone(camp), id: "ca", nome: "Campanha Alfa", loja: "Loja A" };
+  const cb = { ...structuredClone(camp), id: "cb", nome: "Campanha Beta", loja: "Loja B" };
+  await simular(page, { tabelas: { ...t, loja_campanhas: [ca, cb] } });
+  await page.addInitScript((id) => { try { localStorage.setItem("lm_portal", id); localStorage.setItem(`loja-foco:${id}`, "Loja B"); } catch {} }, P);
+  await page.goto(`${BASE}/campanhas/`);
+  await page.waitForTimeout(2500);
+  const txt = await page.locator("main").innerText();
+  ok(txt.includes("Campanha Beta") && !txt.includes("Campanha Alfa"), "duas lojas · /campanhas/: a Loja B vê só a campanha dela");
+  await page.goto(`${BASE}/mural/`);
+  await page.waitForTimeout(2500);
+  const mural = await page.locator("main").innerText();
+  ok(mural.includes("Campanha Beta") && !mural.includes("Campanha Alfa"), "duas lojas · /mural/: a mesma campanha da Loja B");
+  await page.close();
+}
 await browser.close();
 if (falhas.length) { console.log(`\n${falhas.length} falha(s)`); process.exit(1); }
 console.log("campanha-status-unico: tudo certo");

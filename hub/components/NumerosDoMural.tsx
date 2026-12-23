@@ -6,7 +6,8 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { useDados } from "@/lib/hub";
 import { hoje, moeda } from "@/lib/formato";
 import { numerosDeVenda } from "@/lib/frentes";
-import { campanhaAtivada, campanhaNoFoco, statusCampanha } from "@/lib/acoes-mes";
+import { statusCampanha } from "@/lib/acoes-mes";
+import { campanhaEmFoco } from "@/lib/campanha";
 
 export function NumerosDoMural({ portalId, loja }: { portalId: string; loja?: string }) {
   const { dados: d } = useDados(async () => {
@@ -18,8 +19,8 @@ export function NumerosDoMural({ portalId, loja }: { portalId: string; loja?: st
       supabaseBrowser().from("fichas").select("foco_curto").eq("portal_id", portalId).maybeSingle(),
     ]);
     type C = { nome: string; chamada: string | null; preparo_desde: string; inicio: string; fim: string; status: string; loja: string | null };
-    const noFoco = ((camp.data ?? []) as C[]).filter((c) => campanhaNoFoco(c, campanhaAtivada(c), hj));
-    const c = (loja ? noFoco.find((x) => x.loja === loja) : undefined) ?? noFoco.find((x) => !x.loja) ?? (loja ? null : noFoco[0]) ?? null;
+    if (camp.error) throw new Error(camp.error.message);
+    const c = campanhaEmFoco((camp.data ?? []) as C[], loja ?? "", false, hj);
     return { v, campanha: c ? { ...c, st: statusCampanha(c, true, hj) } : null, foco: (ficha.data?.foco_curto as string | null) ?? null };
   }, [portalId, loja]);
   if (!d) return null;

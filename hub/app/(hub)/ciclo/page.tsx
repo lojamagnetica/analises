@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataCurta, hoje, moeda } from "@/lib/formato";
-import { buscarPlano, metaDoPlano, metasDasPessoas } from "@/lib/plano-mes";
+import { buscarPlano, metaDoPlano, metasDasPessoas, vendaDoMes } from "@/lib/plano-mes";
 import { quemVende } from "@/lib/pessoas";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { somarDias } from "@/lib/acoes-mes";
@@ -41,19 +41,26 @@ function MetaDoMes({ portalId }: { portalId: string }) {
   const [loja] = useLojaFoco();
   const { dados } = useDados(async () => {
     const mes = hoje().slice(0, 7);
-    const [plano, { data: equipe }] = await Promise.all([
+    const [plano, { data: equipe }, vendido] = await Promise.all([
       buscarPlano(portalId, mes).catch(() => null),
       supabaseBrowser().from("loja_equipe").select("id, nome, funcao, loja").eq("portal_id", portalId).eq("ativo", true).order("nome"),
+      // O vendido do mês é o mesmo de todas as telas (venda_do_mes), da loja marcada.
+      vendaDoMes(portalId, mes, loja ?? "").catch(() => null),
     ]);
     const time = quemVende((equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[]).filter((p) => !loja || !p.loja || p.loja === loja);
     const meta = plano?.dados ? metaDoPlano(plano.dados, loja) : null;
     const por = plano?.dados ? metasDasVendedoras(plano.dados, (equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[]) : {};
-    return { meta, pessoas: time.filter((p) => por[p.id] !== 0).map((p) => ({ nome: p.nome, meta: por[p.id] ?? null })) };
+    return { meta, vendido, pessoas: time.filter((p) => por[p.id] !== 0).map((p) => ({ nome: p.nome, meta: por[p.id] ?? null })) };
   }, [portalId, loja]);
   if (!dados) return null;
   return (
     <div className="card mb">
       <div className="linha entre" style={{ gap: 8 }}><b>Meta do mês{loja ? ` · ${loja}` : ""}</b><span style={{ fontWeight: 700 }}>{dados.meta ? moeda(dados.meta) : "ainda sem meta no Plano Mensal"}</span></div>
+      <div className="linha entre" style={{ gap: 8, marginTop: 4 }} data-placar-vendido>
+        <span>Vendido até hoje</span>
+        <span><b>{dados.vendido ? moeda(dados.vendido.valor) : "—"}</b>{dados.vendido && dados.meta ? <span className="mudo"> · {Math.round((dados.vendido.valor / dados.meta) * 100)}% da meta</span> : null}</span>
+      </div>
+      {dados.vendido && <small className="mudo">Fonte: {dados.vendido.fonte}</small>}
       {dados.pessoas.length > 0 && <p className="mudo" style={{ margin: "4px 0 0" }}>{dados.pessoas.map((p) => `${p.nome}: ${p.meta != null ? moeda(p.meta) : "sem meta no plano"}`).join(" · ")}</p>}
     </div>
   );

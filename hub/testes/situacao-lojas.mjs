@@ -1,6 +1,6 @@
 // Teste de tela: termômetro que não mente e contador único de atenção (lojas_situacao, migração 0347).
 // Termômetro das telas = o da regra; o ajuste à mão só vale com motivo e 7 dias, marcado como ajuste.
-// Precisa de atenção = a mesma conta em Minhas lojas, Gestão de Clientes e Meu dia.
+// Precisa de atenção = a mesma conta em Lojas (com a Gestão de Clientes dentro, fusão de 23/12/2026) e Meu dia.
 // Rode com o site servido: node testes/situacao-lojas.mjs [porta]
 import { createRequire } from "node:module";
 import { simular } from "./simulado.mjs";
@@ -33,7 +33,9 @@ await simular(page, {
   tabelas: {
     perfis: [{ id: "u-eq", nome: "Camilla", email: "eq@teste.com", papel: "equipe", aprova: true, monta: true, foto: null, ultimo_acesso: dias(0) }],
     portais: situacao.map((s) => ({ id: s.portal_id, loja: s.loja, tipo: "Mentoria", ativo: true, menu_oculto: [], cs_acompanha: s.cs_acompanha, inicio: "2026-09-01",
-      contratos: [], fichas: { termometro: s.manual, situacao: "Em andamento", etapa: 4, fundamentos: [], fundamentos_trabalhando: [] } })),
+      contratos: s.portal_id === "A" ? [{ id: "k1", portal_id: "A", plano_id: null, inicio: "2026-03-01", fim: hojeMais(30), status: "Ativo", valor: 1000 }] : [],
+      fichas: { termometro: s.manual, situacao: "Em andamento", etapa: 4, fundamentos: s.portal_id === "A" ? ["a", "b", "c"] : [], fundamentos_trabalhando: [] } })),
+    loja_ciclo: [{ portal_id: "A", marcos: [{ id: "m1", feito_em: "2026-12-01" }, { id: "m2", feito_em: null }, { id: "m3", feito_em: null }] }],
     // O manual antigo (Verde) continua guardado, mas não aparece como cor da loja.
     fichas: [{ portal_id: "A", termometro: "Verde", termometro_em: "2026-10-26", situacao: "Em andamento", etapa: 4 },
       { portal_id: "B", termometro: "Amarelo", termometro_em: hojeMais(-2), termometro_motivo: "Combinou de lançar tudo até sexta", situacao: "Em andamento", etapa: 4 },
@@ -55,11 +57,19 @@ const linhaBeta = await page.locator("tr", { hasText: "Loja Beta" }).innerText()
 ok(/Amarelo/.test(linhaBeta) && /ajuste à mão até/.test(linhaBeta) && /Combinou de lançar/.test(linhaBeta), "Beta aparece como ajuste à mão, com o prazo e o motivo");
 ok(await page.locator("[data-regra-atencao]").count() === 1, "a regra da atenção está escrita na tela");
 
-// Gestão de Clientes (carteira)
-await page.goto(`${BASE}/empresa/carteira/`);
-await page.locator("[data-termometro-loja]").first().waitFor({ timeout: 15000 });
+// Fusão de 23/12/2026: a Gestão de Clientes entrou em Lojas (CS, plano, Placar, fundamentos, contrato e renovações).
+await page.waitForTimeout(1500);
 const cAlfa = await page.locator("tr", { hasText: "Loja Alfa" }).innerText();
-ok(/Vermelho/.test(cAlfa) && /pela regra/.test(cAlfa), "Gestão de Clientes: a mesma cor da regra para a Alfa");
+ok(/1 de 3/.test(cAlfa), "Lojas: Placar (marcos) da Alfa = 1 de 3");
+ok(/3 de 16/.test(cAlfa), "Lojas: fundamentos da Alfa = 3 de 16");
+ok(/em 30 dias/.test(cAlfa), "Lojas: fim do contrato com o aviso de renovação");
+ok(await page.getByRole("link", { name: "+ Nova cliente" }).count() === 1, "Lojas: botão + Nova cliente");
+ok(await page.locator("[data-registrar-contato]").count() === 3, "Lojas: Registrar contato em cada loja");
+await page.locator("[data-filtro-renovar]").click();
+ok(await page.locator("tbody tr", { hasText: "Loja Alfa" }).count() === 1 && await page.locator("tbody tr", { hasText: "Loja Beta" }).count() === 0, "Lojas: filtro Contrato acaba em 60 dias");
+await page.goto(`${BASE}/empresa/carteira/`);
+await page.waitForURL(/\/equipe\/lojas\/?$/, { timeout: 15000 });
+ok(true, "o endereço antigo da Gestão de Clientes abre Lojas");
 
 // Ficha da loja: só lê a situação (sem recalcular) e sem o selo do manual vencido.
 await page.goto(`${BASE}/equipe/loja/?id=A`);

@@ -20,7 +20,8 @@ export default function Aprovar() {
   const [fila, setFila] = useState<Fila>("revisar");
   useEffect(() => {
     const a = new URLSearchParams(window.location.search).get("aba");
-    if (a === "compromissos" || a === "decisoes" || a === "combinados") setFila(a);
+    if (a === "combinados") { window.location.replace(`${window.location.pathname.replace(/\/equipe\/aprovar\/?$/, "")}/empresa/combinados?quem=rascunho`); return; }
+    if (a === "compromissos" || a === "decisoes") setFila(a);
   }, []);
   const { dados: tudo, recarregar } = useDados(() => buscarParaAprovar(), []);
   if (!tudo) return <Carregando />;
@@ -50,15 +51,14 @@ export default function Aprovar() {
   return (
     <>
       <Titulo titulo={aprova ? "Revisar e liberar" : "Esperando a Camilla"} sub={aprova
-        ? "Só o que é seu, cada coisa na sua fila: o que espera a sua assinatura (Diagnóstico, Leitura, Análise do Instagram, Modelos…), as decisões que a Claudia te passou, os combinados em rascunho e o que você mesma ficou de fazer. O que é de montagem (Placar, campanhas, reuniões de gestão) a Claudia libera pelo checklist e aparece em \"Liberações da equipe\"."
+        ? "Só o que é seu, cada coisa na sua fila: o que espera a sua assinatura (Diagnóstico, Leitura, Análise do Instagram, Modelos…), as decisões que a Claudia te passou e o que você mesma ficou de fazer (os combinados em rascunho ficam em Combinados). O que é de montagem (Placar, campanhas, reuniões de gestão) a Claudia libera pelo checklist e aparece em \"Liberações da equipe\"."
         : "O que está pronto e espera a assinatura da Camilla. Abra para conferir e completar o que faltar; liberar é com a Camilla. O que é de montagem você libera em Liberar (checklist)."} />
       <div className="filas-camilla mb" role="tablist">
         {aba("revisar", "check", "Assinatura", revisar.length, estouros ? `${estouros} com prazo estourado` : "esperam a sua assinatura", estouros > 0)}
         {aprova && aba("decisoes", "target", "Decisões", dec.length, "a Claudia te passou")}
-        {aba("combinados", "users", "Combinados para revisar", comb.length, "em rascunho, por loja")}
         {aprova && aba("compromissos", "note", "Meus compromissos", compromissos.length, atrasados ? `${atrasados} atrasado${atrasados > 1 ? "s" : ""}` : "nada atrasado", atrasados > 0)}
       </div>
-      {aprova && <p className="ajuda mb"><Link href="/equipe/liberado">Liberações da equipe</Link>: o que saiu pela trilha de montagem, com o botão Recolher.</p>}
+      {aprova && <p className="ajuda mb"><Link href="/equipe/liberado">Liberações da equipe</Link>: o que saiu pela trilha de montagem, com o botão Recolher. Combinados em rascunho ({comb.length}): em <Link href="/empresa/combinados?quem=rascunho">Combinados › Rascunhos para revisar</Link>.</p>}
       {tipos.length > 1 && <div className="chips mb">
         <button type="button" className={`chip ${!filtro ? "escolhido" : ""}`} aria-pressed={!filtro} onClick={() => setFiltro("")}>Tudo · {itens.length}</button>
         {tipos.map((t) => (

@@ -27,6 +27,7 @@ const page = await browser.newPage();
 page.on("pageerror", (e) => console.log("erro na página:", e.message));
 await simular(page, { tabelas });
 await page.goto(`${BASE}/conteudo/montador/`);
+await page.locator("[data-secao=mes]").click({ timeout: 30000 });
 await page.getByRole("button", { name: "Abrir o carrossel" }).click();
 await page.waitForTimeout(800);
 const imagem = () => page.locator('canvas[aria-label="Imagem montada"]').evaluate((c) => c.toDataURL());

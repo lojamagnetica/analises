@@ -78,12 +78,14 @@ const nomes = async (page) => page.locator(".capa-modelo .capa-nome").allInnerTe
   const vistos = [];
   for (const [aba, nome] of [["Feminino", "Look feminino"], ["Masculino", "Look masculino"], ["Acessórios", "Bolsa da semana"]]) {
     await page.locator("[data-indice-montador]").getByRole("tab", { name: new RegExp(aba) }).click();
+    if (!(await page.locator("[data-secao=unica][aria-selected=true]").count())) await page.locator("[data-secao=unica]").click();
     await page.locator(".capa-modelo").first().waitFor({ timeout: 20000 });
     const n = await nomes(page);
     if (n.includes(nome) && !n.includes("Sandália nova")) vistos.push(aba);
   }
   ok(vistos.length === 3, `cada atalho mostra os modelos do seu segmento, sem os de calçados (${vistos.join(", ")})`);
   await page.locator("[data-indice-montador]").getByRole("tab", { name: /Masculino/ }).click();
+  await page.locator("[data-secao=mes]").click();
   const txt = await page.locator("main").innerText();
   ok(/Mês masculino/.test(txt) && !/Mês calçados/.test(txt), "Modelos do mês do masculino dentro do atalho Masculino, sem os de calçados");
   await page.close();
@@ -95,10 +97,12 @@ const nomes = async (page) => page.locator(".capa-modelo .capa-nome").allInnerTe
   const page = await browser.newPage({ viewport: { width: 1300, height: 2400 } });
   await simular(page, { tabelas: t, rpc });
   await page.goto(`${BASE}/conteudo/montador/`);
+  await page.locator("[data-secao=unica]").click({ timeout: 20000 });
   await page.locator(".capa-modelo").first().waitFor({ timeout: 20000 });
   const n = await nomes(page);
   ok(n.includes("Look feminino") && !n.includes("Look masculino") && !n.includes("Bolsa da semana"), `loja de um segmento: só os modelos dele (${n.join(", ")})`);
   ok((await page.locator("[data-indice-montador]").getByRole("tab", { name: /Masculino|Acessórios/ }).count()) === 0, "loja de um segmento: só o atalho dele");
+  await page.locator("[data-secao=mes]").click();
   const txt = await page.locator("main").innerText();
   ok(/Mês feminino/.test(txt) && !/Mês masculino/.test(txt), "loja de um segmento: Modelos do mês só do segmento dela");
   await page.close();

@@ -41,7 +41,7 @@ export type EstadoDia = {
   /** Relatórios do mapa de fontes ainda não enviados, com o prazo. */
   relatorios: { titulo: string; prazo: string; mensal?: boolean }[];
   /** Ritmo do dia (do placar do Meu dia). */
-  meta: { metaHoje: number; ontem: number | null; metaOntem: number | null; abaixo: number | null } | null;
+  meta: { metaHoje: number; ontem: number | null; metaOntem: number | null; abaixo: number | null; frase?: string | null } | null;
   /** Clientes da Carteira para chamar: o que está pendente e o que vence até amanhã. */
   chamar: { pendentes: number; vencendo: number; prazo: string | null };
   /** Posts da semana com data que já passou e ainda não marcados como publicados. */
@@ -107,7 +107,7 @@ export function filaDoDia(e: EstadoDia): Acao[] {
       fila.push({
         chave: "meta", urgente: false,
         titulo: ontemAbaixo ? `Recuperar hoje os ${brl(m.metaOntem! - m.ontem!)} que faltaram ontem` : "Acelerar o ritmo do mês hoje",
-        porque: ontemAbaixo ? `Ontem a loja fez ${brl(m.ontem!)} e a meta era ${brl(m.metaOntem!)}: a diferença entrou na meta de hoje.` : `O ritmo do mês está ${Math.round((m.abaixo ?? 0) * 100)}% abaixo do que a meta pede por dia.`,
+        porque: ontemAbaixo ? `Ontem a loja fez ${brl(m.ontem!)} e a meta de ontem era ${brl(m.metaOntem!)}: a diferença entrou na meta de hoje.` : m.frase ?? `Faltam ${brl(m.metaHoje)} por dia para a meta do mês.`,
         href: "/clientes", botao: "Chamar clientes agora",
       });
     }
@@ -141,7 +141,9 @@ export type FrenteDia = { id: "estoque" | "pessoas" | "clientes" | "conteudo"; n
 /** Parados da mesma conta de Estoque e do Plano (parados() sobre a foto vigente): as categorias que mais seguram dinheiro. */
 export type ParadosDoDia = { n: number; soma: number; parcial?: boolean; categorias?: { categoria: string; valor: number; dias: number | null }[] };
 export type EntradaFrentes = {
-  estoque: { semFonte: boolean; naoSeAplica: boolean; valor: number | null; meses: number | null; parados: ParadosDoDia | null; ativar: string };
+  estoque: { semFonte: boolean; naoSeAplica: boolean; valor: number | null; meses: number | null; parados: ParadosDoDia | null; ativar: string;
+    /** Leitura suspeita de parcial (o total pode não ter vindo inteiro): sem cor, sem meses, sem orientação. */
+    suspeita?: string | null; declarado?: number | null; daLoja?: boolean; vendaRelatorio?: number | null };
   pessoas: { solo: boolean; vendedoras: { nome: string; problema: string; faltaRitmo: number | null; vendas: number }[]; carteira?: string | null };
   clientes: { crediario: { semFonte: boolean; naoSeAplica: boolean; vencido: number | null; aReceber: number | null; emAtraso: number | null } ; chamar: number; ativar: string };
   conteudo: { planejados: number; publicados: number; campanha: string | null };
@@ -154,7 +156,14 @@ export function frentesDoDia(e: EntradaFrentes): FrenteDia[] {
 function frenteEstoque(x: EntradaFrentes["estoque"]): FrenteDia {
   const base = { id: "estoque" as const, nome: "Estoque", href: "/estoque", botao: "Ver o estoque" };
   if (x.naoSeAplica) return { ...base, cor: "apagada", frase: "Esta frente não se aplica à sua loja." };
-  if (x.valor == null) return { ...base, cor: "apagada", frase: `Esta frente acende quando o relatório de estoque começar a subir. ${x.ativar}`, href: "/estoque-compras/relatorios#relatorios", botao: "Enviar o estoque" };
+  if (x.valor == null) return { ...base, cor: "apagada", frase: `Sem base: esta frente acende quando o relatório de estoque começar a subir. ${x.ativar}`, href: "/estoque-compras/relatorios#relatorios", botao: "Enviar o estoque" };
+  // Número que só a loja digitou: aparece como declarado, sem meses e sem orientação de compra.
+  if (x.daLoja) return { ...base, cor: "apagada", frase: `Sem base no relatório. Declarado pela loja: ${brl(x.valor)}. A orientação de compra acende com o relatório de estoque. ${x.ativar}`, href: "/estoque-compras/relatorios#relatorios", botao: "Enviar o estoque" };
+  // Proteção (23/12/2026): leitura parcial nunca vira selo, meses de venda ou "siga comprando".
+  const suspeita = x.suspeita ?? (x.meses != null && x.meses < 1 ? "deu menos de 1 mês de venda, pouco demais para o total inteiro" : null);
+  if (suspeita) return { ...base, cor: "apagada", frase: `Análise parcial: o Hub leu ${brl(x.valor)} do relatório, mas ${suspeita}. Este número não é o total do estoque: sem orientação de compra até a leitura completa.${x.declarado ? ` Declarado pela loja: ${brl(x.declarado)}.` : ""}`, href: "/estoque-compras/relatorios#relatorios", botao: "Ver o relatório" };
+  // O declarado nos Dados da loja é a preço de venda: compara com o preço de venda do relatório.
+  if (x.declarado && x.vendaRelatorio && Math.max(x.vendaRelatorio, x.declarado) / Math.min(x.vendaRelatorio, x.declarado) > 1.5) return { ...base, cor: "apagada", frase: `Relatório: ${brl(x.vendaRelatorio)} a preço de venda · Declarado pela loja: ${brl(x.declarado)}. Os dois não batem: sem orientação de compra até conferir.`, href: "/estoque-compras/relatorios#relatorios", botao: "Ver o relatório" };
   // As 3 categorias que mais seguram dinheiro parado (com o tempo parado). Análise parcial nunca esconde: diz que é parcial.
   const cats = (x.parados?.categorias ?? []).slice(0, 3).map((c) => `${c.categoria} (${brl(c.valor)}${c.dias != null ? `, ${c.dias} dias` : ""})`);
   const par = x.parados && x.parados.n

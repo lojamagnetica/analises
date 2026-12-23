@@ -211,6 +211,17 @@ export function placar(d: DadosMeuDia) {
   };
 }
 
+/** O ritmo do mês numa frase só (aprovado em 23/12/2026): onde a loja está, quanto o mês já pedia até ontem e o que falta
+ *  por dia de loja. Sem percentual "abaixo" à parte: é a mesma conta das três telas (Meu dia, Direção do dia, ação nº 1). */
+export function fraseDoRitmo(p: { meta: number | null; vendido: number; esperado: number; metaHoje: number | null; restantes: number }) {
+  if (!p.meta) return null;
+  const feito = Math.round((p.vendido / p.meta) * 100);
+  const pedia = Math.round(p.esperado * 100);
+  if (p.vendido >= p.meta) return `Você está em ${feito}% da meta: a meta do mês já foi batida.`;
+  const dias = `${p.restantes} ${p.restantes === 1 ? "dia" : "dias"} de loja`;
+  return `Você está em ${feito}% da meta${pedia > 0 ? `; até ontem o ritmo pedia ${pedia}%` : ""}. Faltam ${moeda(Math.round(p.metaHoje ?? 0))} por dia nos ${dias}.`;
+}
+
 export function vendedoras(d: DadosMeuDia, pmEstoque: number | null): Vendedora[] {
   const metas = d.plano ? metasDasVendedoras(d.plano.dados, d.equipeToda) : {};
   // Proporção do mês já passada (até ontem), em dias de loja aberta.

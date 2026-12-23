@@ -60,11 +60,13 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
   if (d.fonte.estado === "nao_se_aplica") return null;
   const r = d.resumo;
   const meses = (m: number) => m.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
+  // Proteção (23/12/2026): leitura suspeita de parcial não vira selo nem meses de venda.
+  const suspeita = d.foto?.suspeita ?? (r.meses != null && r.meses < 1 ? "deu menos de 1 mês de venda, pouco demais para o total inteiro" : null);
   return (
     <section className="card mb frente-pagina">
       <div className="linha entre" style={{ gap: 8 }}>
         <span className="frente-titulo">Estoque hoje</span>
-        <SeloFonte estado={r.valor != null ? (d.fonte.estado === "sem_fonte" ? "automatico" : d.fonte.estado) : d.manual ? "manual" : d.fonte.estado === "automatico" ? "sem_fonte" : d.fonte.estado} />
+        <SeloFonte estado={suspeita ? "parcial" : r.valor != null ? (d.fonte.estado === "sem_fonte" ? "automatico" : d.fonte.estado) : d.manual ? "manual" : d.fonte.estado === "automatico" ? "sem_fonte" : d.fonte.estado} />
       </div>
       {r.valor != null ? (
         <>
@@ -72,7 +74,9 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
             <span><small className="frente-sub">Preço de custo</small> {r.custo != null ? moeda(r.custo) : <small className="mudo">não veio no relatório</small>}</span>
             <span><small className="frente-sub">Preço de venda</small> {r.venda != null ? moeda(r.venda) : <small className="mudo">não veio no relatório</small>}</span>
           </div>
-          <div>{r.meses != null && <small className="frente-sub">Dá {meses(r.meses)} {r.meses >= 1.5 ? "meses" : "mês"} de venda</small>}</div>
+          {suspeita
+            ? <p className="aviso" data-estoque-parcial style={{ margin: "6px 0" }}><b>Análise parcial:</b> estes são os valores que o Hub leu do relatório, mas {suspeita}. Não é o total do estoque: nenhuma orientação de compra sai daqui até a leitura completa.</p>
+            : <div>{r.meses != null && <small className="frente-sub">Dá {meses(r.meses)} {r.meses >= 1.5 ? "meses" : "mês"} de venda</small>}</div>}
           <p className="frente-frase">Pela foto de {r.data?.split("-").reverse().join("/")}{(d.foto?.lojas.length ?? 0) > 1 ? ` (${d.foto!.lojas.map((x) => `${x.loja}: ${x.data.split("-").reverse().join("/")}`).join(" · ")})` : ""}.{varTxt(r.varCusto, r.varVenda)}</p>
           {d.foto && (
             <p className="frente-frase" style={{ marginTop: 4 }}>

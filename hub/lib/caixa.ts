@@ -390,7 +390,7 @@ export async function lerArquivosDoCaixa(portalId: string, dia: string, loja: st
 /** O estoque vigente (fonte única de Início, Estoque, OTB e Diagnóstico de estoque): em cada loja, a última foto
  *  COMPLETA do relatório; relatório mais novo ainda em leitura (partes) só aparece como aviso. Ver estoqueVigente. */
 export async function buscarEstoqueVigente(portalId: string, loja = "") {
-  const { data } = await sb().from("loja_estoque_foto").select("id, loja, data, criado_em, valor_custo, valor_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
+  const { data } = await sb().from("loja_estoque_foto").select("id, loja, data, criado_em, arquivo, valor_custo, valor_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
     .eq("portal_id", portalId).order("data", { ascending: false }).limit(60);
   return estoqueVigente((data ?? []) as FotoComPartes[], loja);
 }

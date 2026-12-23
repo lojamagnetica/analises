@@ -7,7 +7,7 @@ import { hoje, moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
-import { diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, comVendaDaFonte, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+import { MESES_MINIMO_CONFIAVEL, diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, comVendaDaFonte, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
 const sb = () => supabaseBrowser();
 const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -102,7 +102,12 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
       // Sem a lista inteira lida, a frase diz que é análise parcial e quanto das peças foi lido.
       if (p.produtosLidos > 0 && p.lista.length) parTxt = ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}${p.parcial || p.parcialDias ? ` (análise parcial: ${[p.parcial ? `${Math.round(p.cobertura * 100)}% das peças lidas` : "", p.parcialDias ? `${p.diasVendas} de 60 dias de vendas por produto` : ""].filter(Boolean).join(", ")})` : ""}.`;
     }
-    cards.push(est.valor != null ? {
+    // Proteção (23/12/2026): leitura suspeita de parcial nunca vira selo "em dia", meses de venda nem orientação.
+    const suspeitaE = fotosE.fotos[0]?.suspeita ?? (est.meses != null && est.meses < MESES_MINIMO_CONFIAVEL ? `dá ${meses(est.meses)} mês de venda, pouco demais para o total inteiro` : null);
+    cards.push(est.valor != null && suspeitaE ? {
+      frente: "estoque", titulo: "Estoque", link: "/estoque-compras/relatorios#relatorios", fonte: fontes.estoque, estado: "parcial",
+      numero: null, frase: `Análise parcial: o Hub leu ${doisPrecos(est.custo, est.venda, moeda)}${fotosE.fotos[0]?.pecas != null ? ` e ${Math.round(Number(fotosE.fotos[0].pecas))} peças` : ""} do relatório de ${est.data?.split("-").reverse().join("/")}, mas ${suspeitaE}. Este número não é o total do estoque: sem orientação de compra até a leitura completa.${lendo}`,
+    } : est.valor != null ? {
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: fontes.estoque.estado === "sem_fonte" ? "automatico" : fontes.estoque.estado,
       numero: `${est.custo != null ? moeda(est.custo) : "—"} · ${est.venda != null ? moeda(est.venda) : "—"}`,
       frase: `${doisPrecos(est.custo, est.venda, moeda)}${est.meses != null ? `. Dá ${meses(est.meses)} ${est.meses >= 1.5 ? "meses" : "mês"} de venda` : ""}.${est.varCusto != null && est.varCusto !== 0 ? ` O preço de custo ${est.varCusto < 0 ? "caiu" : "subiu"} ${moeda(Math.abs(est.varCusto))} desde a foto anterior.` : est.varVenda != null && est.varVenda !== 0 ? ` O preço de venda ${est.varVenda < 0 ? "caiu" : "subiu"} ${moeda(Math.abs(est.varVenda))} desde a foto anterior.` : ""}${parTxt}${lendo}`,
@@ -188,8 +193,8 @@ export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhid
   const hj = hoje();
   const [fontes, venda, { data: brutas }, itens, manual, envios] = await Promise.all([
     buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined),
-    sb().from("loja_estoque_foto").select("id, loja, data, criado_em, valor_custo, valor_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
-      .eq("portal_id", portalId).order("data", { ascending: false }).limit(80),
+    sb().from("loja_estoque_foto").select("id, loja, data, criado_em, arquivo, valor_custo, valor_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
+      .eq("portal_id", portalId).order("data", { ascending: false }).limit(200),
     porLoja(sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId), loja).gte("dia", dias(hj, -90)).limit(5000),
     buscarManual(portalId, "estoque"),
     enviosDeEstoque(portalId, loja, lojas).catch(() => [] as EnvioEstoque[]),

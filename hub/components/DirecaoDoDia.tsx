@@ -13,6 +13,7 @@ import { marcarCombinado } from "@/lib/combinados";
 import { gravarAtalhoVisto } from "@/lib/atalho-visto";
 import { marcarVisto, podeMarcarVisto } from "@/lib/atalho-novo";
 import { buscarDirecao, type Direcao, type OpcoesDirecao } from "@/lib/direcao";
+import { fraseDoRitmo } from "@/lib/meu-dia";
 import { atrasada, paraHoje, type Cor, type Curva, type Pend } from "@/lib/direcao-calculo";
 
 const ICONE_FRENTE = { estoque: "box", pessoas: "users", clientes: "heart", conteudo: "insta" } as const;
@@ -115,7 +116,7 @@ export function DirecaoDoDia(props: OpcoesDirecao) {
                   ? p.metaOntem
                     ? p.ontem >= p.metaOntem
                       ? <>é a meta de hoje. Ontem a loja fez <b>{moeda(p.ontem)}</b> e bateu a meta do dia.</>
-                      : <>é a meta de hoje. Ontem a loja fez <b>{moeda(p.ontem)}</b>, <b className="dd-alerta">{moeda(p.metaOntem - p.ontem)} abaixo</b> da meta do dia: a diferença entrou aqui.</>
+                      : <>é a meta de hoje. Ontem a loja fez <b>{moeda(p.ontem)}</b>, <b className="dd-alerta">{moeda(p.metaOntem - p.ontem)} abaixo</b> da meta de ontem ({moeda(p.metaOntem)}): a diferença entrou aqui.</>
                     : <>é a meta de hoje. Ontem a loja fez <b>{moeda(p.ontem)}</b>.</>
                   : <>é a meta de hoje. <b className="dd-alerta">O caixa de ontem não foi lançado</b>: sem ele, esta meta não está certa.</>}
               </p>
@@ -208,7 +209,7 @@ export function DirecaoDoDia(props: OpcoesDirecao) {
           {p.meta ? (p.vendido < p.meta
             ? <div className="dd-mes-falta" data-falta-mes>Faltam {moeda(p.meta - p.vendido)}</div>
             : <div className="dd-mes-falta dd-ok" data-falta-mes>Meta batida · {moeda(p.vendido - p.meta)} acima da meta</div>) : null}
-          {p.meta ? <small className="dd-mes-apoio">Meta {moeda(p.meta)} · {feitoPct}% atingido · <span className={feitoPct >= deveriaPct ? "dd-ok" : "dd-alerta"}>o ritmo pedia {deveriaPct}% até ontem</span></small> : null}
+          {p.meta ? <small className="dd-mes-apoio" data-frase-ritmo>Meta {moeda(p.meta)} · <span className={feitoPct >= deveriaPct ? "dd-ok" : "dd-alerta"}>{fraseDoRitmo(p)}</span></small> : null}
           {p.meta && d.mes.projecao != null ? (
             <small className="dd-mes-apoio">Projeção: {moeda(d.mes.projecao)} ({Math.round((d.mes.projecao / p.meta) * 100)}% da meta){p.vendido < p.meta && p.metaHoje ? ` · faltam ${moeda(p.metaHoje)} por dia` : ""}</small>
           ) : null}

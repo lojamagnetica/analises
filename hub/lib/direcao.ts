@@ -7,7 +7,8 @@ import { hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
 import { buscarFotoEstoque, pmDoEstoque, somarMes } from "@/lib/caixa";
 import type { Respostas } from "@/lib/conteudo";
-import { buscarMeuDia, meuDiaDaLoja, placar, vendedoras, type Modo } from "@/lib/meu-dia";
+import { numeroBR } from "@/lib/numero-br";
+import { buscarMeuDia, meuDiaDaLoja, placar, fraseDoRitmo, vendedoras, type Modo } from "@/lib/meu-dia";
 import { buscarContratoFoco } from "@/lib/foco";
 import { buscarFontes, FRENTES } from "@/lib/fontes";
 import { buscarLeituraTime, buscarSemVendedora, frasePessoas, textoSemVendedora } from "@/lib/area-equipe";
@@ -165,7 +166,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     hoje: hj, caixaFaltam: faltamCaixa, numerosFaltam, vendaDiaria: !!o.modo.vendaDiaria, focoSemAcordo,
     // Na fila do dia, só o relatório que vence até amanhã (ou já venceu); na lista da semana, todos.
     relatorios: relatorios.filter((r) => r.prazo <= somarDias(hj, 1)),
-    meta: p.meta ? { metaHoje: p.metaHoje ?? 0, ontem: p.ontem, metaOntem: p.metaOntem, abaixo: p.abaixo } : null,
+    meta: p.meta ? { metaHoje: p.metaHoje ?? 0, ontem: p.ontem, metaOntem: p.metaOntem, abaixo: p.abaixo, frase: fraseDoRitmo(p) } : null,
     chamar: { pendentes: pendChamar.length, vencendo: vencendo.length, prazo: prazoChamar },
     conteudoAtrasado: conteudo.atrasados,
     planoMes: doPlano.filter((t) => !!t.prazo && t.prazo <= hj).map((t) => ({ texto: t.texto, prazo: t.prazo!, responsavel: t.responsavel })),
@@ -179,6 +180,9 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const credManual = cred?.manual ? Number(cred.manual.valor) : null;
   const frentes = frentesDoDia({
     estoque: { semFonte: fonteE?.estado === "sem_fonte", naoSeAplica: fonteE?.estado === "nao_se_aplica", valor: valorE, meses: mesesE ?? null,
+      suspeita: est?.foto?.suspeita ?? null, daLoja: est?.resumo.valor == null && valorE != null,
+      vendaRelatorio: est?.resumo.venda ?? null,
+      declarado: (() => { const r = o.estoque; if (!r || r.valor_estoque__st === "nao_tenho") return null; const v = numeroBR(r.valor_estoque); return v && v > 0 ? v : null; })(),
       parados: est?.parados ? { n: est.parados.lista.length, soma: est.parados.soma, parcial: est.parados.parcial || est.parados.parcialDias,
         categorias: est.parados.porCategoria.map((c) => ({ categoria: c.categoria, valor: c.custo ?? c.venda ?? 0, dias: c.diasParado })) } : null, ativar: FRENTES.find((f) => f.id === "estoque")!.ativar },
     pessoas: { solo: !!o.modo.solo, vendedoras: vs.filter((v) => !v.dono).map((v) => ({ nome: v.nome, problema: v.problema, faltaRitmo: v.faltaRitmo ?? null, vendas: v.vendas })), carteira: frasePessoas(await timeP) },

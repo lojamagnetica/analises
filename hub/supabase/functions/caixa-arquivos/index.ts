@@ -92,17 +92,31 @@ async function regrasDaLoja(admin: SupabaseClient, portalId: string) {
   return `Regras do caixa desta loja (${data?.confirmado_em ? "confirmadas pela loja" : "respondidas pela loja, ainda sem confirmar"}). Elas valem acima de qualquer regra geral:\n${linhas.join("\n")}`;
 }
 
+/** Os nomes com que a loja pode aparecer no relatório do sistema (o cabeçalho traz a empresa, a razão social ou outro nome). */
+async function nomesDaLoja(admin: SupabaseClient, portal: string, loja: string) {
+  const { data } = await admin.from("portais").select("loja, lojas, apelidos").eq("id", portal).maybeSingle();
+  const outras = ((data?.lojas ?? []) as string[]).filter((x) => x && x !== loja);
+  const apelidos = ((data?.apelidos ?? []) as string[]).filter(Boolean);
+  return [
+    `O arquivo foi subido pela própria loja, na pasta deste dia${loja ? ` e da loja ${loja}` : ""}: é o fechamento dela.`,
+    `O cabeçalho do sistema pode trazer outro nome (empresa: ${data?.loja ?? "—"}${apelidos.length ? `; outros nomes: ${apelidos.join(", ")}` : ""}; razão social, nome antigo, sufixo como "MENS" ou "MAN").`,
+    "Não recuse o arquivo por causa do nome escrito nele: leia os números. achou=false só quando o arquivo não for de vendas ou caixa deste dia.",
+    outras.length ? `Se o nome do arquivo parecer o de outra loja desta empresa (${outras.join(", ")}), leia mesmo assim e escreva isso em observacao.` : "",
+  ].filter(Boolean).join(" ");
+}
+
 async function ler(admin: SupabaseClient, portal: string, loja: string, dia: string): Promise<Lido | null> {
   if (!CHAVE) return null;
   const blocos = await arquivos(admin, portal, loja, dia);
   if (!blocos.length) return null;
   const regras = await regrasDaLoja(admin, portal).catch(() => "");
+  const nomes = await nomesDaLoja(admin, portal, loja).catch(() => "");
   const client = new Anthropic({ apiKey: CHAVE });
   const r = await chamarComPiloto({ analise: "caixa_do_dia", etapa: dia, portal_id: portal, padrao: MODELO, chamar: (modelo) => client.beta.messages.stream({
     model: modelo, max_tokens: 3000, ...reserva(modelo),
     output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
     system: INSTRUCOES,
-    messages: [{ role: "user", content: [...blocos, { type: "text", text: `${regras ? `${regras}\n\n` : "A loja ainda não respondeu as Regras do caixa: siga a regra geral e diga em observacao o que você contou e o que deixou de fora (vale-presente, crédito da cliente, consórcio, troca).\n\n"}Dia do fechamento: ${dia}${loja ? ` · loja ${loja}` : ""}. Responda só com o JSON pedido.` }] as never }],
+    messages: [{ role: "user", content: [...blocos, { type: "text", text: `${regras ? `${regras}\n\n` : "A loja ainda não respondeu as Regras do caixa: siga a regra geral e diga em observacao o que você contou e o que deixou de fora (vale-presente, crédito da cliente, consórcio, troca).\n\n"}Dia do fechamento: ${dia}${loja ? ` · loja ${loja}` : ""}. ${nomes} Responda só com o JSON pedido.` }] as never }],
   } as never).finalMessage() });
   await registrarCusto({ portal_id: portal, analise: "caixa_do_dia", etapa: dia, modelo: r.model, uso: r.usage });
   const bloco = r.content.find((b) => b.type === "text");

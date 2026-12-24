@@ -4,7 +4,8 @@
 // Cada dia lido fica em loja_pos_venda_lido com os arquivos que tinha; só relê se a loja trocar ou subir arquivo novo.
 // Dia com caixa e sem a lista de vendas (e sem "Quem comprou hoje") vira um lembrete para a equipe.
 // De manhã ({ resgate: true }) também completa as 10 clientes de resgate de cada vendedora (chamar_resgate_do_dia).
-// Pelo agendamento (chave x-aviso): { } = todas as lojas; { portal_id, dia } = uma loja e um dia (relê mesmo se já leu).
+// Pelo agendamento (chave x-aviso): { } = todas as lojas; { portal_id, dia } = uma loja e um dia (relê se o arquivo mudou);
+// { portal_id, dia, reler: true } = relê mesmo com os mesmos arquivos (pedido da equipe).
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
@@ -125,7 +126,7 @@ async function posVendaDia_(admin: SupabaseClient, portal: { id: string; loja: s
 }
 
 /** Uma loja: lê todo dia da janela com relatório novo e avisa a equipe do dia com caixa sem lista de vendas. */
-async function posVenda(admin: SupabaseClient, portal: { id: string; loja: string; lojas: string[] | null }, de: string, ate: string, forcar: string | null) {
+async function posVenda(admin: SupabaseClient, portal: { id: string; loja: string; lojas: string[] | null }, de: string, ate: string, forcar: string | null, reler = false) {
   // Portal de uma loja só guarda os arquivos na pasta "geral" (como o caixa-arquivos).
   const lojas = (portal.lojas ?? []).length > 1 ? portal.lojas! : [""];
   const { data: equipe } = await admin.from("loja_equipe").select("id, nome, loja").eq("portal_id", portal.id).eq("ativo", true).not("vez_token", "is", null);
@@ -138,14 +139,22 @@ async function posVenda(admin: SupabaseClient, portal: { id: string; loja: strin
     const comArquivo = await diasComArquivo(admin, portal.id, loja, de, ate);
     if (Object.keys(comArquivo).length) temSistema = true;
     for (const [dia, assinatura] of Object.entries(comArquivo).sort()) {
-      if (forcar ? dia !== forcar : (lidos ?? []).some((l) => l.loja === pastaDaLoja(loja) && l.dia === dia && l.assinatura === assinatura)) continue;
+      if (forcar && dia !== forcar) continue;
+      if (!reler && (lidos ?? []).some((l) => l.loja === pastaDaLoja(loja) && l.dia === dia && l.assinatura === assinatura)) continue;
+      // Dois arquivos subidos juntos chamam o pós-venda duas vezes para o mesmo dia: confere de novo no banco e marca
+      // "lendo" antes de chamar o modelo, para a segunda chamada não ler (e pagar) o mesmo dia outra vez.
+      if (!reler) {
+        const { data: agora } = await admin.from("loja_pos_venda_lido").select("assinatura").eq("portal_id", portal.id).eq("loja", pastaDaLoja(loja)).eq("dia", dia).maybeSingle();
+        if (agora?.assinatura === assinatura) continue;
+      }
+      await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: 0, criados: 0, erro: "lendo", lido_em: new Date().toISOString() });
       try {
         const r = await posVendaDia(admin, portal, loja, dia, equipe!);
         feitos += r.feitos;
         await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: r.vendas, criados: r.feitos, erro: null, lido_em: new Date().toISOString() });
       } catch (e) {
         // Sem loop que gera custo (regra 6): falhou, fica registrado como lido com o erro e não tenta de novo sozinho.
-        // Relê só se a loja trocar os arquivos do dia ou se a equipe pedir o dia de novo (forcar).
+        // Relê só se a loja trocar os arquivos do dia ou se a equipe pedir o dia de novo ({ dia, reler: true }).
         console.error("pós-venda", portal.id, loja, dia, (e as Error).message);
         await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: 0, criados: 0, erro: (e as Error).message.slice(0, 500), lido_em: new Date().toISOString() });
       }
@@ -173,7 +182,7 @@ async function posVenda(admin: SupabaseClient, portal: { id: string; loja: strin
   return feitos;
 }
 
-async function rodada(admin: SupabaseClient, portalId?: string, dia?: string, resgate = false) {
+async function rodada(admin: SupabaseClient, portalId?: string, dia?: string, resgate = false, reler = false) {
   const forcar = dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : null;
   const de = forcar ?? soma(hoje(), -7), ate = forcar ?? hoje();
   let q = admin.from("portais").select("id, loja, lojas").eq("ativo", true);
@@ -181,7 +190,7 @@ async function rodada(admin: SupabaseClient, portalId?: string, dia?: string, re
   const { data: portais } = await q;
   let total = 0;
   for (const p of portais ?? []) {
-    try { total += await posVenda(admin, p as { id: string; loja: string; lojas: string[] | null }, de, ate, forcar); } catch (e) { console.error(p.id, (e as Error).message); }
+    try { total += await posVenda(admin, p as { id: string; loja: string; lojas: string[] | null }, de, ate, forcar, reler); } catch (e) { console.error(p.id, (e as Error).message); }
     if (resgate) await admin.rpc("chamar_resgate_do_dia", { p_portal: p.id });
   }
   return total;
@@ -194,6 +203,6 @@ Deno.serve(async (req) => {
   if (!cfg?.aviso_chave || req.headers.get("x-aviso") !== cfg.aviso_chave) return json({ erro: "Só o agendamento roda o pós-venda." }, 403);
   const corpo = await req.json().catch(() => ({}));
   // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase
-  EdgeRuntime.waitUntil(rodada(admin, corpo?.portal_id, corpo?.dia, !!corpo?.resgate).then((n) => console.log("pós-venda criados", n)).catch((e) => console.error(e)));
+  EdgeRuntime.waitUntil(rodada(admin, corpo?.portal_id, corpo?.dia, !!corpo?.resgate, !!corpo?.reler).then((n) => console.log("pós-venda criados", n)).catch((e) => console.error(e)));
   return json({ ok: true }, 202);
 });

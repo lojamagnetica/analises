@@ -1,6 +1,6 @@
 "use client";
 
-// PLANEJE AQUI: o plano de ação do mês, montado com a loja no jeito da Camilla planejar.
+// Plano do mês: o plano de ação do mês, montado com a loja no jeito da Camilla planejar.
 // 1. Meta: o mesmo mês do ano passado + 20% (a loja pode mudar). 2. O que foi feito no ano passado e se repete.
 // 3. Datas especiais. 4. Produtos em destaque. 5. As 4 semanas (foco, conteúdo e exposição). Depois vai para a Camilla.
 import { juntarMural } from "@/lib/mural-juntar";
@@ -251,22 +251,16 @@ export async function responderPlano(portalId: string, mes: string, status: "ok"
   if (error) throw new Error(error.message);
 }
 
-/** Vendas do mesmo mês no ano anterior: do Fechamento de caixa ou, sem ele, da performance do Diagnóstico. */
-export async function vendaDoAnoPassado(portalId: string, mes: string): Promise<{ valor: number; fonte: string } | null> {
-  const antes = somarMes(mes, -12);
-  const [{ data: caixa }, { data: diag }] = await Promise.all([
-    sb().from("loja_caixa").select("faturamento").eq("portal_id", portalId).gte("dia", `${antes}-01`).lte("dia", fimDoMes(antes)),
-    sb().from("loja_diagnostico").select("dados").eq("portal_id", portalId).eq("status", "liberada"),
-  ]);
-  const doCaixa = (caixa ?? []).reduce((s, c) => s + Number(c.faturamento), 0);
-  if (doCaixa > 0) return { valor: Math.round(doCaixa), fonte: `Fechamento de caixa de ${nomeMes(antes).toLowerCase()}` };
-  for (const d of diag ?? []) {
-    const meses = (d.dados as { performance?: { meses?: { mes: string; valor: number | null }[] } })?.performance?.meses ?? [];
-    const m = meses.find((x) => x.mes === antes && x.valor);
-    if (m?.valor) return { valor: Math.round(m.valor), fonte: `Diagnóstico (${nomeMes(antes).toLowerCase()})` };
-  }
-  return null;
+/** Venda de um mês: fonte única no banco (venda_do_mes): caixa → relatório de vendas por produto → Diagnóstico (declarado). */
+export async function vendaDoMes(portalId: string, mes: string, loja = ""): Promise<{ valor: number; fonte: string; origem: "caixa" | "relatorio" | "diagnostico" } | null> {
+  const { data, error } = await sb().rpc("venda_do_mes", { p_portal: portalId, p_mes: mes, p_loja: loja });
+  if (error) throw new Error(error.message);
+  const r = data as { valor: number; fonte: "caixa" | "relatorio" | "diagnostico"; rotulo: string } | null;
+  return r ? { valor: Math.round(Number(r.valor)), fonte: `${r.rotulo} de ${nomeMes(mes).toLowerCase()}`, origem: r.fonte } : null;
 }
+
+/** Vendas do mesmo mês no ano anterior (a mesma fonte única). */
+export const vendaDoAnoPassado = (portalId: string, mes: string, loja = "") => vendaDoMes(portalId, somarMes(mes, -12), loja);
 
 /** O mês que a loja deveria estar planejando agora (o próximo) e o plano deste mês, para o Início. */
 export function mesesDoInicio() {

@@ -12,7 +12,7 @@ import type { Respostas } from "@/lib/conteudo";
 import { buscarMetodo } from "@/lib/pessoas";
 import { deHoje, frentesDa, salvarPlanner, type Planner } from "@/lib/planner";
 import {
-  type Modo, DIAS, SITUACOES, acompanhamento, atitudes, buscarMeuDia, feedback, meuDiaDaLoja, padraoPm, placar, problemaDaLoja, salvarRotina, tarefas, vendedoras,
+  type Modo, DIAS, SITUACOES, acompanhamento, atitudes, buscarMeuDia, feedback, meuDiaDaLoja, padraoPm, placar, fraseDoRitmo, problemaDaLoja, salvarRotina, tarefas, vendedoras,
   type Config, type Rotina, type Tarefa,
 } from "@/lib/meu-dia";
 import { exibirLoja } from "@/lib/nome-loja";
@@ -42,7 +42,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
   const destino = (a: { href: string; botao: string }) => (ocultos.includes(a.href.split("?")[0]) ? { href: "/plano", botao: "Ver o plano de ação" } : a);
   // O planner é de cada loja: com as lojas juntas, ele não aparece aqui.
   const lojaPlanner = lojas.length > 1 ? (loja || null) : "";
-  const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner), m: await buscarMetodo().catch(() => null), foto: await buscarFotoEstoque(portalId, loja).catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner, loja]);
+  const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner, loja), m: await buscarMetodo().catch(() => null), foto: await buscarFotoEstoque(portalId, loja).catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner, loja]);
   const [rotina, setRotina] = useState<Rotina | null>(null);
   const [plannerMarcado, setPlanner] = useState<Planner | null | undefined>(undefined);
   const [erro, setErro] = useState("");
@@ -63,7 +63,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
   // Mensagem de direção do dia: os números da loja já preenchidos; o resto a gestora completa.
   const direcao = [
     "Bom dia, time! ☀️",
-    p.ontem != null ? `Ontem: ${moeda(p.ontem)}${p.metaOntem ? ` de ${moeda(p.metaOntem)} da meta` : ""}.` : "Ontem: [venda de ontem].",
+    p.ontem != null ? `Ontem: ${moeda(p.ontem)}${p.metaOntem ? ` (meta de ontem: ${moeda(p.metaOntem)})` : ""}.` : "Ontem: [venda de ontem].",
     "Destaque: [nome], que [o que fez]. 👏",
     p.meta ? `Hoje a meta é ${moeda(p.metaHoje ?? 0)}. Faltam ${moeda(Math.max(0, p.meta - p.vendido))} para a meta do mês, em ${p.restantes} ${p.restantes === 1 ? "dia" : "dias"}.` : "Hoje a meta é [meta de hoje].",
     "Foco de hoje: [uma ação concreta].",
@@ -122,7 +122,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
       {/* Com a direção do dia no Início, a meta de hoje, o mês e o ritmo ficam lá em cima (Hoje e Seu mês): aqui não se repetem. */}
       {semPlacar ? null : !p.meta ? (
         <Link href={`/planeje/mes?m=${d.agora.slice(0, 7)}`} className="card card-borda mb linha entre" style={{ ["--c" as string]: "var(--red)", textDecoration: "none", color: "inherit" }}>
-          <span><b>Sem meta para este mês.</b> Monte o plano do mês no PLANEJE AQUI e o Hub calcula a sua meta de cada dia.</span>
+          <span><b>Sem meta para este mês.</b> Monte o plano do mês no Plano do mês e o Hub calcula a sua meta de cada dia.</span>
           <span className="btn s peq">Definir a meta</span>
         </Link>
       ) : (
@@ -132,12 +132,13 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
             <div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{moeda(p.metaHoje ?? 0)}</div>
             {p.deHoje > 0 && <small>Parcial lançada: {moeda(p.deHoje)} · faltam {moeda(Math.max(0, (p.metaHoje ?? 0) - p.deHoje))}</small>}
             {p.ontem != null
-              ? <div><small>Ontem: <b>{moeda(p.ontem)}</b>{p.metaOntem ? (p.ontem >= p.metaOntem ? " ✓ bateu a meta" : <span style={{ color: "var(--red)" }}> · {moeda(p.metaOntem - p.ontem)} abaixo</span>) : ""}</small></div>
+              ? <div><small>Ontem: <b>{moeda(p.ontem)}</b>{p.metaOntem ? (p.ontem >= p.metaOntem ? ` · meta de ontem ${moeda(p.metaOntem)} ✓ bateu` : <span style={{ color: "var(--red)" }}> · meta de ontem {moeda(p.metaOntem)} ({moeda(p.metaOntem - p.ontem)} abaixo)</span>) : ""}</small></div>
               : <div><small style={{ color: "var(--red)" }}>{modo.vendaDiaria ? "Nenhuma venda registrada ontem" : "O caixa de ontem não foi lançado"}</small></div>}
           </div>
           <div className="card card-borda" style={{ ["--c" as string]: "var(--purple)" }}>
             <small className="mudo">No mês · meta {moeda(p.meta)}</small>
             <div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{moeda(p.vendido)}</div>
+            {p.origem && <small className="mudo">Fonte: {p.origem}</small>}
             {(() => {
               const feito = Math.round((p.vendido / p.meta) * 100);
               const deveria = Math.round(p.esperado * 100);
@@ -154,7 +155,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
           <div className="card card-borda" style={{ ["--c" as string]: p.abaixo ? "var(--orange)" : "var(--green)" }}>
             <small className="mudo">Ritmo</small>
             <div style={{ fontSize: "var(--fs-secao)", fontWeight: 700 }}>{p.ritmo != null ? <>{moeda(p.ritmo)}<span className="mudo" style={{ fontSize: "var(--fs-texto)" }}>/dia</span></> : "—"}</div>
-            <small>Precisa de <b>{moeda(p.metaHoje ?? 0)}/dia</b>{p.abaixo ? <> · <b style={{ color: "var(--red)" }}>{Math.round(p.abaixo * 100)}% abaixo</b></> : p.ritmo != null ? " · no ritmo ✓" : ""}</small>
+            <small data-frase-ritmo>{fraseDoRitmo(p)}</small>
           </div>
         </div>
       )}

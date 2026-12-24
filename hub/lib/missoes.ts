@@ -7,7 +7,9 @@ import { hoje } from "@/lib/formato";
 import { semanaDe } from "@/lib/leitura";
 import { supabaseBrowser } from "@/lib/supabase/client";
 
-export type Missao = { id: string; portal_id: string; semana: string; /** "" = o portal inteiro; com mais de uma loja, o nome da loja. */ loja: string; foco: string; criterio: string; mensagem: string; meta: number; obs: string; created_at: string };
+export type Missao = { id: string; portal_id: string; semana: string; /** "" = o portal inteiro; com mais de uma loja, o nome da loja. */ loja: string; foco: string; criterio: string; mensagem: string; meta: number; obs: string; created_at: string;
+  /** Missão por vendedora (0331): sem pessoa = a do time. Motivo e número do resultado que a geraram; de onde veio. */
+  pessoa_id?: string | null; motivo?: string; indicador?: string; origem?: "gestora" | "leitura" | "sugestao" | string };
 export type MissaoPessoa = { id: string; missao_id: string; portal_id: string; pessoa_id: string | null; pessoa_nome: string; token: string; enviadas: number; respostas: number; vendas: number };
 
 export type Foco = { id: string; nome: string; tipo: "Clientes" | "Venda"; criterio: string; mensagem: string };
@@ -25,6 +27,9 @@ export const FOCOS: Foco[] = [
     mensagem: "Oi, {nome}! Aqui é {consultora}, da {loja}. Foi muito bom te atender! 💛 Este é o meu WhatsApp: salva aí, que qualquer coisa que você precisar, um ajuste, uma troca ou uma dica de como usar a peça, é só me chamar." },
   { id: "segunda", nome: "Segunda compra (até 30 dias)", tipo: "Venda", criterio: "Na sua carteira (no sistema), puxe as clientes que compraram há 15 a 30 dias e já receberam o pós-venda.",
     mensagem: "Oi, {nome}! Aqui é {consultora}, da {loja}. Lembrei de você: chegaram peças que combinam com o que você levou. Já posso te mandar as fotos no tamanho certo? Ou, melhor ainda, se você conseguir vir aqui na loja, vai ser um prazer te receber e você prova com calma." },
+  // Missão nascida do resultado (conversão bem abaixo da loja): as clientes que ela atendeu e não compraram.
+  { id: "retomar", nome: "Retomar quem você atendeu e não comprou", tipo: "Venda", criterio: "As clientes que você atendeu na Lista da vez e não compraram na semana (a lista vem pronta na sua missão).",
+    mensagem: "Oi, {nome}! Aqui é {consultora}, da {loja}. Foi muito bom te atender aqui na loja! Fiquei pensando no que você procurava e separei outras opções que combinam com você. Te mando as fotos ou você já consegue vir na loja ver e provar com calma?" },
   { id: "aniversario", nome: "Aniversariantes do mês", tipo: "Clientes", criterio: "Na primeira semana do mês: na sua carteira (no sistema), puxe todas as clientes que fazem aniversário neste mês. São 3 mensagens: o convite agora, só o parabéns no dia (sem falar do presente) e o lembrete faltando 5 dias para o presente expirar.",
     mensagem: "Convite · na primeira semana do mês\nOi, {nome}! Aqui é {consultora}. Este é o mês do seu aniversário, e nós da {loja} preparamos um presente especial para você: durante todo o mês do seu aniversário, você recebe {presente} nas suas compras aqui na loja. Já vamos escolher o seu presente? Será um privilégio te ajudar nessa escolha.\n---\nNo dia do aniversário · só o parabéns (no dia chegam muitas mensagens: não é hora de vender)\nOi, {nome}! Aqui é {consultora}, da {loja}. Feliz aniversário! 🎉 Que o seu novo ano venha leve e cheio de bons dias.\n---\nLembrete · faltando 5 dias para o presente expirar\nOi, {nome}! Aqui é {consultora}, da {loja}. Passando para lembrar: faltam 5 dias para o seu presente de aniversário expirar ({presente} nas suas compras até o fim do mês). Já separo umas peças para você: você consegue vir amanhã ou fica melhor no fim de semana?" },
 ];
@@ -56,18 +61,39 @@ export async function buscarMissoes(portalId: string) {
   ]);
   return { missoes: (m.data ?? []) as Missao[], pessoas: (p.data ?? []) as MissaoPessoa[] };
 }
-/** Cria (ou atualiza) a missão da semana e garante uma linha para cada pessoa do time. */
-export async function salvarMissao(portalId: string, d: Omit<Missao, "id" | "portal_id" | "created_at">, time: { id: string; nome: string }[]) {
-  const { data, error } = await sb().from("loja_missoes").upsert({ ...d, portal_id: portalId }, { onConflict: "portal_id,semana,loja" }).select("*").single();
+type CamposMissao = Pick<Missao, "semana" | "loja" | "foco" | "criterio" | "mensagem" | "meta" | "obs"> & Partial<Pick<Missao, "motivo" | "indicador" | "origem">>;
+async function salvar(portalId: string, d: CamposMissao, pessoa: string | null, time: { id: string; nome: string }[]) {
+  const { semana, loja, ...campos } = d;
+  const { data, error } = await sb().rpc("missao_salvar", { p_portal: portalId, p_semana: semana, p_loja: loja ?? "", p_pessoa: pessoa, p_campos: campos, p_time: time });
   if (error) throw new Error(error.message);
-  const m = data as Missao;
-  if (time.length) await ok(sb().from("loja_missao_pessoas").upsert(time.map((p) => ({ missao_id: m.id, portal_id: portalId, pessoa_id: p.id, pessoa_nome: p.nome })), { onConflict: "missao_id,pessoa_id", ignoreDuplicates: true }));
-  return m;
+  if (!data) throw new Error("A missão não foi gravada: nada mudou no banco.");
+  return data as Missao;
+}
+/** A missão do time: entra quem do time ainda não tem missão nesta semana (quem tem a individual continua nela). */
+export const salvarMissao = (portalId: string, d: CamposMissao, time: { id: string; nome: string }[]) => salvar(portalId, d, null, time);
+/** A missão de uma vendedora: a linha dela passa para a individual, com o que ela já marcou na semana. */
+export const salvarMissaoIndividual = (portalId: string, d: CamposMissao, pessoa: { id: string; nome: string }) => salvar(portalId, d, pessoa.id, [pessoa]);
+/** A individual volta para a do time (a contagem da pessoa vai junto) e é excluída. Sem missão do time na semana, avisa. */
+export async function voltarAoTime(m: Missao) {
+  const { data, error } = await sb().rpc("missao_voltar_ao_time", { p_missao: m.id });
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Ainda não tem missão do time nesta semana: lance a do time primeiro.");
+  await excluirMissao(m.id);
 }
 export const excluirMissao = (id: string) => ok(sb().from("loja_missoes").delete().eq("id", id));
 export const tirarPessoa = (id: string) => ok(sb().from("loja_missao_pessoas").delete().eq("id", id));
 
-/** A mensagem para o grupo do time: a missão e o link de cada pessoa. */
+/** A missão individual, em particular (nunca no grupo): o motivo em segunda pessoa, a missão e o link dela. */
+export function mensagemIndividual(m: Missao, p: MissaoPessoa, link: (token: string) => string) {
+  const f = FOCOS.find((x) => x.id === m.foco);
+  return [
+    `Oi, ${p.pessoa_nome.split(" ")[0]}! A sua missão desta semana:`,
+    m.motivo || "", `*${f?.nome ?? m.foco}*`, m.criterio, `Meta: ${m.meta} mensagens até sábado, com o modelo do link.`, m.obs, "",
+    `O seu link (marque o que mandou, quem respondeu e quem comprou): ${link(p.token)}`,
+  ].filter((x) => x !== undefined && x !== null).join("\n").replace(/\n{3,}/g, "\n\n");
+}
+
+/** A mensagem para o grupo do time: a missão do time e o link de cada pessoa dela (a individual vai em particular). */
 export function mensagemGrupo(m: Missao, pessoas: MissaoPessoa[], link: (token: string) => string) {
   const f = FOCOS.find((x) => x.id === m.foco);
   return [

@@ -35,6 +35,7 @@ export const SEGMENTOS = [
   { id: "masculino", nome: "Moda masculina" },
   { id: "infantil", nome: "Infantil" },
   { id: "calcados", nome: "Calçados" },
+  { id: "acessorios", nome: "Acessórios" },
 ] as const;
 export type Segmento = (typeof SEGMENTOS)[number]["id"];
 export type FotosSegmento = Partial<Record<Segmento, string>>;
@@ -48,6 +49,27 @@ export function segmentoDaLoja(p: { segmento_capa?: string | null; segmento?: st
   if (/(cal[cç]ad|sapat)/i.test(t)) return "calcados";
   if (/mascul/i.test(p.segmento ?? "")) return "masculino";
   return "feminino";
+}
+
+/** Os segmentos da loja (multimarca vende mais de um), o principal primeiro. O principal é o da foto (segmentoDaLoja);
+ *  os outros valem para tudo o que filtra por segmento (Montador, Pautas). Sem lista, só o principal. */
+export function segmentosDaLoja(p: { segmentos?: string[] | null; segmento_capa?: string | null; segmento?: string | null; loja?: string | null }): Segmento[] {
+  const principal = segmentoDaLoja(p);
+  const lista = (p.segmentos ?? []).filter((x): x is Segmento => SEGMENTOS.some((s) => s.id === x));
+  return [principal, ...lista.filter((x) => x !== principal)];
+}
+
+/** Nome do segmento para a tela (ex.: "Moda feminina"). */
+export const nomeSegmento = (id: string) => SEGMENTOS.find((s) => s.id === id)?.nome ?? id;
+
+/** Equipe: grava os segmentos da loja e o principal (a foto do topo). Confere que a linha mudou. */
+export async function gravarSegmentos(portalId: string, segmentos: Segmento[], principal: Segmento) {
+  if (!segmentos.length) throw new Error("Marque pelo menos um segmento.");
+  const lista = [principal, ...segmentos.filter((x) => x !== principal)];
+  const { data, error } = await sb().from("portais").update({ segmentos: lista, segmento_capa: principal }).eq("id", portalId).select("id, segmentos, segmento_capa");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
+  return data[0] as { segmentos: string[]; segmento_capa: string };
 }
 
 export async function lerFotosSegmento(): Promise<FotosSegmento> {

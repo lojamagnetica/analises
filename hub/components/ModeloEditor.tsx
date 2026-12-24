@@ -9,6 +9,7 @@ import { MinhasPecas, useTratarFoto } from "@/components/FotoDaPeca";
 import { soltarPeca } from "@/lib/foto-peca";
 import { useEffect, useRef, useState } from "react";
 import { camadasDoCard, chaveFora, elementosDe, lerOrdem, type Camada } from "@/lib/modelos";
+import { useMarcaParaPecas } from "@/lib/marca-pecas";
 import { LIVRE0, chaveLivre, gravarLivre, lerLivre, type Livre, POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lugaresDePeca, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
 
 type Props = {
@@ -21,11 +22,13 @@ type Props = {
   /** Rascunho guardado (fotos e textos ainda não salvos) e aviso a cada mudança, para não perder ao trocar de modelo. */
   rascunho?: Valores;
   aoMudar?: (v: Valores) => void;
+  /** Com aoSalvar: mostra também "Só baixar" (Montador de conteúdo: a peça sem data fica pronta e não entra na semana). */
+  baixarTambem?: boolean;
   /** Sem os botões de baixar: quem baixa é o carrossel que está em volta. */
   semBaixar?: boolean;
 };
 
-export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar, semBaixar }: Props) {
+export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar, baixarTambem, semBaixar }: Props) {
   const [v, setV] = useState<Valores>({ ...valoresPadrao(modelo), ...(inicial ?? {}), ...(rascunho ?? {}) });
   const tratar = useTratarFoto();
   const primeira = useRef(true);
@@ -43,6 +46,8 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
   const selRef = useRef(sel); selRef.current = sel;
   const escRef = useRef(0.3);
   const [camadas, setCamadas] = useState<Camada[]>([]);
+  // A marca da loja (editor único): a paleta do kit é a única cor e as logos/símbolos podem ir em cada peça.
+  const marca = useMarcaParaPecas();
 
   useEffect(() => { htmlDoModelo(modelo).then(setHtml).catch((e) => setMsg((e as Error).message)); }, [modelo]);
   useEffect(() => {
@@ -57,7 +62,7 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
   useEffect(() => {
     const d = frame.current?.contentDocument;
     if (montado.current && d) aplicar(d, modelo, v).then(() => depois(d));
-  }, [v, modelo]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [v, modelo, marca]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const d = frame.current?.contentDocument; if (montado.current && d) depois(d); }, [sel, escala]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const ajustar = () => { const w = caixa.current?.clientWidth ?? 320; setEscala(Math.min(w, 420) / modelo.largura); };
@@ -195,11 +200,17 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
     try {
       const png = await gerar();
       if (aoSalvar) { await aoSalvar(png, v); setMsg("Salvo."); }
-      else {
-        const a = document.createElement("a"); a.href = URL.createObjectURL(png); a.download = nomeArquivo(modelo); a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMsg("");
-      }
+      else baixarPng(png);
     } catch (e) { setMsg((e as Error).message); }
+    setOcupado(false);
+  };
+  const baixarPng = (png: Blob) => {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(png); a.download = nomeArquivo(modelo); a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000); setMsg("");
+  };
+  const soBaixar = async () => {
+    setOcupado(true); setMsg("Gerando a imagem…");
+    try { baixarPng(await gerar()); } catch (e) { setMsg((e as Error).message); }
     setOcupado(false);
   };
   const compartilhar = async () => {
@@ -315,6 +326,18 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
               {POSICOES_LOGO.map((o) => <button key={o.id} type="button" className={`chip${(v.__logo ?? "") === o.id ? " escolhido" : ""}`} onClick={() => mudar("__logo", o.id)}>{o.rotulo}</button>)}
             </div>
             <small className="mudo">Se a logo atrapalhar a foto, mude de canto ou tire.</small>
+            {/* Qual logo ou símbolo vai nesta peça (regra de 20/12): vem do kit da marca (editor único). */}
+            {marca && marca.logos.length > 1 && (v.__logo ?? "") !== "sem" && <>
+              <b style={{ fontSize: 13.5, marginTop: 6 }}>Qual logo</b>
+              <div className="chips" role="group" aria-label="Qual logo vai nesta peça">
+                {marca.logos.map((l) => (
+                  <button key={l.id} type="button" className={`chip${(v.__logo_id || "principal") === l.id ? " escolhido" : ""}`} aria-pressed={(v.__logo_id || "principal") === l.id}
+                    onClick={() => mudar("__logo_id", l.id === "principal" ? "" : l.id)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <img src={l.src} alt="" style={{ height: 18, maxWidth: 40, objectFit: "contain" }} />{l.nome}
+                  </button>
+                ))}
+              </div>
+            </>}
           </div>
         )}
         {cores.length > 0 && (
@@ -323,13 +346,26 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
               {Object.keys(trocadas).length > 0 && <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline" }} onClick={() => mudar("__cores", "")}>Voltar às cores do modelo</button>}
             </span>
             <div className="linha" style={{ gap: 10, flexWrap: "wrap" }}>
-              {cores.map((c) => (
+              {/* Na loja: cada cor do card só troca por uma cor da paleta do kit (a única cor da marca). */}
+              {marca === undefined ? <small className="mudo">Carregando as cores da sua marca…</small> : marca && !marca.paleta.length ? (
+                <small className="mudo">A sua paleta ainda está vazia: monte as cores da marca em Editar minha marca, no Montador, e elas aparecem aqui.</small>
+              ) : marca ? cores.map((c) => (
+                <div key={c} className="cor-da-peca" style={{ display: "grid", gap: 4, justifyItems: "start" }}>
+                  <span style={{ width: 44, height: 28, borderRadius: 8, background: trocadas[c] ?? c, border: "1px solid var(--linha, #e5e0d8)" }} title="Cor do card" />
+                  <span className="linha" style={{ gap: 4, flexWrap: "wrap" }} role="group" aria-label="Trocar por uma cor da paleta">
+                    {marca.paleta.map((p) => (
+                      <button key={p.hex} type="button" title={p.nome || p.hex} aria-label={`Usar ${p.nome || p.hex}`} onClick={() => mudarCor(c, p.hex)}
+                        style={{ width: 22, height: 22, borderRadius: 11, background: p.hex, border: (trocadas[c] ?? c).toUpperCase() === p.hex ? "2px solid var(--ink)" : "1px solid #0003", cursor: "pointer", padding: 0 }} />
+                    ))}
+                  </span>
+                </div>
+              )) : cores.map((c) => (
                 <label key={c} title="Toque para trocar esta cor" style={{ cursor: "pointer", display: "grid", justifyItems: "center", gap: 2 }}>
                   <input type="color" value={trocadas[c] ?? c} onChange={(e) => mudarCor(c, e.target.value)} style={{ width: 44, height: 44, border: "1px solid var(--linha, #e5e0d8)", borderRadius: 10, padding: 2, background: "#fff", cursor: "pointer" }} />
                 </label>
               ))}
             </div>
-            <small className="mudo">Toque numa cor e escolha a da sua marca. As fotos não mudam de cor.</small>
+            <small className="mudo">{marca && marca.paleta.length > 0 ? "Toque numa cor da sua paleta para trocar. A paleta muda em Editar minha marca, no Montador. As fotos não mudam de cor." : "Toque numa cor e escolha a da sua marca. As fotos não mudam de cor."}</small>
           </div>
         )}
         <small className="mudo">Toque em qualquer parte do card (texto, imagem, enfeite ou logo) para escolher: arraste para mudar de lugar, puxe a bolinha do canto para aumentar ou diminuir. Para destacar uma palavra em itálico, escreva entre asteriscos: *você*.</small>
@@ -342,7 +378,8 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
         {msg && <div className="aviso" style={{ width: "100%" }}>{msg}</div>}
         <div className="linha" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           {!semBaixar && <button type="button" className="btn p" disabled={ocupado || !html} onClick={salvar}>{aoSalvar ? rotuloSalvar : "Baixar imagem"}</button>}
-          {!aoSalvar && !semBaixar && <button type="button" className="btn s" disabled={ocupado || !html} onClick={compartilhar}>Salvar no celular</button>}
+          {aoSalvar && baixarTambem && <button type="button" className="btn s" disabled={ocupado || !html} onClick={soBaixar}>Só baixar (sem data)</button>}
+          {!semBaixar && (!aoSalvar || baixarTambem) && <button type="button" className="btn s" disabled={ocupado || !html} onClick={compartilhar}>Salvar no celular</button>}
           <button type="button" className="btn s" disabled={ocupado} onClick={() => setV({ ...valoresPadrao(modelo), ...(inicial ?? {}) })}>{inicial ? "Desfazer as mudanças" : "Voltar ao texto do modelo"}</button>
           {aoFechar && <button type="button" className="btn s" onClick={aoFechar}>Fechar</button>}
         </div>

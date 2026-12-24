@@ -32,7 +32,8 @@ export type Portal = {
   area_campanhas?: boolean | null;
   /** Foto da loja (pasta da loja no bucket "marcas"); sem ela, a seda bordô. */
   foto_capa?: string | null;
-  segmento_capa?: string | null; // segmento da foto oficial do topo (feminino, moda_intima, masculino, infantil, calcados)
+  segmento_capa?: string | null; // segmento principal: o da foto oficial do topo (feminino, moda_intima, masculino, infantil, calcados, acessorios)
+  segmentos?: string[] | null; // todos os segmentos da loja (multimarca), o principal primeiro (segmentosDaLoja em lib/capa.ts)
   /** Ajustes de ordem por loja. "inicio-atalhos-topo": no Início, os atalhos vêm logo depois do "Hoje na campanha". */
   menu_ordem?: string[] | null;
   /** Atalhos do Início que a equipe marcou como novidade (endereço → desde quando). Ficam laranja até a loja abrir. */
@@ -388,7 +389,8 @@ export function useEquipe() {
 export const ACESSO_VENDEDORA = ["/meu-dia", "/assistente", "/conta"];
 /** O link gerencial: acompanhar resultado e meta, lançar o caixa, planejar o mês, conteúdo e montador, falar com a Camilla. */
 // O gerente começa pelo Início da loja (meta, placar, campanha e atalhos), igual ao da loja (MILA, 16/12/2026).
-export const ACESSO_GERENTE = ["/inicio", "/ciclo", "/leitura", "/mural", "/campanhas", "/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
+// Gestora (Gerente): controla o fluxo do time na Lista da vez (janeiro/2027, todas as lojas).
+export const ACESSO_GERENTE = ["/inicio", "/gestao/vez", "/ciclo", "/leitura", "/mural", "/campanhas", "/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
 export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente", "/conta"];
 
 export const DE_TIME = /^\/(pessoas|mural|time|clientes\/missoes)(\/|$)/;

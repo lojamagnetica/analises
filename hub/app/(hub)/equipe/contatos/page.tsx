@@ -53,24 +53,12 @@ function Contatos() {
 
   return (
     <>
-      <Titulo titulo="Conversas e contatos" sub="Registre cada conversa com a loja a qualquer hora, pelo canal que usou. Cada loja tem a sua linha do tempo: contatos, combinados e conversas." />
+      <Titulo voltar={{ href: "/equipe/lojas", rotulo: "Lojas" }} titulo="Registrar contato" sub="Registre cada conversa com a loja a qualquer hora, pelo canal que usou. Cada loja tem a sua linha do tempo: contatos, combinados e conversas." />
       {/* As Conversas da equipe saíram do menu: abrem por aqui. */}
       {conversas && <p className="mb" style={{ marginTop: 0 }}><Link className="btn s peq" href="/equipe/conversas">Conversas da equipe (só nós duas)</Link></p>}
 
-      {resumoDia && (
-        <div className="grade g3 mb">
-          <div className="card card-borda kpi" style={{ ["--c" as string]: "var(--feito)" }}><b>{resumoDia.contatosHoje}</b><small>contatos registrados hoje · {resumoDia.lojasHoje} {resumoDia.lojasHoje === 1 ? "loja" : "lojas"}</small></div>
-          <div className="card card-borda kpi" style={{ ["--c" as string]: resumoDia.parados.length ? "var(--orange)" : "var(--feito)" }}><b>{resumoDia.parados.length}</b><small>lojas sem conversa há 7 dias ou mais</small></div>
-        </div>
-      )}
-      {resumoDia && resumoDia.parados.length > 0 && (
-        <div className="card mb">
-          <b>Há mais tempo sem contato</b>
-          <div className="chips mt">
-            {resumoDia.parados.slice(0, 8).map(({ l, dias }) => <button key={l.id} type="button" className="chip" onClick={() => setLoja(l.id)}>{exibirLoja(l.loja)} · {dias === null ? "nunca" : `${dias} dias`}</button>)}
-          </div>
-        </div>
-      )}
+      {/* "Sem conversa há X dias" tem uma conta só, em Lojas (fusão de 23/12/2026); aqui fica o registro e a linha do tempo. */}
+      {resumoDia && <p className="ajuda mb">{resumoDia.contatosHoje} {resumoDia.contatosHoje === 1 ? "contato registrado" : "contatos registrados"} hoje. Quem está sem conversa: <Link href="/equipe/lojas?filtro=semconversa">Lojas › Sem conversa há 7 dias</Link>.</p>}
 
       <div className="card card-borda mb" id="novo" style={{ ["--c" as string]: "var(--red)" }}>
         <h3 style={{ marginTop: 0 }}>Registrar contato</h3>

@@ -1,6 +1,6 @@
 "use client";
 
-// Meu dia: o norte de gestão da loja. Junta o Fechamento de caixa (por vendedora), a meta do PLANEJE AQUI,
+// Meu dia: o norte de gestão da loja. Junta o Fechamento de caixa (por vendedora), a meta do Plano do mês,
 // o perfil de cada vendedora, a base de clientes e as ações do mês, e diz o que fazer hoje.
 // As regras e os textos ficam aqui em cima, num lugar só, para a Camilla revisar.
 import { buscarPlanner } from "@/lib/planner";
@@ -9,11 +9,12 @@ import { MESES } from "@/lib/conteudo";
 import { hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
 import { PA_IDEAL, buscarCaixa, fimDoMes, fmtPa, indicadores, somar, somarMes, type Caixa } from "@/lib/caixa";
-import { buscarPlano, diasDeLoja, metaDoPlano, metasDasPessoas, semanaDoDia, type LinhaPlano } from "@/lib/plano-mes";
+import { buscarPlano, diasDeLoja, metaDoPlano, metasDasPessoas, semanaDoDia, vendaDoMes, type LinhaPlano } from "@/lib/plano-mes";
 import { VANTAGEM, ehDono, principal, quemVende, type Letra } from "@/lib/pessoas";
 import { FOCOS, focoSugerido } from "@/lib/missoes";
 export { VANTAGEM };
 import { moeda } from "@/lib/formato";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 // ───── Regras (para revisar) ─────
 
@@ -111,9 +112,11 @@ const dow = (d: string) => new Date(`${d}T12:00:00Z`).getUTCDay();
 
 const sb = () => supabaseBrowser();
 
-export async function buscarMeuDia(portalId: string, modo: Modo = {}, lojaPlanner: string | null = "") {
+export async function buscarMeuDia(portalId: string, modo: Modo = {}, lojaPlanner: string | null = "", lojaVenda = "") {
   const agora = hoje();
   const mes = agora.slice(0, 7);
+  // Venda do mês: fonte única (venda_do_mes: caixa → relatório de vendas → declarado), da loja que vai ser mostrada.
+  const vendaP = vendaDoMes(portalId, mes, lojaVenda).catch(() => null);
   const [caixa, plano, planoProx, { data: equipe }, { data: rot }, { data: clientes }, { data: datas }] = await Promise.all([
     buscarCaixa(portalId, mes),
     buscarPlano(portalId, mes).catch(() => null),
@@ -137,25 +140,30 @@ export async function buscarMeuDia(portalId: string, modo: Modo = {}, lojaPlanne
     // Quem já tem venda lançada no caixa entra mesmo com função de estoque, cadastro ou envios.
     equipe: quemVende((equipe ?? []) as { id: string; nome: string; perfil: Record<Letra, number> | null; funcao: string | null; loja?: string | null }[],
       Array.from(new Set(caixa.flatMap((c) => (c.vendedoras ?? []).filter((v) => v.pessoa_id && v.vendas > 0).map((v) => v.pessoa_id as string))))),
+    // O time ativo inteiro, como está no cadastro: a meta de cada vendedora sai dele (metasDasVendedoras).
+    equipeToda: (equipe ?? []) as { id: string; nome: string; funcao: string | null; loja?: string | null }[],
     rotina: { config: (rot?.config ?? {}) as Config, feitos: (rot?.feitos ?? {}) as Record<string, string[]> },
     clientes: (clientes ?? []) as { aniversario: string | null; ultima_compra: string | null; loja?: string | null }[],
     datas: (datas ?? []) as { mes: number; dia: number | null; titulo: string }[],
     parcelas: ((cred ?? []) as { parcelas: { vence: string; valor: number; pago_em: string | null }[] }[]).flatMap((c) => c.parcelas ?? []).filter((x) => !x.pago_em),
     modo,
     planner: planner?.liberado ? planner : null,
+    vendaMes: await vendaP,
+    /** A loja marcada (meuDiaDaLoja); vazio = a empresa. */
+    lojaFoco: "",
   };
 }
 export type DadosMeuDia = Awaited<ReturnType<typeof buscarMeuDia>>;
 
-/** Portal com mais de uma loja: o Meu dia de uma loja só (caixa dela, meta do canal com o nome dela no PLANEJE AQUI).
+/** Portal com mais de uma loja: o Meu dia de uma loja só (caixa dela, meta do canal com o nome dela no Plano do mês).
  *  Pessoas e clientes sem loja marcada contam em todas. */
 export function meuDiaDaLoja(d: DadosMeuDia, loja: string): DadosMeuDia {
   if (!loja) return d;
   const daLojaOuSem = (x: { loja?: string | null }) => !x.loja || x.loja === loja;
-  const meta = d.plano?.dados.canais?.find((c) => c.canal === loja)?.faixas[0]?.valor ?? null;
-  const plano = d.plano && { ...d.plano, dados: { ...d.plano.dados, base: null, canais: meta ? [{ canal: "Loja", base: null, faixas: [{ valor: meta, comissao: 0, gerente: 0 }] }] : [] } };
+  // O plano fica como está (fonte única): a meta da loja é metaDoPlano com a loja e a de cada vendedora é
+  // metasDasPessoas, as mesmas do Placar, do Mural, do Caixa e da Reunião.
   return {
-    ...d, plano,
+    ...d, lojaFoco: loja,
     caixa: d.caixa.filter((c) => c.loja === loja),
     caixaOntem: d.caixaOntem.filter((c) => c.loja === loja),
     equipe: d.equipe.filter(daLojaOuSem),
@@ -175,9 +183,13 @@ export async function salvarRotina(portalId: string, r: Rotina) {
 
 export function placar(d: DadosMeuDia) {
   const { agora, caixa, plano } = d;
-  const meta = plano ? metaDoPlano(plano.dados) : null;
-  const ate = somar(caixa.filter((c) => c.dia < agora)).faturamento;
+  const meta = plano ? metaDoPlano(plano.dados, d.lojaFoco || undefined) : null;
+  const doCaixa = somar(caixa.filter((c) => c.dia < agora)).faturamento;
   const deHoje = somar(caixa.filter((c) => c.dia === agora)).faturamento;
+  // Sem caixa no mês, vale a venda do mês da fonte única (relatório de vendas ou declarado), com a origem escrita.
+  const semCaixa = doCaixa + deHoje <= 0 && !!d.vendaMes && d.vendaMes.origem !== "caixa" && d.vendaMes.valor > 0;
+  const ate = semCaixa ? d.vendaMes!.valor : doCaixa;
+  const origem = semCaixa ? d.vendaMes!.fonte : caixa.length ? "Fechamento de caixa" : null;
   // Domingo não conta: a meta do dia divide o que falta pelos dias de loja aberta.
   const mes = agora.slice(0, 7);
   const ontemIso = somarDias(agora, -1);
@@ -190,7 +202,7 @@ export function placar(d: DadosMeuDia) {
   const ontemConta = ontemIso.startsWith(mes) && new Date(`${ontemIso}T12:00:00Z`).getUTCDay() !== 0;
   const ontem = somar(d.caixaOntem);
   return {
-    meta, vendido: ate + deHoje, ate, deHoje, restantes, metaHoje, ritmo, esperado,
+    meta, vendido: ate + deHoje, ate, deHoje, origem, restantes, metaHoje, ritmo, esperado,
     // Quanto o ritmo atual está abaixo do necessário (0,25 = 25% abaixo).
     abaixo: metaHoje && ritmo != null && metaHoje > 0 ? Math.max(0, 1 - ritmo / metaHoje) : null,
     ontem: d.caixaOntem.length ? ontem.faturamento : null,
@@ -199,8 +211,19 @@ export function placar(d: DadosMeuDia) {
   };
 }
 
+/** O ritmo do mês numa frase só (aprovado em 23/12/2026): onde a loja está, quanto o mês já pedia até ontem e o que falta
+ *  por dia de loja. Sem percentual "abaixo" à parte: é a mesma conta das três telas (Meu dia, Direção do dia, ação nº 1). */
+export function fraseDoRitmo(p: { meta: number | null; vendido: number; esperado: number; metaHoje: number | null; restantes: number }) {
+  if (!p.meta) return null;
+  const feito = Math.round((p.vendido / p.meta) * 100);
+  const pedia = Math.round(p.esperado * 100);
+  if (p.vendido >= p.meta) return `Você está em ${feito}% da meta: a meta do mês já foi batida.`;
+  const dias = `${p.restantes} ${p.restantes === 1 ? "dia" : "dias"} de loja`;
+  return `Você está em ${feito}% da meta${pedia > 0 ? `; até ontem o ritmo pedia ${pedia}%` : ""}. Faltam ${moeda(Math.round(p.metaHoje ?? 0))} por dia nos ${dias}.`;
+}
+
 export function vendedoras(d: DadosMeuDia, pmEstoque: number | null): Vendedora[] {
-  const metas = d.plano ? metasDasPessoas(d.plano.dados, d.equipe) : {};
+  const metas = d.plano ? metasDasVendedoras(d.plano.dados, d.equipeToda) : {};
   // Proporção do mês já passada (até ontem), em dias de loja aberta.
   const mes = d.agora.slice(0, 7);
   const ontemIso = somarDias(d.agora, -1);
@@ -385,7 +408,7 @@ export function atitudes(d: DadosMeuDia, problemaDaLoja: Problema, nVendedoras =
       ? { tipo: "Ação", titulo: `${data.titulo} em ${dias(data.iso)} dias`, texto: "A campanha começa antes da data: peças para a ocasião nos stories e na vitrine a partir de hoje.", href: "/acoes", botao: "Ver as Ações do Mês" }
       : foco
         ? { tipo: "Ação", titulo: "Foco da semana", texto: foco, href: "/planeje", botao: "Ver o plano do mês" }
-        : { tipo: "Ação", titulo: "Monte a ação do mês", texto: "Sem ação planejada para os próximos dias. Escolha uma no PLANEJE AQUI ou nas Ações do Mês.", href: "/planeje", botao: "Abrir o PLANEJE AQUI" });
+        : { tipo: "Ação", titulo: "Monte a ação do mês", texto: "Sem ação planejada para os próximos dias. Escolha uma no Calendário anual de Ações estratégicas e monte no Plano do mês.", href: "/planeje", botao: "Abrir o Plano do mês" });
   return out;
 }
 
@@ -428,7 +451,7 @@ export function tarefas(d: DadosMeuDia, p: ReturnType<typeof placar>, vs: Vended
   const planoEnviado = d.planoProx && d.planoProx.status !== "rascunho";
   const proximo = MESES[Number(somarMes(d.agora.slice(0, 7), 1).slice(5, 7)) - 1].toLowerCase();
   if (!comPlanner && cfg.planejamento && diaDoMes >= cfg.planejamento && diaDoMes <= 20 && !planoEnviado) {
-    t.push({ chave: "planejamento", texto: `Montar o plano de ${proximo} no PLANEJE AQUI (até dia 20)`, href: `/planeje/mes?m=${somarMes(d.agora.slice(0, 7), 1)}` });
+    t.push({ chave: "planejamento", texto: `Montar o plano de ${proximo} no Plano do mês (até dia 20)`, href: `/planeje/mes?m=${somarMes(d.agora.slice(0, 7), 1)}` });
   }
   for (const v of vs.filter((x) => !x.dono && (x.problema === "pa" || x.problema === "pm" || x.problema === "volume"))) {
     t.push({ chave: `feedback_${v.id}`, texto: `Chamar a ${v.nome}: ${SITUACOES[v.problema].titulo.replace(/^[A-Z][a-zá-ú]/, (x) => x.toLowerCase())}. O feedback está pronto abaixo.` });

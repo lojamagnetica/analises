@@ -6,6 +6,8 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { exibirLoja } from "@/lib/nome-loja";
+import Link from "next/link";
+import { buscarParaAprovar, preparosDaClaudia } from "@/lib/aprovar";
 import { buscarOperacionais, checklist, idadeUtil, liberarOperacional, NOME_OPERACIONAL, type TipoOperacional } from "@/lib/liberacoes";
 
 /** A fila da Claudia (trilha operacional): Placar, campanhas e reuniões de gestão. O Hub confere o checklist;
@@ -16,10 +18,12 @@ export default function Liberar() {
   const [ok, setOk] = useState("");
   const [filtro, setFiltro] = useState<TipoOperacional | "">("");
   const { dados, recarregar } = useDados(async () => {
-    const { itens, ativos } = await buscarOperacionais();
+    const [{ itens, ativos }, todos] = await Promise.all([buscarOperacionais(), buscarParaAprovar()]);
     // A mesma conferência que o banco faz antes de liberar.
     const faltas = await Promise.all(itens.map((i) => checklist(i.tipo, i.id).catch((e) => [(e as Error).message])));
-    return { itens: itens.map((i, k) => ({ ...i, falta: faltas[k], idade: idadeUtil(i.quando) })), ativos };
+    // Preparação do Diagnóstico que é montagem (guia da reunião, pesquisa de mercado, nova versão no Hub): revisar e aplicar.
+    const preparos = preparosDaClaudia(todos.itens).map((i) => ({ ...i, idade: idadeUtil(i.quando) }));
+    return { itens: itens.map((i, k) => ({ ...i, falta: faltas[k], idade: idadeUtil(i.quando) })), ativos, preparos };
   }, []);
   if (!dados) return <Carregando />;
   const lista = dados.itens.filter((i) => !filtro || i.tipo === filtro).sort((a, b) => a.falta.length - b.falta.length || b.idade.n - a.idade.n);
@@ -28,7 +32,7 @@ export default function Liberar() {
 
   return (
     <>
-      <Titulo titulo="Liberar (montagem)" sub="Placar, campanhas e reuniões de gestão. O Hub confere o checklist de cada um: completo, você libera e a loja passa a ver; incompleto, aparece exatamente o que falta. A Camilla vê depois tudo o que foi liberado e pode recolher." />
+      <Titulo titulo="Liberar (montagem)" sub="Placar, campanhas, reuniões de gestão e a parte de montagem da preparação do Diagnóstico. O Hub confere o checklist de cada um: completo, você libera e a loja passa a ver; incompleto, aparece exatamente o que falta. A Camilla vê depois tudo o que foi liberado e pode recolher." />
       <div className="chips mb">
         <button type="button" className={`chip ${!filtro ? "escolhido" : ""}`} aria-pressed={!filtro} onClick={() => setFiltro("")}>Tudo · {dados.itens.length}</button>
         {(Object.keys(NOME_OPERACIONAL) as TipoOperacional[]).map((t) => (
@@ -40,6 +44,22 @@ export default function Liberar() {
       <p className="ajuda mb">{prontos} {prontos === 1 ? "pronto" : "prontos"} para liberar · {dados.itens.length - prontos} com o checklist incompleto.</p>
       {erro && <div className="aviso mb">{erro}</div>}
       {ok && <div className="aviso ok mb">{ok}</div>}
+      {dados.preparos.length > 0 && (
+        <div className="card mb" data-preparos-claudia>
+          <h3 style={{ marginTop: 0 }}>Preparação do Diagnóstico · {dados.preparos.length}</h3>
+          <p className="ajuda" style={{ marginTop: 0 }}>Guia da reunião, pesquisa de mercado e nova versão do Diagnóstico no Hub: você revisa e aplica. O Raio-X (escolha do gargalo) e o Plano continuam com a Camilla.</p>
+          {dados.preparos.map((i) => (
+            <div key={i.chave} className="linha entre" style={{ padding: "8px 0", borderTop: "1px solid var(--line)", gap: 8, flexWrap: "wrap" }}>
+              <span>
+                {i.idade.estouro ? <span className="selo erro" style={{ marginRight: 8 }}>{i.idade.texto}</span>
+                  : i.idade.destaque ? <span className="selo alerta" style={{ marginRight: 8 }}>{i.idade.texto}</span> : null}
+                <b>{nome(i.portal ?? "")}</b> · {i.titulo}
+              </span>
+              {i.href && <Link className="btn s peq" href={i.href}>Abrir para revisar</Link>}
+            </div>
+          ))}
+        </div>
+      )}
       {!lista.length && <div className="card mudo">Nada de montagem esperando liberação.</div>}
       {lista.map((i) => (
         <div key={i.chave} className="card mb">

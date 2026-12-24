@@ -8,6 +8,7 @@ import { dataCurta, hoje } from "@/lib/formato";
 import { coresDeHoje, itensDeHoje, marcarCampanha, semanaDaCampanha, subirFotoCampanha, tirarFotoCampanha, urlFotoCampanha, type Campanha } from "@/lib/campanha";
 import { carregarFontes } from "@/lib/montador";
 import type { Post } from "@/lib/instagram";
+import { campanhaAtivada, statusCampanha } from "@/lib/acoes-mes";
 
 /** O bloco da campanha dentro do herói: com a identidade da campanha (cores e letras) e a moldura da foto da loja. */
 export function CampanhaNoTopo({ c: inicial }: { c: Campanha }) {
@@ -84,7 +85,7 @@ export function HojeNaCampanha({ c, posts }: { c: Campanha; posts: Pick<Post, "i
   };
   return (
     <div className="card card-borda mt" style={{ ["--c" as string]: "var(--red)" }}>
-      <h3 style={{ margin: "0 0 4px" }}>Hoje na campanha · {semana}, {dataCurta(hoje()).slice(0, 5)}</h3>
+      <h3 style={{ margin: "0 0 4px" }}>Hoje na campanha · {semana}, {dataCurta(hoje()).slice(0, 5)} {(() => { const st = statusCampanha(c, campanhaAtivada(c)); return <span className={`selo ${st.classe}`} data-status-campanha>{st.texto}</span>; })()}</h3>
       {erro && <div className="aviso">{erro}</div>}
       {!itens.length && <p className="mudo" style={{ margin: 0 }}>Nada da campanha para hoje. Aproveite para adiantar a semana em <Link className="link-loja" href="/campanha">Sua campanha</Link>.</p>}
       {itens.map((it) => (

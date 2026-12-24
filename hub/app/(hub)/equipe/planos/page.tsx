@@ -66,7 +66,7 @@ export default function Planos() {
 
   return (
     <>
-      <Titulo titulo="Planos do mês" sub="Os planos que as lojas montaram no PLANEJE AQUI. Leia, escreva o retorno e marque se está ok ou se precisa de ajuste. A loja vê a resposta no plano dela." />
+      <Titulo titulo="Planos do mês" sub="Os planos que as lojas montaram no Plano do mês. Leia, escreva o retorno e marque se está ok ou se precisa de ajuste. A loja vê a resposta no plano dela." />
       <div className="chips mb">
         {([["revisar", `Para revisar · ${revisar.length}`], ["todos", `Todos · ${dados.planos.length}`]] as const).map(([k, r]) => (
           <button key={k} type="button" className={`chip ${filtro === k ? "escolhido" : ""}`} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{r}</button>

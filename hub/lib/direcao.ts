@@ -7,7 +7,8 @@ import { hoje } from "@/lib/formato";
 import { somarDias } from "@/lib/acoes-mes";
 import { buscarFotoEstoque, pmDoEstoque, somarMes } from "@/lib/caixa";
 import type { Respostas } from "@/lib/conteudo";
-import { buscarMeuDia, meuDiaDaLoja, placar, vendedoras, type Modo } from "@/lib/meu-dia";
+import { numeroBR } from "@/lib/numero-br";
+import { buscarMeuDia, meuDiaDaLoja, placar, fraseDoRitmo, vendedoras, type Modo } from "@/lib/meu-dia";
 import { buscarContratoFoco } from "@/lib/foco";
 import { buscarFontes, FRENTES } from "@/lib/fontes";
 import { buscarLeituraTime, buscarSemVendedora, frasePessoas, textoSemVendedora } from "@/lib/area-equipe";
@@ -21,8 +22,9 @@ import { buscarVencidos } from "@/lib/vencidos";
 import { buscarPendencias, aberta } from "@/lib/pendencias";
 import { buscarAtalhosVistos } from "@/lib/atalho-visto";
 import { chaveDoAtalho, maisRecente, lerVisto, temNovidade } from "@/lib/atalho-novo";
-import { ativoPara, buscarAbertosDoMes, buscarConfig, itensDaSemana, planoMontado } from "@/lib/plano-mensal";
+import { ativoPara, buscarAbertosDoMes, buscarConfig, execucaoDasAcoes, itensDaSemana, planoMontado, type Execucao } from "@/lib/plano-mensal";
 import { curvaDoMes, filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type Pend } from "@/lib/direcao-calculo";
+import { portaPeloTexto } from "@/lib/mapa-final";
 
 const sb = () => supabaseBrowser();
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -49,7 +51,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     .catch(() => null);
   const timeP = o.modo.solo ? Promise.resolve([]) : buscarLeituraTime(o.portalId, somarDias(hj, -6), hj, o.loja || undefined).catch(() => []);
   const [md, semana, numeros, foco, fontes, envios, combinados, vencidos, pendencias, chamar, posts, leitura, vistos, reuniao, est, cred] = await Promise.all([
-    buscarMeuDia(o.portalId, o.modo, lojaPlanner),
+    buscarMeuDia(o.portalId, o.modo, lojaPlanner, o.loja),
     semGestao ? Promise.resolve([]) : caixaDaSemana(o.portalId, undefined, o.loja).catch(() => []),
     semGestao ? buscarNumerosSemana(o.portalId).catch(() => null) : Promise.resolve(null),
     buscarContratoFoco(o.portalId, o.loja).catch(() => null),
@@ -100,7 +102,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
         relatorios.push({ titulo: ob.titulo + sufixo, prazo: ob.prazo, detalhe: ob.detalhe });
     }
   }
-  for (const r of relatorios) lista.push({ chave: `rel_${r.titulo}_${r.prazo}`, tipo: "relatorio", prazo: r.prazo, texto: `Enviar: ${r.titulo}`, ...(r.detalhe ? { detalhe: r.detalhe } : {}), href: "/envios", botao: "Enviar" });
+  for (const r of relatorios) lista.push({ chave: `rel_${r.titulo}_${r.prazo}`, tipo: "relatorio", prazo: r.prazo, texto: `Enviar: ${r.titulo}`, ...(r.detalhe ? { detalhe: r.detalhe } : {}), href: portaPeloTexto(r.titulo), botao: "Enviar" });
   // Combinados da loja (abertos), com o prazo combinado.
   for (const c of combinados.filter((x) => x.quem === "loja" && x.status === "aberto")) {
     const link = (c as { link?: string | null }).link;
@@ -111,7 +113,13 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const planoMes = await planoMesP;
   const fimSemana = somarDias(semanaAtual(), 6);
   const doPlano = planoMes ? itensDaSemana(planoMes, hj, fimSemana) : [];
-  for (const t of doPlano) lista.push({ chave: `pmes_${t.id}`, tipo: "plano_mes", prazo: t.prazo, texto: t.texto, detalhe: t.responsavel ? `Plano Mensal · ${t.responsavel}` : "Plano Mensal", href: "/plano-mensal", botao: "Abrir o plano" });
+  // Ação da semana com posts ligados: o feito × não feito da execução (o mesmo do Plano do mês).
+  const exec = doPlano.length ? await execucaoDasAcoes(doPlano.filter((t) => t.origem === "semana").map((t) => t.id)).catch(() => ({} as Record<string, Execucao>)) : {};
+  for (const t of doPlano) {
+    const e = exec[t.id];
+    const execTxt = e?.total ? ` · ${e.publicados} de ${e.total} ${e.total === 1 ? "post publicado" : "posts publicados"}` : "";
+    lista.push({ chave: `pmes_${t.id}`, tipo: "plano_mes", prazo: t.prazo, texto: t.texto, detalhe: `${t.responsavel ? `Plano Mensal · ${t.responsavel}` : "Plano Mensal"}${execTxt}`, href: "/plano-mensal", botao: "Abrir o plano" });
+  }
   // Tarefas do Plano de Ação que passaram do mês delas (as mesmas que a ficha da equipe mostra como vencidas).
   if (!planoMes && !o.ocultos.includes("/plano")) for (const v of vencidos.filter((x) => x.tipo === "plano")) lista.push({ chave: `plano_${v.id}`, tipo: "plano", prazo: v.desde, texto: v.texto, detalhe: v.detalhe, href: "/plano", botao: "Abrir o plano" });
   // Plano do próximo mês: a partir do dia 15, vence no dia 20 (mentoria).
@@ -158,7 +166,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     hoje: hj, caixaFaltam: faltamCaixa, numerosFaltam, vendaDiaria: !!o.modo.vendaDiaria, focoSemAcordo,
     // Na fila do dia, só o relatório que vence até amanhã (ou já venceu); na lista da semana, todos.
     relatorios: relatorios.filter((r) => r.prazo <= somarDias(hj, 1)),
-    meta: p.meta ? { metaHoje: p.metaHoje ?? 0, ontem: p.ontem, metaOntem: p.metaOntem, abaixo: p.abaixo } : null,
+    meta: p.meta ? { metaHoje: p.metaHoje ?? 0, ontem: p.ontem, metaOntem: p.metaOntem, abaixo: p.abaixo, frase: fraseDoRitmo(p) } : null,
     chamar: { pendentes: pendChamar.length, vencendo: vencendo.length, prazo: prazoChamar },
     conteudoAtrasado: conteudo.atrasados,
     planoMes: doPlano.filter((t) => !!t.prazo && t.prazo <= hj).map((t) => ({ texto: t.texto, prazo: t.prazo!, responsavel: t.responsavel })),
@@ -172,7 +180,11 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const credManual = cred?.manual ? Number(cred.manual.valor) : null;
   const frentes = frentesDoDia({
     estoque: { semFonte: fonteE?.estado === "sem_fonte", naoSeAplica: fonteE?.estado === "nao_se_aplica", valor: valorE, meses: mesesE ?? null,
-      parados: est?.parados && !est.parados.parcial ? { n: est.parados.lista.length, soma: est.parados.soma } : null, ativar: FRENTES.find((f) => f.id === "estoque")!.ativar },
+      suspeita: est?.foto?.suspeita ?? null, daLoja: est?.resumo.valor == null && valorE != null,
+      vendaRelatorio: est?.resumo.venda ?? null,
+      declarado: (() => { const r = o.estoque; if (!r || r.valor_estoque__st === "nao_tenho") return null; const v = numeroBR(r.valor_estoque); return v && v > 0 ? v : null; })(),
+      parados: est?.parados ? { n: est.parados.lista.length, soma: est.parados.soma, parcial: est.parados.parcial || est.parados.parcialDias,
+        categorias: est.parados.porCategoria.map((c) => ({ categoria: c.categoria, valor: c.custo ?? c.venda ?? 0, dias: c.diasParado })) } : null, ativar: FRENTES.find((f) => f.id === "estoque")!.ativar },
     pessoas: { solo: !!o.modo.solo, vendedoras: vs.filter((v) => !v.dono).map((v) => ({ nome: v.nome, problema: v.problema, faltaRitmo: v.faltaRitmo ?? null, vendas: v.vendas })), carteira: frasePessoas(await timeP) },
     clientes: {
       crediario: { semFonte: fonteC?.estado === "sem_fonte", naoSeAplica: fonteC?.estado === "nao_se_aplica", vencido: credR?.vencido ?? null, aReceber: credR?.aReceber ?? credManual, emAtraso: credR?.emAtraso ?? null },
@@ -194,7 +206,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
     semana: ordenarSemana(lista).map((x) => (x.href ? destino(x) : x)),
     frentes: frentes.map(destino),
     mes: {
-      meta: p.meta, vendido: p.vendido, esperado: p.esperado, projecao, restantes: p.restantes,
+      meta: p.meta, vendido: p.vendido, origem: p.origem, esperado: p.esperado, projecao, restantes: p.restantes,
       curva: curvaDoMes({ hoje: hj, caixa: d.caixa, meta: p.meta }),
       frase: fraseDoMes({ meta: p.meta, vendido: p.vendido, projecao, porDia: p.metaHoje }),
       leitura: lida ? { semana: lida.semana as string, aviso: lida.tipo === "aviso", nova: temNovidade((lida.publicada_em ?? lida.updated_at) as string | null, visto) } : null,

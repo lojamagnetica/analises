@@ -13,6 +13,11 @@ export type Entrada = {
   diagnostico: boolean; // a equipe liberou o Diagnóstico
   diagnosticoEm: string | null; // quando foi liberado
   livre: boolean;       // a equipe liberou tudo para esta loja
+  /** A equipe concluiu a entrada (loja veterana): o "Comece aqui" sai da frente e nenhum passo pendente trava área.
+   *  Não marca o vídeo nem a marca: video, loja e equipe continuam com o estado real. */
+  concluida: boolean;
+  concluidaEm: string | null;
+  concluidaPor: string | null;
   videoEm: string | null;
   dadosEm: string | null; // quando a loja terminou de mandar tudo
   pessoas: number;
@@ -22,7 +27,7 @@ export type VideoBoasVindas = { url: string; segundos: number };
 /** Páginas que nunca travam. */
 /** Loja na mão (Vendas do dia, Crediário, Compras): a loja registra desde o primeiro dia. */
 export const LOJA_NA_MAO = ["/gestao/vendas", "/gestao/crediario", "/gestao/minhas-compras", "/gestao/estoque-loja"];
-const SEMPRE = [...LOJA_NA_MAO, "/envios", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/jornada", "/reunioes", "/cursos", "/duvidas", "/assistente", "/consultoria", "/contrato"];
+const SEMPRE = [...LOJA_NA_MAO, "/envios", "/gestao/semana", "/estoque-compras/relatorios", "/clientes/crediario", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/jornada", "/reunioes", "/cursos", "/duvidas", "/assistente", "/consultoria", "/contrato"];
 /** Só a página exata (as subpáginas seguem as regras). */
 const SEMPRE_EXATA = ["/conteudo"];
 /** Do mais específico para o mais geral: a primeira regra que casa decide. O que não está aqui espera o Diagnóstico. */
@@ -41,7 +46,9 @@ export function requisito(caminho: string): Requisito | null {
 
 /** Onboarding: enquanto o Diagnóstico não sai, a loja vê só a boas-vindas e as áreas onde manda arquivos e informações. */
 const ABERTAS_NO_ONBOARDING = [...LOJA_NA_MAO, "/envios", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/assistente", "/duvidas", "/personalizacao", "/pessoas/teste"];
-export const emOnboarding = (e: Entrada | null | undefined) => !!e && !e.livre && !e.diagnostico;
+/** Só loja nova na fase de entrada: a loja atual (entrada concluída pela equipe ou liberada) nunca está em onboarding,
+ *  com ou sem Diagnóstico liberado (decisão da Camilla, 23/12/2026). */
+export const emOnboarding = (e: Entrada | null | undefined) => !!e && !e.livre && !e.concluida && !e.diagnostico;
 export const abertaNoOnboarding = (caminho: string) => ABERTAS_NO_ONBOARDING.some((b) => casa(caminho, b));
 
 /** A página abre para esta loja agora? Junta o onboarding com as regras de cada área. */
@@ -53,8 +60,19 @@ export function podeAbrir(caminho: string, e: Entrada) {
 /** A página pode abrir? Equipe e lojas liberadas pela equipe veem tudo. */
 export function liberado(req: Requisito | null, e: Entrada) {
   if (!req || e.livre) return true;
+  // Entrada concluída: nenhuma regra da entrada (vídeo, Diagnóstico) trava área; valem só os cadeados das áreas.
+  if (e.concluida) return true;
   if (req === "video") return e.video;
   return e.video && e.diagnostico;
+}
+
+/** A entrada da loja está fechada (a loja passou da entrada ou a equipe concluiu por ela). */
+export const entradaFechada = (e: Entrada) => e.concluida || (e.video && e.loja && e.equipe);
+
+/** Equipe: conclui ou reabre a entrada da loja (grava quem e quando no registro da entrada). */
+export async function concluirEntrada(portalId: string, concluir: boolean) {
+  const { error } = await supabaseBrowser().rpc("entrada_concluir", { p_portal: portalId, p_concluir: concluir });
+  if (error) throw new Error(error.message);
 }
 
 /** A loja já mandou tudo o que o Diagnóstico precisa. */
@@ -97,11 +115,13 @@ export function videoVistoNaAba(portalId: string) {
 
 export async function buscarEntrada(portalId: string, etapasFeitas: boolean, comoLoja: boolean, semEquipe = false): Promise<Entrada> {
   const sb = supabaseBrowser();
-  const [{ data: e }, { count }, { data: diag }] = await Promise.all([
-    sb.from("portal_entrada").select("video_visto_em, livre, dados_enviados_em").eq("portal_id", portalId).maybeSingle(),
+  const [{ data: e, error: eEnt }, { count }, { data: diag }] = await Promise.all([
+    sb.from("portal_entrada").select("video_visto_em, livre, dados_enviados_em, concluida_em, concluida_por").eq("portal_id", portalId).maybeSingle(),
     sb.from("loja_equipe").select("id", { count: "exact", head: true }).eq("portal_id", portalId).eq("ativo", true),
     sb.from("loja_diagnostico").select("liberada_em").eq("portal_id", portalId).eq("status", "liberada"),
   ]);
+  // Falha ao ler a entrada nunca vira "não assistiu" (mandaria a loja de volta ao vídeo): vira erro com "Tentar de novo".
+  if (eEnt) throw new Error(eEnt.message);
   const pessoas = count ?? 0;
   return {
     video: !!e?.video_visto_em || (comoLoja && videoVistoNaAba(portalId)),
@@ -111,6 +131,9 @@ export async function buscarEntrada(portalId: string, etapasFeitas: boolean, com
     diagnostico: (diag ?? []).length > 0,
     diagnosticoEm: (diag ?? []).map((d) => d.liberada_em as string | null).filter(Boolean).sort()[0] ?? null,
     livre: !!e?.livre,
+    concluida: !!e?.concluida_em,
+    concluidaEm: e?.concluida_em ?? null,
+    concluidaPor: e?.concluida_por ?? null,
     videoEm: e?.video_visto_em ?? null,
     dadosEm: e?.dados_enviados_em ?? null,
     pessoas,

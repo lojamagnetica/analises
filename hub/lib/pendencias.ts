@@ -5,6 +5,7 @@
 import { RELATORIOS } from "@/lib/relatorios";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ETAPAS, chaveSituacao } from "@/lib/conteudo";
+import { portaDoRelatorio, portaPeloTexto } from "@/lib/mapa-final";
 
 export type Quem = "Loja" | "Equipe";
 export type StatusPend = "pendente" | "solicitado" | "recebido" | "dispensado";
@@ -101,7 +102,7 @@ export async function buscarPendencias(portalId?: string): Promise<PortalPend[]>
       // Todo relatório sobe nos Envios da loja (porta única).
       for (const r of RELATORIOS) {
         if (rel.tipos.has(r.chave) || (r.chave === "estoque" && comFotoE.has(p.id)) || (r.chave === "receber" && comFotoC.has(p.id))) continue;
-        add(`rel_${r.chave}`, `Relatório do sistema: ${r.titulo}`, "Loja", r.oque, "/envios#relatorios");
+        add(`rel_${r.chave}`, `Relatório do sistema: ${r.titulo}`, "Loja", r.oque, portaDoRelatorio(r.chave));
       }
     }
     if (!nClientes.get(p.id)) add("clientes", "Lista de clientes (nome, WhatsApp e data da última compra)", "Loja", undefined, "/clientes/");
@@ -141,7 +142,7 @@ export const aberta = (p: Pendencia) => p.status === "pendente" || p.status === 
 /** Para pendência escrita à mão: relatório, estoque e vendas sobem nos Envios da loja (porta única); o resto a loja manda pelo Fale com a Camilla. */
 function ondeResolver(texto: string) {
   const t = texto.toLowerCase();
-  if (/relat[óo]rio|estoque|vendas|planilha|faturamento|custo|compras/.test(t)) return "/envios#relatorios";
+  if (/relat[óo]rio|estoque|vendas|planilha|faturamento|custo|compras/.test(t)) return portaPeloTexto(t);
   if (/equipe|vendedor|time\b|funcion/.test(t)) return "/personalizacao/etapa/?n=5";
   if (/cliente/.test(t)) return "/clientes/";
   return "/assistente/";
@@ -150,7 +151,9 @@ function ondeResolver(texto: string) {
 /** Nome da página do Hub onde a loja resolve a pendência. */
 export function nomeDoLugar(onde: string) {
   if (onde.startsWith("/personalizacao/etapa/?n=8")) return "Estoque e relatórios";
-  if (onde.startsWith("/envios")) return "Envios da loja";
+  if (onde.startsWith("/envios") || onde.startsWith("/gestao/semana")) return "Caixa › Semana e mês";
+  if (onde.startsWith("/estoque-compras")) return "Estoque e Compras";
+  if (onde.startsWith("/clientes/crediario")) return "Clientes › Crediário e relatórios";
   if (onde.startsWith("/personalizacao")) return "Dados da loja";
   if (onde.startsWith("/pessoas")) return "Minha equipe e perfis";
   if (onde.startsWith("/clientes")) return "Minhas clientes";

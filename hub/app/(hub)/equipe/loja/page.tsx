@@ -39,7 +39,6 @@ const ABAS = [
 ] as const;
 type Aba = (typeof ABAS)[number]["id"];
 
-const COR_TERM: Record<string, string> = { Verde: "var(--status-ok)", Amarelo: "var(--status-atencao)", Vermelho: "var(--status-urgente)" };
 const QUEM_C: Record<string, string> = { loja: "a loja", claudia: "a Claudia", camilla: "você (Camilla)", sistema: "o Hub" };
 const ROTULO = { contato: "Contato", combinado: "Combinado", conversa: "Conversa interna", reuniao: "Reunião", entrega: "Entrega" } as const;
 const diaDe = (iso: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Recife", weekday: "long", day: "2-digit", month: "2-digit" }).format(new Date(iso));
@@ -106,8 +105,7 @@ function Ficha({ id }: { id: string }) {
     </span>
   );
   const pct = f.mes.meta ? Math.round((f.mes.vendido / f.mes.meta) * 100) : null;
-  // O termômetro é marcado à mão (Editar o portal › Ficha); a cor pela regra vem do banco (TermometroDaRegra).
-  const termo = f.ficha?.termometro ?? null;
+  // O termômetro que vale é o da regra (ou o ajuste à mão de 7 dias): TermometroDaRegra, logo abaixo.
   const ultimoAcesso = f.acessos.map((a) => a.ultimo_acesso).filter(Boolean).sort().reverse()[0] ?? null;
 
   return (
@@ -115,8 +113,6 @@ function Ficha({ id }: { id: string }) {
       <p className="mb" style={{ marginTop: 0 }}><Link href="/equipe/loja">← Todas as lojas</Link></p>
       <Titulo titulo={exibirLoja(p.loja)} sub={[p.responsavel, p.tipo, f.ficha?.foco_curto].filter(Boolean).join(" · ")} />
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
-        {termo && <span className="selo" style={{ background: COR_TERM[termo] ?? "var(--soft)", color: "var(--fundo)" }} title="Termômetro marcado à mão pela equipe">{termo}</span>}
-        {termo && <small className="mudo">termômetro marcado à mão{f.ficha?.termometro_em ? ` em ${dataCurta(f.ficha.termometro_em)}` : ""}</small>}
         <span className="mudo">{ultimoAcesso ? `entrou no Hub ${haQuanto(ultimoAcesso)}` : "ainda não entrou no Hub"}</span>
         {p.whatsapp && <a className="btn s peq" href={linkZap(p.whatsapp, "")} target="_blank" rel="noopener">WhatsApp</a>}
         <button type="button" className="btn s peq" onClick={() => abrirPortal(id, "/inicio")}>Abrir o portal da loja</button>

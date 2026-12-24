@@ -6,13 +6,14 @@ import { liberarOperacional } from "@/lib/liberacoes";
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { FASES_CICLO, MODELOS } from "@/lib/campanhas-modelo";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe, usePortal } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import {
   FASES, FORMATOS_DIA, TIPOS, avisos, buscarPlanejadas, diaDaSemana, diaDoQuadro, diasDaAntecipacao, excluirPlanejada,
-  planoVazio, regua, salvarPlanejada, somar, sugestaoFases, type Plano, type Planejada,
+  planoDoModelo, planoVazio, regua, salvarPlanejada, somar, sugestaoFases, type Plano, type Planejada,
 } from "@/lib/planejador";
 
 const COR_FASE = ["var(--acento-suave)", "var(--acento)", "var(--acento-degrade-ate)"];
@@ -39,12 +40,15 @@ export default function Planejador() {
   const [msg, setMsg] = useState("");
   const [erro, setErro] = useState("");
 
-  // Abre a campanha do link (?id=) ou uma nova, com o nome e o mês que vieram do Calendário magnético (?nome=&mes=).
+  // Abre a campanha do link (?id=) ou uma nova, com o nome e o mês que vieram do Calendário anual de Ações estratégicas (?nome=&mes=).
   useEffect(() => {
     if (!lista || p) return;
     const q = new URLSearchParams(window.location.search);
     const c = lista.find((x) => x.id === q.get("id"));
     if (c) { abrir(c); return; }
+    // Campanha-modelo do calendário (?modelo=&ano=): já vem no ciclo de 15 dias.
+    const mod = MODELOS.find((x) => x.id === q.get("modelo"));
+    if (mod) { setP(planoDoModelo(mod, Number(q.get("ano")) || Number(hoje().slice(0, 4)))); return; }
     const mes = q.get("mes");
     const dia = mes && `${mes}-15` > hoje() ? `${mes}-15` : somar(hoje(), 21);
     setP(planoVazio(dia, q.get("nome") ?? ""));
@@ -89,7 +93,7 @@ export default function Planejador() {
 
   return (
     <>
-      <Titulo titulo="Planejador de campanha" voltar={{ href: "/campanha/calendario", rotulo: "Calendário magnético" }}
+      <Titulo titulo="Construir a campanha" voltar={{ href: "/campanha/calendario", rotulo: "Calendário anual de Ações estratégicas" }}
         sub="Escolha o Dia D, quantos dias de antecipação e quanto tempo a oferta fica aberta. A régua e o quadro dos dias aparecem prontos, nas 3 fases da antecipação." />
 
       <div className="chips mb">
@@ -155,7 +159,7 @@ export default function Planejador() {
                 ))}
                 <b style={{ paddingLeft: 8, fontSize: "var(--fs-secao)" }}>D</b>
               </div>
-              <small className="mudo">{FASES.map((f, k) => `${f.nome} ${p.fases[k]}`).join(" · ")}</small>
+              <small className="mudo">{FASES.map((f, k) => `${f.nome} ${p.fases[k]}`).join(" → ")} → {FASES_CICLO[3]} → {FASES_CICLO[4]}</small>
             </div>
           </div>
         </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { confirmar, avisar } from "@/components/Confirmar";
-import { SEGMENTOS, segmentoDaLoja } from "@/lib/capa";
+import { SEGMENTOS, gravarSegmentos, nomeSegmento, segmentoDaLoja, segmentosDaLoja, type Segmento } from "@/lib/capa";
 import Link from "next/link";
 import { NovaTarefaPlano } from "@/components/NovaTarefaPlano";
 import { Suspense, useEffect, useState } from "react";
@@ -23,7 +23,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { ETAPAS, tituloMes, type Respostas } from "@/lib/conteudo";
 import { TituloMesPlano } from "@/components/TituloMesPlano";
 import { dataHora, haQuanto, isoParaLocal, quandoReuniao } from "@/lib/formato";
-import { liberarTudo } from "@/lib/entrada";
+import { concluirEntrada, liberarTudo } from "@/lib/entrada";
 import {
   atualizarPortal, convidarPessoa, desligarPessoa, gerarLink, linkFixoVendedora, planoApagar, reuniaoApagar, reuniaoSalvar,
   type Acesso,
@@ -45,7 +45,7 @@ function ExcluirPortal({ p, pessoas }: { p: Portal; pessoas: number }) {
     const { error } = await supabaseBrowser().from("portais").delete().eq("id", p.id);
     if (error) { setErro("Não deu certo: " + error.message); return; }
     hub.abrirPortal(null);
-    router.push("/empresa/carteira");
+    router.push("/equipe/lojas");
   };
   return (
     <div className="card mt" style={{ borderColor: "var(--red)" }}>
@@ -130,16 +130,18 @@ function EditarPortal() {
       sb.from("plano_itens").select("id, mes, texto, feito").eq("portal_id", id).order("mes").order("ordem"),
       sb.from("reunioes").select("*").eq("portal_id", id).order("data", { ascending: false }),
       sb.from("personalizacao").select("etapa, respostas, concluida").eq("portal_id", id),
-      sb.from("portal_entrada").select("video_visto_em, livre").eq("portal_id", id).maybeSingle(),
+      sb.from("portal_entrada").select("video_visto_em, livre, concluida_em, concluida_por, historico").eq("portal_id", id).maybeSingle(),
       sb.from("loja_equipe").select("id", { count: "exact", head: true }).eq("portal_id", id).eq("ativo", true),
       sb.from("jornada_passos").select("numero, titulo").order("numero"),
     ]);
     // Com o estado por área gravado (liberações, dez/2026), o "Liberar tudo" deixa de existir para esta loja.
     const { count: nEstados } = await sb.from("loja_area_estado").select("area", { count: "exact", head: true }).eq("portal_id", id);
+    // Passo 4 da entrada: a marca cadastrada (o kit da loja), com o estado real.
+    const { count: nKit } = await sb.from("loja_marca_kit").select("portal_id", { count: "exact", head: true }).eq("portal_id", id).not("identidade", "is", null);
     return {
       portal: portal as Portal | null, pessoas: pessoas ?? [], plano: plano ?? [], reunioes: (reunioes ?? []) as Reuniao[], pers: pers ?? [],
-      entrada: entrada as { video_visto_em: string | null; livre: boolean } | null, equipeLoja: equipeLoja ?? 0,
-      passos: (passos ?? []) as { numero: number; titulo: string }[], porEstado: (nEstados ?? 0) > 0,
+      entrada: entrada as { video_visto_em: string | null; livre: boolean; concluida_em: string | null; concluida_por: string | null; historico: { em: string; por: string; acao: string }[] | null } | null, equipeLoja: equipeLoja ?? 0,
+      passos: (passos ?? []) as { numero: number; titulo: string }[], porEstado: (nEstados ?? 0) > 0, marca: (nKit ?? 0) > 0,
     };
   }, [id]);
   if (!dados) return <Carregando />;
@@ -155,7 +157,7 @@ function EditarPortal() {
 
   return (
     <>
-      <Titulo voltar={{ href: "/empresa/carteira", rotulo: "Gestão de Clientes" }} titulo={exibirLoja(p.loja)} sub={`${p.tipo} · passo ${p.passo_atual} de 7`} />
+      <Titulo voltar={{ href: "/equipe/lojas", rotulo: "Lojas" }} titulo={exibirLoja(p.loja)} sub={`${p.tipo} · passo ${p.passo_atual} de 7`} />
       {aviso.ok && <div className="aviso ok mb">{aviso.ok}</div>}
       {aviso.acesso && <LinkAcesso acesso={aviso.acesso} nome={aviso.pessoa ? "" : p.responsavel ?? ""} whatsapp={aviso.pessoa ? null : p.whatsapp} pessoaDoTime={!!aviso.pessoa} />}
       {aviso.fixo && (
@@ -181,10 +183,32 @@ function EditarPortal() {
                 <span>Liberar tudo mesmo assim</span>
               </label>}
             </div>
-            <div className="grade g3 mt" style={{ gap: 10 }}>
+            <div className="grade g4 mt" style={{ gap: 10 }}>
               <div><span className={`selo ${dados.entrada?.video_visto_em ? "feito" : "espera"}`}>{dados.entrada?.video_visto_em ? "✓" : "1"}</span> Vídeo de boas-vindas<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.entrada?.video_visto_em ? `assistido ${dataHora(dados.entrada.video_visto_em)}` : "ainda não assistiu"}</div></div>
               <div><span className={`selo ${etapas === ETAPAS.length ? "feito" : "espera"}`}>{etapas === ETAPAS.length ? "✓" : "2"}</span> Dados da loja<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{etapas} de {ETAPAS.length} etapas</div></div>
               <div><span className={`selo ${dados.equipeLoja > 0 ? "feito" : "espera"}`}>{dados.equipeLoja > 0 ? "✓" : "3"}</span> Equipe cadastrada<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.equipeLoja} {dados.equipeLoja === 1 ? "pessoa" : "pessoas"}</div></div>
+              <div><span className={`selo ${dados.marca ? "feito" : "espera"}`}>{dados.marca ? "✓" : "4"}</span> Marca cadastrada<div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dados.marca ? "kit da marca salvo" : "ainda sem a marca"}</div></div>
+            </div>
+            {/* Loja veterana: a equipe conclui a entrada. Só muda o que a loja vê; os passos acima seguem com o estado real. */}
+            <div className="card mt" style={{ background: "var(--bg)" }} data-entrada-concluir>
+              {dados.entrada?.concluida_em ? (
+                <>
+                  <b>Entrada concluída pela equipe</b>
+                  <p className="mudo" style={{ margin: "4px 0 8px", fontSize: "var(--fs-apoio)" }}>Por {dados.entrada.concluida_por ?? "Equipe"} em {dataHora(dados.entrada.concluida_em)}. A loja cai direto no Início, sem o "Comece aqui", e nenhum passo pendente trava área. O vídeo e a marca continuam com o estado real acima.</p>
+                  <button type="button" className="btn s peq" onClick={async () => { if (!(await confirmar("Reabrir a entrada? A loja volta a ver o \"Comece aqui\" e os passos que faltam."))) return; try { await concluirEntrada(p.id, false); recarregar(); } catch (e) { avisar((e as Error).message); } }}>Reabrir a entrada</button>
+                </>
+              ) : (
+                <>
+                  <b>Entrada aberta</b>
+                  <p className="mudo" style={{ margin: "4px 0 8px", fontSize: "var(--fs-apoio)" }}>Para loja que já passou da entrada (mentorado atual): concluir tira o "Comece aqui" da frente dela. Não marca o vídeo como assistido nem preenche a marca.</p>
+                  <button type="button" className="btn p peq" onClick={async () => { if (!(await confirmar("Concluir a entrada desta loja? Ela passa a cair direto no Início."))) return; try { await concluirEntrada(p.id, true); recarregar(); } catch (e) { avisar((e as Error).message); } }}>Concluir a entrada desta loja</button>
+                </>
+              )}
+              {(dados.entrada?.historico ?? []).length > 0 && (
+                <details className="mt"><summary style={{ cursor: "pointer", fontSize: "var(--fs-apoio)" }}>Registro</summary>
+                  {(dados.entrada?.historico ?? []).slice().reverse().map((h, i) => <div key={i} className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>{dataHora(h.em)} · {h.por} {h.acao === "concluiu" ? "concluiu a entrada" : "reabriu a entrada"}</div>)}
+                </details>
+              )}
             </div>
             <p className="ajuda">{dados.porEstado ? "Cada área desta loja abre pelo seu estado (veja Estado das áreas na visão da loja)." : livre ? "Todas as áreas estão abertas para esta loja, mesmo sem as etapas." : "As áreas abrem conforme a loja avança. Marque \"Liberar tudo\" para casos especiais."}</p>
           </div>
@@ -272,20 +296,8 @@ function EditarPortal() {
       </div>
 
       <div className="card mb">
-        <h2 style={{ marginTop: 0 }}>Foto do topo do Início</h2>
-        <p className="ajuda" style={{ marginTop: -4 }}>A loja não sobe essa foto: ela usa a foto oficial do segmento (Empresa › Marca). Hoje: <b>{SEGMENTOS.find((x) => x.id === segmentoDaLoja(p))?.nome}</b>{p.segmento_capa ? "" : " (deduzido pelo segmento e pelo nome)"}.</p>
-        <div className="chips">
-          {SEGMENTOS.map((sg) => {
-            const escolhido = segmentoDaLoja(p) === sg.id;
-            return (
-              <button key={sg.id} type="button" className={`chip ${escolhido ? "escolhido" : ""}`} onClick={async () => {
-                const { data, error } = await supabaseBrowser().from("portais").update({ segmento_capa: sg.id }).eq("id", p.id).select("id");
-                setAviso(error ? { erro: error.message } : !data?.length ? { erro: "Não salvou: nada mudou no banco." } : { ok: `Topo da loja com a foto de ${sg.nome.toLowerCase()}.` });
-                recarregar();
-              }}>{sg.nome}</button>
-            );
-          })}
-        </div>
+        <h2 style={{ marginTop: 0 }}>Segmentos da loja e foto do topo do Início</h2>
+        <SegmentosDaLoja p={p} setAviso={setAviso} recarregar={recarregar} />
       </div>
 
       <div className="card mb">
@@ -371,7 +383,7 @@ function EditarPortal() {
                       setAviso(error ? { erro: error.message } : { ok: e.target.checked ? `${u.nome ?? "A pessoa"} agora entra pelo link gerencial: Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador e Fale com a Camilla.` : `${u.nome ?? "A pessoa"} voltou ao acesso de envios completo.` });
                       recarregar();
                     }} />
-                    É gerente: link gerencial (Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador de carrossel e Fale com a Camilla)
+                    É gerente: link gerencial (Resultado e meta, Fechamento de caixa, Planejamento do mês, Conteúdo, Montador de conteúdo e Fale com a Camilla)
                   </label>
                 )}
                 {u.so_caixa && !u.gerente && (
@@ -517,4 +529,50 @@ const PAGINAS_ATIVAVEIS: [string, string][] = [["vip", "Grupo VIP"], ["live", "L
 
 export default function Pagina() {
   return <Suspense fallback={<Carregando />}><EditarPortal /></Suspense>;
+}
+
+/** Segmentos da loja (multimarca marca mais de um) e o principal, que define a foto oficial do topo do Início.
+ *  Os outros valem para o Montador e as Pautas quentes. */
+function SegmentosDaLoja({ p, setAviso, recarregar }: { p: Portal; setAviso: (a: { ok?: string; erro?: string }) => void; recarregar: () => void }) {
+  const atuais = segmentosDaLoja(p);
+  const [marcados, setMarcados] = useState<Segmento[]>(atuais);
+  const [principal, setPrincipal] = useState<Segmento>(atuais[0]);
+  const [salvando, setSalvando] = useState(false);
+  const mudou = principal !== atuais[0] || marcados.length !== atuais.length || marcados.some((x) => !atuais.includes(x));
+  const alternar = (id: Segmento) => {
+    if (marcados.includes(id)) {
+      if (marcados.length === 1) return;
+      const resto = marcados.filter((x) => x !== id);
+      setMarcados(resto);
+      if (principal === id) setPrincipal(resto[0]);
+    } else setMarcados([...marcados, id]);
+  };
+  const salvar = async () => {
+    setSalvando(true);
+    try {
+      const r = await gravarSegmentos(p.id, marcados, principal);
+      setAviso({ ok: `Segmentos salvos: ${r.segmentos.map(nomeSegmento).join(", ")}. Foto do topo: ${nomeSegmento(r.segmento_capa).toLowerCase()}.` });
+      recarregar();
+    } catch (e) { setAviso({ erro: (e as Error).message }); }
+    setSalvando(false);
+  };
+  return (
+    <div data-segmentos-da-loja>
+      <p className="ajuda" style={{ marginTop: -4 }}>Marque todos os segmentos que a loja vende: o Montador e as Pautas mostram os modelos de todos eles. O <b>principal</b> define a foto do topo do Início (a foto oficial do segmento, em Empresa › Marca; a loja não sobe essa foto). Hoje: <b>{atuais.map(nomeSegmento).join(", ")}</b>, principal <b>{nomeSegmento(atuais[0]).toLowerCase()}</b>{p.segmento_capa ? "" : " (deduzido pelo segmento e pelo nome)"}.</p>
+      <div className="grade g3" style={{ gap: 8 }}>
+        {SEGMENTOS.map((sg) => {
+          const on = marcados.includes(sg.id);
+          return (
+            <div key={sg.id} className="marcar linha entre" style={{ gap: 8 }}>
+              <label className="linha" style={{ gap: 8 }}><input type="checkbox" checked={on} onChange={() => alternar(sg.id)} data-segmento={sg.id} /> {sg.nome}</label>
+              {on && (principal === sg.id
+                ? <span className="selo feito">principal</span>
+                : <button type="button" className="btn s peq" onClick={() => setPrincipal(sg.id)} data-principal={sg.id}>Tornar principal</button>)}
+            </div>
+          );
+        })}
+      </div>
+      <button type="button" className="btn p peq mt" disabled={!mudou || salvando} onClick={salvar}>{salvando ? "Salvando…" : "Salvar os segmentos"}</button>
+    </div>
+  );
 }

@@ -38,6 +38,29 @@ export function etapaAtual(a: Acao, etapas: Etapa[]) {
   return etapas.find((e) => { const d = dataDaEtapa(a, e); return d == null || d >= h; }) ?? null;
 }
 
+/** Status ÚNICO de campanha (todas as telas): não ativada, em preparação, vendendo ou encerrada.
+ *  A campanha da loja é a loja_campanhas (ou a ação-modelo que a loja ativou); sem ativação, é "não ativada" e nada mais. */
+export type StatusCampanha = { id: "nao_ativada" | "em_preparacao" | "vendendo" | "encerrada"; texto: string; classe: string };
+export function statusCampanha(c: { inicio: string; fim: string; venda_inicio?: string | null; data_acao?: string | null } | null, ativada: boolean, h = hoje()): StatusCampanha {
+  if (!c || !ativada) return { id: "nao_ativada", texto: "não ativada", classe: "alerta" };
+  const venda = c.venda_inicio ?? c.data_acao ?? c.inicio;
+  if (h > c.fim) return { id: "encerrada", texto: "encerrada", classe: "espera" };
+  if (h >= venda) return { id: "vendendo", texto: "vendendo", classe: "feito" };
+  return { id: "em_preparacao", texto: "em preparação", classe: "andamento" };
+}
+
+/** A campanha aparece no Início, no Mural, no Conteúdo e no aviso das 7h quando está "vendendo" ou "em preparação"
+ *  a partir da data de preparo (liberada com antecedência fica "em preparação", mas só aparece no preparo).
+ *  ativada = liberada por quem tem a liberação dela (ativar na loja é da Claudia, por checklist; o nome não trava). */
+export function campanhaNoFoco(c: { preparo_desde?: string | null; inicio: string; fim: string; venda_inicio?: string | null; data_acao?: string | null }, ativada: boolean, h = hoje()) {
+  const st = statusCampanha(c, ativada, h);
+  const preparo = c.preparo_desde && c.preparo_desde < c.inicio ? c.preparo_desde : c.inicio;
+  return st.id === "vendendo" || (st.id === "em_preparacao" && h >= preparo);
+}
+/** A campanha da loja (loja_campanhas) está ativada? Liberada, ou a equipe vendo (a equipe vê o rascunho). */
+export const campanhaAtivada = (c: { status?: string | null }, equipe = false) => c.status === "liberada" || equipe;
+
+/** Período do MODELO (só para a equipe organizar a biblioteca de ações; a loja vê o statusCampanha). */
 export function situacao(a: Acao) {
   const h = hoje();
   if (h < a.inicio) return { texto: "em breve", classe: "espera" };

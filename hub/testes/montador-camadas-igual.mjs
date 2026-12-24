@@ -20,7 +20,8 @@ async function fotos(porta) {
   page.on("pageerror", (e) => console.log(porta, "erro na página:", e.message));
   await simular(page, { tabelas });
   await page.goto(`http://localhost:${porta}/analises/portal/conteudo/montador/`);
-  await page.getByRole("button", { name: "Usar no montador" }).click();
+  await page.locator("[data-secao=mes]").click({ timeout: 30000 });
+  await page.getByRole("button", { name: "Abrir o carrossel" }).click();
   await page.waitForTimeout(1500);
   const out = [];
   for (let n = 1; n <= TIPOS.length; n++) {

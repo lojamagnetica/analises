@@ -29,7 +29,8 @@ export type LeituraVendedora = {
   id: string; nome: string; loja: string;
   funil: { atendimentos: number; vendas: number; conversao: number | null; motivo: string | null };
   mensagens: Record<TipoMensagem, LinhaMensagem>;
-  missao: { enviadas: number; respostas: number; vendas: number } | null;
+  /** A missão DELA na semana (individual ou a do time) e o andamento. */
+  missao: { enviadas: number; respostas: number; vendas: number; foco?: string | null; individual?: boolean | null } | null;
 };
 export async function buscarLeituraTime(portalId: string, de: string, ate: string, loja?: string): Promise<LeituraVendedora[]> {
   const { data, error } = await sb().rpc("equipe_leitura", { p_portal: portalId, p_de: de, p_ate: ate, p_loja: loja || null });

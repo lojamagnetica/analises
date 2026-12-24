@@ -162,11 +162,11 @@ export default function AvisosEDatas() {
 
   return (
     <>
-      <Titulo titulo="Avisos e datas" sub="Os posts do dia a dia da loja: horário, contratação, datas comemorativas e avisos. Escolha o modelo, confira o que já veio preenchido e baixe a arte pronta." />
+      <Titulo titulo="Dados e avisos da loja" sub="Os posts do dia a dia da loja: horário, contratação, datas comemorativas e avisos. Escolha o modelo, confira o que já veio preenchido e baixe a arte pronta." />
 
       {!kit && (
         <p className="ajuda mb" style={{ marginTop: -6 }}>
-          As artes estão nas cores neutras do Hub. <Link className="link-loja" href="/marca">Complete a sua Marca</Link> e elas passam a sair com a sua logo e as suas cores.
+          As artes estão nas cores neutras do Hub. <Link className="link-loja" href="/conteudo/montador">Complete a sua Marca (no Montador)</Link> e elas passam a sair com a sua logo e as suas cores.
         </p>
       )}
 

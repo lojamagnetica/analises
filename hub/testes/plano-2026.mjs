@@ -28,7 +28,7 @@ const banco = await simular(page, { usuario: { id: "u-ca", email: "ca@teste.com"
 await page.goto(`${BASE}/empresa/plano-2026/`);
 await page.getByText("Loja Um").first().waitFor();
 const texto = () => page.locator("main").innerText();
-ok((await texto()).indexOf("Loja Um") < (await texto()).indexOf("Loja Dois"), "quem acaba primeiro vem primeiro");
+ok((await texto()).toLowerCase().indexOf("loja um") < (await texto()).toLowerCase().indexOf("loja dois"), "quem acaba primeiro vem primeiro");
 ok((await texto()).includes("conversa de renovação"), "contrato a 20 dias pede a conversa de renovação");
 ok((await texto()).includes("atrasado") && (await texto()).includes("esta semana"), "marcos com situação (atrasado, esta semana)");
 ok(!(await texto()).includes("50 mil"), "valores em R$ escondidos ao abrir");

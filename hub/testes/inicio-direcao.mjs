@@ -65,7 +65,13 @@ ok(/No ritmo atual, fecha em|Faltam/.test(await page.locator(".dd-mes").innerTex
 // Curva do mês: um gráfico só, com as barras dos dias, a linha do ritmo, os dois números e o botão.
 ok(await page.locator(".dd-mes .dd-curva svg").count() === 1 && await page.locator(".dd-mes figure").count() === 1, "um gráfico só no Seu mês");
 ok(await page.locator(".dd-mes .dd-c-barra").count() > 0 && await page.locator(".dd-mes .dd-c-ritmo").count() === 1, "barras dos dias e a linha do ritmo");
-ok(/da meta atingida/.test(await page.locator(".dd-curva-nums").innerText()), "% da meta ao lado da curva");
+// Ordem do Seu mês (23/12/2026): vendido até hoje, quanto falta, meta e %, e só depois o gráfico.
+{
+  const mesTx = await page.locator(".dd-mes").innerText();
+  ok(/vendidos até hoje/.test(mesTx) && /Você está em \d+% da meta/.test(mesTx), "Seu mês: vendido até hoje em destaque e a frase única do ritmo com o %");
+  const ordem = await page.locator(".dd-mes").evaluate((el) => { const v = el.querySelector("[data-vendido-mes]"), f = el.querySelector("figure"); return !!v && !!f && !!(v.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); });
+  ok(ordem, "Seu mês: os números vêm antes do gráfico");
+}
 ok(await page.locator(".dd-mes").getByRole("link", { name: "Ver o resultado do mês" }).count() === 1, "o botão do resultado continua");
 // 5) O placar não se repete no Meu dia (a meta de hoje fica só no topo).
 ok(await page.locator("#meu-dia").getByText("Meta de hoje").count() === 0, "a meta de hoje não se repete no Meu dia");

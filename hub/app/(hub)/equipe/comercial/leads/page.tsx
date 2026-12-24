@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Titulo } from "@/components/Titulo";
+import { ComercialDoMes } from "@/components/PainelBlocos";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { AVISO_CRIVO, CANAIS_TOQUE, CRIVOS, ETAPAS_LEAD, FUNIS, SEGMENTOS, atrasado, buscarLeads, conflitoZona, excluirFormulario, excluirToque, funil, linkWhatsapp, marcarCrivo, marcarRevisado, moverLead, salvarFormulario, salvarLead, salvarToque, travadoNoCrivo, type EtapaLead, type FormularioRespondi, type Lead, type Toque } from "@/lib/leads";
 import { confirmar, perguntar } from "@/components/Confirmar";
@@ -233,6 +234,8 @@ function LeadsEPipeline() {
   return (
     <>
       <Titulo voltar={{ href: "/equipe/comercial", rotulo: "Painel comercial" }} titulo="Leads e funil" sub="Quem está negociando com a equipe, em que etapa e quando é o próximo contato. Quando fecha, registre a venda e a cliente passa para a CS." />
+      {/* Vindo do Painel da empresa (fusão de 23/12/2026). */}
+      <ComercialDoMes />
       {erro && <div className="aviso mb">{erro}</div>}
       <ValoresNegociacao />
       {paraRevisar.length > 0 && (

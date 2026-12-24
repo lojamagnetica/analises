@@ -3,7 +3,7 @@
 // Gestão de Clientes: números do período, quem precisa de atenção e a linha do tempo da ficha.
 // Tudo calculado com o que o Hub já guarda (contratos, reuniões, acessos, jornada); sem tabela nova.
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { buscarCarteira, contratoAtual, type Loja } from "@/lib/carteira";
+import { buscarCarteira, contratoAtual, termometroDe, type Loja } from "@/lib/carteira";
 import { chaveDia, hojeChave, inicioDoDia, somarDias } from "@/lib/agenda";
 import { ETAPAS } from "@/lib/jornada";
 import { diasAte, diasDesde } from "@/lib/formato";
@@ -56,8 +56,10 @@ export function resumoPorLoja(d: Pick<DadosGestao, "reunioes" | "acessos">) {
   return mapa;
 }
 
-/** Precisa de atenção: termômetro vermelho ou amarelo, ou sem entrar no portal há 14 dias ou mais. */
+/** Precisa de atenção: a regra única do banco (lojas_situacao): termômetro da regra vermelho ou amarelo,
+ *  mais de 7 dias sem conversa ou 14+ dias sem entrar. Sem a situação (fora da equipe), a conta antiga. */
 export function precisaAtencao(l: Loja, acesso: string | null | undefined) {
+  if (l.situacao) return l.situacao.precisa_atencao;
   const t = l.fichas?.termometro;
   return t === "Vermelho" || t === "Amarelo" || (!!acesso && diasDesde(acesso) >= 14);
 }
@@ -80,7 +82,7 @@ export function numeros(d: DadosGestao, periodo: Periodo) {
     proximas7: validas.filter((r) => { const t = new Date(r.data).getTime(); return t > agora && t <= agora + 7 * 86_400_000; }).length,
     ativas: ativas.length,
     vencendo: ativas.filter(({ c }) => c?.status === "Ativo" && !!c.fim && diasAte(c.fim) <= 60).length,
-    vermelhos: ativas.filter(({ l }) => l.fichas?.termometro === "Vermelho").length,
+    vermelhos: ativas.filter(({ l }) => termometroDe(l) === "Vermelho").length,
     atencao: ativas.filter(({ l }) => precisaAtencao(l, resumo.get(l.id)?.acesso)).length,
   };
 }

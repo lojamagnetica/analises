@@ -6,6 +6,7 @@ import { faltaNoPost } from "@/lib/post-pronto";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 import type { Post } from "@/lib/instagram";
+import { campanhaAtivada, campanhaNoFoco } from "@/lib/acoes-mes";
 
 export type PassoCampanha = { id: string; titulo: string; texto?: string; ate?: string; botao?: string; link?: string };
 /** Material de uma campanha (área Campanhas): arquivo para baixar (storage "relatorios") ou link para abrir. */
@@ -59,13 +60,24 @@ const sb = () => supabaseBrowser();
 const DIA = 86_400_000;
 const ms = (d: string) => new Date(`${d}T12:00:00Z`).getTime();
 
-/** A campanha valendo hoje (do preparo até o fim). A equipe também vê o rascunho. */
-export async function buscarCampanhaAtiva(portalId: string, dia = hoje(), loja = ""): Promise<Campanha | null> {
-  const { data } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId)
-    .lte("preparo_desde", dia).gte("fim", dia).order("inicio");
-  const lista = (data ?? []) as Campanha[];
-  // Portal com mais de uma loja: a campanha da loja em foco; senão a das lojas juntas; senão a primeira.
-  return (loja ? lista.find((c) => c.loja === loja) : undefined) ?? lista.find((c) => !c.loja) ?? lista[0] ?? null;
+/** A campanha em foco hoje, pelo status único (campanhaNoFoco: vendendo, ou em preparação a partir do preparo).
+ *  A equipe também vê o rascunho. */
+export async function buscarCampanhaAtiva(portalId: string, dia = hoje(), loja = "", equipe = false): Promise<Campanha | null> {
+  // Só o fim filtra no banco: o preparo pode vir marcado depois do início (aí vale o início), quem decide é campanhaNoFoco.
+  const { data, error } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId)
+    .gte("fim", dia).order("inicio");
+  if (error) throw new Error(error.message);
+  return campanhaEmFoco((data ?? []) as Campanha[], loja, equipe, dia);
+}
+
+/** Campanha vale para a loja marcada: a dela ou a das lojas juntas (sem loja). Sem loja marcada, todas. */
+export const daLojaMarcada = <C extends { loja?: string | null }>(c: C, loja = "") => !loja || !c.loja || c.loja === loja;
+
+/** UMA escolha da campanha em foco (Início, Mural, Campanha do mês e Montador leem esta):
+ *  só campanha da loja (loja_campanhas), pelo status único; a da loja marcada, senão a das lojas juntas, senão a primeira. */
+export function campanhaEmFoco<C extends { loja?: string | null; status?: string | null; preparo_desde?: string | null; inicio: string; fim: string }>(lista: C[], loja = "", equipe = false, dia = hoje()): C | null {
+  const noFoco = lista.filter((c) => campanhaNoFoco(c, campanhaAtivada(c, equipe), dia));
+  return (loja ? noFoco.find((c) => c.loja === loja) : undefined) ?? noFoco.find((c) => !c.loja) ?? (loja ? null : noFoco[0]) ?? null;
 }
 
 /** Filtro dos posts de uma loja: os dela e os das lojas juntas (collab). */
@@ -73,7 +85,9 @@ const daLoja = <Q extends { or: (f: string) => Q }>(q: Q, loja?: string | null) 
 
 /** Todas as campanhas da loja, em ordem de início (área Campanhas). A loja só recebe as liberadas (RLS). */
 export async function buscarCampanhas(portalId: string): Promise<Campanha[]> {
-  const { data } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId).order("inicio");
+  const { data, error } = await sb().from("loja_campanhas").select("*").eq("portal_id", portalId).order("inicio");
+  // Falha na carga é erro (tela "Tentar de novo"), nunca "Nenhuma campanha ainda".
+  if (error) throw new Error(error.message);
   return (data ?? []) as Campanha[];
 }
 
@@ -158,8 +172,9 @@ export function semanasDaCampanha(c: Campanha) {
 
 /** Os posts da campanha, do início ao fim (para a aba Semanas). */
 export async function buscarPostsDaCampanha(c: Campanha) {
-  const { data } = await daLoja(sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro")
-    .eq("portal_id", c.portal_id).gte("data", c.inicio).lte("data", c.fim), c.loja).order("data").order("hora");
+  // Os posts ligados à campanha (loja_posts.campanha_id). O que vem antes do lançamento fica só no Conteúdo da semana.
+  const { data } = await sb().from("loja_posts").select("id, data, hora, tema, formato, status, fazer, imagens, roteiro")
+    .eq("portal_id", c.portal_id).eq("campanha_id", c.id).gte("data", c.inicio).lte("data", c.fim).order("data").order("hora");
   return (data ?? []) as (Pick<Post, "id" | "data" | "tema" | "formato" | "status" | "fazer" | "imagens"> & { hora?: string | null })[];
 }
 

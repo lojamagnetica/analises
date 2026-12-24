@@ -22,7 +22,7 @@ const PASSOS = [
   { n: 2, titulo: "Preencher os Dados da loja", abre: "Diagnóstico da loja, Gestão estratégica e Vendas" },
   { n: 3, titulo: "Cadastrar a sua equipe", abre: "Gestão de pessoas" },
   // A marca não tem cadeado: identidade básica é liberada desde o primeiro dia (vale para o Montador e as peças).
-  { n: 4, titulo: "Cadastrar a sua marca", abre: "O Montador de carrossel já com a sua logo, cores e letra" },
+  { n: 4, titulo: "Cadastrar a sua marca", abre: "O Montador de conteúdo já com a sua logo, cores e letra" },
 ];
 
 /** Vídeo de boas-vindas que vem junto com o Hub. A equipe pode trocar pelo link de outro vídeo. */
@@ -138,7 +138,11 @@ export default function Comece() {
       <div className="grade g2" style={{ alignItems: "start" }}>
         <div className="card" style={{ minWidth: 0 }}>
           <h2 style={{ marginTop: 0 }}>Que bom ter você aqui{quem ? `, ${quem}` : ""}!</h2>
-          {v ? <Video v={v} aoTerminar={() => setTerminou(true)} /> : (
+          {/* O vídeo é só do primeiro acesso: quem já assistiu (portal_entrada.video_visto_em) não vê de novo.
+              A equipe (fora do "ver como a loja") continua vendo, para conferir e trocar o vídeo. */}
+          {visto && !(equipe && !comoLoja) ? (
+            <p>Você já assistiu ao vídeo de boas-vindas{entrada?.videoEm ? ` em ${new Date(entrada.videoEm).toLocaleDateString("pt-BR", { timeZone: "America/Recife" })}` : ""}. Siga pelos passos ao lado.</p>
+          ) : v ? <Video v={v} aoTerminar={() => setTerminou(true)} /> : (
             <p>Este é o Hub da sua loja: tudo da sua jornada em um lugar só. Antes de qualquer coisa, entenda a ordem. Cada etapa prepara a próxima, e o Hub só funciona bem quando conhece a sua loja de verdade.</p>
           )}
           <p className="mudo"><b>Não pule etapas.</b> Você já consegue ver tudo o que existe no menu, mas cada área abre quando a etapa anterior estiver feita. É assim que o Plano e os números ficam certos para a sua loja.</p>

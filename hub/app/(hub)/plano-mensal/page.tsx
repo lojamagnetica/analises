@@ -9,12 +9,15 @@ import { Titulo } from "@/components/Titulo";
 import { avisar, confirmar } from "@/components/Confirmar";
 import { Carregando, useDados, useHub, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, moeda } from "@/lib/formato";
-import { buscarCaixa, mesValido, nomeMes, somar, somarMes } from "@/lib/caixa";
-import { metaDoPlano } from "@/lib/plano-mes";
+import { mesValido, nomeMes, somarMes } from "@/lib/caixa";
+import { metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
 import { buscarContratoFoco } from "@/lib/foco";
+import { buscarBaseDoMes } from "@/lib/plano-base";
+import { BlocosDoMes } from "@/components/BlocosDoMes";
+import { SemanasDoMes } from "@/components/SemanasDoMes";
 import {
   FRENTES_PLANO, TEXTO_CHECKLIST, apagarItem, buscarDecisoes, buscarItens, buscarMesDoPlano, checklistDoMes, decidir, fecharMes,
-  gruposDeDecisao, incluirItem, liberarMes, marcarFeito, mesAberto, mesPassado, planoMontado, porFrente, resumoFechamento, usePlanoMensal, type Decisao, type Frente, type ItemMes,
+  execucaoDasAcoes, gruposDeDecisao, incluirItem, type Execucao, liberarMes, marcarFeito, mesAberto, mesPassado, planoMontado, porFrente, resumoFechamento, usePlanoMensal, type Decisao, type Frente, type ItemMes,
 } from "@/lib/plano-mensal";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
@@ -34,20 +37,24 @@ function PlanoMensal() {
   // Trava de loja: com uma loja marcada no topo, foco, meta, vendido e itens são só dela; "as lojas juntas" é a empresa.
   const [loja] = useLojaFoco();
   const { dados, recarregar } = useDados(async () => {
-    const [itens, decisoes, linha, foco, caixa, checklist, montado] = await Promise.all([
+    const [itens, decisoes, linha, foco, caixa, checklist, montado, base] = await Promise.all([
       buscarItens(portal.id, mes, loja),
       buscarDecisoes(portal.id, mes, loja),
       buscarMesDoPlano(portal.id, mes),
       buscarContratoFoco(portal.id, loja).catch(() => null),
-      buscarCaixa(portal.id, mes).then((c) => (loja ? c.filter((x) => x.loja === loja) : c)).catch(() => []),
+      // Venda do mês: fonte única (venda_do_mes: caixa → relatório de vendas → declarado), da loja marcada.
+      vendaDoMes(portal.id, mes, loja).catch(() => null),
       equipe ? checklistDoMes(portal.id, mes).catch(() => []) : Promise.resolve([]),
       equipe ? Promise.resolve(true) : planoMontado(portal.id).catch(() => false),
+      buscarBaseDoMes(portal.id, mes, loja),
     ]);
-    return { itens, decisoes, linha, foco, caixa, checklist, montado };
+    // Execução das ações da semana: o que a Programação da semana gravou, programou e publicou (volta como feito × não feito).
+    const exec = await execucaoDasAcoes(itens.filter((i) => i.origem === "semana").map((i) => i.id)).catch(() => ({} as Record<string, Execucao>));
+    return { itens, decisoes, linha, foco, caixa, checklist, montado, base, exec };
   }, [portal.id, mes, equipe, loja]);
   if (!dados) return <Carregando />;
   const meta = dados.linha?.dados ? metaDoPlano(dados.linha.dados, loja) : null;
-  const vendido = dados.caixa.length ? somar(dados.caixa as Parameters<typeof somar>[0]).faturamento : null;
+  const vendido = dados.caixa?.valor ?? null;
   const { frentes, semFrente } = porFrente(dados.itens);
   const fechado = !!dados.linha?.fechado_em;
   const soLeitura = passado || fechado;
@@ -57,7 +64,7 @@ function PlanoMensal() {
   // A loja só vê o plano depois que a Claudia monta e libera pelo checklist (área no mapa de estados).
   if (!dados.montado) return (
     <>
-      <Titulo titulo={`Plano Mensal — ${nomeMes(mes)}`} aba="Plano Mensal" sub="O plano do mês da sua loja: o foco, a meta, e os marcos e tarefas de cada frente." />
+      <Titulo titulo={`Plano do mês — ${nomeMes(mes)}`} aba="Plano do mês" sub="O plano do mês da sua loja: o foco, a meta, e os marcos e tarefas de cada frente." />
       <div className="card">
         <p style={{ marginTop: 0 }}><b>O seu Plano Mensal está sendo montado pela equipe.</b> Assim que ele estiver pronto, aparece aqui e na sua lista da semana no Início.</p>
         <Link className="btn s peq" href="/plano-mensal/historico">Ver o Plano 2026 (histórico)</Link>
@@ -67,7 +74,7 @@ function PlanoMensal() {
 
   return (
     <>
-      <Titulo titulo={`Plano Mensal — ${nomeMes(mes)}${loja ? ` · ${loja}` : ""}`} aba="Plano Mensal"
+      <Titulo titulo={`Plano do mês — ${nomeMes(mes)}${loja ? ` · ${loja}` : ""}`} aba="Plano do mês"
         sub="O plano do mês da sua loja: o foco, a meta, e os marcos e tarefas de cada frente. É daqui que sai a sua lista da semana no Início." />
       <div className="linha entre mb" style={{ gap: 8, flexWrap: "wrap" }}>
         <div className="linha" style={{ gap: 6 }}>
@@ -83,19 +90,16 @@ function PlanoMensal() {
       </div>
       {!ativo && equipe && <div className="aviso mb">Esta loja ainda não vê o Plano Mensal: ele só aparece para ela depois da aprovação da migração.</div>}
 
-      <div className="grade g3 mb">
+      {/* Método da Camilla: o plano abre com o ano passado, a meta (com a conta) e o estoque de hoje. */}
+      <BlocosDoMes base={dados.base} mes={mes} vendido={vendido} portalId={portal.id} podeMarcar={!soLeitura && (equipe || dados.linha?.status !== "ok")} aoMudar={recarregar} />
+      <SemanasDoMes base={dados.base} mes={mes} loja={loja} portalId={portal.id} equipe={equipe} soLeitura={soLeitura} quem={quem} aoMudar={recarregar} />
+      <div className="grade g2 mb">
         <div className="card card-borda" style={{ ["--c" as string]: "var(--ink)" }}>
           <small className="mudo">FOCO DO MÊS · Contrato de Foco</small>
           {dados.foco?.curto || dados.foco?.resultado ? <p style={{ margin: "6px 0 0" }}><b>{dados.foco.curto || dados.foco.resultado}</b></p>
             : <p className="mudo" style={{ margin: "6px 0 0" }}>O foco aparece aqui quando o Contrato de Foco estiver pronto.</p>}
           {dados.foco?.indicador && <small className="mudo">{dados.foco.indicador}</small>}
           <div className="mt"><Link className="btn s peq" href="/foco">Ver o contrato</Link></div>
-        </div>
-        <div className="card card-borda" style={{ ["--c" as string]: "var(--red)" }}>
-          <small className="mudo">META DO MÊS</small>
-          <div style={{ ...NUM, fontSize: "var(--fs-cartao)", fontWeight: 700 }}>{meta ? moeda(meta) : "—"}</div>
-          {vendido != null && <small className="mudo" style={NUM}>Vendido: {moeda(vendido)}{meta ? ` · ${Math.round((vendido / meta) * 100)}% da meta` : ""}</small>}
-          {!soLeitura && <div className="mt"><Link className="btn s peq" href={`/planeje/mes?m=${mes}`}>{meta ? "Ver a meta e a premiação" : "Definir a meta"}</Link></div>}
         </div>
         <Fechamento itens={dados.itens} meta={meta} vendido={vendido} fechado={fechado} passado={passado} equipe={equipe}
           aoFechar={agir(async () => { if (await confirmar(`Fechar ${nomeMes(mes)}? O que não foi feito vira decisão pendente.`)) await fecharMes(portal.id, mes); })} />
@@ -127,7 +131,7 @@ function PlanoMensal() {
           <div key={f.id} className="card card-borda" style={{ ["--c" as string]: f.cor }}>
             <b>{f.nome}</b>
             {f.itens.length === 0 && <p className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>Nada nesta frente ainda.</p>}
-            {f.itens.map((i) => <LinhaItem key={i.id} item={i} soLeitura={soLeitura} equipe={equipe} quem={quem} aoMudar={recarregar} lojaFoco={loja} />)}
+            {f.itens.map((i) => <LinhaItem key={i.id} item={i} soLeitura={soLeitura} equipe={equipe} quem={quem} aoMudar={recarregar} lojaFoco={loja} exec={dados.exec[i.id]} />)}
             {!soLeitura && <NovoItem portalId={portal.id} mes={mes} frente={f.id} quem={quem} loja={loja} aoIncluir={recarregar} />}
           </div>
         ))}
@@ -166,12 +170,14 @@ function Fechamento(p: { itens: ItemMes[]; meta: number | null; vendido: number 
   );
 }
 
-function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar, lojaFoco = "" }: { item: ItemMes; soLeitura: boolean; equipe: boolean; quem: string; aoMudar: () => void; lojaFoco?: string }) {
+function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar, lojaFoco = "", exec }: { item: ItemMes; soLeitura: boolean; equipe: boolean; quem: string; aoMudar: () => void; lojaFoco?: string; exec?: Execucao }) {
   const feito = i.status === "feito";
   const tira = async () => { if (!(await confirmar("Tirar este item do plano do mês?"))) return; try { await apagarItem(i.id); aoMudar(); } catch (e) { avisar((e as Error).message); } };
   return (
     <div className="linha" style={{ gap: 8, alignItems: "flex-start", marginTop: 8, flexWrap: "nowrap" }}>
-      <input type="checkbox" checked={feito} disabled={soLeitura || i.status !== "aberto" && !feito} aria-label="Marcar como feito"
+      {/* Item com posts ligados: o feito vem da execução (todos publicados), nunca do clique. */}
+      <input type="checkbox" checked={feito} disabled={soLeitura || (i.status !== "aberto" && !feito) || !!exec?.total} aria-label="Marcar como feito"
+        title={exec?.total ? "Fica feito sozinho quando todos os posts ligados estiverem publicados" : undefined}
         onChange={async (e) => { try { await marcarFeito(i.id, e.target.checked, quem); aoMudar(); } catch (er) { avisar((er as Error).message); } }} />
       <div style={{ flex: 1 }}>
         <div style={{ textDecoration: feito ? "line-through" : undefined }}>{i.tipo === "marco" && <span className="selo andamento">marco</span>} {i.texto}</div>
@@ -180,6 +186,19 @@ function LinhaItem({ item: i, soLeitura, equipe, quem, aoMudar, lojaFoco = "" }:
         {!lojaFoco && i.loja && <div><span className="selo andamento">{i.loja}</span></div>}
         {lojaFoco && !i.loja && <div><span className="selo espera">das lojas juntas</span></div>}
         {i.vindo_do_plano_anterior && <div><span className="selo espera">vindo do plano anterior</span></div>}
+        {i.origem === "semana" && (() => {
+          // Execução na Programação da semana: publicado = feito; gravado, programado e por fazer = ainda não feito.
+          if (!exec?.total) return <div><small className="mudo">Nenhum post ligado a esta ação ainda (Programação da semana).</small></div>;
+          const naoFeito = exec.total - exec.publicados;
+          const passou = !!i.prazo && i.prazo < new Date().toLocaleDateString("sv-SE", { timeZone: "America/Recife" });
+          return (
+            <div style={{ fontSize: "var(--fs-apoio)" }}>
+              <span className="selo feito">feito: {exec.publicados} publicado{exec.publicados === 1 ? "" : "s"}</span>{" "}
+              {naoFeito > 0 && <span className={`selo ${passou ? "alerta" : "andamento"}`}>não feito: {naoFeito} ({[exec.programados && `${exec.programados} programado`, exec.gravados && `${exec.gravados} gravado`, exec.porFazer && `${exec.porFazer} por fazer`].filter(Boolean).join(", ")})</span>}
+              {naoFeito > 0 && <div className="mudo" data-faltam-posts>Faltam {naoFeito} {naoFeito === 1 ? "post" : "posts"} para publicar: fica feito sozinho quando {naoFeito === 1 ? "ele for publicado" : "todos forem publicados"}.</div>}
+            </div>
+          );
+        })()}
         {["reagendado", "mudado", "encerrado"].includes(i.status) && <div><span className="selo espera">{i.status}</span></div>}
       </div>
       {!soLeitura && (equipe || i.origem === "manual") && <button className="btn s peq" type="button" aria-label="Tirar item" onClick={tira}>✕</button>}

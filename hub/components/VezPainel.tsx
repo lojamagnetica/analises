@@ -8,6 +8,7 @@ import { TextoComLinks } from "@/components/TextoComLinks";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { FOCOS } from "@/lib/missoes";
 import { Simbolo } from "@/components/Simbolo";
 import { Icone } from "@/components/Icone";
 import { estiloCapa } from "@/lib/capa";
@@ -24,6 +25,8 @@ import { RankingDasLojas } from "@/components/RankingDasLojas";
 import { CrachaDestaque } from "@/components/CrachaDestaque";
 import { vezLojinha, type LojinhaDaPessoa } from "@/lib/lojinha";
 import { exibirLoja } from "@/lib/nome-loja";
+import type { DadosPlano } from "@/lib/plano-mes";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const n1 = (n: number) => n.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -128,12 +131,14 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
     const eu = p.fila.find((f) => f.pessoa_id === p.pessoa.id) ?? null;
     const espera = filaDeEspera(p.fila);
     const meuAberto = p.atend.find((a) => a.pessoa_id === p.pessoa.id && !a.resultado) ?? null;
-    const metas = metasDoTime(p.plano.meta_loja, p.plano.vendedoras, p.plano.ajustes);
+    // A meta da vendedora é a mesma de todas as telas (metasDasVendedoras sobre o plano e o time ativo).
+    const metas = p.meta_plano && p.time ? metasDasVendedoras({ ...p.meta_plano, crescimento: p.meta_plano.crescimento ?? undefined } as Partial<DadosPlano>, p.time) : metasDoTime(p.plano.meta_loja, p.plano.vendedoras, p.plano.ajustes);
     const meta = metas[p.pessoa.id] ?? null;
     // Meta individual 0 no plano = vendedora sem meta (ex.: extra de Natal): a venda dela soma na loja e a tela mostra só os números dela.
     const semMeta = p.plano.ajustes?.[p.pessoa.id] === 0;
     // Loja com uma vendedora só: a meta mostrada é a da loja, com tudo o que a loja vendeu (caixa), não só o que saiu no nome dela.
-    const daLoja = p.plano.vendedoras.length === 1 && !!p.loja_mes;
+    const comMetaNaLoja = p.time ? Object.keys(metas).filter((id) => (p.time!.find((t) => t.id === id)?.loja ?? "") === (p.pessoa.loja ?? "")).length : p.plano.vendedoras.length;
+    const daLoja = comMetaNaLoja === 1 && !!p.loja_mes;
     const real = daLoja ? p.loja_mes!.faturamento : (p.mes?.faturamento ?? 0);
     const md = meta ? metaDoDia({ meta, realizado: real, hoje: p.hoje }) : null;
     const pa = p.mes && p.mes.vendas ? p.mes.pecas / p.mes.vendas : null;
@@ -367,12 +372,23 @@ export function VezPainel({ token, perdeu }: { token: string; perdeu: () => void
       {/* Clientes para chamar: logo depois do resumo de hoje */}
       {extras && <ClientesParaChamar lista={extras.chamar} cota={extras.cota} transmissao={extras.transmissao} marcar={(id, feito) => { setExtras({ ...extras, chamar: extras.chamar.map((c) => (c.id === id ? { ...c, feito } : c)) }); vezChamarMarcar(token, id, feito).then(carregar); }} />}
 
-      {/* Os outros links da vendedora num lugar só: a missão da semana e as Vendas por canal (quando a loja tem). */}
-      {(atalhos?.missao || atalhos?.canais) && (
+      {/* A missão da semana DELA (individual ou a do time), com o motivo em segunda pessoa: nasce do resultado. */}
+      {atalhos?.missao && atalhos.missao_info && (
+        <div className="card card-borda mb missao-da-vendedora" style={{ ["--c" as string]: atalhos.missao_info.individual ? "var(--purple)" : "var(--orange)" }}>
+          <small className="mudo">{atalhos.missao_info.individual ? "Sua missão da semana · só sua" : "Sua missão da semana · a do time"}</small>
+          <b style={{ display: "block", fontSize: "var(--fs-cartao)", margin: "2px 0 4px" }}>{FOCOS.find((f) => f.id === atalhos.missao_info!.foco)?.nome ?? atalhos.missao_info.foco}</b>
+          {atalhos.missao_info.motivo && <p style={{ margin: "0 0 6px" }}>{atalhos.missao_info.motivo}</p>}
+          <p className="mudo" style={{ margin: "0 0 8px" }}>Você mandou {atalhos.missao_info.enviadas} de {atalhos.missao_info.meta} mensagens desta semana.</p>
+          <Link className="btn p" href={`/missao?t=${atalhos.missao}`}><Icone nome="target" /> Abrir a minha missão</Link>
+        </div>
+      )}
+
+      {/* Os outros links da vendedora num lugar só: a missão da semana (sem o resumo) e as Vendas por canal (quando a loja tem). */}
+      {((atalhos?.missao && !atalhos.missao_info) || atalhos?.canais) && (
         <div className="card mb">
           <b style={{ fontSize: "var(--fs-cartao)" }}>Também é seu</b>
           <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
-            {atalhos.missao && <Link className="btn p" href={`/missao?t=${atalhos.missao}`}><Icone nome="target" /> Missão da semana</Link>}
+            {atalhos.missao && !atalhos.missao_info && <Link className="btn p" href={`/missao?t=${atalhos.missao}`}><Icone nome="target" /> Missão da semana</Link>}
             {atalhos.canais && <Link className="btn s" href={`/canais?t=${atalhos.canais}`}><Icone nome="calc" /> Lançar venda por canal</Link>}
           </div>
         </div>

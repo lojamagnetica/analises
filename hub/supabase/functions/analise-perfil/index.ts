@@ -4,6 +4,7 @@
 // Só atende a equipe. Precisa do segredo ANTHROPIC_API_KEY nas Edge Functions do Supabase.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -192,6 +193,7 @@ async function analisar(admin: SupabaseClient, portalId: string, usuario: string
       system: memoria.instrucoes,
       messages: [{ role: "user", content: conteudo }],
     }).finalMessage();
+    await registrarCusto({ portal_id: portalId, analise: "analise_instagram", etapa: null, modelo: resposta.model, uso: resposta.usage });
     if (resposta.stop_reason === "refusal") throw new Error("O Claude recusou esta análise. Tente de novo com os prints.");
     const bloco = resposta.content.find((b) => b.type === "text");
     if (!bloco || bloco.type !== "text") throw new Error("O Claude não devolveu a análise.");

@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,10950,e=>{"use strict";var t=e.i(43476),u=e.i(71645),i=e.i(18566),o=e.i(61175);e.s(["default",0,function(){let e=(0,i.useRouter)();return(0,u.useEffect)(()=>{e.replace("/equipe/lojas")},[e]),(0,t.jsx)(o.Carregando,{})}])}]);

@@ -10,7 +10,7 @@ import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { BASE } from "@/lib/config";
 import { variaveisDaLoja } from "@/lib/scripts";
 import {
-  FORMATOS, MODELOS, NOME_BLOCO, apagarBio, blocoNovo, buscarBio, fotoPequena, paginaInicial, rotuloDoBloco, salvarBio, slugDe,
+  FORMATOS, MODELOS, NOME_BLOCO, modeloComMarca, apagarBio, blocoNovo, buscarBio, fotoPequena, paginaInicial, rotuloDoBloco, salvarBio, slugDe,
   type Bloco, type PaginaBio, type TipoBloco,
 } from "@/lib/bio";
 
@@ -32,7 +32,7 @@ function CamposBloco({ b, mudar }: { b: Bloco; mudar: (c: Partial<Bloco>) => voi
     case "link": return <>{campo("titulo", "Texto do botão")}{campo("url", "Link", { dica: "https://…" })}</>;
     case "acao": return (
       <>
-        <p className="ajuda" style={{ marginTop: 0 }}>Puxa sozinho a ação ativa de Vendas › Ações do Mês. Sem ação ativa, o bloco não aparece.</p>
+        <p className="ajuda" style={{ marginTop: 0 }}>Puxa sozinho a campanha da Campanha do mês que está valendo. Sem campanha valendo, o bloco não aparece.</p>
         {campo("titulo", "Título do bloco (opcional)", { dica: "Ação do mês" })}{campo("numero", "WhatsApp com DDD")}
         {campo("mensagem", "Mensagem (opcional)", { area: true, dica: "Se ficar vazio: Oi! Vi a <ação> no Instagram e quero aproveitar." })}
       </>
@@ -164,14 +164,15 @@ export default function LinkDaBio() {
             <>
               <div className="card mb">
                 <h3 style={{ marginTop: 0 }}>Modelo</h3>
+                <p className="ajuda" style={{ marginTop: 0 }}>{dados.marca?.cores ? "O modelo é o desenho da página. As cores e a logo vêm da sua marca (Editar minha marca, no Montador): mudou lá, muda aqui." : "Cadastre a sua marca (Editar minha marca, no Montador) para a página usar as suas cores e a sua logo."}</p>
                 <div className="bio-modelos">
-                  {MODELOS.map((m) => (
+                  {MODELOS.map((m0) => { const m = modeloComMarca(m0, dados.marca); return (
                     <button key={m.id} type="button" aria-pressed={p.aparencia.modelo === m.id} className={`bio-modelo ${p.aparencia.modelo === m.id ? "escolhido" : ""}`} onClick={() => mudar({ aparencia: { ...p.aparencia, modelo: m.id } })} style={{ background: m.fundo, color: m.texto }}>
                       <span style={{ background: m.principal, color: m.principalTexto }}>WhatsApp</span>
                       <span style={{ background: m.botao, color: m.botaoTexto }}>Link</span>
                       <b>{m.nome}</b>
                     </button>
-                  ))}
+                  ); })}
                 </div>
               </div>
               <div className="card">
@@ -186,7 +187,7 @@ export default function LinkDaBio() {
 
         <div className="bio-previa">
           <small className="mudo">Prévia no celular</small>
-          <div className="bio-celular"><BioPagina p={{ ...p, acao: dados.acao }} previa /></div>
+          <div className="bio-celular"><BioPagina p={{ ...p, acao: dados.acao, marca: dados.marca }} previa /></div>
         </div>
       </div>
     </>

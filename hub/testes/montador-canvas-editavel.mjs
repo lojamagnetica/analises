@@ -86,7 +86,8 @@ async function editar(cv, nomeChip, onde) {
 
 // 1) Montador › Montar, modelo do mês.
 await page.goto(`${BASE}/conteudo/montador/`);
-await page.getByRole("button", { name: "Usar no montador" }).first().click();
+await page.locator("[data-secao=mes]").click({ timeout: 30000 });
+await page.getByRole("button", { name: "Abrir o carrossel" }).first().click();
 await page.waitForTimeout(800);
 const cv = page.locator('canvas[aria-label="Imagem montada"]');
 await page.getByRole("button", { name: "Slide 2", exact: true }).click(); await page.waitForTimeout(250);

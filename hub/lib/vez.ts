@@ -21,6 +21,9 @@ export type Painel = {
   /** Tudo o que a loja vendeu no mês (caixa), para a meta da loja. */
   loja_mes?: { faturamento: number; ate: string | null } | null;
   plano: { meta_loja: number | null; ajustes: Record<string, number>; vendedoras: string[] };
+  /** O necessário do Plano do mês e o time ativo: a meta da vendedora sai de metasDasVendedoras (a conta das telas). */
+  meta_plano?: { canais: { canal: string; base?: number | null; faixas: { valor: number; comissao?: number; gerente?: number }[] }[]; metas: Record<string, number>; base: number | null; crescimento: number | null } | null;
+  time?: { id: string; loja: string | null; funcao: string | null }[];
   mural: { pa: number; tkm: number | null };
 };
 
@@ -66,7 +69,9 @@ export type Extras = { pontos: PontosDaPessoa; chamar: ClienteChamar[]; colegas:
 export const vezCapa = async (token: string) => ((await sb().rpc("vez_capa", { p_token: token })).data as string | null) ?? null;
 export const vezExtras = async (token: string) => ((await sb().rpc("vez_extras", { p_token: token })).data as Extras | null) ?? null;
 /** Os outros links da vendedora (missão da semana e Vendas por canal), para o /vez ser o início dela. */
-export type Atalhos = { missao: string | null; canais: string | null };
+export type Atalhos = { missao: string | null; canais: string | null;
+  /** A missão DELA na semana (individual ou a do time): o foco, a meta, o motivo e quanto já mandou. */
+  missao_info?: { foco: string; meta: number; motivo: string; indicador: string; individual: boolean; enviadas: number } | null };
 export const vezAtalhos = async (token: string) => ((await sb().rpc("vez_atalhos", { p_token: token })).data as Atalhos | null) ?? null;
 export const vezChamarMarcar = (token: string, id: string, feito: boolean) => sb().rpc("vez_chamar_marcar", { p_token: token, p_id: id, p_feito: feito });
 export const vezCorrigir = (token: string, id: string, resultado: "vendeu" | "nao_vendeu", motivo: string) =>

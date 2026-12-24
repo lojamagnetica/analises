@@ -877,6 +877,14 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .nav-sub { border-left-color: var(--side-3); }
 .nav-sub a { text-transform: none; letter-spacing: .01em; }
 .nav-sub a.ativo { background: var(--red); color: var(--sobre-acento); }
+/* Áreas do mapa final da loja: o nome leva à página da área; a seta ao lado abre as abas. */
+.nav-area { display: flex; align-items: center; gap: 2px; margin-bottom: 2px; }
+.nav-area .nav-item { text-transform: none; letter-spacing: .02em; font-size: var(--fs-texto-p); padding: 9px 12px; }
+.nav-area .nav-item.dentro { background: var(--side-2); }
+.nav-abrir { flex: none; width: 34px; height: 34px; border-radius: 10px; border: 0; background: none; color: var(--side-text); display: grid; place-items: center; cursor: pointer; }
+.nav-abrir:hover { background: var(--side-2); }
+.nav-abrir .seta { width: 14px; height: 14px; opacity: .6; transition: transform .15s; }
+.nav-abrir[aria-expanded="true"] .seta { transform: rotate(180deg); }
 .tranca { width: 15px !important; height: 15px !important; opacity: .65; flex-shrink: 0; }
 .nav-item .tranca { margin-left: 8px; }
 .em-breve { background: rgba(255, 255, 255, .08); color: var(--side-muted); }
@@ -1073,7 +1081,7 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .capa-obj { font-size: var(--fs-legenda); color: var(--muted); letter-spacing: .04em; }
 /* Painel lateral "Minha marca" dentro do Montador. */
 .painel-marca-fundo { position: fixed; inset: 0; background: rgba(18, 11, 9, .35); z-index: 60; display: flex; justify-content: flex-end; }
-.painel-marca { width: min(560px, 100%); height: 100%; overflow-y: auto; background: var(--bg); padding: 22px 20px 40px; box-shadow: -12px 0 40px rgba(18, 11, 9, .2); }
+.painel-marca { width: min(920px, 100%); height: 100%; overflow-y: auto; background: var(--bg); padding: 22px 20px 40px; box-shadow: -12px 0 40px rgba(18, 11, 9, .2); }
 .painel-marca h2 { font-family: var(--font-marca); font-weight: 500; }
 
 /* Interligação dos dados: as 4 frentes com número, frase e estado da fonte */
@@ -1232,6 +1240,12 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 .dd-curva-nums { display: grid; gap: 16px; }
 .dd-curva-num { display: grid; gap: 4px; border-left: 2px solid var(--accent); padding-left: 14px; }
 .dd-curva-num small { font-size: var(--fs-apoio, 12.5px); color: var(--muted); line-height: 1.4; }
+.dd-mes-nums { display: grid; gap: 6px; margin-bottom: 14px; }
+.dd-mes-vendido { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.dd-mes-rot { font-size: var(--fs-texto, 15px); color: var(--muted); }
+.dd-mes-falta { font-size: var(--fs-secao, 22px); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.dd-mes-apoio { font-size: var(--fs-apoio, 12.5px); color: var(--muted); line-height: 1.45; }
+.dd-mes-fonte { display: block; margin-top: 10px; }
 .dd-num-g { font-size: var(--fs-numero-g, 40px); font-weight: 600; line-height: 1; letter-spacing: -.02em; color: var(--ink); font-variant-numeric: tabular-nums lining-nums; }
 .dd-mini { border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; }
 .dd-mini p { margin: 6px 0 10px; font-size: var(--fs-texto-p, 13.5px); line-height: 1.45; }
@@ -1287,3 +1301,9 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 /* Leitura da semana (visão da loja): os próximos passos em destaque, no topo; o histórico recolhido embaixo. */
 .leitura-pendentes{border-left:4px solid var(--orange,#D9481A);padding:4px 0 4px 14px}
 .leitura-historico{border-top:1px solid var(--line);padding-top:10px}
+
+/* Abas da área (mapa final da loja): as páginas da mesma área, no topo da página. */
+.abas-area { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.abas-area-nome { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-size: var(--fs-rotulo); }
+.abas-area .chips { margin: 0; }
+.abas-area .chip { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }

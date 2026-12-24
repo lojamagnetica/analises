@@ -13,6 +13,9 @@ import { strFromU8, unzipSync } from "npm:fflate@0.8.2";
 import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.9.1";
 import { conferir as conferirTexto, termosDaLoja, type Conta, type OutraLoja } from "../_shared/diagnostico-conferencia.ts";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
+// Quantas vezes o agente refaz sozinho uma parada bloqueada pela conferência (0 = nunca; regra 6 da Camilla).
+const REFAZER_SOZINHO = 0;
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -337,6 +340,7 @@ async function transcrever(imagens: { nome: string; tipo: string; buf: Uint8Arra
     model: MODELO, max_tokens: 16000, messages: [{ role: "user", content: conteudo }],
     output_config: { effort: "low", format: { type: "json_schema", schema: obj({ imagens: lista(obj({ arquivo: t, texto: t })) }) } },
   }) as Anthropic.Message;
+  await registrarCusto({ analise: "diagnostico", etapa: "transcrever imagens", modelo: msg.model, uso: msg.usage });
   if (msg.stop_reason === "refusal") throw new Error("recusou");
   if (msg.stop_reason === "max_tokens") throw new Error("resposta cortada");
   const bloco = msg.content.find((b) => b.type === "text");
@@ -348,8 +352,14 @@ async function transcrever(imagens: { nome: string; tipo: string; buf: Uint8Arra
 
 /** Um arquivo pronto para entrar no pedido, com a estimativa de tokens (para escolher quem sai se não couber). */
 type Item = { nome: string; blocos: Bloco[]; est: number };
+// O resumo calculado (preparo-atualizar, gravar_resumo) e os relatórios que ele substitui (pelo nome do envio).
+const RESUMO_CALCULADO = "_resumo-calculado.txt";
+const RELATORIO_DO_SISTEMA = /(^|__|-)(faturamento|vendas_12m|vendas_24m|vendas_produto|vendas_cliente|mais_vendidos|lista_vendas|estoque|estoque_linha|crediario|crediario_semana|receber|clientes)__|outros__(vendedora|comissao)/i;
 
 async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp) {
+  return comLoja(portalId, () => arquivos_(admin, portalId, filtro));
+}
+async function arquivos_(admin: SupabaseClient, portalId: string, filtro?: RegExp) {
   const itens: Item[] = [];
   const avisos: string[] = [];
   const [{ data: todos }, { data: dup }] = await Promise.all([
@@ -442,7 +452,13 @@ async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp
   }
 
   // 2) Tudo lido: monta o pedido.
+  // Com o resumo calculado por código (regra 1 da Camilla: extração é código), os relatórios do sistema não vão para o
+  // modelo: entra só o resumo, com as fontes. Formulário, transcrições, contrato e Instagram continuam indo.
+  const { data: resumoArq } = jaLidos.has(RESUMO_CALCULADO) ? await admin.storage.from("relatorios").download(`${portalId}/_texto/${RESUMO_CALCULADO}`) : { data: null };
+  const resumoTxt = resumoArq ? (await resumoArq.text()).trim() : "";
+  if (resumoTxt) itens.push({ nome: "Resumo calculado dos relatórios do sistema", est: Math.ceil(resumoTxt.length / 3), blocos: [{ type: "text", text: `RESUMO CALCULADO POR CÓDIGO DOS RELATÓRIOS DO SISTEMA (vale no lugar dos relatórios; cada número traz a fonte):\n${resumoTxt}` }] });
   for (const f of lista) {
+    if (resumoTxt && RELATORIO_DO_SISTEMA.test(f.name)) continue;
     const nome = f.name;
     const ext = nome.split(".").pop()?.toLowerCase() ?? "";
     const tam = Number(f.metadata?.size ?? 0);
@@ -902,6 +918,8 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
       msg = r.result.message;
     }
     if (!msg) throw new Error("O Claude não devolveu a resposta.");
+    // Cada resposta do lote é cobrada (também as voltas da pesquisa): o custo entra com o desconto de lote.
+    await registrarCusto({ portal_id: portalId, analise: "diagnostico", etapa: parada, modelo: msg.model, uso: msg.usage, lote: true, detalhe: { volta: Number(ag.voltas ?? 0) } });
     if (msg.stop_reason === "refusal") throw new Error("O Claude recusou esta parada. Tente de novo.");
     if (msg.stop_reason === "max_tokens") throw new Error("A resposta ficou longa demais e foi cortada. Tente de novo pedindo mais objetividade nos ajustes.");
     // A pesquisa na internet pode pausar no meio: manda de novo o que já foi feito para ela continuar (até 6 vezes).
@@ -943,9 +961,13 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
     }
     if (c.bloqueia) {
       const registro = { em: c.em, bloqueios: c.bloqueios, semLastro: c.semLastro, rascunho_bloqueado: saida, tentativa: tentativas + 1 };
-      await admin.from("diagnostico_preparo").update({ conferencia: { ...confs, [parada]: registro }, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
-      // Repetição em laço ou dado de outra loja: o agente refaz sozinho (até 2 vezes), sabendo o que foi bloqueado.
-      if (c.regenerar && tentativas < 2) {
+      // O bloqueio também entra no histórico (a versão refeita sobrescreve a conferência, o histórico guarda a prova).
+      const { data: hist } = await admin.from("diagnostico_preparo").select("bloqueios_historico").eq("portal_id", portalId).maybeSingle();
+      const historico = [...(((hist?.bloqueios_historico ?? []) as unknown[])), { parada, ...registro }].slice(-50);
+      await admin.from("diagnostico_preparo").update({ conferencia: { ...confs, [parada]: registro }, bloqueios_historico: historico, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
+      // Sem loop que gera custo (regra 6, 23/12/2026): bloqueou, para e registra; refazer é decisão da Camilla
+      // (botão da parada). REFAZER_SOZINHO = 0 desliga o refazer automático que existia (até 2 vezes).
+      if (c.regenerar && tentativas < REFAZER_SOZINHO) {
         const inicio = new Date().toISOString();
         await marcarEm(admin, portalId, { parada, estado: "trabalhando", inicio, tentativas: tentativas + 1, refazendo: c.bloqueios.map((b) => b.texto).slice(0, 5) });
         await rodar(admin, portalId, parada, inicio, { tentativas: tentativas + 1 });

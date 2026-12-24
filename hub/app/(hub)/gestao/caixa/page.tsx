@@ -25,6 +25,7 @@ import { AulaDoCaixa } from "@/components/AulaDoCaixa";
 import { LerRelatorioDoCaixa } from "@/components/LerRelatorioDoCaixa";
 import { BoletosMes } from "@/components/BoletosMes";
 import { exibirLoja } from "@/lib/nome-loja";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 
@@ -99,7 +100,7 @@ function FechamentoCaixa() {
     // Dono pode passar venda no nome dele em qualquer loja da empresa, mas não entra como vendedor (meta, ranking).
     const donos: P[] = time.length ? ((equipe ?? []) as P[]).filter((p) => soDono(p.funcao)).map((p) => ({ ...p, loja: null, dono: true })) : [];
     const meta = plano ? metaDoPlano(plano.dados) : null;
-    return { caixa, equipe: [...time, ...donos], meta, planoDados: plano?.dados ?? null, premiacao: plano?.dados.premiacao?.trim() ?? "", metas: plano ? metasDasPessoas(plano.dados, time) : {} };
+    return { caixa, equipe: [...time, ...donos], meta, planoDados: plano?.dados ?? null, premiacao: plano?.dados.premiacao?.trim() ?? "", metas: plano ? metasDasVendedoras(plano.dados, (equipe ?? []) as P[]) : {} };
   }, [portal.id, mes]);
   // Vindo da Conferência do caixa (?corrigir=<id>): já abre aquele dia para corrigir.
   const [abriuDoLink, setAbriuDoLink] = useState(false);
@@ -297,7 +298,7 @@ function FechamentoCaixa() {
       const antes = dados!.filter((x) => x.id !== id);
       const ate = antes.filter((x) => x.dia <= f.dia && x.dia.slice(0, 7) === f.dia.slice(0, 7) && (x.loja ?? "") === (loja ?? ""));
       const s = somar(ate);
-      setEnviar(linkWhats(salvo, { faturamento: s.faturamento + faturamento, dias: s.dias + 1, meta: f.dia.slice(0, 7) === mes ? tudo!.meta : null }));
+      setEnviar(linkWhats(salvo, { faturamento: s.faturamento + faturamento, dias: s.dias + 1, meta: f.dia.slice(0, 7) === mes ? (tudo!.planoDados ? metaDoPlano(tudo!.planoDados, loja ?? "") : tudo!.meta) : null }));
       setAviso(`Fechamento de ${dia(f.dia)} salvo.`);
       setF(novo(f.loja, f.soTotal));
       if (f.dia.slice(0, 7) !== mes) setMes(f.dia.slice(0, 7));
@@ -577,7 +578,7 @@ function FechamentoCaixa() {
               <tbody>
                 {vendMes.map((v) => {
                   const i = indicadores({ ...v, dias: 1 });
-                  // A meta de cada vendedora (ajustada no PLANEJE AQUI ou a meta da loja dividida por igual).
+                  // A meta de cada vendedora (ajustada no Plano do mês ou a meta da loja dividida por igual).
                   const meta = v.pessoa_id ? tudo.metas[v.pessoa_id] || null : null;
                   return (
                     <tr key={v.pessoa_id ?? OUTRAS} style={NUM}>

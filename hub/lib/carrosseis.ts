@@ -1,0 +1,70 @@
+"use client";
+
+// Carrosséis de verdade no Montador (plano aprovado pela Camilla em 23/12/2026): a unidade é o carrossel inteiro,
+// com as telas em ordem (capa → desenvolvimento → fechamento), apontando para peças que já existem na biblioteca
+// (fonte "design") ou nas datas comemorativas (fonte "data"). Nasce em "revisar"; a loja só vê o aprovado.
+// Peça de carrossel aprovado sai da "Imagem única" da loja. Tabela modelos_carrossel (migração 0343).
+import { supabaseBrowser } from "@/lib/supabase/client";
+import type { Design } from "@/lib/modelos-design";
+
+export type SituacaoCarrossel = "revisar" | "aprovado" | "devolvido" | "desfeito";
+export type Carrossel = {
+  id: string; nome: string; colecao: string; fonte: "design" | "data"; pecas: string[];
+  situacao: SituacaoCarrossel; motivo: string | null; ordem: number; revisado_por: string | null; revisado_em: string | null;
+  /** Texto reescrito para o storytelling do carrossel: {id da peça: {campo: texto}}. A peça original não muda. */
+  textos?: Record<string, Record<string, string>>;
+};
+const sb = () => supabaseBrowser();
+const COLUNAS = "id, nome, colecao, fonte, pecas, situacao, motivo, ordem, revisado_por, revisado_em, textos";
+
+/** A loja recebe só os aprovados (a RLS também garante); a equipe recebe todos. */
+export async function listarCarrosseis(equipe: boolean): Promise<Carrossel[]> {
+  let q = sb().from("modelos_carrossel").select(COLUNAS).order("colecao").order("ordem");
+  if (!equipe) q = q.eq("situacao", "aprovado");
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return (data ?? []) as Carrossel[];
+}
+
+/** As peças que já estão num carrossel aprovado (saem da "Imagem única" da loja). */
+export const pecasEmCarrossel = (lista: Carrossel[]) => new Set(lista.filter((c) => c.situacao === "aprovado").flatMap((c) => c.pecas));
+
+/** As telas do carrossel, na ordem, com a peça de cada uma (as que sumiram da biblioteca ficam de fora). */
+export function telasDoCarrossel<T extends { id: string }>(c: Carrossel, pecas: T[]): T[] {
+  const porId = new Map(pecas.map((p) => [p.id, p]));
+  return c.pecas.map((id) => porId.get(id)).filter((p): p is T => !!p);
+}
+
+async function mudar(id: string, campos: Partial<Carrossel>) {
+  const { data, error } = await sb().from("modelos_carrossel").update(campos).eq("id", id).select(COLUNAS);
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
+  return data[0] as Carrossel;
+}
+
+/** Equipe: muda a sequência (reordenar, tirar ou acrescentar tela). Um carrossel tem pelo menos 2 telas. */
+export async function mudarTelas(id: string, pecas: string[]) {
+  if (pecas.length < 2) throw new Error("Um carrossel precisa de pelo menos 2 telas.");
+  return mudar(id, { pecas });
+}
+
+/** Equipe: grava o texto de uma tela dentro do carrossel (vazio volta ao texto da peça). */
+export async function mudarTextoDaTela(c: Carrossel, pecaId: string, valores: Record<string, string>) {
+  const limpos = Object.fromEntries(Object.entries(valores).filter(([, v]) => v.trim() !== ""));
+  const textos = { ...(c.textos ?? {}) };
+  if (Object.keys(limpos).length) textos[pecaId] = limpos; else delete textos[pecaId];
+  return mudar(c.id, { textos });
+}
+
+/** Equipe: aprova (a loja passa a ver), devolve com o motivo ou desfaz (volta tudo a imagem única). Nada se apaga. */
+export async function revisarCarrossel(id: string, situacao: SituacaoCarrossel, quem: string, motivo?: string) {
+  if (situacao === "devolvido" && !motivo?.trim()) throw new Error("Escreva o motivo da devolução.");
+  return mudar(id, { situacao, motivo: motivo?.trim() || null, revisado_por: quem, revisado_em: new Date().toISOString() } as Partial<Carrossel>);
+}
+
+/** O nome da pasta de data comemorativa de uma coleção da biblioteca (ou null, se a coleção não é de data). */
+export function dataDaColecao(d: Pick<Design, "colecao" | "categoria" | "nome">): string | null {
+  if (/fim de ano|natal/i.test(d.colecao)) return "Natal e Ano Novo";
+  if (d.categoria === "datas") return d.nome;
+  return null;
+}

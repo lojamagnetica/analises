@@ -4,10 +4,10 @@
 // Mesma gramática para a equipe (visão por loja) e para o Mural. Contas em lib/numeros-calculo.ts (fonte única).
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje, moeda } from "@/lib/formato";
-import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
+import { buscarPlano, metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
-import { detalheCobre, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
+import { MESES_MINIMO_CONFIAVEL, comTotalDoRelatorio, diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, comVendaDaFonte, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
 const sb = () => supabaseBrowser();
 const dias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
@@ -42,13 +42,17 @@ export async function numerosDeVenda(portalId: string, loja?: string) {
   const desde = `${dias(`${hj.slice(0, 7)}-01`, -100).slice(0, 7)}-01`;
   let q = sb().from("loja_caixa").select("dia, faturamento, pagamentos, loja").eq("portal_id", portalId).gte("dia", desde);
   if (loja) q = q.eq("loja", loja);
-  const [{ data }, plano] = await Promise.all([q, buscarPlano(portalId, hj.slice(0, 7)).catch(() => null)]);
+  const [{ data }, plano, fonte] = await Promise.all([q, buscarPlano(portalId, hj.slice(0, 7)).catch(() => null), vendaDoMes(portalId, hj.slice(0, 7), loja ?? "").catch(() => null)]);
   const caixa = ((data ?? []) as { dia: string; faturamento: number; pagamentos: Record<string, number> | null }[]).map((c) => ({ ...c, faturamento: Number(c.faturamento) || 0 }));
   const meta = plano?.dados ? metaDoPlano(plano.dados, loja) : null;
-  const vm = vendaMeta(caixa, meta, hj);
+  // A venda do mês é a da fonte única (venda_do_mes): com caixa, a soma do caixa; sem caixa, o relatório ou o declarado.
+  const vm = comVendaDaFonte(vendaMeta(caixa, meta, hj), fonte && fonte.origem !== "caixa" ? fonte.valor : 0);
   const doMes = caixa.filter((c) => c.dia.startsWith(hj.slice(0, 7)) && c.dia <= hj);
   const crediarioMes = doMes.some((c) => c.pagamentos) ? doMes.reduce((t, c) => t + Number(c.pagamentos?.crediario ?? 0), 0) : null;
-  return { vm, media: mediaMensal(caixa, hj), crediarioMes, temCaixa: caixa.length > 0, plano };
+  const caixaNoMes = doMes.length > 0;
+  return { vm, media: mediaMensal(caixa, hj), crediarioMes, temCaixa: caixa.length > 0, plano,
+    origem: caixaNoMes ? "Fechamento de caixa" : fonte && fonte.origem !== "caixa" ? fonte.fonte : null,
+    temVenda: caixaNoMes || (!!fonte && fonte.valor > 0) };
 }
 
 /** Filtro da loja marcada (linhas sem loja valem para as duas: são da empresa). */
@@ -75,12 +79,12 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
   const vm = venda.vm;
   cards.push({
     frente: "vendas", titulo: "Vendas do mês", link: "/gestao/resultado", fonte: fontes.vendas,
-    estado: venda.temCaixa ? (fontes.vendas.estado === "sem_fonte" ? "automatico" : fontes.vendas.estado) : "sem_fonte",
-    numero: venda.temCaixa ? moeda(vm.vendido) : null,
-    frase: !venda.temCaixa ? "Ainda sem caixa lançado. Para esta frente funcionar, falta lançar o caixa do dia no Fechamento."
+    estado: venda.temCaixa || venda.temVenda ? (fontes.vendas.estado === "sem_fonte" ? "automatico" : fontes.vendas.estado) : "sem_fonte",
+    numero: venda.temCaixa || venda.temVenda ? moeda(vm.vendido) : null,
+    frase: !venda.temCaixa && !venda.temVenda ? "Ainda sem caixa lançado. Para esta frente funcionar, falta lançar o caixa do dia no Fechamento."
       : !vm.meta ? `Sem meta no plano do mês. Ontem: ${vm.ontem != null ? moeda(vm.ontem) : "sem caixa"}.`
       : `${pct(vm.pct ?? 0)} da meta de ${moeda(vm.meta)}. ${vm.noRitmo ? "No ritmo." : `Abaixo do ritmo: faltam ${moeda(vm.falta ?? 0)}, ${moeda(vm.porDia ?? 0)} por dia.`}`,
-    detalhe: vm.ontem != null ? `Ontem: ${moeda(vm.ontem)}` : undefined,
+    detalhe: [vm.ontem != null ? `Ontem: ${moeda(vm.ontem)}` : "", venda.origem ? `Fonte: ${venda.origem}` : ""].filter(Boolean).join(" · ") || undefined,
   });
 
   // Estoque (valor, meses, parados)
@@ -91,13 +95,19 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
     const lendo = fotosE.emLeitura.length ? ` ${fraseEmLeitura(fotosE.emLeitura)}.` : "";
     const fotoIds = fotosE.fotos[0]?.ids ?? [];
     let parTxt = "";
-    if (fotoIds.length && itens.data?.length && detalheCobre(itens.data as ItemVendido[], hj, 60)) {
-      const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").in("foto_id", fotoIds);
-      const p = parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, 60, fotosE.fotos[0]?.pecas ?? null);
+    // Parado se mede na janela de vendas por produto que o Hub tem (até 60 dias); abaixo disso, análise parcial.
+    if (fotoIds.length && itens.data?.length) {
+      const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada, categoria").in("foto_id", fotoIds);
+      const p = parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, diasDeVendas(itens.data as ItemVendido[], hj), fotosE.fotos[0]?.pecas ?? null);
       // Sem a lista inteira lida, a frase diz que é análise parcial e quanto das peças foi lido.
-      if (p.produtosLidos > 0 && p.lista.length) parTxt = ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}${p.parcial ? ` (análise parcial: ${Math.round(p.cobertura * 100)}% das peças lidas)` : ""}.`;
+      if (p.produtosLidos > 0 && p.lista.length) parTxt = ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}${p.parcial || p.parcialDias ? ` (análise parcial: ${[p.parcial ? `${Math.round(p.cobertura * 100)}% das peças lidas` : "", p.parcialDias ? `${p.diasVendas} de 60 dias de vendas por produto` : ""].filter(Boolean).join(", ")})` : ""}.`;
     }
-    cards.push(est.valor != null ? {
+    // Proteção (23/12/2026): leitura suspeita de parcial nunca vira selo "em dia", meses de venda nem orientação.
+    const suspeitaE = fotosE.fotos[0]?.suspeita ?? (est.meses != null && est.meses < MESES_MINIMO_CONFIAVEL ? `dá ${meses(est.meses)} mês de venda, pouco demais para o total inteiro` : null);
+    cards.push(est.valor != null && suspeitaE ? {
+      frente: "estoque", titulo: "Estoque", link: "/estoque-compras/relatorios#relatorios", fonte: fontes.estoque, estado: "parcial",
+      numero: null, frase: `Análise parcial: o Hub leu ${doisPrecos(est.custo, est.venda, moeda)}${fotosE.fotos[0]?.pecas != null ? ` e ${Math.round(Number(fotosE.fotos[0].pecas))} peças` : ""} do relatório de ${est.data?.split("-").reverse().join("/")}, mas ${suspeitaE}. Este número não é o total do estoque: sem orientação de compra até a leitura completa.${lendo}`,
+    } : est.valor != null ? {
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: fontes.estoque.estado === "sem_fonte" ? "automatico" : fontes.estoque.estado,
       numero: `${est.custo != null ? moeda(est.custo) : "—"} · ${est.venda != null ? moeda(est.venda) : "—"}`,
       frase: `${doisPrecos(est.custo, est.venda, moeda)}${est.meses != null ? `. Dá ${meses(est.meses)} ${est.meses >= 1.5 ? "meses" : "mês"} de venda` : ""}.${est.varCusto != null && est.varCusto !== 0 ? ` O preço de custo ${est.varCusto < 0 ? "caiu" : "subiu"} ${moeda(Math.abs(est.varCusto))} desde a foto anterior.` : est.varVenda != null && est.varVenda !== 0 ? ` O preço de venda ${est.varVenda < 0 ? "caiu" : "subiu"} ${moeda(Math.abs(est.varVenda))} desde a foto anterior.` : ""}${parTxt}${lendo}`,
@@ -109,7 +119,7 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
       frente: "estoque", titulo: "Estoque", link: "/estoque", fonte: fontes.estoque, estado: "parcial",
       numero: null, frase: `O relatório de estoque chegou e está sendo lido: ${fraseEmLeitura(fotosE.emLeitura)}. O número aparece quando a última parte for lida.`,
     } : {
-      frente: "estoque", titulo: "Estoque", link: "/envios", fonte: fontes.estoque, estado: fontes.estoque.estado === "automatico" ? "sem_fonte" : fontes.estoque.estado,
+      frente: "estoque", titulo: "Estoque", link: "/estoque-compras/relatorios#relatorios", fonte: fontes.estoque, estado: fontes.estoque.estado === "automatico" ? "sem_fonte" : fontes.estoque.estado,
       numero: null, frase: "Para esta frente funcionar, falta o relatório de estoque da semana (ou o valor total do estoque, à mão).",
     });
   }
@@ -129,7 +139,7 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
       frente: "crediario", titulo: "Crediário", link: "/clientes", fonte: fontes.crediario, estado: "manual", manual: true,
       numero: moeda(Number(ult.valor)), frase: `A receber, dado à mão na semana de ${ult.semana.split("-").reverse().join("/")}.${regra}`,
     } : {
-      frente: "crediario", titulo: "Crediário", link: "/envios", fonte: fontes.crediario, estado: fontes.crediario.estado === "automatico" ? "sem_fonte" : fontes.crediario.estado,
+      frente: "crediario", titulo: "Crediário", link: "/clientes/crediario#relatorios", fonte: fontes.crediario, estado: fontes.crediario.estado === "automatico" ? "sem_fonte" : fontes.crediario.estado,
       numero: null, frase: `Para esta frente funcionar, falta o relatório de contas a receber da semana (ou o total a receber, à mão).${regra}`,
     });
   }
@@ -172,7 +182,7 @@ async function enviosDeEstoque(portalId: string, loja: string, lojas: string[]):
     if (f && f.completa) return { nome, em: a.em, estado: "gerada" as const, texto: `Foto gerada: estoque de ${dm(f.data)}${f.valor_custo != null || f.valor_venda != null ? `, ${doisPrecos(f.valor_custo != null ? Number(f.valor_custo) : null, f.valor_venda != null ? Number(f.valor_venda) : null, moeda).replace("Preço de custo", "preço de custo")}` : ""}${f.pecas != null ? `, ${Number(f.pecas).toLocaleString("pt-BR")} peças` : ""}.` };
     if (f && !f.completa) return { nome, em: a.em, estado: f.partes_falhas ? "falhou" as const : "lendo" as const, texto: f.partes_falhas ? `${f.partes_falhas} parte(s) não abriram: a equipe vai pedir o arquivo de novo.` : `Em leitura: ${f.partes_lidas} de ${f.partes_total} partes.` };
     if (!x || /^(fila|corte):/.test(x.motivo ?? "")) return { nome, em: a.em, estado: x ? "lendo" as const : "recebido" as const, texto: x ? "Em leitura: o Hub está lendo os números." : "Recebido: a leitura começa em instantes." };
-    if (!x.legivel) return { nome, em: a.em, estado: "falhou" as const, texto: `Não deu para ler: ${x.motivo ?? "mande de novo nos Envios"}` };
+    if (!x.legivel) return { nome, em: a.em, estado: "falhou" as const, texto: `Não deu para ler: ${x.motivo ?? "mande de novo na área dele"}` };
     return { nome, em: a.em, estado: "gerada" as const, texto: x.motivo ?? "Lido." };
   });
 }
@@ -183,13 +193,13 @@ export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhid
   const hj = hoje();
   const [fontes, venda, { data: brutas }, itens, manual, envios] = await Promise.all([
     buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined),
-    sb().from("loja_estoque_foto").select("id, loja, data, criado_em, valor_custo, valor_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
-      .eq("portal_id", portalId).order("data", { ascending: false }).limit(80),
+    sb().from("loja_estoque_foto").select("id, loja, data, criado_em, arquivo, valor_custo, valor_venda, total_relatorio_custo, total_relatorio_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
+      .eq("portal_id", portalId).order("data", { ascending: false }).limit(200),
     porLoja(sb().from("loja_itens_vendidos").select("produto, codigo, quantidade, valor, dia").eq("portal_id", portalId), loja).gte("dia", dias(hj, -90)).limit(5000),
     buscarManual(portalId, "estoque"),
     enviosDeEstoque(portalId, loja, lojas).catch(() => [] as EnvioEstoque[]),
   ]);
-  const todas = (brutas ?? []) as FotoComPartes[];
+  const todas = ((brutas ?? []) as FotoComPartes[]).map(comTotalDoRelatorio);
   // Histórico por data: as fotos completas da loja marcada (ou da única loja); a vigente primeiro.
   const chaves = [...new Set(todas.map((f) => (f.loja ?? "").trim()))];
   const daLoja = loja ? (chaves.includes(loja) ? loja : "") : (chaves.filter((c) => c).length === 1 ? chaves.find((c) => c)! : chaves.length === 1 ? "" : null);
@@ -204,9 +214,9 @@ export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhid
   const resumo = resumoEstoque(lista, venda.media);
   const vendidos = (itens.data ?? []) as ItemVendido[];
   let par: ReturnType<typeof parados> | null = null;
-  if (lista[0] && vendidos.length && detalheCobre(vendidos, hj, 60)) {
-    const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada").in("foto_id", lista[0].ids);
-    par = parados((pos ?? []) as Posicao[], vendidos, hj, 60, lista[0].pecas ?? null);
+  if (lista[0] && vendidos.length) {
+    const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada, categoria").in("foto_id", lista[0].ids);
+    par = parados((pos ?? []) as Posicao[], vendidos, hj, diasDeVendas(vendidos, hj), lista[0].pecas ?? null);
   }
   return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, foto: lista[0] ?? null, emLeitura: corte > 0 ? [] : fotos.emLeitura, manual: manual[0] ?? null, media: venda.media, parados: par, temDetalhe: vendidos.length > 0,
     historico, vendoAnterior: corte > 0, envios, porLojaPede: daLoja == null };

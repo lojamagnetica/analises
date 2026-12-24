@@ -310,7 +310,10 @@ const dataOuNulo = (f: FormData, k: string) => txt(f, k, 10) || null;
 export async function fichaSalvar(portalId: string, form: FormData) {
   const etapa = Number(form.get("etapa"));
   const termometro = txt(form, "termometro", 20) || null;
-  const { data: antes } = await sb().from("fichas").select("termometro").eq("portal_id", portalId).maybeSingle();
+  // Ajuste à mão do termômetro: só com motivo e vale 7 dias (lojas_situacao); mudar a cor ou o motivo renova o prazo.
+  const termometroMotivo = termometro ? txt(form, "termometro_motivo", 300) || null : null;
+  if (termometro && !termometroMotivo) throw new Error("Escreva o motivo do ajuste do termômetro (ou deixe em “usar a regra”).");
+  const { data: antes } = await sb().from("fichas").select("termometro, termometro_motivo").eq("portal_id", portalId).maybeSingle();
   const { error } = await sb().from("fichas").upsert({
     portal_id: portalId,
     plano_id: txt(form, "plano_id", 40) || null,
@@ -318,7 +321,8 @@ export async function fichaSalvar(portalId: string, form: FormData) {
     situacao: txt(form, "situacao", 40) || "Em andamento",
     etapa: etapa >= 1 && etapa <= 8 ? etapa : null,
     termometro,
-    ...(termometro !== (antes?.termometro ?? null) ? { termometro_em: termometro ? new Date().toISOString().slice(0, 10) : null } : {}),
+    termometro_motivo: termometroMotivo,
+    ...(termometro !== (antes?.termometro ?? null) || termometroMotivo !== (antes?.termometro_motivo ?? null) ? { termometro_em: termometro ? new Date().toLocaleDateString("sv-SE", { timeZone: "America/Recife" }) : null } : {}),
     resultado_n1: txt(form, "resultado_n1", 1000) || null,
     indicador: txt(form, "indicador", 300) || null,
     foco_curto: txt(form, "foco_curto", 90) || null,

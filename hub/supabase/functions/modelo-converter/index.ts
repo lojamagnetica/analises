@@ -9,6 +9,7 @@
 // Corpo: { original, url, largura, altura, nome, ordem, segmento, objetivo, colecao } ou { canva, segmento, objetivo, colecao }.
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -154,6 +155,7 @@ async function ler(url: string): Promise<Leitura> {
     system: SISTEMA,
     messages: [{ role: "user", content: [{ type: "image", source: { type: "url", url } }, { type: "text", text: "Mapeie este design. Responda só com o JSON pedido." }] as never }],
   } as never).finalMessage();
+  await registrarCusto({ analise: "modelo_converter", etapa: null, modelo: r.model, uso: r.usage });
   if (r.stop_reason === "refusal") throw new Error("O agente recusou ler esta imagem.");
   const t = r.content.find((x) => x.type === "text");
   if (!t || t.type !== "text") throw new Error("O agente não devolveu o mapa do design.");

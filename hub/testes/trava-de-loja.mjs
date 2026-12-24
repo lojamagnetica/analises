@@ -36,7 +36,7 @@ tabelas.plano_mensal_itens = [
   { id: "pm1", portal_id: P, mes, frente: "estoque", tipo: "tarefa", texto: "Tarefa da Brunilda", responsavel: null, prazo: null, ordem: 1, status: "aberto", origem: "manual", vindo_do_plano_anterior: false, veio_de: null, bloco_2026: null, decisao_obs: null, feito_em: null, loja: "Men" },
   { id: "pm2", portal_id: P, mes, frente: "estoque", tipo: "tarefa", texto: "Tarefa da Anabela", responsavel: null, prazo: null, ordem: 2, status: "aberto", origem: "manual", vindo_do_plano_anterior: false, veio_de: null, bloco_2026: null, decisao_obs: null, feito_em: null, loja: "Morena" },
 ];
-const PAGINAS = ["/inicio/", "/mural/", "/gestao/caixa/", "/envios/", "/gestao/resultado/", "/estoque/", "/pessoas/", "/time/", "/clientes/", "/leitura/", "/meu-dia/", "/ciclo/", "/plano-mensal/"];
+const PAGINAS = ["/inicio/", "/mural/", "/gestao/caixa/", "/gestao/semana/", "/estoque-compras/relatorios/", "/clientes/crediario/", "/gestao/resultado/", "/estoque/", "/pessoas/", "/time/", "/clientes/", "/leitura/", "/meu-dia/", "/ciclo/", "/plano-mensal/"];
 const OUTRA = { Morena: { nomes: ["Brunilda"], numeros: ["7.777", "80.808"] }, Men: { nomes: ["Anabela"], numeros: ["1.111", "50.505"] } };
 for (const loja of ["Morena", "Men"]) {
   const page = await browser.newPage({ viewport: { width: 1200, height: 1600 } });

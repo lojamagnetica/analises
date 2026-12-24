@@ -38,7 +38,7 @@ export default function Planeje() {
 
   return (
     <>
-      <Titulo titulo="PLANEJE AQUI" aba="PLANEJE AQUI"
+      <Titulo titulo="Plano do mês" aba="Plano do mês"
         sub="O plano de ação de cada mês: a meta, as ações, as datas especiais, os produtos em destaque e as 4 semanas. Monte até o dia 20 do mês anterior e mande para a Camilla." />
       <div className="grade g3">
         {proximos.map((mes, i) => {

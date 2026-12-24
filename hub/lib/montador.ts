@@ -2,6 +2,7 @@
 // A identidade de cada coleção (logo, cores, textos) vem do banco (loja_montadores), nunca do código.
 import { BASE } from "@/lib/config";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { pastaDe } from "@/lib/biblioteca";
 import { desenharPack, ehPack, type FormatoPack } from "@/lib/montador-pack";
 import { compor, gravar, nomeTexto, type Edicao, type ElementoCanvas } from "@/lib/camadas-canvas";
 
@@ -16,6 +17,8 @@ export type Identidade = {
   logo_svg_path?: string;
   /** Logo em imagem (PNG, de preferência com fundo transparente): a que a loja sobe no Kit da marca. Vale quando não há logo_svg_path. */
   logo_img?: string;
+  /** O arquivo do kit (loja_marca_arquivos) que é a logo principal; sem ele, a principal veio só como imagem. */
+  logo_arquivo?: string;
   logo_viewbox?: [number, number, number, number];
   linha_de_cima?: { dupla?: string; outros?: string; capa?: string };
   frase?: string;
@@ -79,11 +82,18 @@ export async function buscarMontador(portalId: string, equipe: boolean) {
   let q = sb.from("loja_montadores").select("id, portal_id, colecao, liberado, identidade").eq("portal_id", portalId).eq("ativo", true).order("created_at", { ascending: false }).limit(10);
   if (!equipe) q = q.eq("liberado", true);
   const { data } = await q;
-  // A montagem de campanha vem antes da marca da loja; sem campanha, o Montador abre vestido com a Marca (fonte única).
+  // O kit da marca vale sempre (G2c). A identidade de uma montagem de campanha só entra quando a campanha em foco tem
+  // o visual próprio cadastrado pela equipe (loja_campanhas.visual preenchido); sem isso, o Montador abre com o kit.
   const lista = ((data ?? []) as Montador[]).filter((m) => m.colecao !== "Kit da marca");
-  if (lista[0]) return lista[0];
   const { buscarKit } = await import("@/lib/kit");
-  return buscarKit(portalId);
+  const kit = await buscarKit(portalId);
+  if (lista[0]) {
+    const { buscarCampanhaAtiva } = await import("@/lib/campanha");
+    const camp = await buscarCampanhaAtiva(portalId, undefined, "", equipe).catch(() => null);
+    const comVisual = !!camp?.visual && Object.keys(camp.visual).length > 0;
+    if (comVisual || !kit) return lista[0];
+  }
+  return kit;
 }
 
 /** Os nichos que têm modelos (para a loja escolher qual quer aplicar). */
@@ -112,12 +122,14 @@ export const ordenarDatas = (l: string[]) => [...l].sort((a, b) => posData(a) - 
 
 const normNicho = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 /** Os modelos de data que valem para todos e os do nicho da loja. */
-export async function buscarDatas(segmento: string | null, equipe: boolean) {
+/** Com `pastas` (os segmentos da loja, multimarca), vale a data de qualquer um deles; `segmento` é o nicho escolhido na tela. */
+export async function buscarDatas(segmento: string | null, equipe: boolean, pastas?: string[]) {
   let q = supabaseBrowser().from("modelos_datas").select("*").order("ordem");
   if (!equipe) q = q.eq("liberado", true);
   const { data } = await q;
   const seg = segmento ? normNicho(segmento) : "";
-  return ((data ?? []) as ModeloData[]).filter((m) => m.segmento === "Todos" || (seg && (normNicho(m.segmento) === seg || seg.includes(normNicho(m.segmento)))));
+  return ((data ?? []) as ModeloData[]).filter((m) => m.segmento === "Todos"
+    || (seg ? normNicho(m.segmento) === seg || seg.includes(normNicho(m.segmento)) : !!pastas?.includes(pastaDe(m.segmento))));
 }
 
 const exemplos = new Map<string, Promise<HTMLImageElement | null>>();
@@ -133,14 +145,23 @@ export function fotoDeExemplo(src?: string): Promise<HTMLImageElement | null> {
   return p;
 }
 
-/** Os modelos do mês do segmento da loja (o mês atual e, se não houver, o mais recente). */
-export async function buscarModelos(segmento: string | null, equipe: boolean) {
+/** Os modelos do mês do segmento da loja (o mês atual e, se não houver, o mais recente). Com `pastas` (os segmentos da
+ *  loja, multimarca) e sem nicho escolhido na tela: os do mês mais recente de CADA segmento da loja, juntos. */
+export async function buscarModelos(segmento: string | null, equipe: boolean, pastas?: string[]) {
   const sb = supabaseBrowser();
   let q = sb.from("modelos_mes").select("*").order("mes", { ascending: false }).order("ordem");
   if (!equipe) q = q.eq("liberado", true);
   const { data } = await q;
   const todos = (data ?? []) as ModeloMes[];
   const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+  if (!segmento && pastas?.length) {
+    const daLoja = todos.filter((m) => pastas.includes(pastaDe(m.segmento)));
+    if (daLoja.length) {
+      const ultimo = new Map<string, string>();
+      for (const m of daLoja) if (!ultimo.has(m.segmento)) ultimo.set(m.segmento, m.mes);
+      return daLoja.filter((m) => ultimo.get(m.segmento) === m.mes);
+    }
+  }
   const seg = segmento ? norm(segmento) : "";
   const doSeg = seg ? todos.filter((m) => norm(m.segmento) === seg || seg.includes(norm(m.segmento)) || norm(m.segmento).includes(seg)) : [];
   const lista = doSeg.length ? doSeg : todos;

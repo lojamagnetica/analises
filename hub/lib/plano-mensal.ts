@@ -183,3 +183,52 @@ export async function liberarMes(portalId: string, mes: string, quem: string) {
   const { error } = await sb().rpc("plano_mensal_liberar", { p_portal: portalId, p_mes: mes, p_quem: quem });
   if (error) throw new Error(error.message);
 }
+
+
+// ───── Execução: a ação da semana ↔ os posts da Programação da semana ─────
+
+/** Dias (no mês) que a semana N do plano cobre: 1–7, 8–14, 15–21 e 22 até o fim. */
+export function janelaDaSemana(item: Pick<ItemMes, "mes" | "ordem" | "prazo">) {
+  const de = `${item.mes}-${String((Math.max(1, item.ordem) - 1) * 7 + 1).padStart(2, "0")}`;
+  return { de, ate: item.prazo ?? de };
+}
+
+/** A ação do plano que cai na semana (segunda a domingo), da loja em foco: a que contém a quinta-feira. */
+export async function acaoDaSemana(portalId: string, segunda: string, loja = "") {
+  const quinta = new Date(Date.parse(`${segunda}T12:00:00Z`) + 3 * 86_400_000).toISOString().slice(0, 10);
+  const { data, error } = await sb().from("plano_mensal_itens").select(CAMPOS).eq("portal_id", portalId).eq("origem", "semana").eq("mes", quinta.slice(0, 7));
+  if (error) throw new Error(error.message);
+  const itens = ((data ?? []) as ItemMes[]).filter((i) => !loja || !i.loja || i.loja === loja);
+  return itens.find((i) => { const j = janelaDaSemana(i); return j.de <= quinta && quinta <= j.ate; }) ?? null;
+}
+
+/** O mês já tem as semanas do método liberadas (itens origem "semana")? Sem elas, vale o foco do Planeje antigo. */
+export async function semanasLiberadasNoMes(portalId: string, mes: string, loja = "") {
+  const { data, error } = await sb().from("plano_mensal_itens").select("id, loja").eq("portal_id", portalId).eq("origem", "semana").eq("mes", mes);
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as { loja: string | null }[]).some((i) => !loja || !i.loja || i.loja === loja);
+}
+
+/** Liga os posts à ação do plano (a única ligação nova: loja_posts.plano_item_id). */
+export async function ligarPosts(ids: string[], itemId: string) {
+  if (!ids.length) return 0;
+  const { data, error } = await sb().from("loja_posts").update({ plano_item_id: itemId }).in("id", ids).select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não ligou: nada mudou no banco.");
+  return data.length;
+}
+
+export type Execucao = { publicados: number; programados: number; gravados: number; porFazer: number; total: number };
+/** O que a Programação da semana fez de cada ação: publicado = feito; o resto ainda não. */
+export async function execucaoDasAcoes(itemIds: string[]): Promise<Record<string, Execucao>> {
+  if (!itemIds.length) return {};
+  const { data, error } = await sb().from("loja_posts").select("plano_item_id, status").in("plano_item_id", itemIds);
+  if (error) throw new Error(error.message);
+  const out: Record<string, Execucao> = {};
+  for (const p of (data ?? []) as { plano_item_id: string; status: string }[]) {
+    const e = (out[p.plano_item_id] ??= { publicados: 0, programados: 0, gravados: 0, porFazer: 0, total: 0 });
+    e.total++;
+    if (p.status === "Publicado") e.publicados++; else if (p.status === "Programado") e.programados++; else if (p.status === "Gravado") e.gravados++; else e.porFazer++;
+  }
+  return out;
+}

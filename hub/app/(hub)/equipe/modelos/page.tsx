@@ -11,7 +11,11 @@ import { AjustesDoModelo } from "@/components/AjustesDoModelo";
 import { PreviaModelo, MARCA_EXEMPLO } from "@/components/PreviaModelo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
-import { comoModelo, type Design } from "@/lib/modelos-design";
+import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
+import { CarrosselRevisao } from "@/components/CarrosselRevisao";
+import { listarCarrosseis, type Carrossel } from "@/lib/carrosseis";
+import { supabaseBrowser } from "@/lib/supabase/client";
+import type { ModeloData } from "@/lib/montador";
 import {
   converterCanva, converterPrints, decidirModelo, reconverterModelo, listarParaRevisar, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, PASTAS, SITUACOES,
   type Conversao, type Objetivo,
@@ -91,7 +95,7 @@ function BotaoReconverter({ d, fazer }: { d: Design; fazer: (fn: () => Promise<v
 }
 
 function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
-  const { nome } = useEquipe();
+  const { nome, aprova } = useEquipe();
   const [devolver, setDevolver] = useState(false);
   const [nota, setNota] = useState("");
   const [confirma, setConfirma] = useState(false);
@@ -117,7 +121,7 @@ function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
       {d.situacao !== "devolvido" && (
         <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
           <BotaoReconverter d={d} fazer={fazer} />
-          {confirma ? (
+          {!aprova ? null : confirma ? (
             <><small>Aprovar e liberar na biblioteca das lojas?</small>
               <button type="button" className="btn p peq" onClick={() => fazer(() => decidirModelo(d.id, "aprovado", por))}>Sim, aprovar</button>
               <button type="button" className="btn s peq" onClick={() => setConfirma(false)}>Cancelar</button></>
@@ -144,31 +148,61 @@ export default function ModelosParaRevisar() {
   const { aprova } = useEquipe();
   useEffect(() => { document.title = "Modelos para revisar · magnética.hub"; }, []);
   const { dados, recarregar } = useDados(listarParaRevisar, []);
-  const [ver, setVer] = useState<"prontos" | "nao" | "devolvidos">("prontos");
-  if (!dados) return <Carregando />;
+  // Carrosséis recompostos (unidade com as telas em ordem): a sequência proposta, para aprovar antes de a loja ver.
+  const { dados: car, recarregar: recarregarCar } = useDados(async () => {
+    const [lista, designs, { data: datas }] = await Promise.all([listarCarrosseis(true), listarDesigns(false), supabaseBrowser().from("modelos_datas").select("*").order("ordem")]);
+    return { lista, designs, datas: (datas ?? []) as ModeloData[] };
+  }, []);
+  const [ver, setVer] = useState<"prontos" | "nao" | "devolvidos" | "carrosseis">("prontos");
+  const [verCar, setVerCar] = useState<"revisar" | "aprovado" | "outros">("revisar");
+  // O que a revisão gravou troca na hora (a linha volta do banco); o recarregar completo vem depois.
+  const [trocados, setTrocados] = useState<Record<string, Carrossel>>({});
+  const [feitoCar, setFeitoCar] = useState("");
+  if (!dados || !car) return <Carregando />;
+  const listaCar = car.lista.map((c) => trocados[c.id] ?? c);
+  const gravouCar = (novo: Carrossel) => {
+    const antes = listaCar.find((x) => x.id === novo.id);
+    setTrocados((t) => ({ ...t, [novo.id]: novo }));
+    if (antes && antes.situacao !== novo.situacao) setFeitoCar(novo.situacao === "aprovado" ? `"${novo.nome}" (${novo.colecao}) aprovado: já aparece para as lojas e saiu da fila.` : novo.situacao === "devolvido" ? `"${novo.nome}" devolvido.` : novo.situacao === "desfeito" ? `"${novo.nome}" desfeito: as telas voltaram a imagem única.` : `"${novo.nome}" voltou para revisar.`);
+  };
   // Três grupos, contados à parte para ninguém ler errado: prontos para revisar, não reproduzíveis (decisão da Camilla) e devolvidos.
   const prontos = dados.filter((d) => d.situacao === "revisar");
   const nao = dados.filter((d) => d.situacao === "nao_reproduzivel");
   const devolvidos = dados.filter((d) => d.situacao === "devolvido");
-  const lista = ver === "prontos" ? prontos : ver === "nao" ? nao : devolvidos;
+  const lista = ver === "prontos" ? prontos : ver === "nao" ? nao : ver === "devolvidos" ? devolvidos : [];
   return (
     <>
-      <Titulo titulo="Modelos para revisar" sub="Designs validados que viraram modelo. Compare o original com o modelo montado: aprovado, entra na biblioteca das lojas na pasta do segmento e com o objetivo escolhido." />
+      <Titulo titulo="Fila do Montador" sub="Suba um print ou link do Canva e revise aqui. Designs validados que viraram modelo. Compare o original com o modelo montado: aprovado, entra na biblioteca das lojas na pasta do segmento e com o objetivo escolhido." />
       <Subir feito={(aba) => { recarregar(); setVer(aba); }} />
       <FotosAutomaticas />
       <div className="chips mb">
         <button type="button" className={`chip${ver === "prontos" ? " escolhido" : ""}`} onClick={() => setVer("prontos")}>Prontos para revisar · {prontos.length}</button>
         <button type="button" className={`chip${ver === "nao" ? " escolhido" : ""}`} onClick={() => setVer("nao")}>Não reproduzíveis, aguardando decisão · {nao.length}</button>
         <button type="button" className={`chip${ver === "devolvidos" ? " escolhido" : ""}`} onClick={() => setVer("devolvidos")}>Devolvidos · {devolvidos.length}</button>
+        <button type="button" className={`chip${ver === "carrosseis" ? " escolhido" : ""}`} onClick={() => setVer("carrosseis")}>Carrosséis recompostos para revisar · {listaCar.filter((c) => c.situacao === "revisar").length}</button>
       </div>
-      {!lista.length && (
+      {ver === "carrosseis" && (
+        <section data-carrosseis-revisar>
+          <p className="ajuda">Imagens soltas da mesma coleção agrupadas em carrossel, na ordem capa → desenvolvimento → fechamento. Os kits do Canva não trazem sequência: a ordem é uma proposta para você conferir. Aprovado, o carrossel aparece para as lojas como uma unidade e as telas saem da Imagem única. Nada é publicado sem aprovação.</p>
+          <div className="chips mb">
+            {([["revisar", "Para revisar"], ["aprovado", "Aprovados"], ["outros", "Devolvidos e desfeitos"]] as const).map(([k, r]) => (
+              <button key={k} type="button" className={`chip${verCar === k ? " escolhido" : ""}`} onClick={() => setVerCar(k)}>{r} · {listaCar.filter((c) => (k === "outros" ? c.situacao === "devolvido" || c.situacao === "desfeito" : c.situacao === k)).length}</button>
+            ))}
+          </div>
+          {feitoCar && <div className="aviso ok mb" data-carrossel-feito>{feitoCar}</div>}
+          {listaCar.filter((c) => (verCar === "outros" ? c.situacao === "devolvido" || c.situacao === "desfeito" : c.situacao === verCar)).map((c) => (
+            <CarrosselRevisao key={c.id} c={c} designs={car.designs} datas={car.datas} mudou={gravouCar} />
+          ))}
+        </section>
+      )}
+      {ver !== "carrosseis" && !lista.length && (
         <div className="card mudo" style={{ display: "flex", gap: 12, alignItems: "center" }}>
           <span className="quadrado-vazio"><Icone nome="check" /></span>
           {ver === "prontos" ? "Nenhum modelo pronto para revisar. Suba um print ou um link do Canva acima: ele aparece aqui, ao lado do original." : ver === "nao" ? "Nenhum modelo não reproduzível esperando decisão." : "Nenhum modelo devolvido."}
         </div>
       )}
-      {!aprova && lista.length > 0 && <p className="ajuda">Quem aprova é a Camilla. Você pode conferir e devolver com a nota.</p>}
-      {lista.map((d) => <Cartao key={d.id} d={d} mudou={recarregar} />)}
+      {ver !== "carrosseis" && !aprova && lista.length > 0 && <p className="ajuda">Quem aprova é a Camilla. Você pode conferir e devolver com a nota.</p>}
+      {ver !== "carrosseis" && lista.map((d) => <Cartao key={d.id} d={d} mudou={recarregar} />)}
     </>
   );
 }

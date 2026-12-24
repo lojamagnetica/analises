@@ -8,6 +8,10 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { chamarComPiloto, reserva } from "../_shared/modelo.ts";
+// A loja da análise vai junto no registro de custo (regra 5).
+const posVendaDia = (...a: Parameters<typeof posVendaDia_>) => comLoja(a[1].id, () => posVendaDia_(...a));
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -60,14 +64,13 @@ async function arquivos(admin: SupabaseClient, portal: string, loja: string, dia
 async function lerVendas(blocos: unknown[], dia: string): Promise<Venda[]> {
   if (!CHAVE || !blocos.length) return [];
   const client = new Anthropic({ apiKey: CHAVE });
-  const r = await client.beta.messages.stream({
-    model: MODELO, max_tokens: 4000, betas: ["server-side-fallback-2026-07-01"],
-    // @ts-ignore: fallbacks "default" ainda pode não estar no tipo do SDK
-    fallbacks: "default",
+  const r = await chamarComPiloto({ analise: "pos_venda", etapa: dia, padrao: MODELO, chamar: (modelo) => client.beta.messages.stream({
+    model: modelo, max_tokens: 4000, ...reserva(modelo),
     output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
     system: INSTRUCOES,
     messages: [{ role: "user", content: [...blocos, { type: "text", text: `Dia das vendas: ${dia}. Responda só com o JSON pedido.` }] as never }],
-  }).finalMessage();
+  } as never).finalMessage() });
+  await registrarCusto({ analise: "pos_venda", etapa: dia, modelo: r.model, uso: r.usage });
   const b = r.content.find((x) => x.type === "text");
   return b && b.type === "text" ? ((JSON.parse(b.text) as { vendas: Venda[] }).vendas ?? []) : [];
 }
@@ -89,7 +92,7 @@ async function diasComArquivo(admin: SupabaseClient, portal: string, loja: strin
 }
 
 /** Uma loja num dia: cria o pós-venda de cada cliente na área da vendedora (sem repetir). */
-async function posVendaDia(admin: SupabaseClient, portal: { id: string; loja: string }, loja: string, dia: string, equipe: { id: string; nome: string; loja: string | null }[]) {
+async function posVendaDia_(admin: SupabaseClient, portal: { id: string; loja: string }, loja: string, dia: string, equipe: { id: string; nome: string; loja: string | null }[]) {
   const vendas = await lerVendas(await arquivos(admin, portal.id, loja, dia), dia);
   const h = hoje();
   // Aparece para a vendedora no dia da compra (janela de 24 horas do método); relatório atrasado aparece hoje.
@@ -139,8 +142,13 @@ async function posVenda(admin: SupabaseClient, portal: { id: string; loja: strin
       try {
         const r = await posVendaDia(admin, portal, loja, dia, equipe!);
         feitos += r.feitos;
-        await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: r.vendas, criados: r.feitos, lido_em: new Date().toISOString() });
-      } catch (e) { console.error("pós-venda", portal.id, loja, dia, (e as Error).message); }
+        await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: r.vendas, criados: r.feitos, erro: null, lido_em: new Date().toISOString() });
+      } catch (e) {
+        // Sem loop que gera custo (regra 6): falhou, fica registrado como lido com o erro e não tenta de novo sozinho.
+        // Relê só se a loja trocar os arquivos do dia ou se a equipe pedir o dia de novo (forcar).
+        console.error("pós-venda", portal.id, loja, dia, (e as Error).message);
+        await admin.from("loja_pos_venda_lido").upsert({ portal_id: portal.id, loja: pastaDaLoja(loja), dia, assinatura, vendas: 0, criados: 0, erro: (e as Error).message.slice(0, 500), lido_em: new Date().toISOString() });
+      }
     }
     // Dia com caixa lançado, com venda, sem relatório e sem "Quem comprou hoje": o pós-venda não tem de onde sair.
     let q = admin.from("loja_caixa").select("dia, loja, vendas, vendedoras").eq("portal_id", portal.id).gte("dia", soma(hoje(), -3)).lte("dia", soma(hoje(), -1)).gt("vendas", 0);

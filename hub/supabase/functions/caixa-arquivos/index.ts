@@ -6,6 +6,8 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { chamarComPiloto, reserva } from "../_shared/modelo.ts";
 
 const URL = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -96,15 +98,13 @@ async function ler(admin: SupabaseClient, portal: string, loja: string, dia: str
   if (!blocos.length) return null;
   const regras = await regrasDaLoja(admin, portal).catch(() => "");
   const client = new Anthropic({ apiKey: CHAVE });
-  const r = await client.beta.messages.stream({
-    model: MODELO, max_tokens: 3000,
-    betas: ["server-side-fallback-2026-07-01"],
-    // @ts-ignore: fallbacks "default" ainda pode não estar no tipo do SDK
-    fallbacks: "default",
+  const r = await chamarComPiloto({ analise: "caixa_do_dia", etapa: dia, portal_id: portal, padrao: MODELO, chamar: (modelo) => client.beta.messages.stream({
+    model: modelo, max_tokens: 3000, ...reserva(modelo),
     output_config: { effort: "low", format: { type: "json_schema", schema: ESQUEMA } },
     system: INSTRUCOES,
     messages: [{ role: "user", content: [...blocos, { type: "text", text: `${regras ? `${regras}\n\n` : "A loja ainda não respondeu as Regras do caixa: siga a regra geral e diga em observacao o que você contou e o que deixou de fora (vale-presente, crédito da cliente, consórcio, troca).\n\n"}Dia do fechamento: ${dia}${loja ? ` · loja ${loja}` : ""}. Responda só com o JSON pedido.` }] as never }],
-  }).finalMessage();
+  } as never).finalMessage() });
+  await registrarCusto({ portal_id: portal, analise: "caixa_do_dia", etapa: dia, modelo: r.model, uso: r.usage });
   const bloco = r.content.find((b) => b.type === "text");
   if (!bloco || bloco.type !== "text") return null;
   return JSON.parse(bloco.text) as Lido;
@@ -178,8 +178,19 @@ async function rodada(admin: SupabaseClient, desde?: string, portal?: string, su
           const { data: ruim } = await admin.rpc("caixa_id_com_problema", { p_id: atual.id });
           if (!ruim) continue;
         }
+        // Sem loop que gera custo (regra 6): cada dia é lido uma vez por conjunto de arquivos. Leu (achou ou não,
+        // deu erro ou não), fica marcado em caixa_arquivos_lido e só relê se a loja subir ou trocar arquivo do dia.
+        const { data: noDia } = await admin.storage.from(BALDE).list(`${p.id}/gestao/${pastaDaLoja(loja)}/${d}`);
+        const assinatura = (noDia ?? []).map((x) => x.name).filter((x) => x.startsWith("caixa_")).sort().join("|");
+        if (!substituir) {
+          const { data: marca } = await admin.from("caixa_arquivos_lido").select("assinatura").eq("portal_id", p.id).eq("loja", pastaDaLoja(loja)).eq("dia", d).maybeSingle();
+          if (marca && marca.assinatura === assinatura) continue;
+        }
+        const marcar = (achou: boolean, erro: string | null) => admin.from("caixa_arquivos_lido")
+          .upsert({ portal_id: p.id, loja: pastaDaLoja(loja), dia: d, assinatura, achou, erro, lido_em: new Date().toISOString() });
         try {
           const lido = await ler(admin, p.id, loja, d);
+          await marcar(!!lido?.achou, null);
           if (!lido?.achou) continue;
           const novo = completar(substituir ? null : atual, lido, equipe ?? []);
           // Refazendo: o que o arquivo não trouxe (vendedoras, formas) continua como estava.
@@ -192,7 +203,7 @@ async function rodada(admin: SupabaseClient, desde?: string, portal?: string, su
           if (atual) await admin.from("loja_caixa").update({ ...novo, obs }).eq("id", atual.id);
           else await admin.from("loja_caixa").insert({ portal_id: p.id, loja: loja || null, dia: d, ...novo, obs });
           feitos++;
-        } catch (e) { console.error(p.id, d, (e as Error).message); }
+        } catch (e) { console.error(p.id, d, (e as Error).message); await marcar(false, (e as Error).message.slice(0, 500)); }
       }
     }
   }

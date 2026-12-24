@@ -60,19 +60,8 @@ export default function ConversasDaEquipe() {
         <Link className="btn s peq mt" href="/conversas">Abrir o app</Link>
       </div>
 
-      {lembretes.length > 0 && (
-        <>
-          <div className="secao">Lembretes abertos</div>
-          <div className="card mb">
-            {lembretes.map((l, i) => (
-              <div key={l.id} className="linha entre" style={{ gap: 8, flexWrap: "wrap", padding: "6px 0", borderTop: i ? "1px solid var(--line)" : 0 }}>
-                <span><span className={`selo ${l.quando && l.quando < hoje() ? "alerta" : "espera"}`}>{l.quando ? dataCurta(l.quando) : "sem data"}</span> {l.texto} <span className="mudo">· {nomeLoja(l.portal_id)} · {pessoa(l.responsavel) ?? "as duas"}</span></span>
-                <button type="button" className="btn s peq" onClick={async () => { await marcarLembrete(l.id, true); recarregarLembretes(); }}>Feito</button>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
+      {/* Os lembretes moram no Meu dia, agrupados (fusão de 23/12/2026). */}
+      {lembretes.length > 0 && <p className="ajuda mb">{lembretes.length} {lembretes.length === 1 ? "lembrete aberto" : "lembretes abertos"}: ficam no <Link href="/empresa/cs#lembretes">Meu dia</Link>, agrupados por assunto.</p>}
 
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap", alignItems: "end" }}>
         <div><label className="rotulo">Conversa</label>

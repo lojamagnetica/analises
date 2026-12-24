@@ -158,7 +158,9 @@ function Preparar({ portalId }: { portalId: string }) {
   };
   const r = p?.raiox, s = p?.solucao, ag = p?.agente;
   const t = tr ?? p?.transcricoes ?? {};
-  const e = esc ?? p?.escolha ?? (r ? { gargalo: `${r.gargalo.pilar}: ${r.gargalo.tema}`, alavanca: r.alavanca.tipo, obs: "" } : { gargalo: "", alavanca: "Base de clientes", obs: "" });
+  // Raio-X preparado sem sugestão (a Camilla pediu só a evidência por frente): o gargalo fica em aberto.
+  const semSugestao = !!r && /^a escolher/i.test(r.gargalo.tema.trim());
+  const e = esc ?? p?.escolha ?? (r && !semSugestao ? { gargalo: `${r.gargalo.pilar}: ${r.gargalo.tema}`, alavanca: r.alavanca.tipo, obs: "" } : { gargalo: "", alavanca: "Base de clientes", obs: "" });
   const pergs = perg ?? p?.perguntas ?? [];
 
   return (
@@ -240,16 +242,16 @@ function Preparar({ portalId }: { portalId: string }) {
           </details>
           {r.inconsistencias.length > 0 && <div className="aviso mb"><b>Inconsistências nos dados (viram perguntas):</b><ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{r.inconsistencias.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
           {r.faltando.length > 0 && <div className="aviso mb"><b>O que falta:</b><ul style={{ margin: "4px 0 0", paddingLeft: 18 }}>{r.faltando.map((x, i) => <li key={i}><b>{x.item}</b>: {x.para_que}</li>)}</ul></div>}
-          <div className="grade g2 mb" style={{ gap: 10 }}>
+          {semSugestao ? <div className="mb" style={{ background: "var(--soft)", borderRadius: 12, padding: 12 }}><b>Gargalo e alavanca: a escolher pela Camilla</b><p style={{ margin: "4px 0" }}>{r.gargalo.porque}</p></div> : <div className="grade g2 mb" style={{ gap: 10 }}>
             <div style={{ background: "var(--soft)", borderRadius: 12, padding: 12 }}><small className="mudo">Gargalo sugerido</small><br /><b>{r.gargalo.pilar}: {r.gargalo.tema}</b><p style={{ margin: "4px 0" }}>{r.gargalo.porque}</p><small><b>Alternativa:</b> {r.gargalo.alternativa}</small></div>
             <div style={{ background: "var(--soft)", borderRadius: 12, padding: 12 }}><small className="mudo">Alavanca rápida sugerida</small><br /><b>{r.alavanca.tipo}</b><p style={{ margin: "4px 0" }}>{r.alavanca.porque}</p></div>
-          </div>
+          </div>}
           <h3>A sua decisão</h3>
           <label className="ajuda" style={{ display: "block" }}>Gargalo (pilar e tema)<input type="text" value={e.gargalo} onChange={(x) => setEsc({ ...e, gargalo: x.target.value })} /></label>
-          <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
+          {!semSugestao && <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
             <button type="button" className="link-loja" onClick={() => setEsc({ ...e, gargalo: `${r.gargalo.pilar}: ${r.gargalo.tema}` })}>Usar o sugerido</button>
             <button type="button" className="link-loja" onClick={() => setEsc({ ...e, gargalo: r.gargalo.alternativa })}>Usar a alternativa</button>
-          </div>
+          </div>}
           <label className="ajuda" style={{ display: "block" }}>Alavanca rápida<select value={e.alavanca} onChange={(x) => setEsc({ ...e, alavanca: x.target.value })}><option>Base de clientes</option><option>Instagram</option></select></label>
           <label className="ajuda" style={{ display: "block" }}>Observação para o agente (opcional)<input type="text" value={e.obs} placeholder="Ex.: o foco é a política de prazo, não a cobrança" onChange={(x) => setEsc({ ...e, obs: x.target.value })} /></label>
           <button type="button" className="btn p peq" disabled={!e.gargalo.trim()} onClick={async () => { await salvar({ escolha: e }, "Escolha salva ✓ Agora o agente pode fazer as perguntas do gargalo."); setEsc(null); }}>{p?.escolha ? "Salvar a escolha" : "Escolher e seguir"}</button>

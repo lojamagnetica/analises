@@ -6,7 +6,8 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 
 export type TipoArquivo = "logo" | "fonte" | "manual" | "foto" | "outro";
 export type ArquivoMarca = { id: string; portal_id: string; tipo: TipoArquivo; nome: string; arquivo: string; tamanho: number | null; ordem: number; created_at: string };
-export type CorMarca = { nome: string; hex: string };
+/** Cor da paleta oficial do kit (a ÚNICA cor editável); papel = qual papel ela faz nas peças (lib/marca-paleta). */
+export type CorMarca = { nome: string; hex: string; papel?: "fundo" | "apoio" | "destaque" | "texto" | null };
 export type FonteMarca = { nome: string; uso: string };
 export type KitMarca = { portal_id: string; cores: CorMarca[]; fontes: FonteMarca[]; observacoes: string | null };
 
@@ -54,8 +55,9 @@ export async function subirArquivoMarca(portalId: string, tipo: TipoArquivo, arq
   const up = await sb().storage.from(BALDE).upload(caminho, arquivo, { upsert: false });
   if (up.error) throw new Error("Não deu para subir o arquivo. Confira a internet e tente de novo.");
   const nome = arquivo.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || arquivo.name;
-  const { error } = await sb().from("loja_marca_arquivos").insert({ portal_id: portalId, tipo, nome, arquivo: caminho, tamanho: arquivo.size, ordem });
-  if (error) { await sb().storage.from(BALDE).remove([caminho]); throw new Error(error.message); }
+  const { data, error } = await sb().from("loja_marca_arquivos").insert({ portal_id: portalId, tipo, nome, arquivo: caminho, tamanho: arquivo.size, ordem }).select("*").single();
+  if (error || !data) { await sb().storage.from(BALDE).remove([caminho]); throw new Error(error?.message ?? "O arquivo não entrou no kit."); }
+  return data as ArquivoMarca;
 }
 
 export async function renomearArquivoMarca(id: string, nome: string) {
@@ -80,6 +82,15 @@ export async function baixarArquivoMarca(a: ArquivoMarca) {
 export async function abrirArquivoMarca(a: ArquivoMarca) {
   const { data } = await sb().storage.from(BALDE).createSignedUrl(a.arquivo, 300);
   if (data?.signedUrl) window.open(data.signedUrl, "_blank", "noopener");
+}
+
+/** Salva a marca inteira de uma vez (editor único): a identidade do Montador (logo, perfil, letra e as cores dos papéis,
+ *  que saem da paleta) e o kit (paleta, fontes, observações). Confere a gravação: sem linha, é erro. */
+export async function salvarMarca(portalId: string, identidade: object, kit: Pick<KitMarca, "cores" | "fontes" | "observacoes">) {
+  const { data, error } = await sb().from("loja_marca_kit")
+    .upsert({ portal_id: portalId, identidade, cores: kit.cores, fontes: kit.fontes, observacoes: kit.observacoes, updated_at: new Date().toISOString() }, { onConflict: "portal_id" }).select("portal_id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
 }
 
 export async function salvarKitMarca(kit: KitMarca) {

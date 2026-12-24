@@ -259,10 +259,25 @@ export const POSICOES_LOGO = [
   { id: "", rotulo: "Como no modelo" }, { id: "sup-esq", rotulo: "↖ Em cima, à esquerda" }, { id: "sup-dir", rotulo: "↗ Em cima, à direita" },
   { id: "inf-esq", rotulo: "↙ Embaixo, à esquerda" }, { id: "inf-dir", rotulo: "↘ Embaixo, à direita" }, { id: "sem", rotulo: "Sem logo" },
 ] as const;
-/** Muda a logo de lugar (4 cantos fixos) ou tira do card, conforme v.__logo. */
+/** Logos e símbolos do kit da loja (editor único da marca): id → imagem (data URL). A escolha de qual vai em cada
+ *  peça (regra de 20/12) fica em v.__logo_id; sem escolha, vale a logo do modelo (a principal da loja). */
+const LOGOS_DA_MARCA = new Map<string, string>();
+export function registrarLogos(l: { id: string; src: string }[]) { for (const x of l) LOGOS_DA_MARCA.set(x.id, x.src); }
+function trocarImagemDaLogo(logos: HTMLElement[], v: Valores) {
+  const src = v.__logo_id ? LOGOS_DA_MARCA.get(v.__logo_id) : null;
+  for (const el of logos) {
+    if (el.tagName !== "IMG") continue;
+    const img = el as HTMLImageElement;
+    if (img.dataset.src0 === undefined) img.dataset.src0 = img.getAttribute("src") ?? "";
+    const alvo = src ?? img.dataset.src0;
+    if (img.getAttribute("src") !== alvo) img.setAttribute("src", alvo);
+  }
+}
+/** Muda a logo de lugar (4 cantos fixos) ou tira do card, conforme v.__logo; troca qual logo vai, conforme v.__logo_id. */
 function aplicarLogo(doc: Document, v: Valores) {
   const logos = logosDoCard(doc);
   if (!logos.length) return;
+  trocarImagemDaLogo(logos, v);
   const raiz = doc.body.firstElementChild as HTMLElement | null;
   const modo = v.__logo ?? "";
   // A principal é a maior. Se ela está num grupo só de logo (ex.: o OB com o nome ao lado, sem campos), o grupo vai junto.

@@ -9,7 +9,8 @@ import { lojaFechada, type EscalaMes } from "@/lib/escala";
 import { fimDoMes, problemasDoCaixa, type Caixa } from "@/lib/caixa";
 import { hoje } from "@/lib/formato";
 import { diasComArquivoDoCaixa } from "@/lib/rotina";
-import { buscarPlano, metaDoPlano } from "@/lib/plano-mes";
+import { buscarPlano, metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
+import { execucaoDasAcoes, janelaDaSemana, type Execucao, type ItemMes } from "@/lib/plano-mensal";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -126,26 +127,49 @@ export async function montarRascunho(alvo: { portal_id: string } | { todas: true
   return data as { ok?: boolean; agente?: boolean; lojas?: number };
 }
 
-/** Os números para a equipe ler antes de escrever: a semana e o mês no caixa, e a meta do mês. */
-export async function numerosDaLoja(portalId: string, semana = semanaDaLeitura()) {
+/** Os números para a equipe ler antes de escrever: a semana no caixa, o mês pela fonte única (venda_do_mes) e a meta do
+ *  Plano do mês. loja: a loja marcada (vazio = a empresa). Portal com mais de uma loja: vem também cada loja separada. */
+export async function numerosDaLoja(portalId: string, semana = semanaDaLeitura(), loja = ""): Promise<NumerosLeitura> {
   const mes = hoje().slice(0, 7);
   const passada = somaDias(semana, -7);
-  const [{ data: caixa }, plano] = await Promise.all([
-    sb().from("loja_caixa").select("dia, faturamento").eq("portal_id", portalId).gte("dia", [passada, `${mes}-01`].sort()[0]).lte("dia", fimDoMes(mes)),
+  const [{ data: caixa }, plano, { data: p }, informados] = await Promise.all([
+    sb().from("loja_caixa").select("dia, faturamento, loja").eq("portal_id", portalId).gte("dia", [passada, `${mes}-01`].sort()[0]).lte("dia", fimDoMes(mes)),
     buscarPlano(portalId, mes).catch(() => null),
+    sb().from("portais").select("lojas").eq("id", portalId).maybeSingle(),
+    // Sem caixa lançado: os números da semana que a loja mandou (declarado; não têm loja).
+    buscarNumerosSemana(portalId, passada),
   ]);
-  const linhas = (caixa ?? []) as { dia: string; faturamento: number }[];
-  const soma = (f: (d: string) => boolean) => linhas.filter((c) => f(c.dia)).reduce((s, c) => s + Number(c.faturamento), 0);
-  // Sem caixa lançado: os números da semana que a loja mandou.
-  const informados = await buscarNumerosSemana(portalId, passada);
-  return {
-    informados,
-    semanaPassada: soma((d) => d >= passada && d < semana) || Number(informados?.faturamento ?? 0),
-    noMes: soma((d) => d >= `${mes}-01`),
-    diasLancados: new Set(linhas.filter((c) => c.dia >= passada && c.dia < semana).map((c) => c.dia)).size,
-    meta: plano ? metaDoPlano(plano.dados) : null,
+  const linhas = (caixa ?? []) as { dia: string; faturamento: number; loja: string | null }[];
+  const daLoja = async (l: string) => {
+    const dela = linhas.filter((c) => !l || c.loja === l);
+    const soma = (f: (d: string) => boolean) => dela.filter((c) => f(c.dia)).reduce((s, c) => s + Number(c.faturamento), 0);
+    const venda = await vendaDoMes(portalId, mes, l).catch(() => null);
+    const semanaCaixa = soma((d) => d >= passada && d < semana);
+    return {
+      loja: l,
+      semanaPassada: semanaCaixa || (!l ? Number(informados?.faturamento ?? 0) : 0),
+      noMes: venda?.valor ?? 0, origem: venda && venda.origem !== "caixa" ? venda.fonte : null,
+      diasLancados: new Set(dela.filter((c) => c.dia >= passada && c.dia < semana).map((c) => c.dia)).size,
+      meta: plano ? metaDoPlano(plano.dados, l || undefined) : null,
+    };
   };
+  const lojas = ((p?.lojas ?? []) as string[]);
+  const principal = await daLoja(loja);
+  // As ações da semana do Plano do mês que valem para esta Leitura (semana passada e esta), com a execução dos posts.
+  const ate = somaDias(semana, 6);
+  const { data: itens } = await sb().from("plano_mensal_itens").select("id, mes, ordem, texto, prazo, status, loja").eq("portal_id", portalId).eq("origem", "semana")
+    .in("mes", [...new Set([passada.slice(0, 7), ate.slice(0, 7)])]);
+  // A semana da ação (janelaDaSemana) cruza a semana passada ou esta.
+  const acs = ((itens ?? []) as (ItemMes & { prazo: string })[]).filter((i) => (!loja || !i.loja || i.loja === loja) && (() => { const j = janelaDaSemana(i); return j.de <= ate && j.ate >= passada; })());
+  const ex = await execucaoDasAcoes(acs.map((i) => i.id)).catch(() => ({} as Record<string, Execucao>));
+  return { ...principal, informados: !loja && !linhas.some((c) => c.dia >= passada && c.dia < semana) ? informados : null,
+    porLoja: !loja && lojas.length > 1 ? await Promise.all(lojas.map(daLoja)) : [],
+    acoes: acs.map((i) => ({ texto: i.texto, prazo: i.prazo, feito: i.status === "feito", publicados: ex[i.id]?.publicados ?? 0, total: ex[i.id]?.total ?? 0 })) };
 }
+type NumerosDeUmaLoja = { loja: string; semanaPassada: number; noMes: number; origem: string | null; diasLancados: number; meta: number | null };
+export type NumerosLeitura = NumerosDeUmaLoja & { informados: NumerosSemana | null; porLoja: NumerosDeUmaLoja[];
+  /** Ações da semana do Plano do mês com a execução: publicado = feito (a mesma conta do Plano do mês). */
+  acoes: { texto: string; prazo: string; feito: boolean; publicados: number; total: number }[] };
 
 // ───── Números da semana (loja que não lança o caixa no Hub) ─────
 

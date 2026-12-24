@@ -10,19 +10,27 @@ import { ranking } from "@/lib/envios";
 const NUM = { fontVariantNumeric: "tabular-nums" } as const;
 
 /** Ranking de quem vendeu mais, em barras. Só quem vende entra (a lista vem do caixa, por vendedora). */
-export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false, portalId }: { lista: Pick<Caixa, "vendedoras">[]; titulo: string; minimo?: number; compacto?: boolean; portalId?: string }) {
+export function RankingVendedoras({ lista, titulo, minimo = 1, compacto = false, portalId }: { lista: (Pick<Caixa, "vendedoras"> & { faturamento?: number })[]; titulo: string; minimo?: number; compacto?: boolean; portalId?: string }) {
   const r = ranking(lista);
   if (r.length < minimo) return null;
   const max = r[0]?.faturamento || 1;
-  const total = r.reduce((t, v) => t + v.faturamento, 0) || 1;
+  const somaRanking = r.reduce((t, v) => t + v.faturamento, 0);
+  // O ranking é só de quem vende no time; a venda dos sócios (só dono) e o total da loja ficam escritos, para a soma bater.
+  const socios = lista.reduce((t, c) => t + (c.vendedoras ?? []).filter((v) => v.dono).reduce((s, v) => s + (v.faturamento || 0), 0), 0);
+  const totalMes = lista.every((c) => typeof c.faturamento === "number") ? lista.reduce((t, c) => t + (c.faturamento ?? 0), 0) : null;
   const medalha = ["1º", "2º", "3º"];
   const cores = ["var(--grad)", "var(--acento)", "var(--texto-apoio)"];
   return (
     <div className={compacto ? "card" : "card mt"} style={compacto ? { padding: 12, height: "100%", boxSizing: "border-box" } : undefined}>
       <div className="linha entre" style={{ gap: 8 }}>
         <b style={{ fontSize: compacto ? "var(--fs-apoio)" : undefined }}>{titulo}</b>
-        <small className="mudo" style={NUM}>{moeda(total)}</small>
+        <small className="mudo" style={NUM}>{moeda(somaRanking)}</small>
       </div>
+      {(socios > 0 || (totalMes != null && Math.abs(totalMes - somaRanking) >= 1)) && (
+        <small className="mudo" style={{ ...NUM, display: "block", marginTop: 4 }} data-ranking-socios>
+          {socios > 0 ? `Venda dos sócios (fora do ranking): ${moeda(socios)}` : "Fora do ranking: vendas sem vendedora do time"}{totalMes != null ? ` · Total do mês: ${moeda(totalMes)}` : ""}
+        </small>
+      )}
       <EmAtualizacao portalId={portalId} superficie="campeoes_ranking" style={{ marginTop: 6 }} />
       {r.map((v, i) => {
         const k = indicadores({ faturamento: v.faturamento, vendas: v.vendas, pecas: v.pecas, dias: 1 });

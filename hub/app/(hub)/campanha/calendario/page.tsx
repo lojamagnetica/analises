@@ -1,6 +1,6 @@
 "use client";
 
-// Calendário magnético (Vendas): um tipo de campanha por mês, a data, a ideia, a data forte (âncora) e o filtro da marca.
+// Calendário anual de Ações estratégicas (Vendas): um tipo de campanha por mês, a data, a ideia, a data forte (âncora) e o filtro da marca.
 // O resumo do ano mostra a mistura dos tipos e os pontos de atenção. De cada mês, "Planejar esta campanha" abre o Planejador.
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { hoje } from "@/lib/formato";
 import { buscarPlanejadas } from "@/lib/planejador";
+import { FOCO_DO_MES, cicloDe, modelosDoMes } from "@/lib/campanhas-modelo";
 import {
   DATAS_DO_MES, FILTRO, MESES_ANO, TIPOS_CAMPANHA, avisosDoAno, buscarCalendario, calendarioVazio, salvarCalendario,
   type Calendario, type Mes,
@@ -41,7 +42,7 @@ export default function CalendarioMagnetico() {
 
   return (
     <>
-      <Titulo titulo="Calendário magnético" sub="Escolha um tipo de campanha para cada mês, passe a ideia pelo filtro da sua marca e confira se o ano ficou equilibrado. Tudo fica salvo aqui no Hub." />
+      <Titulo titulo="Calendário anual de Ações estratégicas" sub="Escolha um tipo de campanha para cada mês, passe a ideia pelo filtro da sua marca e confira se o ano ficou equilibrado. Tudo fica salvo aqui no Hub." />
 
       <div className="linha entre mb" style={{ gap: 10, flexWrap: "wrap" }}>
         <div className="chips">
@@ -49,6 +50,9 @@ export default function CalendarioMagnetico() {
         </div>
         <span className="linha" style={{ gap: 10 }}>
           <small className="mudo" role="status">{status}</small>
+          {/* As datas comemorativas moram aqui (mapa final, G1): as artes prontas delas abrem no Montador de datas. */}
+          <Link className="btn s peq" href="/conteudo/avisos">Artes das datas comemorativas</Link>
+          <Link className="btn s peq" href="/campanha/planejar">Construir uma campanha</Link>
           <button type="button" className="btn s peq" onClick={async () => { if ((await confirmar(`Apagar tudo o que está no calendário de ${ano} e começar do zero?`))) mudar(calendarioVazio(ano)); }}>Recomeçar</button>
         </span>
       </div>
@@ -111,6 +115,18 @@ export default function CalendarioMagnetico() {
                     ))}
                   </div>
                 </fieldset>
+                {/* Campanhas-modelo do varejo com o ciclo de 15 dias; mês sem data forte: foco de coleção/giro. */}
+                {modelosDoMes(ano, i + 1).length ? modelosDoMes(ano, i + 1).map((mo) => {
+                  const c = cicloDe(mo, ano);
+                  const dd = (x: string) => `${x.slice(8)}/${x.slice(5, 7)}`;
+                  const jaPlanejada = (planejadas ?? []).some((x) => x.nome.toLowerCase() === mo.nome.toLowerCase() && x.inicio.slice(0, 4) === String(ano));
+                  return (
+                    <div key={mo.id} className="ajuda" style={{ margin: 0 }}>
+                      <b>{mo.nome}</b> · Despertar {dd(c.despertar.de)} → Aquecer {dd(c.aquecer.de)} → Contagem {dd(c.contagem.de)} → Dia D {dd(c.diaD)} → Pós-venda {dd(c.posVenda.de)}
+                      {!jaPlanejada && <div><Link href={`/campanha/planejar?modelo=${mo.id}&ano=${ano}`}>Montar no Planejador (ciclo de 15 dias)</Link></div>}
+                    </div>
+                  );
+                }) : FOCO_DO_MES[i + 1] ? <p className="ajuda" style={{ margin: 0 }}><b>Sem data forte:</b> {FOCO_DO_MES[i + 1]}</p> : null}
                 {plano
                   ? <Link className="btn s peq" href={`/campanha/planejar?id=${plano.id}`}>Ver o plano: {plano.nome}</Link>
                   : m.tipo && <Link className="btn s peq" href={`/campanha/planejar?nome=${encodeURIComponent(m.ideia)}&mes=${mesDe(i)}`}>Planejar esta campanha</Link>}

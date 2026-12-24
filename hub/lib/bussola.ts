@@ -55,7 +55,7 @@ export const FUNCOES: Padrao[] = [
   { id: "gravar", freq: "semanal", nome: "Gravar os vídeos", ajuda: "Tudo de uma vez, no dia e hora combinados.", dia: 5, hora: "14:00", minutos: 90, link: "/conteudo/semana" },
   { id: "fechamento", freq: "mensal", nome: "Fechar o mês e ver o resultado", ajuda: "Último dia do mês: números fechados, o que deu certo e o que não.", dia: 0, hora: "09:00", minutos: 60, link: "/gestao/resultado" },
   { id: "comprasmes", freq: "mensal", nome: "Plano de compras do mês", ajuda: "Com o estoque e o giro na mão, antes de comprar.", dia: 5, hora: "10:00", minutos: 60, link: "/gestao/compras" },
-  { id: "metanova", freq: "mensal", nome: "Planejar a meta e as ações do próximo mês", ajuda: "O PLANEJE AQUI do mês seguinte.", dia: 20, hora: "10:00", minutos: 90, link: "/planeje" },
+  { id: "metanova", freq: "mensal", nome: "Planejar a meta e as ações do próximo mês", ajuda: "O Plano do mês seguinte.", dia: 20, hora: "10:00", minutos: 90, link: "/planeje" },
   { id: "reuniaomes", freq: "mensal", nome: "Reunião do mês com o time", ajuda: "Resultado do mês, reconhecimento e a meta nova.", dia: 28, hora: "09:30", minutos: 60, link: "/pessoas/reuniao-mensal", soComTime: true },
 ];
 export const porFuncao = (id: string) => FUNCOES.find((f) => f.id === id);

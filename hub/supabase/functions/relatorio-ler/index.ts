@@ -12,6 +12,15 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
+import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { chamarComPiloto, reserva } from "../_shared/modelo.ts";
+import { linhasDoPdf } from "../_shared/pdf-texto.ts";
+import { estoquePosicaoDosProdutos, pareceProdutos } from "../_shared/pdf-estoque.ts";
+import { acharCabecalho, extrair, mapaServe, notaDaExtracao, type Coluna, type Extracao, type Mapa } from "../_shared/planilha-estoque.ts";
+// A loja da análise vai junto no registro de custo (regra 5).
+const relerLista = (...a: Parameters<typeof relerLista_>) => comLoja(String(a[1]).split("/")[0], () => relerLista_(...a));
+// A loja da análise vai junto no registro de custo (regra 5).
+const processar = (...a: Parameters<typeof processar_>) => comLoja(String(a[1]).split("/")[0], () => processar_(...a));
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -108,15 +117,83 @@ const instrucoes = (total: boolean) => total
 async function ler(blocos: unknown[], dica: string, total = false): Promise<Leitura> {
   if (!CHAVE) throw new Error("sem a chave do Claude");
   const client = new Anthropic({ apiKey: CHAVE });
-  const r = await client.messages.stream({
-    model: MODELO, max_tokens: 64000, thinking: { type: "adaptive" },
+  const r = await chamarComPiloto({ analise: "relatorio_ler", etapa: total ? "leitura total" : null, padrao: MODELO, chamar: (modelo) => client.messages.stream({
+    model: modelo, max_tokens: 64000, thinking: { type: "adaptive" },
     output_config: { effort: "medium", format: { type: "json_schema", schema: ESQUEMA } },
     system: instrucoes(total),
     messages: [{ role: "user", content: [...blocos, { type: "text", text: `Onde a loja subiu: ${dica}. Devolva só o JSON.` }] as never }],
-  } as never).finalMessage();
+  } as never).finalMessage() });
+  await registrarCusto({ analise: "relatorio_ler", etapa: total ? "leitura total" : null, modelo: r.model, uso: r.usage });
   const t = r.content.find((x) => x.type === "text");
   if (!t || t.type !== "text") throw new Error("o agente não devolveu a leitura");
   return JSON.parse(t.text) as Leitura;
+}
+
+// ───── Regra 1 (extração é código): planilha de estoque somada pelo script ─────
+// Vale nas lojas da chave hub_config "extracao_codigo" (piloto: a Camilla libera loja a loja; "todas": true libera a frota).
+async function extracaoLiberada(admin: SupabaseClient, portal: string) {
+  const { data } = await admin.from("hub_config").select("valor").eq("chave", "extracao_codigo").maybeSingle();
+  const v = (data?.valor ?? {}) as { todas?: boolean; portais?: string[] };
+  return v.todas === true || (v.portais ?? []).includes(portal);
+}
+
+const COLUNAS: Coluna[] = ["produto", "codigo", "quantidade", "custo", "custo_total", "venda", "venda_total", "categoria", "marca", "ultima_entrada"];
+
+/** Quando o script não reconhece os nomes das colunas: o modelo econômico vê só o cabeçalho e 12 linhas e diz qual é qual. */
+async function mapaPelaIa(aba: string, linhas: unknown[][]): Promise<{ cabecalho: number; mapa: Mapa } | null> {
+  if (!CHAVE) return null;
+  const amostra = linhas.slice(0, 25).map((r, i) => `${i}: ${(r ?? []).map((c, j) => `[${j}] ${String(c ?? "").slice(0, 40)}`).join(" | ")}`).join("\n").slice(0, 12000);
+  const client = new Anthropic({ apiKey: CHAVE });
+  const props = Object.fromEntries(COLUNAS.map((c) => [c, { type: "integer" }]));
+  const r = await client.messages.create({
+    model: "claude-haiku-5-5", max_tokens: 2000,
+    output_config: { format: { type: "json_schema", schema: { type: "object", additionalProperties: false, required: ["cabecalho", "colunas"], properties: { cabecalho: { type: "integer" }, colunas: { type: "object", additionalProperties: false, required: COLUNAS, properties: props } } } } },
+    system: "Você recebe o começo de uma planilha de estoque de loja de moda (número da linha e as células com o número da coluna entre colchetes). Diga em qual linha está o cabeçalho e o número da coluna de cada campo; -1 quando a planilha não tem aquele campo. custo/venda = preço unitário; custo_total/venda_total = valor total da linha. Não invente.",
+    messages: [{ role: "user", content: `Aba "${aba}":\n${amostra}\n\nResponda só com o JSON.` }],
+  } as never) as Anthropic.Message;
+  await registrarCusto({ analise: "relatorio_colunas", etapa: "qual coluna é qual", modelo: r.model, uso: r.usage });
+  const t = r.content.find((x) => x.type === "text");
+  if (!t || t.type !== "text") return null;
+  const j = JSON.parse(t.text) as { cabecalho: number; colunas: Record<Coluna, number> };
+  const mapa: Mapa = {};
+  for (const c of COLUNAS) if (Number.isInteger(j.colunas[c]) && j.colunas[c] >= 0) mapa[c] = j.colunas[c];
+  return mapaServe(mapa) ? { cabecalho: j.cabecalho, mapa } : null;
+}
+
+/** Soma a planilha inteira por código. Devolve null quando nem o script nem a IA acham as colunas (cai na leitura antiga). */
+async function estoqueDaPlanilha(admin: SupabaseClient, caminho: string): Promise<{ e: Extracao; ia: boolean } | null> {
+  const { data: b } = await admin.storage.from(BALDE).download(caminho);
+  if (!b) return null;
+  const wb = XLSX.read(new Uint8Array(await b.arrayBuffer()), { type: "array", cellDates: false });
+  const abas = wb.SheetNames.map((nome) => ({ nome, linhas: XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: "" }) as unknown[][] }));
+  let melhor: Extracao | null = null;
+  for (const a of abas) {
+    const c = acharCabecalho(a.linhas);
+    if (!c || !mapaServe(c.mapa)) continue;
+    const e = extrair(a.nome, a.linhas, c.cabecalho, c.mapa);
+    if (!melhor || e.linhas_produto > melhor.linhas_produto) melhor = e;
+  }
+  if (melhor && melhor.linhas_produto > 0) return { e: melhor, ia: false };
+  const maior = abas.sort((x, y) => y.linhas.length - x.linhas.length)[0];
+  if (!maior) return null;
+  const m = await mapaPelaIa(maior.nome, maior.linhas).catch(() => null);
+  if (!m) return null;
+  const e = extrair(maior.nome, maior.linhas, m.cabecalho, m.mapa);
+  return e.linhas_produto > 0 ? { e, ia: true } : null;
+}
+
+/** Estoque em PDF com texto, somado por código. Só para PDF pequeno (relatório grande chega em partes de 5 páginas). */
+async function estoqueDoPdf(admin: SupabaseClient, caminho: string): Promise<{ e: Extracao; ia: boolean } | null> {
+  const { data: b } = await admin.storage.from(BALDE).download(caminho);
+  if (!b || b.size > 3 * 1024 * 1024) return null;
+  const linhas = await linhasDoPdf(new Uint8Array(await b.arrayBuffer()), 40);
+  if (!pareceProdutos(linhas)) return null;
+  const e = estoquePosicaoDosProdutos(linhas, "PDF");
+  // A nota diz quantas páginas foram lidas de quantas o arquivo tem.
+  e.paginas_lidas = linhas.lidas; e.paginas_total = linhas.paginas;
+  // PDF maior que o lido não vira total: o código não serve, segue pelo caminho das partes.
+  if ((linhas.lidas ?? 0) < (linhas.paginas ?? 0)) return null;
+  return e.linhas_produto > 0 || e.total_da_planilha ? { e, ia: false } : null;
 }
 
 /** Onde o arquivo está diz a loja, o dia e o que a loja disse que é. */
@@ -128,7 +205,7 @@ function contexto(caminho: string) {
   const slot = g?.slot ?? diag ?? "";
   const dia = g && /^\d{4}-\d{2}-\d{2}$/.test(g.periodo) ? g.periodo : null;
   const mes = g && /^\d{4}-\d{2}$/.test(g.periodo) ? g.periodo : null;
-  const esperado: Tipo | null = /estoque/.test(slot) ? "estoque" : /crediario|receber/.test(slot) ? "crediario" : /mais_vendidos|lista_vendas|vendas_12m/.test(slot) ? "vendas_produtos" : /clientes|vendas_cliente/.test(slot) ? "clientes" : null;
+  const esperado: Tipo | null = /estoque/.test(slot) ? "estoque" : /crediario|receber/.test(slot) ? "crediario" : /mais_vendidos|lista_vendas|vendas_12m|vendas_24m|vendas_produto/.test(slot) ? "vendas_produtos" : /clientes|vendas_cliente/.test(slot) ? "clientes" : null;
   return { portal, loja: g?.loja ?? null, slot, dia, mes, esperado, caixa: slot.startsWith("caixa_") };
 }
 
@@ -198,7 +275,7 @@ async function atualizarCarteira(admin: SupabaseClient, portal: string, loja: st
   return n;
 }
 
-async function processar(admin: SupabaseClient, caminho: string, reler: boolean, dataRelatorio: string | null = null, daFila = false) {
+async function processar_(admin: SupabaseClient, caminho: string, reler: boolean, dataRelatorio: string | null = null, daFila = false) {
   const cx = contexto(caminho);
   if (!/^[0-9a-f-]{36}$/.test(cx.portal)) return { erro: "caminho fora do padrão" };
   const { data: lido } = await admin.from("loja_relatorios_lidos").select("arquivo, motivo").eq("arquivo", caminho).maybeSingle();
@@ -208,12 +285,20 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
   if (naFila && !daFila) return { na_fila: true };
   if (ja && !reler) return { ja_lido: true };
   const loja = await nomeDaLoja(admin, cx.portal, cx.loja);
-  const blocos = await blocosDoArquivo(admin, caminho);
+  // Regra 1: planilha de estoque é somada por código (o modelo não lê o arquivo). Parte de relatório cortado segue o caminho antigo.
+  const planilha = /\.(xlsx|xls|ods|csv)$/i.test(caminho) && !/_parte\d{2,}\.[a-z]+$/i.test(caminho) && !/__lista/.test(caminho);
+  const pdf = /\.pdf$/i.test(caminho) && !/__lista/.test(caminho);
+  const liberada = (planilha || pdf) && cx.esperado === "estoque" && await extracaoLiberada(admin, cx.portal);
+  const porCodigo = liberada
+    ? await (planilha ? estoqueDaPlanilha(admin, caminho) : estoqueDoPdf(admin, caminho)).catch((e) => { console.error("extração por código", caminho, (e as Error).message); return null; })
+    : null;
+  const blocos = porCodigo ? [] : await blocosDoArquivo(admin, caminho);
   // Leitura total do estoque só no portal que a Camilla autorizou (gasta mais créditos).
   const total = (await admin.from("portais").select("estoque_leitura_total").eq("id", cx.portal).maybeSingle()).data?.estoque_leitura_total === true;
   let l: Leitura;
-  if (typeof blocos === "string") l = { tipo: "outro", legivel: false, motivo: blocos, itens: [], estoque: { valor_custo: null, valor_venda: null, pecas: null, produtos: [] }, crediario: { a_receber: null, vencido_1_30: null, vencido_31_60: null, vencido_60: null, recebido_semana: null, atrasados: [] }, vendas: [] };
-  else l = await ler(blocos, `${cx.slot || "relatório"}${cx.dia ? `, caixa do dia ${cx.dia}` : cx.mes ? `, mês ${cx.mes}` : ""}${cx.esperado ? ` (a loja mandou como ${cx.esperado})` : ""}${/_parte\d{2}\.[a-z]+$/i.test(caminho) ? ". ATENÇÃO: este arquivo é só UMA PARTE de um relatório maior: some apenas as linhas desta parte e ignore qualquer total geral do relatório inteiro" : ""}`, total);
+  if (porCodigo) l = { tipo: "estoque", legivel: true, motivo: notaDaExtracao(porCodigo.e, porCodigo.ia), itens: [], estoque: { valor_custo: porCodigo.e.valor_custo, valor_venda: porCodigo.e.valor_venda, pecas: porCodigo.e.pecas, produtos: porCodigo.e.produtos }, crediario: { a_receber: null, vencido_1_30: null, vencido_31_60: null, vencido_60: null, recebido_semana: null, atrasados: [] }, vendas: [] };
+  else if (typeof blocos === "string") l = { tipo: "outro", legivel: false, motivo: blocos, itens: [], estoque: { valor_custo: null, valor_venda: null, pecas: null, produtos: [] }, crediario: { a_receber: null, vencido_1_30: null, vencido_31_60: null, vencido_60: null, recebido_semana: null, atrasados: [] }, vendas: [] };
+  else l = await ler(blocos, `${cx.slot || "relatório"}${cx.dia ? `, caixa do dia ${cx.dia}` : cx.mes ? `, mês ${cx.mes}` : ""}${cx.esperado ? ` (a loja mandou como ${cx.esperado})` : ""}${/_parte\d{2,}\.[a-z]+$/i.test(caminho) ? ". ATENÇÃO: este arquivo é só UMA PARTE de um relatório maior: some apenas as linhas desta parte e ignore qualquer total geral do relatório inteiro" : ""}`, total);
   // A data do relatório: a pasta da semana diz; fora dela, quem registra informa (nunca o dia em que foi lido).
   // Relatório da semana (estoque, crediário): vale o dia em que a loja subiu (o carimbo no nome do arquivo), não a
   // segunda-feira da pasta da semana. O caixa continua com o dia do caixa.
@@ -250,7 +335,7 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
       const venda = e.valor_venda ?? (e.produtos.some((p) => p.venda) ? soma((p) => (p.quantidade ?? 0) * (p.venda ?? 0)) : null);
       const pecas = e.pecas ?? (e.produtos.length ? soma((p) => p.quantidade) : null);
       // Relatório grande que entrou em partes (…_parteNN.ext): as partes somam numa foto só, a do arquivo inteiro.
-      const inteiro = caminho.replace(/_parte\d{2}\.[a-z]+$/i, "");
+      const inteiro = caminho.replace(/_parte\d{2,}\.[a-z]+$/i, "");
       let foto: { id: string } | null = null;
       // Leitura total da LISTA (partes de "<original>__lista"): só acrescenta as linhas à foto do original; os totais
       // continuam os do relatório inteiro (número conferido não muda).
@@ -259,20 +344,22 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
         const { data: orig } = await admin.from("loja_estoque_foto").select("id").eq("portal_id", cx.portal).like("arquivo", `${listaDe}.%`).order("criado_em", { ascending: false }).limit(1).maybeSingle();
         foto = orig ? { id: orig.id as string } : null;
       } else if (inteiro !== caminho) {
-        const { data: ja } = await admin.from("loja_estoque_foto").select("id, valor_custo, valor_venda, pecas, produtos").eq("arquivo", inteiro).maybeSingle();
-        const mais = (a: unknown, b: number | null) => (a == null && b == null ? null : Number(a ?? 0) + Number(b ?? 0));
-        if (ja) {
-          await admin.from("loja_estoque_foto").update({ valor_custo: mais(ja.valor_custo, custo), valor_venda: mais(ja.valor_venda, venda), pecas: mais(ja.pecas, pecas), produtos: Number(ja.produtos ?? 0) + e.produtos.length }).eq("id", ja.id);
-          foto = { id: ja.id as string };
-        } else {
-          foto = (await admin.from("loja_estoque_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: inteiro, produtos: e.produtos.length, valor_custo: custo, valor_venda: venda, pecas }).select("id").single()).data;
-        }
+        // Parte de relatório grande: soma no inteiro por uma função do banco que trava o inteiro enquanto soma
+        // (duas partes lidas ao mesmo tempo não perdem a soma uma da outra). O rodapé (última página) fica guardado.
+        const rodape = porCodigo?.e.total_da_planilha ?? null;
+        const { data: id, error: erroSoma } = await admin.rpc("estoque_parte_somar", {
+          p_portal: cx.portal, p_loja: loja, p_data: dataFoto, p_inteiro: inteiro, p_parte: caminho, p_custo: custo, p_venda: venda, p_pecas: pecas,
+          p_produtos: e.produtos.length, p_lido_por: porCodigo ? "codigo" : "modelo", p_rodape_custo: rodape?.custo ?? null, p_rodape_venda: rodape?.venda ?? null,
+        });
+        if (erroSoma) throw new Error(`soma da parte: ${erroSoma.message}`);
+        foto = id ? { id: id as string } : null;
       } else {
         await admin.from("loja_estoque_foto").delete().eq("arquivo", caminho);
-        foto = (await admin.from("loja_estoque_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, produtos: e.produtos.length, valor_custo: custo, valor_venda: venda, pecas }).select("id").single()).data;
+        foto = (await admin.from("loja_estoque_foto").insert({ portal_id: cx.portal, loja, data: dataFoto, arquivo: caminho, produtos: e.produtos.length, valor_custo: custo, valor_venda: venda, pecas, lido_por: porCodigo ? "codigo" : "modelo", ...(porCodigo?.e.total_da_planilha ? { total_relatorio_custo: porCodigo.e.total_da_planilha.custo, total_relatorio_venda: porCodigo.e.total_da_planilha.venda } : {}) }).select("id").single()).data;
       }
       if (foto) {
-        const rows = e.produtos.slice(0, MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto!.id, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null, marca: p.marca?.trim() || null, categoria: p.categoria?.trim() || null }));
+        // Lido por código: a lista inteira entra (é o que dá a análise completa); pelo modelo, até 600.
+        const rows = e.produtos.slice(0, porCodigo ? e.produtos.length : MAX_POSICAO).filter((p) => p.produto?.trim()).map((p) => ({ foto_id: foto!.id, parte: inteiro !== caminho ? caminho : null, portal_id: cx.portal, produto: p.produto.trim().slice(0, 200), codigo: p.codigo?.trim() || null, quantidade: p.quantidade, custo: p.custo, venda: p.venda, ultima_entrada: /^\d{4}-\d{2}-\d{2}$/.test(p.ultima_entrada) ? p.ultima_entrada : null, marca: p.marca?.trim() || null, categoria: p.categoria?.trim() || null }));
         for (let i = 0; i < rows.length; i += 500) await admin.from("loja_estoque_posicao").insert(rows.slice(i, i + 500));
         linhas = rows.length || 1;
         // Arquivo inteiro com a lista incompleta (o leitor não trouxe todas as linhas): pede a leitura total em partes.
@@ -307,7 +394,7 @@ async function processar(admin: SupabaseClient, caminho: string, reler: boolean,
 
 // Relê só a lista de produtos de uma foto de estoque (do jeito de sempre: até 600, os de maior valor parado),
 // sem mudar os totais conferidos do relatório nem o registro da leitura. Uma leitura por arquivo.
-async function relerLista(admin: SupabaseClient, caminho: string) {
+async function relerLista_(admin: SupabaseClient, caminho: string) {
   const { data: foto } = await admin.from("loja_estoque_foto").select("id, portal_id").eq("arquivo", caminho).maybeSingle();
   if (!foto) return { erro: "foto de estoque não encontrada" };
   const blocos = await blocosDoArquivo(admin, caminho);
@@ -334,6 +421,29 @@ Deno.serve(async (req) => {
     const b = await req.json().catch(() => ({}));
     const caminho = String(b?.caminho ?? "");
     if (!caminho) return json({ erro: "falta o caminho" }, 400);
+    // Conferência da extração por código sem gravar nada (aceite da regra 1): devolve os totais calculados e a nota.
+    // Ver o texto de um PDF como o script lê (sem modelo), para escrever o leitor do formato do sistema.
+    if (b?.pdf_linhas) {
+      const { data: arq } = await admin.storage.from(BALDE).download(caminho);
+      if (!arq) return json({ erro: "o arquivo não abriu" });
+      const ls = await linhasDoPdf(new Uint8Array(await arq.arrayBuffer()), Number(b?.paginas ?? 2));
+      return json({ linhas: ls.slice(0, 80).map((l) => `${l.pagina}| ${l.partes.join(" ¦ ")}`), fim: ls.slice(-25).map((l) => `${l.pagina}| ${l.partes.join(" ¦ ")}`) });
+    }
+    // Ver as primeiras linhas de cada aba (cabeçalho), sem modelo e sem gravar: para reconhecer coluna nova.
+    if (b?.ver_cabecalho) {
+      const { data: arq } = await admin.storage.from(BALDE).download(caminho);
+      if (!arq) return json({ erro: "o arquivo não abriu" });
+      const wb = XLSX.read(new Uint8Array(await arq.arrayBuffer()), { type: "array", cellDates: false });
+      const ate = Math.min(80, Number(b?.ate ?? 4));
+      return json(wb.SheetNames.map((nome) => { const ls = XLSX.utils.sheet_to_json(wb.Sheets[nome], { header: 1, raw: true, defval: "" }) as unknown[][];
+        return { nome, total: ls.length, linhas: ls.slice(0, ate), fim: b?.ate ? ls.slice(-12) : [] }; }));
+    }
+    if (b?.simular) {
+      const r = await comLoja(caminho.split("/")[0], () => (/\.pdf$/i.test(caminho) ? estoqueDoPdf(admin, caminho) : estoqueDaPlanilha(admin, caminho)));
+      if (!r) return json({ erro: "o script não achou as colunas de estoque nesta planilha" });
+      const { produtos, ...resumo } = r.e;
+      return json({ ...resumo, ia_no_mapa: r.ia, nota: notaDaExtracao(r.e, r.ia), maiores: b?.curto ? [] : produtos.slice(0, 5) });
+    }
     if (b?.so_lista) {
       if (doBanco && !b?.esperar) {
         // @ts-ignore: EdgeRuntime existe nas Edge Functions do Supabase

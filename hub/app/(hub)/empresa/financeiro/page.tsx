@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados } from "@/lib/hub";
 import { MESES_ABREV, hoje, moeda } from "@/lib/formato";
+import { PainelFinanceiro } from "@/components/PainelBlocos";
 import {
   CATEGORIAS_DESPESA, PAGADORES, buscarFinanceiro, excluirFixa, excluirLanc, lancarFixas, parcelaNoMes, resumo, salvarConfig,
   salvarFixa, salvarLanc, somaMes, type Config, type Fixa, type Lanc,
@@ -170,6 +171,8 @@ export default function Financeiro() {
   return (
     <>
       <Titulo titulo="Financeiro" sub="O que entrou, as despesas fixas e variáveis, o lucro do mês e a parte de cada sócia." />
+      {/* Vindos do Painel da empresa (fusão de 23/12/2026): vendas e lucro do mês, faturamento do ano e ativas por plano. */}
+      <PainelFinanceiro />
       <div className="chips mb">{ABAS.map((a) => <button key={a.id} type="button" className={`chip${aba === a.id ? " escolhido" : ""}`} onClick={() => setAba(a.id)}>{a.rotulo}</button>)}</div>
 
       {aba === "mes" && <>

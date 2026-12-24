@@ -31,7 +31,8 @@ const page = await browser.newPage();
 page.on("pageerror", (e) => console.log("erro na página:", e.message));
 await simular(page, { tabelas });
 await page.goto(`${BASE}/conteudo/montador/`);
-await page.getByRole("button", { name: "Usar no montador" }).waitFor();
+await page.locator("[data-secao=mes]").click({ timeout: 30000 });
+await page.getByRole("button", { name: "Abrir o carrossel" }).waitFor();
 await page.waitForTimeout(800);
 const imagem = () => page.locator('canvas[aria-label="Imagem montada"]').evaluate((c) => c.toDataURL());
 const tamanho = () => page.locator('canvas[aria-label="Imagem montada"]').evaluate((c) => `${c.width}x${c.height}`);
@@ -48,7 +49,7 @@ await page.getByRole("button", { name: "Separei pra você", exact: true }).click
 await page.waitForTimeout(250);
 ok(await tamanho() === "1080x1350", "volta para 1080x1350");
 
-await page.getByRole("button", { name: "Usar no montador" }).click();
+await page.getByRole("button", { name: "Abrir o carrossel" }).click();
 await page.waitForTimeout(300);
 ok(await page.locator("#montar canvas").count() === 7, "mostra a miniatura de cada slide");
 const dosSlides = new Set();

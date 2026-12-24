@@ -58,7 +58,7 @@ export function modeloPlanner(): Planner {
       b("mensal", 1, "Varejo", "Aniversariantes do mês: o convite", "Primeira semana do mês, para todas as aniversariantes", ["Lançar a missão Aniversariantes do mês para o time", "Cada vendedora manda o convite para as clientes da carteira dela (o presente vale o mês inteiro)", "No dia de cada uma: só o parabéns, sem falar do presente"]),
       b("mensal", 25, "Varejo", "Aniversariantes: lembrete e a lista do mês seguinte", "", ["Lembrete para quem ainda não usou o presente (faltam 5 dias para expirar)", "Puxar no sistema as aniversariantes do mês seguinte e dividir pela carteira de cada vendedora"]),
       b("mensal", 5, "Gestão", "Leitura dos indicadores por linha", "Venda, giro e margem: onde investir", ["Ver as linhas que mais vendem e as que pararam", "Decidir onde investir e o que liquidar"]),
-      b("mensal", 15, "Varejo", "Plano do mês seguinte", "Pelo calendário de oportunidades", ["Escolher a ação do mês", "Montar o plano no PLANEJE AQUI até o dia 20"]),
+      b("mensal", 15, "Varejo", "Plano do mês seguinte", "Pelo calendário de oportunidades", ["Escolher a ação do mês", "Montar o plano no Plano do mês até o dia 20"]),
       b("mensal", 0, "Gestão", "Fechamento do mês: varejo × atacado", "", ["Meta × realizado", "Margem e despesas do mês", "O que muda no mês seguinte"]),
     ],
   };
@@ -131,7 +131,7 @@ export function modeloMentoria(r: Record<string, unknown> | undefined, o: { solo
     b("s_parados", "semanal", sem("s_parados"), "Varejo", "Ação para as peças paradas", "", ["Separar as peças paradas há mais de 60 dias", "Levar primeiro para a carteira", "Vitrine, combo ou ação"]),
     ...(crediario ? [b("s_crediario", "semanal", sem("s_crediario"), "Gestão", "Crediário da semana: vendido, recebido e vencido", "", ["Quanto foi vendido no crediário", "Quanto foi recebido de parcelas", "Quem passou de 30 dias e a cobrança de cada uma"])] : []),
     // Todo mês
-    b("m_planejamento", "mensal", mes("m_planejamento", 15), "Gestão", "Estratégia do mês seguinte", "Até o dia 20, no PLANEJE AQUI", ["Meta: o mesmo mês do ano passado +20%", "Estoque: o que comprar e o que girar", "Datas, calendário e as ações do mês", "Enviar o plano para a Camilla"]),
+    b("m_planejamento", "mensal", mes("m_planejamento", 15), "Gestão", "Estratégia do mês seguinte", "Até o dia 20, no Plano do mês", ["Meta: o mesmo mês do ano passado +20%", "Estoque: o que comprar e o que girar", "Datas, calendário e as ações do mês", "Enviar o plano para a Camilla"]),
     b("m_analise", "mensal", mes("m_analise", 3), "Gestão", "Análise do mês que fechou", "O que foi bom, o que precisa melhorar e onde redobrar a atenção", ["Meta × realizado" + (time ? " da loja e de cada pessoa" : ""), "Marcas e produtos: o que vendeu e o que parou", "Revisar o plano: segue ou ajusta", "Os 3 combinados do mês"]),
     b("c_calendario", "mensal", mes("m_planejamento", 15), "Gestão", "Calendário de compras", "Junto com a estratégia do mês seguinte", ["Ver os pedidos de coleção já feitos e quando chegam", "Quanto ainda cabe no orçamento dos próximos meses", "Marcar as próximas feiras e coleções"]),
     b("m_relatorios", "mensal", mes("m_relatorios", 1), "Gestão", "Relatórios do sistema no Hub", "Vendas, estoque e clientes", ["Tirar os relatórios do mês que fechou", "Subir em Estoque e relatórios"]),

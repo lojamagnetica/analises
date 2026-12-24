@@ -16,6 +16,7 @@ import { dia, dataCurta, hoje, moeda } from "@/lib/formato";
 import { buscarAcoes } from "@/lib/acoes-mes";
 import { fimDoMes, mesValido } from "@/lib/caixa";
 import { quemVende } from "@/lib/pessoas";
+import { metasDasVendedoras, sugestaoDeMetas } from "@/lib/metas-vendedoras";
 import {
   CRESCIMENTO_PADRAO, RESULTADOS, canaisDoPlano, STATUS_PLANO, buscarPlano, completar, faltaNoPlano, metaDoPlano, nomeMes, prazoDoPlano, salvarPlano,
   diasDeLoja, metasDoTime, semanasDoMes, sugerirSemanas, vendaDoAnoPassado, type DadosPlano, type StatusPlano,
@@ -108,6 +109,16 @@ function Plano({ mes }: { mes: string }) {
     return () => clearTimeout(timer.current);
   }, [d, portal.id, mes, status, aprova]);
 
+  // Meta individual (aprovada em 23/12/2026): cada vendedora tem o valor gravado no plano. Ao montar o plano, o Hub
+  // sugere a meta da loja dividida UMA vez (só para quem ainda não tem valor); depois cada valor é só daquela pessoa.
+  // Plano aprovado não recebe sugestão sozinho (só com pedido da Camilla).
+  useEffect(() => {
+    if (!base || !d || status === "ok") return;
+    const sugestao = sugestaoDeMetas(d, base.time);
+    const faltam = Object.keys(sugestao).filter((id) => d.metas?.[id] == null);
+    if (faltam.length) setD({ ...d, metas: { ...Object.fromEntries(faltam.map((id) => [id, sugestao[id]])), ...(d.metas ?? {}) } });
+  }, [base, d, status]);
+
   if (!base || !d) return <Carregando />;
   const muda = (x: Partial<DadosPlano>) => setD({ ...d, ...x });
   const meta = metaDoPlano(d);
@@ -118,7 +129,8 @@ function Plano({ mes }: { mes: string }) {
   const diasNoMes = diasDeLoja(`${mes}-01`, fimDoMes(mes));
   // Só quem vende entra na divisão (quem já tem meta ajustada continua).
   const time = quemVende(base.time, Object.entries(d.metas ?? {}).filter(([, v]) => v > 0).map(([id]) => id));
-  const metas = metasDoTime(meta, time.map((p) => p.id), d.metas);
+  // A meta de cada vendedora é a mesma conta de todas as telas (metasDasVendedoras: a meta da loja dela no plano).
+  const metas = metasDasVendedoras(d, base.time);
   const prazo = prazoDoPlano(mes);
   const falta = faltaNoPlano(d);
   const st = STATUS_PLANO[status];
@@ -169,20 +181,19 @@ function Plano({ mes }: { mes: string }) {
           <div className="mt">
             <div className="linha entre">
               <b>Meta de cada vendedora</b>
-              {d.metas && Object.keys(d.metas).length > 0 && (
-                <button type="button" className="link-loja" onClick={() => muda({ metas: {} })}>Voltar a dividir por igual</button>
-              )}
+              <button type="button" className="link-loja" onClick={() => muda({ metas: { ...(d.metas ?? {}), ...sugestaoDeMetas(d, base.time) } })}>Refazer a sugestão (meta da loja dividida)</button>
             </div>
-            <p className="ajuda" style={{ marginTop: 2 }}>O Hub divide a meta da loja por igual. Mude o valor de quem precisar: o resto se divide entre as outras. Aqui aparece quem tem função de venda no cadastro da equipe.</p>
+            <p className="ajuda" style={{ marginTop: 2 }}>Cada vendedora tem a sua meta, gravada aqui. O Hub sugeriu a meta da loja dividida quando o plano foi montado; mudar o valor de uma não mexe nas outras, e todas as telas e o aplicativo dela mostram o valor gravado. Aqui aparece quem tem função de venda no cadastro da equipe.</p>
             <div className="grade g3" style={{ gap: "0 12px" }}>
               {time.map((p) => (
-                <CampoReais key={p.id} rotulo={`${p.nome.split(" ")[0]}${d.metas?.[p.id] != null ? " (ajustada)" : ""}`} valor={metas[p.id] ?? 0}
+                <CampoReais key={p.id} rotulo={p.nome.split(" ")[0]} valor={d.metas?.[p.id] ?? metas[p.id] ?? 0}
                   mudar={(v) => muda({ metas: { ...(d.metas ?? {}), [p.id]: v } })} />
               ))}
             </div>
-            {Object.values(metas).reduce((a, b) => a + b, 0) > meta + 1 && (
-              <div className="aviso mt">As metas das vendedoras somam {moeda(Object.values(metas).reduce((a, b) => a + b, 0))}, mais que a meta da loja ({moeda(meta)}).</div>
-            )}
+            {(() => {
+              const soma = time.reduce((t, p) => t + Number(d.metas?.[p.id] ?? 0), 0);
+              return Math.abs(soma - meta) > 1 ? <p className="ajuda mt">As metas das vendedoras somam {moeda(soma)}; a meta da loja é {moeda(meta)}. Vale o valor de cada uma, como está gravado.</p> : null;
+            })()}
           </div>
         )}
         {meta && !portal.sem_equipe && (

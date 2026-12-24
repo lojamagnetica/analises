@@ -2,6 +2,8 @@
 
 import { confirmar } from "@/components/Confirmar";
 import Link from "next/link";
+import { FOCOS } from "@/lib/missoes";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { useState } from "react";
 import { BASE } from "@/lib/config";
 import { Icone } from "@/components/Icone";
@@ -11,7 +13,7 @@ import { dia, hoje, moeda } from "@/lib/formato";
 import { listarEnvios, RELATORIOS_SEMANA, semanaAtual } from "@/lib/rotina";
 import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
 import {
-  buscarLeitura, buscarLeiturasAnteriores, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, responderPergunta, semanaDe, type Leitura, type Missao,
+  buscarLeitura, buscarLeiturasAnteriores, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, type NumerosLeitura, responderPergunta, semanaDe, type Leitura, type Missao,
 } from "@/lib/leitura";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -143,7 +145,7 @@ export function CaixaDaSemana() {
         {relSemana.map((r) => (
           <span key={r.chave} className={`selo ${tudo.slots.has(r.chave) ? "feito" : "espera"}`}>{tudo.slots.has(r.chave) ? "✓" : "falta"} {r.titulo}</span>
         ))}
-        {relFaltam.length > 0 && <Link className="btn s peq" href="/envios">Enviar os relatórios</Link>}
+        {relFaltam.length > 0 && <Link className="btn s peq" href="/gestao/semana">Enviar os relatórios</Link>}
       </div>
       <p className="ajuda" style={{ margin: "8px 0 0" }}>A Leitura da semana sai na segunda de manhã para as lojas que fecharam o caixa da semana 100% até sábado. Sem o caixa completo, ela não é feita naquela semana. Os relatórios (estoque, crediário, vendas por produto) deixam a Leitura mais completa: sem eles, ela sai dizendo o que não deu para ler.{portal.sem_equipe || soCaixa ? "" : " Quer passar isso para alguém da equipe, como o administrativo? Peça à Camilla um acesso só de envios."}</p>
     </div>
@@ -163,7 +165,7 @@ function AvisoSemLeitura({ l, extra }: { l: Leitura; extra?: React.ReactNode }) 
         </div>
       )}
       <div className="linha" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
-        <Link className="btn p peq" href="/envios">Ver os envios desta semana</Link>
+        <Link className="btn p peq" href="/gestao/semana">Ver a semana e o que falta mandar</Link>
         {extra}
       </div>
     </div>
@@ -206,15 +208,23 @@ function Perguntas({ l, recarregar, podeResponder }: { l: Leitura; recarregar: (
   );
 }
 
-/** A missão da semana do time, junto da Leitura (ela sai da análise). */
-function MissaoDaLeitura({ m }: { m: Missao }) {
+/** A missão da semana do time, junto da Leitura. Uma missão só (fonte única, 22/12/2026): a da Leitura é a SUGESTÃO;
+ *  depois que a gestora confirma na Missão da semana, aparece a missão confirmada (loja_missoes), não uma segunda. */
+function MissaoDaLeitura({ m, portalId, semana }: { m: Missao; portalId: string; semana: string }) {
+  const { dados: confirmada } = useDados(async () => {
+    const { data } = await supabaseBrowser().from("loja_missoes").select("foco, criterio, mensagem, meta, origem").eq("portal_id", portalId).eq("semana", semana).is("pessoa_id", null).limit(1);
+    return (data?.[0] as (Missao & { origem?: string }) | undefined) ?? null;
+  }, [portalId, semana]);
+  const x = confirmada ?? m;
+  const nome = FOCOS.find((f) => f.id === x.foco)?.nome ?? x.foco;
   return (
     <div className="card-borda mt" style={{ ["--c" as string]: "var(--orange)", padding: "12px 14px", borderRadius: 12 }}>
-      <small className="rotulo-pequeno">Missão da semana do time</small>
-      <p style={{ margin: "4px 0", fontWeight: 700 }}>{m.foco} · {m.meta} clientes por pessoa</p>
-      <p style={{ margin: "0 0 4px" }}><b>Quem chamar:</b> {m.criterio}</p>
-      <p className="mudo" style={{ margin: "0 0 8px", whiteSpace: "pre-wrap" }}>{m.mensagem}</p>
-      <Link className="btn s peq" href="/clientes/missoes">Abrir a Missão da semana</Link>
+      <small className="rotulo-pequeno">{confirmada ? "Missão da semana do time" : "Sugestão da Leitura para a missão do time"}</small>
+      <p style={{ margin: "4px 0", fontWeight: 700 }}>{nome} · {x.meta} clientes por pessoa</p>
+      <p style={{ margin: "0 0 4px" }}><b>Quem chamar:</b> {x.criterio}</p>
+      <p className="mudo" style={{ margin: "0 0 8px", whiteSpace: "pre-wrap" }}>{x.mensagem}</p>
+      {!confirmada && <p className="ajuda" style={{ margin: "0 0 8px" }}>A gestora confirma ou ajusta na Missão da semana, e ela passa para o time (ou uma por vendedora).</p>}
+      <Link className="btn s peq" href="/clientes/missoes">{confirmada ? "Abrir a Missão da semana" : "Confirmar na Missão da semana"}</Link>
     </div>
   );
 }
@@ -248,7 +258,7 @@ function Publicada({ l, recarregar, extra, anteriores = [] }: { l: Leitura; reca
                 <span>{a.t}</span>
               </label>
             ))}
-            {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} />}
+            {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} portalId={portal.id} semana={l.semana} />}
             <Perguntas l={l} recarregar={recarregar} podeResponder />
           </div>
           {l.texto && (
@@ -305,7 +315,7 @@ function Publicada({ l, recarregar, extra, anteriores = [] }: { l: Leitura; reca
           ))}
         </>
       )}
-      {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} />}
+      {missao && !portal.sem_equipe && <MissaoDaLeitura m={missao} portalId={portal.id} semana={l.semana} />}
       <Perguntas l={l} recarregar={recarregar} podeResponder={!equipe} />
       {erro && <div className="aviso mt">{erro}</div>}
       <div className="linha mt" style={{ gap: 12, flexWrap: "wrap", alignItems: "center" }}>
@@ -320,12 +330,13 @@ function Publicada({ l, recarregar, extra, anteriores = [] }: { l: Leitura; reca
 /** No Início: a leitura da semana. A equipe revisa o rascunho do Hub e publica aqui mesmo. */
 export function LeituraDaSemana() {
   const { portal, equipe, nome, aprova } = usePortal();
+  const [lojaNum] = useLojaFoco();
   const { dados, recarregar } = useDados(async () => ({
     ...(await buscarLeitura(portal.id, equipe)),
-    numeros: equipe ? await numerosDaLoja(portal.id).catch(() => null) : null,
+    numeros: equipe ? await numerosDaLoja(portal.id, undefined, lojaNum).catch(() => null) : null,
     // A loja vê as semanas anteriores recolhidas no Histórico, abaixo do que falta fazer.
     anteriores: equipe ? [] : await buscarLeiturasAnteriores(portal.id),
-  }), [portal.id, equipe]);
+  }), [portal.id, equipe, lojaNum]);
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState<string | null>(null);
   const [acoes, setAcoes] = useState<string[] | null>(null);
@@ -362,6 +373,7 @@ export function LeituraDaSemana() {
             <div className="kpi"><small>Meta do mês</small><b>{n.meta ? moeda(n.meta) : "—"}</b></div>
           </div>
         )}
+        {n && <NumerosPorLoja n={n} />}
         {n?.informados?.obs && <div className="aviso mb"><b>A loja contou:</b> {n.informados.obs}</div>}
         {r?.tipo === "aviso" && <div className="aviso mb"><b>Sem caixa completo: o AVISO entra no lugar da Leitura.</b> Faltou {(r.falta ?? []).join("; ")}. Se a loja mandou depois, use "Montar de novo".</div>}
         {r?.retida && <div className="aviso mb" role="alert" style={{ borderColor: "var(--red)" }}><b>Retida pela conferência (não chega à loja assim):</b><div style={{ whiteSpace: "pre-wrap" }}>{r.retida}</div></div>}
@@ -419,3 +431,36 @@ export function LeituraDaSemana() {
     </> : undefined} />
   );
 }
+
+/** A venda do mês pela fonte única (venda_do_mes) e, no portal com mais de uma loja, cada loja separada (a mesma conta
+ *  do Início, do Plano e do Mural). */
+export function NumerosPorLoja({ n }: { n: NumerosLeitura }) {
+  return (
+    <>
+      {n.origem && <p className="ajuda" style={{ marginTop: 0 }}>Sem caixa no mês. Venda do mês pela fonte: {n.origem}.</p>}
+      {n.porLoja.length > 0 && (
+        <table className="mb" style={{ width: "100%", fontSize: "var(--fs-apoio)" }}>
+          <thead><tr><th style={{ textAlign: "left" }}>Loja</th><th>Semana</th><th>No mês</th><th>Meta</th><th>%</th></tr></thead>
+          <tbody>
+            {n.porLoja.map((x) => (
+              <tr key={x.loja}><td>{exibirLoja(x.loja)}</td><td>{moeda(x.semanaPassada)}</td><td>{moeda(x.noMes)}{x.origem ? " *" : ""}</td><td>{x.meta ? moeda(x.meta) : "—"}</td><td>{x.meta ? `${Math.round((x.noMes / x.meta) * 100)}%` : "—"}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      {n.porLoja.some((x) => x.origem) && <p className="ajuda" style={{ marginTop: 0 }}>* sem caixa no mês: venda pelo relatório de vendas ou declarada pela loja.</p>}
+      {n.acoes.length > 0 && (
+        <div className="mb" data-acoes-plano>
+          <b style={{ fontSize: "var(--fs-texto-p)" }}>Ações da semana do Plano do mês</b>
+          {n.acoes.map((a) => (
+            <div key={a.texto + a.prazo} style={{ fontSize: "var(--fs-apoio)", marginTop: 4 }}>
+              <span className={`selo ${a.feito ? "feito" : "andamento"}`}>{a.feito ? "feito" : "em aberto"}</span> {a.texto}
+              {a.total > 0 ? <span className="mudo"> · {a.publicados} de {a.total} {a.total === 1 ? "post publicado" : "posts publicados"}</span> : <span className="mudo"> · nenhum post ligado</span>}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+

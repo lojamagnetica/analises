@@ -22,7 +22,7 @@ const comFotosDeTeste = (m: Modelo) => {
   return v;
 };
 
-export function PreviaModelo({ modelo, marca, largura = 320, fotosDeTeste = false }: { modelo: Modelo; marca: Identidade | null; largura?: number; fotosDeTeste?: boolean }) {
+export function PreviaModelo({ modelo, marca, largura = 320, fotosDeTeste = false, valores }: { modelo: Modelo; marca: Identidade | null; largura?: number; fotosDeTeste?: boolean; valores?: Record<string, string> }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const [erro, setErro] = useState("");
   const escala = largura / modelo.largura;
@@ -32,10 +32,11 @@ export function PreviaModelo({ modelo, marca, largura = 320, fotosDeTeste = fals
       if (!vivo || !frame.current) return;
       const vestido = vestirHtml(h, marca);
       guardarHtml(`previa:${modelo.id}`, vestido);
-      return montarNoFrame(frame.current, vestido, modelo, fotosDeTeste ? comFotosDeTeste(modelo) : valoresPadrao(modelo));
+      // Textos do carrossel (modelos_carrossel.textos) por cima dos do modelo, sem mudar a peça original.
+      return montarNoFrame(frame.current, vestido, modelo, { ...(fotosDeTeste ? comFotosDeTeste(modelo) : valoresPadrao(modelo)), ...(valores ?? {}) });
     }).catch((e) => setErro((e as Error).message));
     return () => { vivo = false; };
-  }, [modelo, marca, fotosDeTeste]);
+  }, [modelo, marca, fotosDeTeste, JSON.stringify(valores ?? {})]); // eslint-disable-line react-hooks/exhaustive-deps
   if (erro) return <div className="card mudo" style={{ width: largura }}>{erro}</div>;
   return (
     <div style={{ width: largura, height: modelo.altura * escala, overflow: "hidden", borderRadius: 14, boxShadow: "var(--sombra)", background: "var(--soft)" }}>

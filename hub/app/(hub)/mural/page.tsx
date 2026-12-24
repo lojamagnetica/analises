@@ -4,6 +4,7 @@
 // Cada folha tem Imprimir; cada texto tem Copiar. O texto de cada loja fica no banco.
 import { EmAtualizacao } from "@/components/EmAtualizacao";
 import { NumerosDoMural } from "@/components/NumerosDoMural";
+import { CombinadosDoMural } from "@/components/CombinadosDoMural";
 import { Icone as IconeLinha } from "@/components/Icone";
 import { confirmar } from "@/components/Confirmar";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -17,9 +18,11 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 import { semanaDe } from "@/lib/leitura";
 import { buscarCaixa, fimDoMes, nomeMes, somarMes, type Caixa } from "@/lib/caixa";
-import { buscarPlano, metaDoPlano, metasDoTime } from "@/lib/plano-mes";
+import { buscarPlano, metaDoPlano, metasDasPessoas, metasDoTime, vendaDoMes } from "@/lib/plano-mes";
 import { quemVende, type Pessoa } from "@/lib/pessoas";
-import { CORES_EVENTO, bolinha, buscarMural, completarMural, gradeDoMes, salvarMural, semanasDoMes, sortear, sugerirMensagem, type DadosMural } from "@/lib/mural";
+import { buscarKit } from "@/lib/kit";
+import { CORES_EVENTO, bolinha, muralComMarca, buscarMural, completarMural, gradeDoMes, salvarMural, semanasDoMes, sortear, sugerirMensagem, type DadosMural } from "@/lib/mural";
+import { metasDasVendedoras } from "@/lib/metas-vendedoras";
 
 const somaDias = (d: string, n: number) => { const x = new Date(`${d}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
@@ -50,7 +53,13 @@ export default function Mural() {
   const unico = lojas.length > 1;
   const chave = unico ? "" : loja;
   const { dados: base, recarregar } = useDados(() => buscarMural(portal.id, chave), [portal.id, chave]);
-  const [d, setD] = useState<DadosMural | null>(null);
+  // A marca da loja (kit): as cores e o símbolo das folhas saem dela.
+  const { dados: kit } = useDados(async () => {
+    const k = await buscarKit(portal.id).catch(() => null);
+    return { cores: (k?.identidade?.cores ?? null) as Partial<Record<"fundo" | "apoio" | "destaque" | "texto", string>> | null, logo: k?.identidade?.logo_img ?? null };
+  }, [portal.id]);
+  const [cru, setD] = useState<DadosMural | null>(null);
+  const d = cru && kit ? muralComMarca(cru, kit) : cru;
   const [editando, setEditando] = useState(false);
   const [msg, setMsg] = useState("");
   useEffect(() => { if (base) setD(base); }, [base]);
@@ -61,11 +70,13 @@ export default function Mural() {
   async function guardar(novo: DadosMural) {
     // Login de vendedora: o mural é só para ver e imprimir.
     if (vendedora) return;
+    // As cores e o símbolo da tela vêm do kit: os campos próprios do mural ficam como estavam (nada se apaga).
+    if (cru) novo = { ...novo, cores: cru.cores, simbolo: cru.simbolo, simbolo2: cru.simbolo2 };
     setD(novo);
     try { await salvarMural(portal.id, chave, novo, gravado.current ?? undefined); gravado.current = novo; setMsg("Salvo ✓"); } catch (e) { setMsg(`Não salvou: ${(e as Error).message}`); }
     setTimeout(() => setMsg(""), 2000);
   }
-  if (!d) return <Carregando />;
+  if (!d || !kit) return <Carregando />;
   const c = d.cores;
   const vazio = !d.missao && !d.visao && !d.valores.length;
 
@@ -76,6 +87,7 @@ export default function Mural() {
       <EmAtualizacao portalId={portal.id} superficie="mural" style={{ marginBottom: 10 }} />
       {unico && !lojaMarcada && <p className="mudo mb" style={{ marginTop: 0 }}>Um mural só para as {lojas.length} lojas: as metas trazem as vendedoras de todas.</p>}
       <NumerosDoMural portalId={portal.id} loja={unico && !lojaMarcada ? "" : loja} />
+      <CombinadosDoMural portalId={portal.id} pode={!vendedora} />
       <div className="secao">Recados e folhas da loja <small className="mudo" style={{ textTransform: "none", letterSpacing: 0 }}>· escritos por vocês</small></div>
       <div className={vendedora ? "mu-so-ler" : ""}>
       <div className="linha entre mb mu-edita">
@@ -243,13 +255,15 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
   const nSemana = Math.max(1, semanasDoMes(mes).indexOf(semana) + 1);
   const { dados } = useDados(async () => {
     const meses = [...new Set([mes, somaDias(semana, 6).slice(0, 7)])];
-    const [plano, caixas, time] = await Promise.all([
+    const [plano, caixas, time, venda] = await Promise.all([
       buscarPlano(portalId, mes),
       Promise.all(meses.map((m) => buscarCaixa(portalId, m))).then((r) => r.flat()),
       supabaseBrowser().from("loja_equipe").select("id, portal_id, nome, funcao, entrada, ativo, loja, respostas, perfil, respondido_por, perfil_em, motor").eq("portal_id", portalId).eq("ativo", true).then((r) => (r.data ?? []) as unknown as Pessoa[]),
+      // Venda do mês da fonte única (venda_do_mes): sem caixa no mês, o relatório de vendas ou o declarado.
+      vendaDoMes(portalId, mes, varias && soDaLoja ? loja : "").catch(() => null),
     ]);
-    return { plano, caixas, time };
-  }, [portalId, semana]);
+    return { plano, caixas, time, venda };
+  }, [portalId, semana, loja, varias, soDaLoja]);
   const linhas = useMemo(() => {
     if (!dados) return [];
     const todas = varias && !soDaLoja; // lojas juntas: mural único (as vendedoras de todas na mesma folha); loja marcada: só a dela
@@ -257,9 +271,8 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
     const dp = dados.plano?.dados ?? {};
     // A meta de cada pessoa vem da meta da loja dela (com todas as lojas na folha, cada uma na sua).
     const lojaDe = (p: Pessoa) => (varias ? (p.loja || loja) : "");
-    const metaDe = (l: string) => (varias ? (dp.canais?.find((x) => x.canal === l)?.faixas[0]?.valor || null) : metaDoPlano(dp));
-    const metas: Record<string, number> = {};
-    for (const l of [...new Set(time.map(lojaDe))]) Object.assign(metas, metasDoTime(metaDe(l), time.filter((p) => lojaDe(p) === l).map((p) => p.id), dp.metas));
+    // A meta de cada pessoa é a do Plano do mês (metasDasPessoas, a mesma regra do Caixa e da Reunião mensal).
+    const metas: Record<string, number> = metasDasVendedoras(dp, dados.time);
     const dias = Number(fimDoMes(mes).slice(8));
     const fim = somaDias(semana, 6);
     const doDia = dados.caixas.filter((x: Caixa) => (!varias || todas || x.loja === loja) && x.dia >= semana && x.dia <= fim);
@@ -275,16 +288,17 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
       for (const x of antes) for (const v of x.vendedoras ?? []) if (v.pessoa_id === p.id) antesFat += Number(v.faturamento);
       const pa = vendas ? pecas / vendas : null, tkm = vendas ? fat / vendas : null;
       const calculada = auto(metas[p.id] ?? null, antesFat);
-      const doCaixa = d.metas_semana?.[semana]?.[p.id];
-      const semanal = doCaixa ?? calculada;
-      return { id: p.id, nome: p.nome.split(" ")[0], loja: todas ? lojaDe(p) : "", pa, tkm, fat, semanal, calculada, mensal: metas[p.id] ?? null, b: bolinha(pa, tkm, d.pa, d.tkm) };
+      // A calculada é o padrão; o valor que a gestora escreveu vale mais e aparece como "ajustada pela gestora".
+      const ajuste = d.metas_semana?.[semana]?.[p.id];
+      const semanal = ajuste ?? calculada;
+      return { id: p.id, nome: p.nome.split(" ")[0], loja: todas ? lojaDe(p) : "", pa, tkm, fat, semanal, calculada, ajustada: ajuste != null, mensal: metas[p.id] ?? null, b: bolinha(pa, tkm, d.pa, d.tkm) };
     };
     // Quem tem meta pessoal 0 no plano (ex.: a dona que também vende) não aparece sozinha: as vendas dela entram na linha "Loja".
     const semMeta = new Set(time.filter((p) => dp.metas?.[p.id] === 0).map((p) => p.id));
     if (!semMeta.size || varias) return time.map(calcular);
     const visiveis = time.filter((p) => !semMeta.has(p.id)).map(calcular);
     // A linha "Loja" é o que sobra da loja sem as vendedoras que têm meta pessoal: meta da loja menos a delas, e as vendas das demais (dona, apoio e vendas sem nome).
-    const metaLojaMes = metaDoPlano(dp);
+    const metaLojaMes = metaDoPlano(dp, varias && !todas ? loja : undefined);
     const comMeta = new Set(visiveis.map((v) => v.id));
     const metaL = metaLojaMes ? Math.max(0, metaLojaMes - visiveis.reduce((t, v) => t + (v.mensal ?? 0), 0)) : null;
     let fatL = 0, vendasL = 0, pecasL = 0, antesL = 0;
@@ -292,13 +306,16 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
     for (const x of antes) for (const v of x.vendedoras ?? []) if (!v.pessoa_id || !comMeta.has(v.pessoa_id)) antesL += Number(v.faturamento);
     const paL = vendasL ? pecasL / vendasL : null, tkmL = vendasL ? fatL / vendasL : null;
     const calcL = auto(metaL, antesL);
-    const linhaLoja = { id: "loja", nome: "Loja", loja: "", pa: paL, tkm: tkmL, fat: fatL, semanal: d.metas_semana?.[semana]?.loja ?? calcL, calculada: calcL, mensal: metaL, b: bolinha(paL, tkmL, d.pa, d.tkm) };
+    const linhaLoja = { id: "loja", nome: "Loja", loja: "", pa: paL, tkm: tkmL, fat: fatL, semanal: d.metas_semana?.[semana]?.loja ?? calcL, calculada: calcL, ajustada: d.metas_semana?.[semana]?.loja != null, mensal: metaL, b: bolinha(paL, tkmL, d.pa, d.tkm) };
     return [linhaLoja, ...visiveis];
   }, [dados, loja, varias, soDaLoja, semana, mes, nSemana, d.pa, d.tkm, d.metas_todas, d.metas_semana]);
   if (!dados) return <Carregando />;
   // Meta geral da loja no mês (do Planeje) e o que já vendeu no mês, pelo caixa.
-  const metaLoja = metaDoPlano(dados.plano?.dados ?? {});
-  const vendidoMes = dados.caixas.filter((x: Caixa) => x.dia.startsWith(mes)).reduce((t: number, x: Caixa) => t + (Number(x.faturamento) || 0), 0);
+  // Trava de loja: com uma loja marcada, a meta e o vendido do cabeçalho são só dela.
+  const soUma = varias && soDaLoja && !!loja;
+  const metaLoja = metaDoPlano(dados.plano?.dados ?? {}, soUma ? loja : undefined);
+  const doCaixaMes = dados.caixas.filter((x: Caixa) => x.dia.startsWith(mes) && (!soUma || x.loja === loja)).reduce((t: number, x: Caixa) => t + (Number(x.faturamento) || 0), 0);
+  const vendidoMes = doCaixaMes > 0 ? doCaixaMes : dados.venda && dados.venda.origem !== "caixa" ? dados.venda.valor : 0;
   const vazias = Math.max(0, 6 - linhas.length);
   // Altura de cada linha em mm: 14 até 7 linhas; mais que isso, o mínimo que ainda comporta a bolinha de 12 mm.
   const totalLinhas = linhas.length + vazias;
@@ -322,7 +339,7 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
       {linhas.length > 0 && (
         <div className="card mb mu-edita">
           <b style={{ fontSize: 14 }}>Meta desta semana (semana {nSemana}), por vendedora</b> <EmAtualizacao portalId={portalId} superficie="metas_vendedoras" />
-          <p className="ajuda" style={{ margin: "4px 0 8px" }}>O Hub já calcula a meta de cada semana: o que falta da meta do mês dividido pelas semanas que restam, olhando o que a loja já vendeu. Se quiser outro valor, escreva aqui e imprima: o que você escrever vale mais.</p>
+          <p className="ajuda" style={{ margin: "4px 0 8px" }}>A meta de cada semana é a calculada pelo Hub: o que falta da meta do mês dividido pelas semanas que restam, olhando o que a loja já vendeu. Se precisar de outro valor, escreva aqui: ele vale para esta semana e aparece marcado "ajustada pela gestora". Apague o número para voltar à calculada.</p>
           <div className="linha" style={{ gap: 12, flexWrap: "wrap" }}>
             {linhas.map((l) => (
               <label key={`${semana}-${l.id}`} className="ajuda" style={{ display: "block" }}>{l.nome}{l.loja ? ` · ${l.loja}` : ""}
@@ -335,6 +352,7 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
                     if (Object.keys(dessa).length) atual[semana] = dessa; else delete atual[semana];
                     if (JSON.stringify(atual) !== JSON.stringify(d.metas_semana ?? {})) guardar({ ...d, metas_semana: atual });
                   }} />
+                {l.ajustada && <small style={{ display: "block", color: "var(--acento)" }}>ajustada pela gestora{l.calculada ? ` · calculada ${brl(l.calculada)}` : ""}</small>}
               </label>
             ))}
           </div>
@@ -350,7 +368,7 @@ function Metas({ portalId, loja, varias, soDaLoja = false, d, guardar }: { porta
               <thead><tr><th>VENDEDORA</th><th>P.A. <i>(Meta: {fmt1(d.pa)})</i></th><th>TKM <i>(Meta: {brl(d.tkm)})</i></th><th>META DO MÊS</th><th>META DA SEMANA {nSemana}</th><th>REALIZADO NA SEMANA</th><th style={{ fontSize: "2.2mm" }}>BOLINHA</th></tr></thead>
               <tbody>
                 {linhas.map((l) => (
-                  <tr key={l.id}><td>{l.nome}{l.loja && <small style={{ display: "block", fontWeight: 400, opacity: .7, fontSize: "2.6mm" }}>{l.loja}</small>}</td><td>{l.pa != null ? fmt1(l.pa) : ""}</td><td>{l.tkm != null ? brl(l.tkm) : ""}</td><td>{l.mensal ? brl(l.mensal) : ""}</td><td>{l.semanal ? brl(l.semanal) : ""}</td><td>{l.fat > 0 ? brl(l.fat) : ""}</td>
+                  <tr key={l.id}><td>{l.nome}{l.loja && <small style={{ display: "block", fontWeight: 400, opacity: .7, fontSize: "2.6mm" }}>{l.loja}</small>}</td><td>{l.pa != null ? fmt1(l.pa) : ""}</td><td>{l.tkm != null ? brl(l.tkm) : ""}</td><td>{l.mensal ? brl(l.mensal) : ""}</td><td>{l.semanal ? brl(l.semanal) : ""}{l.ajustada && l.semanal ? <small style={{ display: "block", fontWeight: 400, opacity: .7, fontSize: "2.4mm" }}>ajustada pela gestora</small> : null}</td><td>{l.fat > 0 ? brl(l.fat) : ""}</td>
                     <td><span className="mu-b12" style={l.b ? { background: COR_BOLA[l.b], borderColor: COR_BOLA[l.b] } : undefined} /></td></tr>
                 ))}
                 {Array.from({ length: vazias }, (_, i) => <tr key={`v${i}`}><td /><td /><td /><td /><td /><td /><td><span className="mu-b12" /></td></tr>)}

@@ -32,11 +32,12 @@ async function abrir(modelo, viewport) {
   await page.addInitScript(() => { window.__avisos = []; new MutationObserver(() => { const c = document.querySelector(".confirmar-caixa"); if (c) window.__avisos.push(c.textContent); }).observe(document, { childList: true, subtree: true }); });
   await aceitarNaTela(page);
   const l = lojaBase();
-  await simular(page, { tabelas: { ...l.tabelas, ...conteudoLiberado(l.portal), modelos_mes: [], loja_fotos_peca: [], modelos_design: modelos,
+  const banco = await simular(page, { tabelas: { ...l.tabelas, ...conteudoLiberado(l.portal), modelos_mes: [], modelos_carrossel: [], loja_posts: [], plano_mensal_itens: [], loja_fotos_peca: [], modelos_design: modelos,
     loja_montadores: [], loja_marca_kit: [{ portal_id: l.portal, cores: [], fontes: [], identidade: { cores: { fundo: "#F3F1EC", apoio: "#E8DCCB", destaque: "#A8743F", texto: "#2B2422" }, letra_apoio: "montserrat" } }] } });
   // O tratamento desligado (sem a chave): o carrossel funciona do mesmo jeito com foto de fundo liso.
   await page.route(`${URL_SUPABASE}/functions/v1/foto-manequim`, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: '{"ligado":false}' }));
   await page.goto(`${BASE}/conteudo/montador/`);
+  await page.locator("[data-secao=looks]").click({ timeout: 20000 });
   await page.getByRole("button", { name: `Abrir o modelo ${modelo}`, exact: true }).click();
   const area = page.locator("#biblioteca-editor");
   await area.getByText("+ Próximo slide").waitFor();
@@ -46,7 +47,7 @@ async function abrir(modelo, viewport) {
   };
   const quadro = () => area.frameLocator("iframe").first();
   const fundoDe = (campo) => quadro().locator(`[data-campo="${campo}"]`).evaluate((e) => e.style.backgroundImage.slice(0, 26));
-  return { ctx, page, area, por, quadro, fundoDe };
+  return { ctx, page, banco, area, por, quadro, fundoDe };
 }
 const alfaEm = (page, b64, x, y) => page.evaluate(async ([s, i, j]) => { const im = new Image(); im.src = s; await im.decode(); const c = document.createElement("canvas"); c.width = im.width; c.height = im.height; const t = c.getContext("2d"); t.drawImage(im, 0, 0); return [...t.getImageData(i * (c.width - 1), j * (c.height - 1), 1, 1).data]; }, [b64, x, y]);
 
@@ -84,8 +85,16 @@ const alfaEm = (page, b64, x, y) => page.evaluate(async ([s, i, j]) => { const i
   ok(vazio.slice(0, 3).join() === "243,241,236", `o lugar vazio não sai na imagem (${vazio})`);
   const traco = await alfaEm(t.page, um, 900 / 1079, 723 / 1349);
   ok(traco.slice(0, 3).join() === "243,241,236", "o nome e o traço do lugar vazio também saem");
+  await t.area.locator("input[type=date]").fill(new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date(Date.now() + 86400000)));
+  await t.area.getByRole("button", { name: "Salvar o carrossel com data" }).click();
+  await t.area.getByText(/já está no Conteúdo da semana/).waitFor({ timeout: 30000 });
+  const posts = t.banco.tabelas.loja_posts, p = posts[0];
+  ok(posts.length === 1 && p.formato === "Carrossel" && p.status === "Programado" && p.imagens.length === 2, "com data, os 2 slides entram juntos num post Programado");
+  ok(p.imagens.every((i) => !i.valores && !i.modelo_id), "as peças soltas não pesam na linha do post");
   await t.area.getByRole("button", { name: "Tirar este slide" }).click(); await t.page.waitForTimeout(400);
   ok(await t.area.getByRole("tab").count() === 1, "tirar um slide");
+  await t.page.locator("[data-secao=unica]").click(); await t.page.waitForTimeout(500);
+  ok(!/linha guia/.test(await t.page.locator("[data-indice-montador]").innerText()), "os looks ficam fora da Imagem única");
   await t.ctx.close();
 }
 {

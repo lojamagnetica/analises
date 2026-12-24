@@ -13,6 +13,7 @@ import { antesFeitos, buscarCampanha, buscarCampanhaAtiva, buscarCampanhas, urlM
 
 import { Icone } from "@/components/Icone";
 import { exibirLoja } from "@/lib/nome-loja";
+import { campanhaAtivada, statusCampanha } from "@/lib/acoes-mes";
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "antes", rotulo: "1 · Antes" },
   { id: "semanas", rotulo: "2 · Semanas" },
@@ -20,12 +21,12 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 ];
 
 export default function SuaCampanha() {
-  const { portal, equipe } = usePortal();
+  const { portal, equipe, comoLoja } = usePortal();
   // Portal com mais de uma loja: cada loja tem a sua campanha (com "as lojas juntas", abre a primeira).
   const [lojaFoco] = useLojaFoco(true);
   // Área Campanhas: /campanha?id=… abre uma campanha da lista (a de agora, as próximas e as que já aconteceram).
   const [idPedido] = useState(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("id")));
-  const { dados } = useDados(() => (idPedido ? buscarCampanha(idPedido) : buscarCampanhaAtiva(portal.id, undefined, lojaFoco)), [portal.id, lojaFoco, idPedido]);
+  const { dados } = useDados(() => (idPedido ? buscarCampanha(idPedido) : buscarCampanhaAtiva(portal.id, undefined, lojaFoco, equipe && !comoLoja)), [portal.id, lojaFoco, idPedido]);
   // Ao voltar de um post (botão Fazer), reabre a mesma aba e a mesma semana, no mesmo ponto da página.
   const [volta] = useState<{ aba: Aba; semana: number; y: number } | null>(() => {
     try { const v = sessionStorage.getItem("campanha-volta"); sessionStorage.removeItem("campanha-volta"); return v ? JSON.parse(v) : null; } catch { return null; }
@@ -68,7 +69,7 @@ export default function SuaCampanha() {
   return (
     <>
       <Titulo titulo={`Sua campanha · ${c.nome}${c.loja ? ` · ${exibirLoja(c.loja)}` : ""}`} aba="Sua campanha" voltar={voltar}
-        sub={<>{dataCurta(c.inicio).slice(0, 5)} a {dataCurta(c.fim).slice(0, 5)}{s.atual ? ` · semana ${s.atual} de ${s.total}` : " · semana de preparo"}{c.aprovada_em ? ` · aprovada pela Camilla em ${dataCurta(c.aprovada_em).slice(0, 5)}` : ""}</>} />
+        sub={<>{dataCurta(c.inicio).slice(0, 5)} a {dataCurta(c.fim).slice(0, 5)}{s.atual ? ` · semana ${s.atual} de ${s.total}` : " · semana de preparo"}{c.aprovada_em ? ` · liberada em ${dataCurta(c.aprovada_em).slice(0, 5)}` : ""} {(() => { const st = statusCampanha(c, campanhaAtivada(c)); return <span className={`selo ${st.classe}`} data-status-campanha>{st.texto}</span>; })()}</>} />
       {equipe && c.status === "rascunho" && <div className="aviso mb">Rascunho: a loja ainda não vê esta campanha.</div>}
       {erro && <div className="aviso mb">{erro}</div>}
 

@@ -40,11 +40,14 @@ export async function aprovarGravada(g: Gravada, o: { por: string; liberarResumo
   // A decisão vai primeiro: o banco só aceita a aprovação da Camilla, e o aviso para a Claudia sai com os itens finais.
   await ok(sb().from("reunioes_gravadas").update({ status: "aprovada", para_claudia: cs, decidido_em: new Date().toISOString(), decidido_por: o.por }).eq("id", g.id));
   const comb = interna ? [] : g.combinados.filter((c) => c.texto.trim());
+  // A reunião da agenda desta gravação (até 2 dias antes ou depois): os combinados ficam ligados a ela (Reuniões mostra).
+  const de0 = g.data ? somarDias(g.data, -2) : somarDias(hoje(), -2), ate0 = g.data ? somarDias(g.data, 2) : hoje();
+  const daAgenda = interna ? null : ((await sb().from("reunioes").select("id, data").eq("portal_id", g.portal_id as string).gte("data", `${de0}T00:00:00-03:00`).lte("data", `${ate0}T23:59:59-03:00`).order("data")).data ?? [])[0] as { id: string } | undefined;
   if (comb.length) {
     // Regra de origem: dono executável e "impacta" respondido (os da loja). A Camilla só com a exceção marcada.
     const falta = comb.map((c) => faltaNoCombinado(c)).find(Boolean);
     if (falta) throw new Error(`${falta} em todos os combinados antes de aprovar.`);
-    await ok(sb().from("loja_combinados").insert(comb.map((c) => ({ portal_id: g.portal_id, texto: c.texto.trim(), quem: c.quem, prazo: c.prazo || null, impacta: c.quem === "loja" ? c.impacta ?? null : null, excecao_camilla: c.quem === "camilla" && !!c.excecao_camilla, origem: "reuniao", criado_por: o.por }))));
+    await ok(sb().from("loja_combinados").insert(comb.map((c) => ({ portal_id: g.portal_id, texto: c.texto.trim(), quem: c.quem, prazo: c.prazo || null, impacta: c.quem === "loja" ? c.impacta ?? null : null, excecao_camilla: c.quem === "camilla" && !!c.excecao_camilla, origem: "reuniao", criado_por: o.por, vinculo_origem: daAgenda ? "reuniao" : null, vinculo_id: daAgenda?.id ?? null }))));
     feitos.push(`${comb.length} ${comb.length === 1 ? "combinado" : "combinados"}`);
   }
   if (cs.length) {

@@ -6,7 +6,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Copiar } from "@/components/Copiar";
-import { usePortal } from "@/lib/hub";
+import { useDados, usePortal } from "@/lib/hub";
+import { buscarKit } from "@/lib/kit";
 import { dataCurta } from "@/lib/formato";
 import { coresDeHoje, limparTema, semNotasCampanha, type Campanha } from "@/lib/campanha";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -38,7 +39,10 @@ const fotoPedida = (t?: string) => (t ?? "").split(/\n\n/).find((b) => /^Foto/i.
 
 export function CampanhaVitrine({ c, numero, posts, irPara }: { c: Campanha; numero: number; posts: PostConteudo[]; irPara: (aba: "antes" | "semanas") => void }) {
   const { portal } = usePortal();
-  const cores = coresDeHoje(c) ?? { fundo: "#FBF8F4", texto: "#3A2A20", cor: "#7A5A43" };
+  // Visual da campanha só quando a equipe cadastrou (visual preenchido); sem isso, as cores do kit da marca da loja.
+  const { dados: kit } = useDados(() => buscarKit(portal.id).catch(() => null), [portal.id]);
+  const k = kit?.identidade?.cores;
+  const cores = coresDeHoje(c) ?? (k?.fundo && k?.texto && k?.destaque ? { fundo: k.fundo, texto: k.texto, cor: k.destaque } : { fundo: "#FBF8F4", texto: "#3A2A20", cor: "#7A5A43" });
   const itens = itensDaCampanha(c);
   const stories = itens.filter(({ it }) => /^story/i.test(it.titulo));
   const doFeed = itens.filter(({ it }) => /^post \d/i.test(it.titulo));

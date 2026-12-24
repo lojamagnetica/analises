@@ -944,7 +944,7 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
       campo = parada === "raiox" ? { raiox: saida } : parada === "perguntas" ? { perguntas: saida.perguntas } : parada === "solucao" ? { solucao: saida } : parada === "plano" ? { plano: saida } : parada === "guia" ? { guia: saida } : { hub: saida };
     }
     // Conferências bloqueantes: nada errado chega à Camilla nem à loja.
-    const { data: atual } = await admin.from("diagnostico_preparo").select("conferencia").eq("portal_id", portalId).single();
+    const { data: atual } = await admin.from("diagnostico_preparo").select(`conferencia, ${parada}`).eq("portal_id", portalId).single();
     const confs = ((atual?.conferencia ?? {}) as Record<string, unknown>);
     const c = await conferirParada(admin, portalId, parada, saida);
     const tentativas = Number(ag.tentativas ?? 0);
@@ -964,7 +964,11 @@ async function conferir(admin: SupabaseClient, portalId: string, ag: Record<stri
       // O bloqueio também entra no histórico (a versão refeita sobrescreve a conferência, o histórico guarda a prova).
       const { data: hist } = await admin.from("diagnostico_preparo").select("bloqueios_historico").eq("portal_id", portalId).maybeSingle();
       const historico = [...(((hist?.bloqueios_historico ?? []) as unknown[])), { parada, ...registro }].slice(-50);
-      await admin.from("diagnostico_preparo").update({ conferencia: { ...confs, [parada]: registro }, bloqueios_historico: historico, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
+      // Remontagem bloqueada de uma parada que já tem texto gravado: o texto gravado não muda, então a conferência dele
+      // (com as decisões da Camilla) fica; a tentativa bloqueada vai junto, só para mostrar, e no histórico.
+      const jaTem = !!(atual as Record<string, unknown> | null)?.[parada];
+      const daParada = jaTem && confs[parada] ? { ...(confs[parada] as Record<string, unknown>), tentativa_bloqueada: registro } : registro;
+      await admin.from("diagnostico_preparo").update({ conferencia: { ...confs, [parada]: daParada }, bloqueios_historico: historico, updated_at: new Date().toISOString() }).eq("portal_id", portalId);
       // Sem loop que gera custo (regra 6, 23/12/2026): bloqueou, para e registra; refazer é decisão da Camilla
       // (botão da parada). REFAZER_SOZINHO = 0 desliga o refazer automático que existia (até 2 vezes).
       if (c.regenerar && tentativas < REFAZER_SOZINHO) {

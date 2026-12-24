@@ -155,7 +155,9 @@ Deno.serve(async (req) => {
       const caminhoJson = `${portal}/_texto/_resumo-calculado.json`;
       const { data: ant } = b.juntar ? await admin.storage.from("relatorios").download(caminhoJson) : { data: null };
       const antes = ant ? JSON.parse(await ant.text()) as Record<string, unknown> : {};
-      const junto = { ...antes, ...Object.fromEntries(Object.entries(r).filter(([, v]) => v != null)) };
+      const junto: Record<string, unknown> = { ...antes, ...Object.fromEntries(Object.entries(r).filter(([, v]) => v != null)) };
+      // Com o relatório de contas a receber lido por código, a foto antiga do crediário não entra (não compete com ele).
+      if (junto.a_receber) delete junto.crediario;
       await admin.storage.from("relatorios").upload(caminhoJson, new Blob([JSON.stringify(junto)], { type: "application/json" }), { upsert: true });
       const texto = [JSON.stringify(junto, null, 1), b.base_validada ? `BASE VALIDADA PELA EQUIPE (${String(b.fonte_validada ?? "fora do Hub")}):\n${String(b.base_validada)}` : ""].filter(Boolean).join("\n\n");
       const { error } = await admin.storage.from("relatorios").upload(`${portal}/_texto/_resumo-calculado.txt`, new Blob([texto], { type: "text/plain" }), { upsert: true });

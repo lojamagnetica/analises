@@ -139,7 +139,9 @@ function Preparar({ portalId }: { portalId: string }) {
   // Sem lote entregue há mais de 5 minutos, a entrega caiu no meio: libera para pedir de novo.
   const caiu = p?.agente?.estado === "trabalhando" && !p.agente.lote && Date.now() - Date.parse(p.agente.inicio ?? "0") > 5 * 60_000;
   const ocupado = p?.agente?.estado === "trabalhando" && !caiu;
-  const naFila = (p?.fila?.length ?? 0) > 0 || !!p?.fila_atual;
+  // Parada pronta, mas segurada por números sem fonte: a montagem espera a decisão da Camilla (não está rodando).
+  const esperaDecisao = p?.agente?.estado === "pronto" && !!p.agente.segurada && p.agente.parada === p.fila_atual;
+  const naFila = ((p?.fila?.length ?? 0) > 0 || !!p?.fila_atual) && !esperaDecisao;
   // Enquanto o agente trabalha (ou o "Montar tudo" segue), a tela confere o lote a cada 20 segundos.
   useEffect(() => {
     if (!ocupado && !naFila) return;
@@ -258,7 +260,9 @@ function Preparar({ portalId }: { portalId: string }) {
           {p?.escolha && !esc && <small className="mudo"> · Escolhido: {p.escolha.gargalo} + {p.escolha.alavanca}</small>}
           {p?.escolha && !esc && (
             <div className="aviso mt">
-              {naFila
+              {esperaDecisao
+                ? <><b>Montagem parada esperando você:</b> {NOMES[p.fila_atual!]} pronto, com {p.agente!.segurada} {p.agente!.segurada === 1 ? "número sem fonte" : "números sem fonte"} para decidir.{(p.fila?.length ?? 0) > 0 ? <> Depois de decidir, segue: {p.fila!.map((x) => NOMES[x]).join(", ")}.</> : " Depois de decidir, não há mais etapa na fila."} <button type="button" className="link-loja" onClick={async () => { await pararFila(portalId); recarregar(); }}>Parar</button></>
+                : naFila
                 ? <><b>Montando tudo…</b> {p.fila_atual ? `Agora: ${NOMES[p.fila_atual]}.` : "Começa em até 1 minuto."}{(p.fila?.length ?? 0) > 0 && <> Depois: {p.fila!.map((x) => NOMES[x]).join(", ")}.</>} Pode fechar a tela: segue sozinho. <button type="button" className="link-loja" onClick={async () => { await pararFila(portalId); recarregar(); }}>Parar</button></>
                 : <><b>Montar tudo de uma vez:</b> Solução e roteiro, Diagnóstico da loja e Plano de Ação, um depois do outro, sem você clicar em cada etapa. As perguntas ficam de fora (o agente usa o que já está no material). No fim você revisa e aplica.{" "}
                   <button type="button" className="btn p peq" disabled={ocupado} onClick={async () => { setMsg(""); try { await montarTudo(portalId); setMsg("Montando ✓ Pode fechar a tela: as etapas seguem sozinhas."); recarregar(); } catch (x) { setMsg((x as Error).message); } }}>Montar tudo</button></>}

@@ -88,10 +88,11 @@ body{background:#777;font-family:'Lato',Arial,sans-serif}
 .cta .aviso{display:inline-block;margin-top:34px;padding:14px 22px;border:2px dashed #ECEBE0;font:400 24px/1 'Lato';letter-spacing:4px;text-transform:uppercase;opacity:.9}
 """
 
+POS = {"cea.jpg": "66% 50%", "tiffany.jpg": "50% 22%", "lv.jpg": "50% 40%", "renner.jpg": "50% 30%", "loewe.jpg": "50% 45%", "burberry.jpg": "50% 40%"}
 def quadro(img, marca, nota):
     p = IMG / img
     if p.exists():
-        return f'<div class="quadro"><img src="{uri(p)}" alt=""></div>'
+        return f'<div class="quadro"><img src="{uri(p)}" alt="" style="object-position:{POS.get(img, "50% 50%")}"></div>'
     return f'<div class="quadro vazio"><b>Print da campanha</b><span>{html.escape(marca)} · {html.escape(nota)}</span></div>'
 
 slides = []

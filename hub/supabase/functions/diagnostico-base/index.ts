@@ -225,7 +225,17 @@ async function painel(admin: SupabaseClient, portalId: string) {
   const conhecidos = new Set((arqs ?? []).map((a) => a.arquivo as string));
   // Vendas por produto lidas da pasta da semana ou do mês (gestao/<loja>/<AAAA-MM[-DD]>/…): o mês vem da pasta.
   const mesDaPasta = (a: string) => { const m = a.split("/")[3]?.match(/^(\d{4}-\d{2})/); return m ? [m[1]] : null; };
-  const outrasVias: ArquivoLido[] = (lidos ?? []).filter((l) => !conhecidos.has(l.arquivo as string)).map((l) => ({
+  // A leitura em partes (lista inteira relida em partes, "<original>__lista_parteNN"; arquivo grande cortado, "_parteNN")
+  // é o MESMO relatório: conta uma vez, pelo arquivo original. Sem isso, 1 inventário virava "13 relatórios".
+  const original = (a: string) => a.replace(/__lista(_parte\d+)?(\.[a-z0-9]+)$/i, "$2").replace(/_parte\d+(\.[a-z0-9]+)$/i, "$1");
+  const vistosOrig = new Set<string>();
+  const unicos = (lidos ?? []).filter((l) => {
+    const o = original(l.arquivo as string);
+    if (conhecidos.has(l.arquivo as string) || conhecidos.has(o) || vistosOrig.has(`${l.tipo}|${o}`)) return false;
+    vistosOrig.add(`${l.tipo}|${o}`);
+    return true;
+  });
+  const outrasVias: ArquivoLido[] = unicos.map((l) => ({
     arquivo: l.arquivo as string, insumo: l.tipo === "vendas_produtos" ? "vendas_produto" : l.tipo as string,
     meses: l.tipo === "vendas_produtos" ? (mesesDe(l.arquivo as string, "itens") ?? mesDaPasta(l.arquivo as string)) : null, tem_produto: l.tipo === "vendas_produtos" ? true : null, campos_ok: l.legivel === false ? null : true,
     legivel: l.legivel as boolean | null, cortado: false, motivo: (l.motivo as string | null) ?? null, duplicado_de: null, estado: "lido",

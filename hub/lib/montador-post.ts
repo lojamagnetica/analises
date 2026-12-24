@@ -18,9 +18,10 @@ export type Peca = {
   postId?: string | null; // o Montador abriu de um post do Conteúdo da semana
   data: string; hora: string;
   objetivo: Objetivo;
-  nomeModelo: string; modeloId: string;
+  nomeModelo: string;
+  modeloId?: string; // sem ele, a peça entra no post pronta, sem "Editar o card"
   formato: string; // "Post" ou "Stories" (pelo tamanho do modelo)
-  png: Blob; valores: Record<string, string>;
+  png: Blob; valores?: Record<string, string>;
 };
 
 const limpo = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 50) || "peca";
@@ -50,7 +51,7 @@ export async function agendarPeca(p: Peca): Promise<string> {
   }
   const nome = `${String(((post!.imagens ?? []) as ImagemPost[]).length + 1).padStart(2, "0")}-${limpo(p.nomeModelo)}.png`;
   const img = await postImagemSubir(p.portalId, post!.id, new File([p.png], nome, { type: "image/png" }));
-  const imagens = [...((post!.imagens ?? []) as ImagemPost[]), { ...img, nome, modelo_id: p.modeloId, valores: p.valores }];
+  const imagens = [...((post!.imagens ?? []) as ImagemPost[]), { ...img, nome, ...(p.modeloId ? { modelo_id: p.modeloId, valores: p.valores ?? {} } : {}) }];
   // A ação do Plano do mês daquela semana (liberada pela Camilla), da loja do post.
   const acao = post!.plano_item_id ? null : await acaoDaSemana(p.portalId, segundaDe(p.data), post!.loja ?? p.loja).catch(() => null);
   const campos: Partial<Post> = { imagens, data: p.data, hora: p.hora || null, ...(post!.status === "Publicado" ? {} : { status: "Programado" as const }), ...(acao ? { plano_item_id: acao.id } : {}) };

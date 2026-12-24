@@ -5,7 +5,9 @@ import Link from "next/link";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Copiar } from "@/components/Copiar";
+import { CARROSSEL_DE_LOOKS, CarrosselDeLooks } from "@/components/CarrosselDeLooks";
 import { ModeloEditor } from "@/components/ModeloEditor";
+import { MinhasPecas, useTratarFoto } from "@/components/FotoDaPeca";
 import { CamadasCanvas } from "@/components/CamadasCanvas";
 import type { Edicao, ElementoCanvas } from "@/lib/camadas-canvas";
 import { MinhaMarca } from "@/components/MinhaMarca";
@@ -70,13 +72,15 @@ function Ajuste({ foto, mudar }: { foto: Foto; mudar: (f: Foto) => void }) {
 }
 
 function Subir({ rotulo, foto, mudar, exemplo, dica }: { rotulo: string; foto: Foto; mudar: (f: Foto) => void; exemplo?: boolean; dica?: string }) {
+  const tratar = useTratarFoto();
   return (
     <>
       {dica && <p style={{ margin: "0 0 6px", fontSize: "var(--fs-apoio)" }}><b>Foto que combina:</b> {dica}</p>}
       <label className="card" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 12, borderStyle: foto.img ? "solid" : "dashed", background: foto.img ? "var(--accent-soft)" : "var(--soft)" }}>
-        <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const f = e.target.files?.[0]; if (f) mudar({ ...foto, img: await lerImagem(f) }); e.target.value = ""; }} />
+        <input type="file" accept="image/*" style={{ display: "none" }} onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; const pronta = f && (await tratar(f, rotulo)); if (pronta) mudar({ ...foto, img: await lerImagem(pronta) }); }} />
         {foto.img && exemplo ? `${rotulo} · está com a foto de exemplo, toque para subir a sua` : foto.img ? `✓ ${rotulo} · trocar` : `${rotulo} · toque para subir`}
       </label>
+      <MinhasPecas rotulo={rotulo} aoEscolher={async (f) => mudar({ ...foto, img: await lerImagem(f) })} />
       {foto.img && <Ajuste foto={foto} mudar={mudar} />}
     </>
   );
@@ -499,7 +503,7 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
   const [carrosseis, setCarrosseis] = useState<Carrossel[]>([]);
   const [aba, setAba] = useState(pastasLoja[0] ?? "feminino");
   // O índice só lista os atalhos: nada abre sozinho. Abre só a seção escolhida (aberto de um post: a Imagem única).
-  const [secao, setSecao] = useState<null | "mes" | "colecoes" | "unica" | typeof DATAS>(post ? "unica" : null);
+  const [secao, setSecao] = useState<null | "mes" | "colecoes" | "looks" | "unica" | typeof DATAS>(post ? "unica" : null);
   const [colecao, setColecao] = useState<string | null>(null);
   const [dataAberta, setDataAberta] = useState<string | null>(null);
   const [unidade, setUnidade] = useState<Carrossel | null>(null);
@@ -520,7 +524,12 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
       .catch((e) => { setErro((e as Error).message); setLista([]); });
   }, [equipe, portalId]);
   const chave = kit ? "kit" : "hub";
-  const preparar = async (d: Design) => guardarHtml(`bib:${d.id}:${chave}`, vestirHtml(await htmlDoModelo(comoModelo(d)), kit));
+  // O modelo já com a marca da loja, pronto para o editor.
+  const preparar = async (d: Design): Promise<Modelo> => {
+    const m = comoModelo(d), arquivo = `bib:${d.id}:${chave}`;
+    guardarHtml(arquivo, vestirHtml(await htmlDoModelo(m), kit));
+    return { ...m, arquivo };
+  };
   const abrir = async (d: Design) => {
     setErro(""); setUnidade(null);
     try {
@@ -541,6 +550,9 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
   const usados = pecasEmCarrossel(carrosseis);
   const daBiblioteca = lista.filter((d) => !d.categoria);
   const deData = (d: Design) => !!dataDaColecao(d);
+  // Looks com várias peças: abrem direto como carrossel, então têm atalho próprio e ficam fora da Imagem única.
+  const ehLook = (d: Design) => d.grupo === CARROSSEL_DE_LOOKS;
+  const looks = daPasta(daBiblioteca.filter(ehLook), aba);
   const carDesign = carrosseis.filter((c) => c.fonte === "design");
   const capaDe = (c: Carrossel) => telasDoCarrossel(c, lista)[0];
   // Atalhos: os segmentos da loja primeiro (mesmo vazios); a equipe vê também os outros que têm conteúdo.
@@ -550,7 +562,7 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
   const mesDaPasta = modelosMes.filter((m) => pastaDe(m.segmento) === aba);
   const carDaPasta = carDesign.filter((c) => { const k = capaDe(c); return !!k && naPasta(k); });
   const colecoes = [...new Set(carDaPasta.map((c) => c.colecao))];
-  const unicas = daBiblioteca.filter((d) => naPasta(d) && !usados.has(d.id));
+  const unicas = daBiblioteca.filter((d) => naPasta(d) && !ehLook(d) && !usados.has(d.id));
   const filtrada = unicas.filter((d) => (doPost && post ? modeloServeAoPost(post.objetivo, d.objetivo) : !objetivo || d.objetivo === objetivo));
   // Datas comemorativas: uma pasta por data, na ordem do ano (a de Natal junta Natal e Ano Novo).
   const pastaDaData = new Map<string, { designs: Design[]; car: Carrossel[]; modelos: ModeloData[] }>();
@@ -599,6 +611,7 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
         {atalhos.map((p) => <button key={p} type="button" role="tab" aria-selected={aba === p && secao !== DATAS} className={`pasta${aba === p && secao !== DATAS ? " ativa" : ""}`} onClick={() => irPara(p)}><Icone nome="folder" /> {nomePasta(p)}</button>)}
         {mesDaPasta.length > 0 && <button type="button" role="tab" aria-selected={secao === "mes"} className={`pasta${secao === "mes" ? " ativa" : ""}`} onClick={() => abrirSecao("mes")} data-secao="mes"><Icone nome="folder" /> Modelos do mês · {nomeMesIso(mesDaPasta[0].mes).split(" ")[0]}</button>}
         {colecoes.length > 0 && <button type="button" role="tab" aria-selected={secao === "colecoes"} className={`pasta${secao === "colecoes" ? " ativa" : ""}`} onClick={() => abrirSecao("colecoes")} data-secao="colecoes"><Icone nome="folder" /> Coleções</button>}
+        {looks.length > 0 && <button type="button" role="tab" aria-selected={secao === "looks"} className={`pasta${secao === "looks" ? " ativa" : ""}`} onClick={() => abrirSecao("looks")} data-secao="looks"><Icone nome="folder" /> Looks com várias peças</button>}
         <button type="button" role="tab" aria-selected={secao === "unica"} className={`pasta${secao === "unica" ? " ativa" : ""}`} onClick={() => abrirSecao("unica")} data-secao="unica"><Icone nome="folder" /> Imagem única</button>
         <button type="button" role="tab" aria-selected={secao === DATAS} className={`pasta${secao === DATAS ? " ativa" : ""}`} onClick={() => abrirSecao(DATAS)}><Icone nome="folder" /> Datas comemorativas</button>
         <Link className="pasta" href="/conteudo/avisos"><Icone nome="folder" /> Avisos da loja</Link>
@@ -688,6 +701,18 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
               <div className="capas mt">{carDaPasta.filter((c) => c.colecao === colecao).map((c) => <CapaCarrossel key={c.id} c={c} />)}</div>
             </>
           )}
+          {secao === "looks" && <>
+            <p className="mudo" style={{ margin: "0 0 10px" }}>Várias peças na mesma imagem, sempre em carrossel. Escolha o modelo do primeiro slide.</p>
+            <div className="capas">
+              {looks.map((d) => (
+                <button key={d.id} type="button" className={`capa-modelo${aberto?.id === d.id ? " aberta" : ""}`} onClick={() => abrir(d)} aria-label={`Abrir o modelo ${d.nome}`}>
+                  <QuandoVisivel altura={Math.round((180 * d.altura) / d.largura)}><PreviaModelo modelo={comoModelo(d)} marca={kit} largura={180} /></QuandoVisivel>
+                  <span className="capa-nome">{d.nome}</span>
+                  <span className="capa-obj">Carrossel{!d.liberado ? " · rascunho" : ""}</span>
+                </button>
+              ))}
+            </div>
+          </>}
           {secao === "unica" && <>
           {post && (
             <div className="chips">
@@ -724,6 +749,9 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
       {aberto && (
         <div id="biblioteca-editor" className="mt">
           <div className="secao">{aberto.nome}</div>
+          {aberto.grupo === CARROSSEL_DE_LOOKS ? (
+            <CarrosselDeLooks key={`${aberto.id}:${chave}`} inicial={aberto} opcoes={looks} preparar={preparar} portalId={portalId} loja={loja} post={post} aoFechar={() => setAberto(null)} />
+          ) : <>
           <div className="card mb agenda-peca" style={{ padding: 12 }}>
             <b>Quando vai postar?</b>
             <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "2px 0 8px" }}>Com a data, a peça entra no Conteúdo da semana já como <b>Programado</b>. Sem data, ela fica pronta para baixar e não entra na semana.</p>
@@ -749,6 +777,7 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
             )}
           </div>
           <ModeloEditor key={`${aberto.id}:${chave}`} modelo={{ ...comoModelo(aberto), arquivo: `bib:${aberto.id}:${chave}` }} aoSalvar={salvarComData} rotuloSalvar="Salvar com data" baixarTambem aoFechar={() => setAberto(null)} />
+          </>}
         </div>
       )}
     </section>

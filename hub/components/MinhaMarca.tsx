@@ -13,6 +13,7 @@ import { confirmar } from "@/components/Confirmar";
 import { Arquivo } from "@/components/ArquivoDaMarca";
 import { Carregando, useDados } from "@/lib/hub";
 import { arquivoDaLogo, buscarKitMarca, ehImagem, salvarMarca, subirArquivoMarca, TIPOS, type ArquivoMarca, type FonteMarca, type TipoArquivo } from "@/lib/marca-kit";
+import { FUNDO_PRODUTO } from "@/lib/foto-peca";
 import { buscarKit, coresDaLogo, logoEmPng, PALETAS, salvarKit } from "@/lib/kit";
 import { comPapeis, coresDosPapeis, hexValido, paletaDasCoresAntigas, PAPEIS, type CorDaPaleta, type Papel } from "@/lib/marca-paleta";
 import { carregarFontes, desenhar, LETRAS_APOIO, type Dados, type Formato, type Identidade, type LetraApoio } from "@/lib/montador";
@@ -204,6 +205,15 @@ export function MinhaMarca({ portalId, loja, aoSalvar }: { portalId: string; loj
             ))}
           </div>
         </details>
+        <label className="mt" style={{ display: "block" }}><span className="rotulo">Fundo das fotos de produto</span>
+          {/* Aponta para uma cor da paleta (a paleta é a única cor editável); sem escolha, o creme padrão. */}
+          <select value={(id.fundo_produto ?? FUNDO_PRODUTO).toUpperCase()} onChange={(e) => mudar({ fundo_produto: e.target.value })}>
+            <option value={FUNDO_PRODUTO}>Creme padrão ({FUNDO_PRODUTO})</option>
+            {[...new Set([...paleta.map((c) => c.hex.toUpperCase()).filter(hexValido), ...(id.fundo_produto ? [id.fundo_produto.toUpperCase()] : [])])].filter((h) => h !== FUNDO_PRODUTO)
+              .map((h) => <option key={h} value={h}>{paleta.find((c) => c.hex.toUpperCase() === h)?.nome || "Cor da paleta"} ({h})</option>)}
+          </select>
+          <small className="mudo">O Hub usa nas fotos das peças que trata.</small>
+        </label>
       </div>
 
       {/* 3. Nome, @, fontes e a letra das peças */}

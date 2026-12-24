@@ -38,6 +38,8 @@ export type Identidade = {
   /** Cor da logo (rodapé e foto do perfil) e o fundo da bolinha do perfil. Sem isso: rodapé na cor do texto, perfil preto no branco. */
   logo_cor?: string;
   logo_fundo?: string;
+  /** Cor do fundo das fotos de produto tratadas (manequim invisível). Sem isso: creme #FEFAF1. */
+  fundo_produto?: string;
   /** Largura da logo dentro da bolinha do perfil, em fração do diâmetro (padrão 0,78). */
   logo_escala?: number;
   /** "citacao": a Frase da semana sai como citação (logo no alto, frase grande em serifa com o trecho entre *asteriscos* em itálico, traço e a logo grande bem clara ao fundo). */

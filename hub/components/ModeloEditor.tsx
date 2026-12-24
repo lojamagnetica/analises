@@ -4,11 +4,13 @@
 // Como no Canva: todo elemento do card (texto, imagem, enfeite, logo) pode ser escolhido na prévia ou na lista de camadas,
 // arrastado, aumentado, mandado para frente/trás e tirado do card. Tudo fica nos valores DESTE card (o modelo base não muda),
 // e a imagem baixada sai pelo mesmo aplicar da prévia: o que a loja vê é o que baixa.
-import { confirmar } from "@/components/Confirmar";
+import { avisar, confirmar } from "@/components/Confirmar";
+import { MinhasPecas, useTratarFoto } from "@/components/FotoDaPeca";
+import { soltarPeca } from "@/lib/foto-peca";
 import { useEffect, useRef, useState } from "react";
 import { camadasDoCard, chaveFora, elementosDe, lerOrdem, type Camada } from "@/lib/modelos";
 import { useMarcaParaPecas } from "@/lib/marca-pecas";
-import { LIVRE0, chaveLivre, gravarLivre, lerLivre, type Livre, POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
+import { LIVRE0, chaveLivre, gravarLivre, lerLivre, type Livre, POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lugaresDePeca, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
 
 type Props = {
   modelo: Modelo;
@@ -22,10 +24,13 @@ type Props = {
   aoMudar?: (v: Valores) => void;
   /** Com aoSalvar: mostra também "Só baixar" (Montador de conteúdo: a peça sem data fica pronta e não entra na semana). */
   baixarTambem?: boolean;
+  /** Sem os botões de baixar: quem baixa é o carrossel que está em volta. */
+  semBaixar?: boolean;
 };
 
-export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar, baixarTambem }: Props) {
+export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar, baixarTambem, semBaixar }: Props) {
   const [v, setV] = useState<Valores>({ ...valoresPadrao(modelo), ...(inicial ?? {}), ...(rascunho ?? {}) });
+  const tratar = useTratarFoto();
   const primeira = useRef(true);
   useEffect(() => { if (primeira.current) { primeira.current = false; return; } aoMudar?.(v); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
   const [html, setHtml] = useState("");
@@ -66,6 +71,15 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
 
   escRef.current = escala;
   const mudar = (k: string, val: string) => setV((x) => ({ ...x, [k]: val }));
+  // Foto nova entra sem o ajuste (zoom e posição) da anterior.
+  const porFoto = async (k: string, f: File) => {
+    let img = "";
+    if (lugaresDePeca(html).includes(k)) {
+      img = (await soltarPeca(f).catch(() => null)) ?? "";
+      if (!img) { avisar("Esta foto tem coisas no fundo e não dá para soltar a peça. Use uma foto com fundo liso ou a versão tratada."); return; }
+    }
+    img ||= await lerFoto(f); setV((x) => { const y = { ...x, [k]: img }; delete y[chaveAjuste(k)]; return y; });
+  };
   // Liberdade real: letra maior/menor, elemento maior/menor e arrastar na prévia (o arraste vale na imagem baixada).
   const vRef = useRef(v); vRef.current = v;
   const livre = (campo: string, parte: Partial<Livre>) => setV((x) => {
@@ -274,9 +288,10 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
                   </div>
                 ) : <>
                 <label className="card" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 12, borderStyle: v[c.chave] ? "solid" : "dashed" }}>
-                  <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) setV((x) => { const y = { ...x, [c.chave]: "" }; delete y[chaveAjuste(c.chave)]; return y; }); if (f) mudar(c.chave, await lerFoto(f)); e.target.value = ""; }} />
+                  <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; const pronta = f && (await tratar(f, c.rotulo)); if (pronta) porFoto(c.chave, pronta); }} />
                   {v[c.chave] ? "✓ Foto escolhida · toque para trocar" : "Toque para escolher a foto"}
                 </label>
+                <MinhasPecas rotulo={c.rotulo} aoEscolher={(f) => porFoto(c.chave, f)} />
                 {!v[c.chave] && <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline", justifySelf: "start" }} onClick={() => mudar(c.chave, SEM)}>Não usar esta foto (sai do card)</button>}
                 </>}
                 {v[c.chave] && v[c.chave] !== SEM && (
@@ -362,9 +377,9 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
         {Elemento()}
         {msg && <div className="aviso" style={{ width: "100%" }}>{msg}</div>}
         <div className="linha" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
-          <button type="button" className="btn p" disabled={ocupado || !html} onClick={salvar}>{aoSalvar ? rotuloSalvar : "Baixar imagem"}</button>
+          {!semBaixar && <button type="button" className="btn p" disabled={ocupado || !html} onClick={salvar}>{aoSalvar ? rotuloSalvar : "Baixar imagem"}</button>}
           {aoSalvar && baixarTambem && <button type="button" className="btn s" disabled={ocupado || !html} onClick={soBaixar}>Só baixar (sem data)</button>}
-          {(!aoSalvar || baixarTambem) && <button type="button" className="btn s" disabled={ocupado || !html} onClick={compartilhar}>Salvar no celular</button>}
+          {!semBaixar && (!aoSalvar || baixarTambem) && <button type="button" className="btn s" disabled={ocupado || !html} onClick={compartilhar}>Salvar no celular</button>}
           <button type="button" className="btn s" disabled={ocupado} onClick={() => setV({ ...valoresPadrao(modelo), ...(inicial ?? {}) })}>{inicial ? "Desfazer as mudanças" : "Voltar ao texto do modelo"}</button>
           {aoFechar && <button type="button" className="btn s" onClick={aoFechar}>Fechar</button>}
         </div>

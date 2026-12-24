@@ -151,10 +151,16 @@ Deno.serve(async (req) => {
     // Guarda o resumo calculado para o agente do Diagnóstico ler no lugar dos relatórios (regra 1). A base que a equipe
     // validou fora do Hub chega no pedido (nunca no código) e vai junto, com a fonte escrita.
     if (b.gravar_resumo) {
-      const texto = [JSON.stringify(r, null, 1), b.base_validada ? `BASE VALIDADA PELA EQUIPE (${String(b.fonte_validada ?? "fora do Hub")}):\n${String(b.base_validada)}` : ""].filter(Boolean).join("\n\n");
+      // Uma planilha grande por chamada (memória da função): cada chamada junta a sua parte ao que já foi guardado.
+      const caminhoJson = `${portal}/_texto/_resumo-calculado.json`;
+      const { data: ant } = b.juntar ? await admin.storage.from("relatorios").download(caminhoJson) : { data: null };
+      const antes = ant ? JSON.parse(await ant.text()) as Record<string, unknown> : {};
+      const junto = { ...antes, ...Object.fromEntries(Object.entries(r).filter(([, v]) => v != null)) };
+      await admin.storage.from("relatorios").upload(caminhoJson, new Blob([JSON.stringify(junto)], { type: "application/json" }), { upsert: true });
+      const texto = [JSON.stringify(junto, null, 1), b.base_validada ? `BASE VALIDADA PELA EQUIPE (${String(b.fonte_validada ?? "fora do Hub")}):\n${String(b.base_validada)}` : ""].filter(Boolean).join("\n\n");
       const { error } = await admin.storage.from("relatorios").upload(`${portal}/_texto/_resumo-calculado.txt`, new Blob([texto], { type: "text/plain" }), { upsert: true });
       if (error) throw new Error(error.message);
-      return json({ ok: true, letras: texto.length, resumo: r });
+      return json({ ok: true, letras: texto.length, partes: Object.keys(junto) });
     }
     const parte = String(b.parte ?? "") as Parte;
     if (!PARTES.includes(parte)) return json({ erro: "Informe a parte (raiox, guia, solucao, plano ou hub)." }, 400);

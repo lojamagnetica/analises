@@ -53,4 +53,9 @@ ok(rec.vencidos === 130 && rec.faixas[0].valor === 100 && rec.faixas[4].valor ==
 
 const ven = resumoVendedoras([["Código", "% Com.", "Comissão", "Nome", "Total de Vendas"], [1, 0, 0, "Ana", 300], [2, 0, 0, "Bia", 100], ["Código", "% Com.", "Comissão", "Nome", "Total de Vendas"], [1, 0, 0, "Ana", 300]])!;
 ok(ven.total === 400 && ven.pessoas[0].nome === "Ana" && ven.pessoas[0].pct === 75 && ven.comissao_toda_zero === true, "vendedoras: sem repetir a página, parte da loja e comissão zero");
+const p2 = resumoProdutos([
+  ["Código de barras", "Descrição", "Qtde.", "Valor Tot. Custo (R$)", "Sub-total (R$)", "Desconto (R$)", "Valor Tot. Venda (R$)", "Lucro (R$)"],
+  ["1", "BLUSA A", 2, 100, 220, 20, 200, 100], ["2", "CALÇA B", 1, 60, 150, 0, 150, 90],
+])!;
+ok(p2.pecas === 3 && p2.faturamento === 350 && p2.custo === 160 && p2.lucro === 190, "produtos: lê 'Valor Tot. Venda' e 'Valor Tot. Custo'");
 console.log("resumo-planilhas: tudo certo");

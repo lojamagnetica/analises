@@ -88,11 +88,11 @@ export type ResumoProdutos = {
 };
 /** Produtos vendidos no período: quantos produtos, peças, faturamento, custo e lucro (e se veio categoria e data). */
 export function resumoProdutos(linhas: unknown[][]): ResumoProdutos | null {
-  const c = cabecalho(linhas, { produto: /^(produto|descricao|nome|item)( do produto)?$/, qtd: /(qtd|quantidade|qtde)/, fat: /^(faturamento|valor|total|valor total|vendido|receita)( vendido| bruto| liquido)?$/ });
+  const c = cabecalho(linhas, { produto: /^(produto|descricao|nome|item)( do produto)?$/, qtd: /(qtd|quantidade|qtde)/, fat: /^((faturamento|valor|total|valor total|vendido|receita)( vendido| bruto| liquido)?|valor tot(al)? venda( r)?)$/ });
   if (!c) return null;
   const nomes = (linhas[c.linha] ?? []).map(sem);
   const j = (re: RegExp) => nomes.findIndex((n) => re.test(n));
-  const jc = j(/^custo( total)?$/), jl = j(/^lucro( bruto)?$/);
+  const jc = j(/^(custo( total)?|valor tot(al)? custo)( r)?$/), jl = j(/^lucro( bruto)?( r)?$/);
   const rows = linhas.slice(c.linha + 1).filter((r) => String(r?.[c.mapa.produto] ?? "").trim() && valor(r[c.mapa.qtd]) != null);
   const qs = rows.map((r) => valor(r[c.mapa.qtd]) ?? 0);
   // Quantidade inteira em centenas em todas as linhas (100, 200, 1300…) com preço que só fecha se for peça × 100.

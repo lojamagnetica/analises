@@ -26,7 +26,7 @@ const json = (corpo: unknown, status = 200) => new Response(JSON.stringify(corpo
 async function planilha(admin: SupabaseClient, caminho: string) {
   const { data } = await admin.storage.from("relatorios").download(caminho);
   if (!data) throw new Error(`o arquivo não abriu: ${caminho.split("/").pop()}`);
-  const wb = XLSX.read(new Uint8Array(await data.arrayBuffer()), { type: "array", cellDates: false });
+  const wb = XLSX.read(new Uint8Array(await data.arrayBuffer()), { type: "array", cellDates: false, dense: true });
   return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: "" }) as unknown[][];
 }
 
@@ -35,20 +35,20 @@ async function planilha(admin: SupabaseClient, caminho: string) {
 async function resumo(admin: SupabaseClient, portal: string, b: Record<string, unknown>) {
   const arq = (b.arquivos ?? {}) as Record<string, string>;
   const de = String(b.caixa_de ?? ""), ate = String(b.caixa_ate ?? "");
-  const [cx, foto, cred, cli, fiado, prod] = await Promise.all([
+  const [cx, foto, cred] = await Promise.all([
     de && ate ? admin.from("loja_caixa").select("dia, faturamento, vendas, pecas, vendedoras").eq("portal_id", portal).gte("dia", de).lte("dia", ate) : Promise.resolve({ data: [] }),
     admin.from("loja_estoque_foto").select("data, valor_custo, valor_venda, pecas, arquivo, lido_por, total_relatorio_custo, total_relatorio_venda").eq("portal_id", portal).order("data", { ascending: false }).order("criado_em", { ascending: false }).limit(1).maybeSingle(),
     admin.from("loja_crediario_foto").select("data, a_receber").eq("portal_id", portal).order("data", { ascending: false }).limit(1).maybeSingle(),
-    arq.clientes ? planilha(admin, arq.clientes).then(resumoClientes) : Promise.resolve(null),
-    arq.fiado ? planilha(admin, arq.fiado).then(resumoSaldo) : Promise.resolve(null),
-    arq.produtos ? planilha(admin, arq.produtos).then(resumoProdutos) : Promise.resolve(null),
   ]);
   const hoje = String(b.data_base ?? new Date().toISOString().slice(0, 10));
-  const [ped, rec, ven] = await Promise.all([
-    arq.pedidos ? planilha(admin, arq.pedidos).then(resumoPedidos) : Promise.resolve(null),
-    arq.receber ? planilha(admin, arq.receber).then((l) => resumoReceber(l, hoje)) : Promise.resolve(null),
-    arq.vendedoras ? planilha(admin, arq.vendedoras).then(resumoVendedoras) : Promise.resolve(null),
-  ]);
+  // Uma planilha por vez: abrir várias juntas estoura a memória da função.
+  const ler = async <T,>(k: string, f: (l: unknown[][]) => T) => (arq[k] ? f(await planilha(admin, arq[k])) : null);
+  const cli = await ler("clientes", resumoClientes);
+  const fiado = await ler("fiado", resumoSaldo);
+  const prod = await ler("produtos", resumoProdutos);
+  const ped = await ler("pedidos", resumoPedidos);
+  const rec = await ler("receber", (l) => resumoReceber(l, hoje));
+  const ven = await ler("vendedoras", resumoVendedoras);
   const nomeDe = (k: string) => String(arq[k]).split("/").pop()?.replace(/^\d{13}-/, "");
   const dias = (cx.data ?? []) as { dia: string; faturamento: number; vendas: number; pecas: number; vendedoras: { nome: string; pessoa_id: string | null; faturamento: number; vendas: number; pecas: number }[] | null }[];
   const por = new Map<string, { nomes: Set<string>; faturamento: number; vendas: number; pecas: number }>();

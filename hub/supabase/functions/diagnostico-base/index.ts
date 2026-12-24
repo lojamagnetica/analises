@@ -135,9 +135,11 @@ async function classificar(admin: SupabaseClient, caminho: string): Promise<Leit
   else if (imagem) conteudo.push({ type: "image", source: { type: "base64", media_type: imagem.tipo as "image/png", data: imagem.dados } });
   else conteudo.push({ type: "text", text: `Conteúdo (${texto.length.toLocaleString("pt-BR")} letras):\n${trecho}\n\nMeses que aparecem nas datas (mês: vezes): ${mesesNoTexto(texto) || "nenhum"}` });
   conteudo.push({ type: "text", text: TAREFA });
+  // Texto já transcrito (ou planilha): a transcrição não volta, senão a resposta estoura e sai cortada.
+  if (!imagem) conteudo.push({ type: "text", text: "Este arquivo já chegou em texto: deixe transcricao vazio (\"\")." });
   const client = new Anthropic({ apiKey: CHAVE, timeout: 110_000, maxRetries: 1 });
   const msg = await client.messages.create({
-    model: MODELO, max_tokens: imagem ? 12000 : 2000, messages: [{ role: "user", content: conteudo }],
+    model: MODELO, max_tokens: imagem ? 12000 : 4000, messages: [{ role: "user", content: conteudo }],
     // @ts-ignore: output_config pode não estar no tipo desta versão do SDK
     output_config: { format: { type: "json_schema", schema: ESQUEMA } },
   });

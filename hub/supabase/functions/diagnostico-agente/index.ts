@@ -352,6 +352,9 @@ async function transcrever(imagens: { nome: string; tipo: string; buf: Uint8Arra
 
 /** Um arquivo pronto para entrar no pedido, com a estimativa de tokens (para escolher quem sai se não couber). */
 type Item = { nome: string; blocos: Bloco[]; est: number };
+// O resumo calculado (preparo-atualizar, gravar_resumo) e os relatórios que ele substitui (pelo nome do envio).
+const RESUMO_CALCULADO = "_resumo-calculado.txt";
+const RELATORIO_DO_SISTEMA = /(^|__|-)(faturamento|vendas_12m|vendas_24m|vendas_produto|vendas_cliente|mais_vendidos|lista_vendas|estoque|estoque_linha|crediario|crediario_semana|receber|clientes)__|outros__(vendedora|comissao)/i;
 
 async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp) {
   return comLoja(portalId, () => arquivos_(admin, portalId, filtro));
@@ -449,7 +452,13 @@ async function arquivos_(admin: SupabaseClient, portalId: string, filtro?: RegEx
   }
 
   // 2) Tudo lido: monta o pedido.
+  // Com o resumo calculado por código (regra 1 da Camilla: extração é código), os relatórios do sistema não vão para o
+  // modelo: entra só o resumo, com as fontes. Formulário, transcrições, contrato e Instagram continuam indo.
+  const { data: resumoArq } = jaLidos.has(RESUMO_CALCULADO) ? await admin.storage.from("relatorios").download(`${portalId}/_texto/${RESUMO_CALCULADO}`) : { data: null };
+  const resumoTxt = resumoArq ? (await resumoArq.text()).trim() : "";
+  if (resumoTxt) itens.push({ nome: "Resumo calculado dos relatórios do sistema", est: Math.ceil(resumoTxt.length / 3), blocos: [{ type: "text", text: `RESUMO CALCULADO POR CÓDIGO DOS RELATÓRIOS DO SISTEMA (vale no lugar dos relatórios; cada número traz a fonte):\n${resumoTxt}` }] });
   for (const f of lista) {
+    if (resumoTxt && RELATORIO_DO_SISTEMA.test(f.name)) continue;
     const nome = f.name;
     const ext = nome.split(".").pop()?.toLowerCase() ?? "";
     const tam = Number(f.metadata?.size ?? 0);

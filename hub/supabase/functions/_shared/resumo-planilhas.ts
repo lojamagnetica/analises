@@ -30,21 +30,39 @@ function cabecalho(linhas: unknown[][], pedidas: Record<string, RegExp>) {
 }
 const r2 = (n: number) => Math.round(n * 100) / 100;
 
-export type ResumoClientes = { linhas: number; reais: number; com_telefone: number; excluidos: number };
+export type ResumoClientes = {
+  linhas: number; reais: number; com_telefone: number; excluidos: number;
+  /** Só quando o cadastro traz a coluna: situação, CPF, cidade, WhatsApp distintos e nomes repetidos. */
+  ativos?: number; inativos?: number; com_cpf?: number; com_cidade?: number; whatsapp_distintos?: number; nomes_repetidos?: number;
+};
 /** Cadastro de clientes: total, as reais (sem "Cliente Deletado" e sem nome) e as com telefone. */
 export function resumoClientes(linhas: unknown[][]): ResumoClientes | null {
-  const c = cabecalho(linhas, { nome: /^(nome|cliente|nome do cliente|razao social)$/, telefone: /(telefone|celular|whats|fone)/ });
+  const c = cabecalho(linhas, { nome: /^(nome|cliente|nome do cliente|razao social|razao social nome)$/, telefone: /(telefone|celular|whats|fone)/ });
   if (!c) return null;
-  let total = 0, reais = 0, tel = 0;
+  const cols = (linhas[c.linha] ?? []).map(sem);
+  const j = (re: RegExp) => cols.findIndex((n) => re.test(n));
+  const jSit = j(/^(situacao|status|ativo)$/), jCpf = j(/(cpf|cnpj)/), jCid = j(/^(cidade|municipio)$/);
+  let total = 0, reais = 0, tel = 0, ativos = 0, inativos = 0, cpf = 0, cid = 0;
+  const fones = new Set<string>(), nomes = new Map<string, number>();
   for (const r of linhas.slice(c.linha + 1)) {
     if (!(r ?? []).some((x) => String(x ?? "").trim())) continue;
     total++;
     const nome = String(r[c.mapa.nome] ?? "").trim();
-    if (!nome || /^cliente (deletado|excluido|removido)$/i.test(sem(nome))) continue;
+    // "Cliente Padrão" é o cadastro genérico do sistema (venda sem cliente): não é cliente real.
+    if (!nome || /^cliente (deletado|excluido|removido|padrao)$/i.test(sem(nome))) continue;
     reais++;
-    if (String(r[c.mapa.telefone] ?? "").replace(/\D/g, "").length >= 8) tel++;
+    const fone = String(r[c.mapa.telefone] ?? "").replace(/\D/g, "");
+    if (fone.length >= 8) { tel++; fones.add(fone.replace(/^0+/, "").replace(/^55(?=\d{10,11}$)/, "")); }
+    if (jSit >= 0) { if (/inativ|bloque/.test(sem(r[jSit]))) inativos++; else ativos++; }
+    if (jCpf >= 0 && String(r[jCpf] ?? "").replace(/\D/g, "").length >= 11) cpf++;
+    if (jCid >= 0 && String(r[jCid] ?? "").trim()) cid++;
+    const k = sem(nome); nomes.set(k, (nomes.get(k) ?? 0) + 1);
   }
-  return { linhas: total, reais, com_telefone: tel, excluidos: total - reais };
+  return {
+    linhas: total, reais, com_telefone: tel, excluidos: total - reais,
+    ...(jSit >= 0 ? { ativos, inativos } : {}), ...(jCpf >= 0 ? { com_cpf: cpf } : {}), ...(jCid >= 0 ? { com_cidade: cid } : {}),
+    whatsapp_distintos: fones.size, nomes_repetidos: [...nomes.values()].filter((n) => n > 1).length,
+  };
 }
 
 export type ResumoSaldo = { clientes: number; com_saldo: number; saldo_total: number; saldo_negativo: number };
@@ -87,4 +105,101 @@ export function resumoProdutos(linhas: unknown[][]): ResumoProdutos | null {
     tem_categoria: j(/(categoria|grupo|departamento|secao|familia)/) >= 0, tem_data: j(/^(data|dia|data da venda|emissao)$/) >= 0,
     colunas: (linhas[c.linha] ?? []).map((x) => String(x ?? "")).filter(Boolean),
   };
+}
+
+/** Data "dd/mm/aaaa" (ou número de série do Excel) em "aaaa-mm-dd". */
+export function dataIso(v: unknown): string | null {
+  if (typeof v === "number" && v > 30000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+  const m = String(v ?? "").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  return m ? `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}` : /^\d{4}-\d{2}-\d{2}/.test(String(v)) ? String(v).slice(0, 10) : null;
+}
+
+export type ResumoPedidos = {
+  vendas: number; faturamento: number; subtotal: number | null; desconto: number | null; desconto_pct: number | null; ticket: number | null;
+  de: string | null; ate: string | null; por_mes: { mes: string; faturamento: number; vendas: number }[];
+  crediario_puro: number | null; crediario_misto: number | null; modalidades: Record<string, number>;
+};
+/** Pedidos (uma linha por venda): faturamento, vendas, ticket, desconto sobre o subtotal, o mês a mês e o crediário. */
+export function resumoPedidos(linhas: unknown[][]): ResumoPedidos | null {
+  const c = cabecalho(linhas, { data: /^(data|data da venda|emissao)$/, total: /^(total|total r|valor total|total liquido)$/ });
+  if (!c) return null;
+  const cols = (linhas[c.linha] ?? []).map(sem);
+  const j = (re: RegExp) => cols.findIndex((n) => re.test(n));
+  const jSub = j(/^sub ?total( r)?$/), jDesc = j(/^desconto( r)?$/), jForma = j(/^forma(s)? de pag(to|amento)$/), jMod = j(/^modalidade( de venda)?$/);
+  let vendas = 0, fat = 0, sub = 0, desc = 0, puro = 0, misto = 0, de: string | null = null, ate: string | null = null;
+  const meses = new Map<string, { faturamento: number; vendas: number }>(), mods: Record<string, number> = {};
+  for (const r of linhas.slice(c.linha + 1)) {
+    const d = dataIso(r?.[c.mapa.data]); const v = valor(r?.[c.mapa.total]);
+    if (!d || v == null) continue;
+    vendas++; fat += v;
+    if (jSub >= 0) sub += valor(r[jSub]) ?? 0;
+    if (jDesc >= 0) desc += valor(r[jDesc]) ?? 0;
+    if (jForma >= 0) { const f = String(r[jForma] ?? "").split(",").map(sem).filter(Boolean); if (f.includes("crediario")) { if (f.length === 1) puro += v; else misto += v; } }
+    if (jMod >= 0) { const m = String(r[jMod] ?? "").trim() || "(sem)"; mods[m] = (mods[m] ?? 0) + 1; }
+    const k = d.slice(0, 7); const x = meses.get(k) ?? { faturamento: 0, vendas: 0 }; x.faturamento += v; x.vendas++; meses.set(k, x);
+    if (!de || d < de) de = d; if (!ate || d > ate) ate = d;
+  }
+  return {
+    vendas, faturamento: r2(fat), subtotal: jSub >= 0 ? r2(sub) : null, desconto: jDesc >= 0 ? r2(desc) : null,
+    desconto_pct: jSub >= 0 && jDesc >= 0 && sub ? r2((desc / sub) * 100) : null, ticket: vendas ? r2(fat / vendas) : null, de, ate,
+    por_mes: [...meses].sort(([a], [b]) => a.localeCompare(b)).map(([mes, x]) => ({ mes, faturamento: r2(x.faturamento), vendas: x.vendas })),
+    crediario_puro: jForma >= 0 ? r2(puro) : null, crediario_misto: jForma >= 0 ? r2(misto) : null, modalidades: mods,
+  };
+}
+
+export type ResumoReceber = {
+  a_receber: number; titulos: number; clientes: number; total_do_relatorio: number | null;
+  vencidos: number; vencidos_pct: number | null; faixas: { faixa: string; valor: number; titulos: number }[]; data_base: string;
+};
+/** Contas a receber (uma linha por parcela): o que está em aberto, títulos, clientes e os vencidos por faixa de atraso. */
+export function resumoReceber(linhas: unknown[][], hoje: string): ResumoReceber | null {
+  const c = cabecalho(linhas, { cliente: /^(razao social|cliente|nome|sacado)$/, venc: /^(data vencto|vencimento|data de vencimento|vencto)$/ });
+  if (!c) return null;
+  const cols = (linhas[c.linha] ?? []).map(sem);
+  const j = (re: RegExp) => cols.findIndex((n) => re.test(n));
+  const jDev = j(/^(valor devido|saldo|em aberto|valor em aberto)$/), jTot = j(/^(valor total|valor|valor vencto)$/);
+  if (jDev < 0 && jTot < 0) return null;
+  const FAIXAS: [string, number, number][] = [["1 a 30 dias", 1, 30], ["31 a 60 dias", 31, 60], ["61 a 90 dias", 61, 90], ["91 a 180 dias", 91, 180], ["mais de 180 dias", 181, 1e9]];
+  const fx = FAIXAS.map(([faixa]) => ({ faixa, valor: 0, titulos: 0 }));
+  let soma = 0, tit = 0, venc = 0, rodape: number | null = null;
+  const clientes = new Set<string>();
+  const h = Date.parse(hoje);
+  for (const r of linhas.slice(c.linha + 1)) {
+    const cli = String(r?.[c.mapa.cliente] ?? "").trim();
+    const v = (jDev >= 0 ? valor(r?.[jDev]) : null) ?? (jTot >= 0 ? valor(r?.[jTot]) : null);
+    // A linha do total do sistema (sem cliente) fica guardada para conferir a soma.
+    if (!cli) { if (jTot >= 0 && valor(r?.[jTot]) != null) rodape = r2(valor(r[jTot])!); continue; }
+    if (v == null || v <= 0) continue;
+    tit++; soma += v; clientes.add(sem(cli));
+    const d = dataIso(r[c.mapa.venc]);
+    if (!d) continue;
+    const dias = Math.floor((h - Date.parse(d)) / 864e5);
+    if (dias < 1) continue;
+    venc += v;
+    const i = FAIXAS.findIndex(([, a, b]) => dias >= a && dias <= b);
+    fx[i].valor += v; fx[i].titulos++;
+  }
+  return {
+    a_receber: r2(soma), titulos: tit, clientes: clientes.size, total_do_relatorio: rodape,
+    vencidos: r2(venc), vencidos_pct: soma ? r2((venc / soma) * 100) : null, faixas: fx.map((x) => ({ ...x, valor: r2(x.valor) })), data_base: hoje,
+  };
+}
+
+export type ResumoVendedoras = { pessoas: { nome: string; vendas: number; pct: number; comissao_pct: number | null }[]; total: number; comissao_toda_zero: boolean | null };
+/** Vendas por vendedora (relatório de comissão): quanto cada uma vendeu, a parte da loja e a comissão configurada. */
+export function resumoVendedoras(linhas: unknown[][]): ResumoVendedoras | null {
+  const c = cabecalho(linhas, { nome: /^(nome|vendedor|vendedora|colaborador)$/, total: /^(total de vendas|total vendido|vendas|total)$/ });
+  if (!c) return null;
+  const cols = (linhas[c.linha] ?? []).map(sem);
+  const jPct = cols.findIndex((n) => /^% ?com$|^comissao %$|^% comissao$/.test(n));
+  // O relatório pode repetir o cabeçalho e as linhas (duas páginas): cada nome entra uma vez.
+  const vistos = new Map<string, { nome: string; vendas: number; comissao_pct: number | null }>();
+  for (const r of linhas.slice(c.linha + 1)) {
+    const nome = String(r?.[c.mapa.nome] ?? "").trim(); const v = valor(r?.[c.mapa.total]);
+    if (!nome || v == null || sem(nome) === sem(linhas[c.linha][c.mapa.nome])) continue;
+    vistos.set(sem(nome), { nome, vendas: r2(v), comissao_pct: jPct >= 0 ? valor(r[jPct]) : null });
+  }
+  const total = r2([...vistos.values()].reduce((s, x) => s + x.vendas, 0));
+  const pessoas = [...vistos.values()].sort((a, b) => b.vendas - a.vendas).map((x) => ({ ...x, pct: total ? r2((x.vendas / total) * 100) : 0 }));
+  return { pessoas, total, comissao_toda_zero: jPct >= 0 ? pessoas.every((x) => !x.comissao_pct) : null };
 }

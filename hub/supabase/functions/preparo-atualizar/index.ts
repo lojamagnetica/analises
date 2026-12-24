@@ -10,7 +10,7 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
 import { conferir as conferirTexto, termosDaLoja, type Conta, type OutraLoja } from "../_shared/diagnostico-conferencia.ts";
-import { resumoClientes, resumoProdutos, resumoSaldo } from "../_shared/resumo-planilhas.ts";
+import { resumoClientes, resumoPedidos, resumoProdutos, resumoReceber, resumoSaldo, resumoVendedoras } from "../_shared/resumo-planilhas.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!;
 const ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -43,6 +43,13 @@ async function resumo(admin: SupabaseClient, portal: string, b: Record<string, u
     arq.fiado ? planilha(admin, arq.fiado).then(resumoSaldo) : Promise.resolve(null),
     arq.produtos ? planilha(admin, arq.produtos).then(resumoProdutos) : Promise.resolve(null),
   ]);
+  const hoje = String(b.data_base ?? new Date().toISOString().slice(0, 10));
+  const [ped, rec, ven] = await Promise.all([
+    arq.pedidos ? planilha(admin, arq.pedidos).then(resumoPedidos) : Promise.resolve(null),
+    arq.receber ? planilha(admin, arq.receber).then((l) => resumoReceber(l, hoje)) : Promise.resolve(null),
+    arq.vendedoras ? planilha(admin, arq.vendedoras).then(resumoVendedoras) : Promise.resolve(null),
+  ]);
+  const nomeDe = (k: string) => String(arq[k]).split("/").pop()?.replace(/^\d{13}-/, "");
   const dias = (cx.data ?? []) as { dia: string; faturamento: number; vendas: number; pecas: number; vendedoras: { nome: string; pessoa_id: string | null; faturamento: number; vendas: number; pecas: number }[] | null }[];
   const por = new Map<string, { nomes: Set<string>; faturamento: number; vendas: number; pecas: number }>();
   for (const d of dias) for (const v of d.vendedoras ?? []) {
@@ -64,6 +71,9 @@ async function resumo(admin: SupabaseClient, portal: string, b: Record<string, u
       pecas: Number(f.pecas), custo: Number(f.total_relatorio_custo ?? f.valor_custo), venda: f.valor_venda != null ? Number(f.total_relatorio_venda ?? f.valor_venda) : null } : null,
     crediario: cred.data ? { fonte: `relatório de crediário de ${String(cred.data.data).split("-").reverse().join("/")}`, a_receber: Number(cred.data.a_receber), ...(fiado ? { clientes_no_relatorio: fiado.clientes, clientes_com_saldo: fiado.com_saldo, saldo_somado: fiado.saldo_total } : {}) } : null,
     clientes: cli ? { fonte: `cadastro de clientes (${String(arq.clientes).split("/").pop()}), contado por código`, ...cli } : null,
+    vendas: ped ? { fonte: `relatório de pedidos (${nomeDe("pedidos")}), somado por código, uma linha por venda`, ...ped } : null,
+    a_receber: rec ? { fonte: `relatório de contas a receber (${nomeDe("receber")}), somado por código, atraso contado até ${hoje.split("-").reverse().join("/")}`, ...rec } : null,
+    vendedoras: ven ? { fonte: `relatório de vendas por colaborador (${nomeDe("vendedoras")}), lido por código`, ...ven } : null,
     produtos: prod ? { fonte: `relatório de produtos vendidos (${String(arq.produtos).split("/").pop()}), somado por código${b.periodo_produtos ? `, período ${b.periodo_produtos}` : ""}`, ...prod } : null,
   };
 }
@@ -138,6 +148,14 @@ Deno.serve(async (req) => {
   try {
     const r = await resumo(admin, portal, b);
     if (b.so_resumo) return json(r);
+    // Guarda o resumo calculado para o agente do Diagnóstico ler no lugar dos relatórios (regra 1). A base que a equipe
+    // validou fora do Hub chega no pedido (nunca no código) e vai junto, com a fonte escrita.
+    if (b.gravar_resumo) {
+      const texto = [JSON.stringify(r, null, 1), b.base_validada ? `BASE VALIDADA PELA EQUIPE (${String(b.fonte_validada ?? "fora do Hub")}):\n${String(b.base_validada)}` : ""].filter(Boolean).join("\n\n");
+      const { error } = await admin.storage.from("relatorios").upload(`${portal}/_texto/_resumo-calculado.txt`, new Blob([texto], { type: "text/plain" }), { upsert: true });
+      if (error) throw new Error(error.message);
+      return json({ ok: true, letras: texto.length, resumo: r });
+    }
     const parte = String(b.parte ?? "") as Parte;
     if (!PARTES.includes(parte)) return json({ erro: "Informe a parte (raiox, guia, solucao, plano ou hub)." }, 400);
     if (!CHAVE) return json({ erro: "Falta a chave do Claude no Supabase." }, 412);

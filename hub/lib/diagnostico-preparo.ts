@@ -48,7 +48,8 @@ export type Guia = {
     crediario: { central: boolean; linhas: { item: string; dado: string; fonte: string }[]; leitura: string };
   };
   roteiro: { tempo: string; bloco: string; falas: string[]; nota: string }[];
-  mapa: { frase: string; resultado: { pilar: string; numeros: string; hoje: string; meta: string }; solucao: { titulo: string; passos: string[] }; decisoes: string[]; rapido: string; alternativa: string };
+  /** frase: só em guias antigos; a tela mostra sempre a frase do resumo (fonte única). */
+  mapa: { frase?: string; resultado: { pilar: string; numeros: string; hoje: string; meta: string }; solucao: { titulo: string; passos: string[] }; decisoes: string[]; rapido: string; alternativa: string };
   missoes: { itens: { tipo: "correcao" | "aceleracao"; titulo: string; passos: string[]; responsavel: string; prazo: string }[]; filtro: string[] };
   instagram: { perfil: string; numeros: string; reagiu: string; padroes: string; referencias: string; visao: string; fonte: string };
   perguntas: { gargalo: string[]; alternativo: string[]; dados: string[] };

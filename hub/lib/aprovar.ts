@@ -7,8 +7,13 @@ import { dataCurta, hoje as hojeRecife } from "@/lib/formato";
 import { liberarDiagnostico } from "@/lib/diagnostico";
 import { liberarGestao, type Area } from "@/lib/gestao";
 import { analiseLiberar, extraLiberar } from "@/lib/instagram";
-import { nomeMes } from "@/lib/plano-mes";
-import { semanaDe } from "@/lib/leitura";
+import { nomeMes, responderPlano } from "@/lib/plano-mes";
+import { liberarLeituras, semanaDaLeitura } from "@/lib/leitura";
+import { salvarHistoria } from "@/lib/historia";
+import { acaoPublicar } from "@/lib/acoes-mes";
+import { salvarPauta } from "@/lib/pautas";
+import { liberarGuia, marcarRevisada, type Conferencia, type NotaConferir, type Parada, type PlanoAgente } from "@/lib/diagnostico-preparo";
+import { chavesExcluidas } from "@/lib/excluidas";
 import { exibirLoja } from "@/lib/nome-loja";
 import { idade } from "@/lib/diagnostico-preparo";
 import { idadeUtil, naturezaDe, type Natureza } from "@/lib/liberacoes";
@@ -28,6 +33,12 @@ export type ItemAprovar = {
   /** Abre no portal da loja (destino) ou numa página da equipe (href). */
   destino?: string; href?: string;
   liberar?: () => Promise<unknown>;
+  /** Por que ainda não dá para aprovar (o botão fica apagado e a tela diz o que falta). */
+  bloqueio?: string;
+  /** O que a confirmação do Aprovar diz (padrão: "A loja passa a ver"). */
+  confirma?: string;
+  /** Nome curto do tipo na tela Revisar e liberar (padrão: tipo). */
+  rotulo?: string;
   /** Nome do botão de ação (padrão: Liberar). */
   acao?: string;
   /** "compromisso": tarefa que a Camilla mesma ficou de fazer (Meus compromissos). Sem isso: revisar e liberar. */
@@ -47,6 +58,17 @@ export const decisoes = (itens: ItemAprovar[]) => itens.filter((i) => i.natureza
 export const combinadosParaRevisar = (itens: ItemAprovar[]) => itens.filter((i) => i.natureza === "combinado" && i.fila !== "compromisso");
 export const meusCompromissos = (itens: ItemAprovar[]) => itens.filter((i) => i.fila === "compromisso");
 
+/** Impressão curta do conteúdo: rascunho refeito ou editado vira outra versão (volta para a lista mesmo se a anterior foi excluída). */
+const versao = (x: unknown) => { const t = JSON.stringify(x ?? ""); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const mesmoTexto = (t: string) => t.trim().toLowerCase();
+
+type LinhaPreparo = {
+  portal_id: string; escolha: unknown; updated_at: string; fila: string[] | null;
+  agente: { estado?: string; parada?: string; fim?: string; segurada?: number; baixa?: { parada?: string } } | null;
+  guia_frase: string | null; plano: PlanoAgente | null; notas_conferir: NotaConferir[] | null;
+  g_observado: boolean | null; g_bloqueios: unknown[] | null; g_sem: { valor?: string }[] | null; g_decisoes: Conferencia["decisoes"] | null;
+};
+
 export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativos: Map<string, string> }> {
   const sb = supabaseBrowser();
   const [portais, diag, gestao, analise, extra, planos, acoes, pautas, historias, leituras, preparo, diagTodos, camp] = await Promise.all([
@@ -56,22 +78,32 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
     sb.from("loja_analise_perfil").select("portal_id, updated_at").eq("status", "rascunho"),
     sb.from("loja_analise_extra").select("id, portal_id, instagram, updated_at").eq("status", "rascunho"),
     sb.from("loja_plano_mes").select("portal_id, mes, enviado_em").eq("status", "enviado"),
-    sb.from("acoes").select("id, titulo, created_at").eq("publicada", false),
+    sb.from("acoes").select("id, titulo, created_at, cenario").eq("publicada", false),
     sb.from("pautas").select("id, titulo, semana").eq("liberada", false),
     sb.from("loja_historia").select("id, portal_id, loja, updated_at").eq("narrativa_pronta", true).eq("narrativa_aprovada", false),
-    sb.from("loja_leituras").select("portal_id, semana, updated_at").eq("pronta", true).eq("publicada", false).eq("semana", semanaDe()),
-    sb.from("diagnostico_preparo").select("portal_id, agente, escolha, updated_at"),
-    sb.from("loja_diagnostico").select("portal_id, status, updated_at").eq("loja", ""),
+    sb.from("loja_leituras").select("id, portal_id, semana, updated_at, pronta, retida, vetada").eq("publicada", false).eq("semana", semanaDaLeitura()),
+    sb.from("diagnostico_preparo").select("portal_id, agente, escolha, updated_at, fila, plano, notas_conferir, guia_frase:guia->resumo->>frase, g_observado:conferencia->guia->observado, g_bloqueios:conferencia->guia->bloqueios, g_sem:conferencia->guia->semLastro, g_decisoes:conferencia->guia->decisoes"),
+    sb.from("loja_diagnostico").select("portal_id, status, updated_at, liberada_em, guia_frase:dados->guia->resumo->>frase").eq("loja", ""),
     sb.from("loja_campanhas").select("id, portal_id, nome, inicio, updated_at").eq("planejada", true).eq("status", "rascunho"),
   ]);
+  // O que está no Plano Mensal veio do agente? (a mesma tarefa, em qualquer mês)
+  const preparos = (preparo.data ?? []) as unknown as LinhaPreparo[];
+  const comPlano = preparos.filter((x) => x.plano?.meses?.length).map((x) => x.portal_id);
+  const { data: noMensal } = comPlano.length ? await sb.from("plano_mensal_itens").select("portal_id, texto").in("portal_id", comPlano).limit(5000) : { data: [] };
+  const mensal = new Map<string, Set<string>>();
+  ((noMensal ?? []) as { portal_id: string; texto: string }[]).forEach((i) => mensal.set(i.portal_id, (mensal.get(i.portal_id) ?? new Set()).add(mesmoTexto(i.texto))));
+  const fora = await chavesExcluidas();
   // O que o agente do Diagnóstico deixou pronto e espera a decisão da Camilla (antes de virar Diagnóstico da loja).
-  const diagDe = new Map((diagTodos.data ?? []).map((d) => [d.portal_id as string, d as { status: string; updated_at: string }]));
+  const diagDe = new Map((diagTodos.data ?? []).map((d) => [d.portal_id as string, d as unknown as { status: string; updated_at: string; liberada_em: string | null; guia_frase: string | null }]));
   const ETAPA: Record<string, string> = { raiox: "Raio-X pronto: escolher o gargalo e a alavanca", mercado: "Pesquisa de concorrentes e mercado pronta", perguntas: "Perguntas do gargalo prontas para revisar (feitas ao vivo na reunião)", solucao: "Solução, roteiro e PDF prontos para revisar", hub: "Nova versão do Diagnóstico pronta para comparar e aplicar", plano: "Plano de Ação pronto para revisar e aplicar", guia: "Guia da reunião pronto para revisar e liberar" };
-  const doAgente = (preparo.data ?? []).flatMap((x) => {
-    const a = (x.agente ?? {}) as { estado?: string; parada?: string; fim?: string; segurada?: number };
+  const doAgente = preparos.flatMap((x) => {
+    const a = x.agente ?? {};
     // Bloqueada pela conferência (contaminação, repetição ou conta errada): pede a Camilla, não fica "pronta".
     if (a.estado === "bloqueado" && a.parada) return [{ portal_id: x.portal_id as string, parada: a.parada, quando: a.fim ?? (x.updated_at as string), liberado: false, bloqueado: true, segurada: 0 }];
-    if (a.estado !== "pronto" || !a.parada || !ETAPA[a.parada]) return [];
+    // O guia e o Plano têm item próprio (guiaEPlano): continuam na lista mesmo quando o agente já passou para outra parada.
+    if (a.estado !== "pronto" || !a.parada || !ETAPA[a.parada] || a.parada === "guia" || a.parada === "plano") return [];
+    // No meio do "Montar tudo": a parada só espera alguém se estiver segurada por número sem fonte.
+    if (x.fila?.length && !a.segurada) return [];
     if (a.parada === "raiox" && x.escolha) return [];
     const d = diagDe.get(x.portal_id as string);
     // A versão do Hub já aplicada (o Diagnóstico foi salvo depois dela) não aparece de novo.
@@ -80,9 +112,39 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
   });
   const ativos = new Map((portais.data ?? []).map((p) => [p.id as string, p.loja as string]));
   const daLoja = (id: string) => ativos.has(id);
+  // O guia (vira o Diagnóstico da loja) e o Plano de Ação (vai para o Plano Mensal): pendentes até serem aprovados ou excluídos.
+  const comGuia = new Set<string>();
+  const guiaEPlano: ItemAprovar[] = preparos.filter((x) => daLoja(x.portal_id)).flatMap((x) => {
+    const a = x.agente ?? {}, d = diagDe.get(x.portal_id), lista: ItemAprovar[] = [];
+    const parado = (p: Parada) => (a.estado === "trabalhando" && a.parada === p) || (a.estado === "dispensado" && a.baixa?.parada === p) || (a.estado === "bloqueado" && a.parada === p);
+    const quando = (p: Parada) => (a.parada === p ? a.fim : null) ?? x.updated_at;
+    const pagina = `/empresa/minha-central/diagnostico?p=${x.portal_id}`;
+    // Já no ar: o mesmo guia está liberado, ou o Diagnóstico foi aprovado depois de o guia ficar pronto.
+    const noAr = d?.status === "liberada" && (d.guia_frase === x.guia_frase || (a.parada === "guia" && !!a.fim && !!d.liberada_em && Date.parse(d.liberada_em) > Date.parse(a.fim)));
+    if (x.guia_frase && !noAr && !parado("guia")) {
+      comGuia.add(x.portal_id);
+      const n = (x.g_observado ? 0 : (x.g_sem ?? []).filter((m) => !x.g_decisoes?.[m.valor ?? ""]).length + (x.g_bloqueios?.length ?? 0)) + (x.notas_conferir ?? []).filter((k) => !k.resolvida_em).length;
+      const bloqueio = d?.status === "liberada" ? `a loja já vê o Diagnóstico aprovado${d.liberada_em ? ` em ${dataCurta(d.liberada_em)}` : ""}. Se este guia não vai ser usado, exclua; para trocar, volte antes o atual para rascunho no Diagnóstico da loja`
+        : n ? `decidir ${n} ${n === 1 ? "ponto" : "pontos"} do guia (número sem fonte ou nota da equipe)` : undefined;
+      lista.push({
+        chave: `guia:${x.portal_id}:${versao(x.guia_frase)}`, portal: x.portal_id, tipo: PREPARO_DA_CLAUDIA, rotulo: "Diagnóstico", titulo: "Guia da reunião (vira o Diagnóstico da loja)",
+        quando: quando("guia"), atrasado: idade(quando("guia")).atrasada, href: `${pagina}#guia`, bloqueio, liberar: bloqueio ? undefined : () => liberarGuia(x.portal_id),
+      });
+    }
+    const tarefas = (x.plano?.meses ?? []).flatMap((m) => m.tarefas).map(mesmoTexto).filter(Boolean);
+    const ja = tarefas.filter((t) => mensal.get(x.portal_id)?.has(t)).length;
+    // Aplicado = chegou ao Plano Mensal. Plano aplicado só no Plano de Ação antigo (que a loja não abre mais) continua pendente.
+    if (tarefas.length && !x.plano!.aplicado_em && ja < tarefas.length / 2 && !parado("plano")) lista.push({
+      chave: `plano:${x.portal_id}:${versao(x.plano!.meses)}`, portal: x.portal_id, tipo: "Preparação do Diagnóstico", rotulo: "Plano de Ação",
+      titulo: `Plano de Ação · ${x.plano!.meses.length} ${x.plano!.meses.length === 1 ? "mês" : "meses"}, ${tarefas.length} tarefas`,
+      quando: quando("plano"), atrasado: idade(quando("plano")).atrasada, href: `${pagina}#plano`,
+    });
+    return lista;
+  });
   const itens: ItemAprovar[] = [
+    ...guiaEPlano,
     ...doAgente.filter((x) => daLoja(x.portal_id)).map((x) => ({
-      chave: `ag${x.portal_id}`, portal: x.portal_id, tipo: !x.bloqueado && PREPARO_MONTAGEM.has(x.parada) ? PREPARO_DA_CLAUDIA : "Preparação do Diagnóstico",
+      chave: `ag:${x.portal_id}:${x.parada}:${versao(x.quando)}`, portal: x.portal_id, tipo: !x.bloqueado && PREPARO_MONTAGEM.has(x.parada) ? PREPARO_DA_CLAUDIA : "Preparação do Diagnóstico",
       titulo: x.bloqueado
         ? `${ETAPA[x.parada] ?? x.parada}: a conferência bloqueou a parada (veja o motivo)`
         : ETAPA[x.parada] + (x.parada === "hub" && x.liberado ? " (o Diagnóstico atual está liberado: volte para rascunho antes de aplicar)" : "")
@@ -90,7 +152,12 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
           + ` · ${idade(x.quando).texto}`,
       // Mais de 5 dias úteis pronta sem decisão: quebra do prazo prometido à loja (vai para o topo do Meu dia).
       atrasado: x.bloqueado || idade(x.quando).atrasada,
-      quando: x.quando, href: `/empresa/minha-central/diagnostico?p=${x.portal_id}`,
+      quando: x.quando, href: `/empresa/minha-central/diagnostico?p=${x.portal_id}#${x.parada}`, rotulo: "Preparação",
+      ...(x.bloqueado ? { bloqueio: "a conferência bloqueou: abra para ver o motivo e pedir de novo" }
+        : x.segurada ? { bloqueio: `decidir ${x.segurada} ${x.segurada === 1 ? "número sem fonte" : "números sem fonte"}` }
+        : x.parada === "raiox" ? { bloqueio: "escolher o gargalo e a alavanca" }
+        : x.parada === "hub" || x.parada === "mercado" ? { bloqueio: "abrir e aplicar no Diagnóstico da loja" }
+        : { liberar: () => marcarRevisada(x.portal_id, x.parada as Parada), acao: "Aprovar", confirma: "Este material é só seu, para a reunião: nada vai para a loja. Ele sai das pendências." }),
     })),
     // Campanha que a loja montou no Planejador: a Camilla revisa e libera (vira a Sua campanha).
     ...((camp.data ?? []) as { id: string; portal_id: string; nome: string; inicio: string; updated_at: string }[]).filter((x) => daLoja(x.portal_id)).map((x) => ({
@@ -98,7 +165,7 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
       quando: x.updated_at, destino: `/campanha/planejar?id=${x.id}`,
       liberar: async () => { const { error } = await sb.from("loja_campanhas").update({ status: "liberada", aprovada_em: new Date().toISOString().slice(0, 10) }).eq("id", x.id); if (error) throw new Error(error.message); },
     })),
-    ...(diag.data ?? []).filter((d) => daLoja(d.portal_id)).map((d) => ({
+    ...(diag.data ?? []).filter((d) => daLoja(d.portal_id) && !(d.loja === "" && comGuia.has(d.portal_id))).map((d) => ({
       chave: `d${d.portal_id}${d.loja}`, portal: d.portal_id, tipo: "Diagnóstico", titulo: d.loja ? `Diagnóstico · ${exibirLoja(d.loja)}` : "Diagnóstico",
       quando: d.updated_at, destino: "/painel", liberar: () => liberarDiagnostico(d.portal_id, d.loja, true),
     })),
@@ -116,21 +183,24 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
     })),
     ...(planos.data ?? []).filter((p) => daLoja(p.portal_id)).map((p) => ({
       chave: `p${p.portal_id}${p.mes}`, portal: p.portal_id, tipo: "Plano do mês", titulo: `Plano de ${nomeMes(p.mes)}`,
-      quando: p.enviado_em, href: "/equipe/planos",
+      quando: p.enviado_em, href: "/equipe/planos", liberar: () => responderPlano(p.portal_id, p.mes, "ok", ""), confirma: "A loja vê o plano dela como aprovado.",
     })),
     ...(historias.data ?? []).filter((h) => h.portal_id && daLoja(h.portal_id)).map((h) => ({
       chave: `h${h.id}`, portal: h.portal_id as string, tipo: "Nossa história", titulo: `Storytelling · ${exibirLoja(h.loja)}`,
-      quando: h.updated_at as string, href: "/empresa/historias",
+      quando: h.updated_at as string, href: "/empresa/historias", liberar: () => salvarHistoria(h.id as string, { narrativa_aprovada: true, narrativa_pronta: false, liberado: true }),
     })),
-    ...(leituras.data ?? []).filter((x) => daLoja(x.portal_id)).map((x) => ({
+    // Leitura: a encaminhada para a Camilla e a retida pela conferência. As outras saem sozinhas na segunda.
+    ...(leituras.data ?? []).filter((x) => daLoja(x.portal_id) && !x.vetada && (x.pronta || x.retida)).map((x) => ({
       chave: `l${x.portal_id}${x.semana}`, portal: x.portal_id as string, tipo: "Leitura da semana", titulo: `Leitura da semana de ${dataCurta(x.semana as string)}`,
-      quando: x.updated_at as string, destino: "/inicio",
+      quando: x.updated_at as string, href: `/equipe/leituras?loja=${x.portal_id}`,
+      ...(x.retida ? { bloqueio: `retida pela conferência: ${x.retida}` } : { liberar: async () => { if (!(await liberarLeituras([x.id as string]))) throw new Error("Não liberou: nada mudou no banco."); } }),
     })),
-    ...(acoes.data ?? []).map((a) => ({
-      chave: `c${a.id}`, portal: null, tipo: "Ação do Mês", titulo: a.titulo as string, quando: a.created_at as string, href: `/equipe/acao?id=${a.id}`,
+    // Modelo de campanha (cenário) não se publica: as lojas recebem a campanha pronta.
+    ...(acoes.data ?? []).filter((a) => !a.cenario).map((a) => ({
+      chave: `c${a.id}`, portal: null, tipo: "Ação do Mês", titulo: a.titulo as string, quando: a.created_at as string, href: `/equipe/acao?id=${a.id}`, liberar: () => acaoPublicar(a.id as string, true),
     })),
     ...(pautas.data ?? []).map((p) => ({
-      chave: `t${p.id}`, portal: null, tipo: "Pauta quente", titulo: `${p.titulo} (semana ${dataCurta(p.semana as string)})`, quando: p.semana as string, href: "/conteudo/pautas",
+      chave: `t${p.id}`, portal: null, tipo: "Pauta quente", titulo: `${p.titulo} (semana ${dataCurta(p.semana as string)})`, quando: p.semana as string, href: "/conteudo/pautas", liberar: () => salvarPauta({ id: p.id as string, semana: p.semana as string, liberada: true }),
     })),
   ];
   // As reuniões que o agente do Tactiq deixou em rascunho esperam a revisão da Camilla.
@@ -198,7 +268,7 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
     atrasado: !!d.prazo && d.prazo < hojeRecife(), href: `/empresa/solicitacoes?id=${d.id}`,
   }));
   // Cada item ganha a natureza dele e, na assinatura, a idade (3 dias úteis = destaque; 5 = estouro, topo do Meu dia).
-  const comNatureza = itens.map((i) => {
+  const comNatureza = itens.filter((i) => !fora.has(i.chave)).map((i) => {
     const natureza: Natureza = i.fila === "compromisso" ? "combinado" : naturezaDe(i.tipo);
     if (natureza !== "assinatura" || !i.quando) return { ...i, natureza };
     const id = idadeUtil(i.quando);

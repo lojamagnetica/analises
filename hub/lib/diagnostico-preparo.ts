@@ -3,11 +3,15 @@
 // A preparação do Diagnóstico com o agente (só a Camilla): material, Raio-X, escolha do gargalo, perguntas do gargalo (feitas ao vivo pela Camilla na reunião),
 // solução e roteiro, e por fim o Diagnóstico da loja no Hub. As respostas da reunião disparam a solução e o guia.
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { buscarConfig, ativoPara } from "@/lib/plano-mensal";
+import { somarMes } from "@/lib/caixa";
+import { hoje } from "@/lib/formato";
 import type { Acao, ArquivoLido, Insumo, Painel } from "@/lib/diagnostico-base";
 
 export type Parada = "raiox" | "mercado" | "perguntas" | "solucao" | "hub" | "plano" | "guia";
 /** O Plano de Ação do agente: tema e tarefas por mês e onde cada pedido da cliente é atendido. */
-export type PlanoAgente = { resumo: string; meses: { mes: number; tema: string; porque: string; tarefas: string[] }[]; pedidos: { pedido: string; fonte: string; mes: number; como: string }[]; fora: { pedido: string; porque: string }[] };
+export type PlanoAgente = { resumo: string; meses: { mes: number; tema: string; porque: string; tarefas: string[] }[]; pedidos: { pedido: string; fonte: string; mes: number; como: string }[]; fora: { pedido: string; porque: string }[];
+  /** Quando foi para o Plano Mensal da loja, e a partir de que mês. */ aplicado_em?: string; aplicado_mes?: string };
 export type Mercado = { resumo: string; texto: string; fontes: string; em?: string };
 export type Raiox = {
   resumo: string;
@@ -33,7 +37,7 @@ export type Solucao = {
 /** O Contrato de Foco que a Solução propõe para a ficha da loja. */
 export type Contrato = { foco_curto: string; resultado_n1: string; indicador: string; fundamentos: string[] };
 export type Escolha = { gargalo: string; alavanca: string; obs: string };
-export type Agente = { parada?: Parada; estado?: "trabalhando" | "pronto" | "erro" | "bloqueado" | "dispensado";
+export type Agente = { parada?: Parada; estado?: "trabalhando" | "pronto" | "erro" | "bloqueado" | "dispensado" | "aplicado";
   /** Baixa sem aplicar: quem, quando e por quê (a parada sai das pendências; nada é aplicado na loja). */ baixa?: { parada: Parada; por: string; em: string; motivo: string }; inicio?: string; fim?: string; msg?: string; avisos?: string[]; lote?: string;
   /** Números sem fonte esperando a decisão da Camilla (a parada fica segurada). */ segurada?: number;
   /** Refazendo sozinho depois de um bloqueio da conferência. */ tentativas?: number; refazendo?: string[] };
@@ -110,20 +114,58 @@ export async function levarContrato(portalId: string, c: Contrato) {
   if (!Object.keys(x).length) return;
   await ok(sb().from("fichas").update({ ...x, updated_at: new Date().toISOString() }).eq("portal_id", portalId));
 }
-/** Leva o Plano do agente para o Plano de Ação da loja: os temas dos meses e as tarefas (somadas ao que já existe; tarefa igual não repete). */
-export async function aplicarPlano(portalId: string, plano: PlanoAgente) {
-  const [{ data: portal }, { data: itens }] = await Promise.all([
-    sb().from("portais").select("plano_titulos").eq("id", portalId).single(),
-    sb().from("plano_itens").select("mes, texto").eq("portal_id", portalId),
+/** O mês em que o "Mês 1" do plano entra, por padrão: o mês aberto ou, do dia 21 em diante, o seguinte. */
+export const mesDeInicio = (hj = hoje()) => (Number(hj.slice(8, 10)) > 20 ? somarMes(hj.slice(0, 7), 1) : hj.slice(0, 7));
+/** Os meses do plano no calendário, a partir do mês escolhido. */
+export function mesesDoPlano(plano: PlanoAgente, inicio: string) {
+  const primeiro = Math.min(...plano.meses.map((m) => m.mes));
+  return [...plano.meses].sort((a, b) => a.mes - b.mes).map((m) => ({ ...m, quando: somarMes(inicio, m.mes - primeiro) }));
+}
+/** Leva o Plano do agente para o Plano Mensal da loja: o tema do mês vira marco e as tarefas entram no mês de cada uma
+ *  (tarefa que já está no Plano Mensal, ou já foi feita no plano antigo, não repete). */
+export async function aplicarPlano(portalId: string, plano: PlanoAgente, inicio: string, por: string) {
+  if (!ativoPara(await buscarConfig(), portalId)) throw new Error("O Plano Mensal ainda não está ligado para esta loja.");
+  const [mensal, antigo] = await Promise.all([
+    sb().from("plano_mensal_itens").select("texto").eq("portal_id", portalId),
+    sb().from("plano_itens").select("id, texto, feito").eq("portal_id", portalId),
   ]);
-  const titulos = { ...((portal?.plano_titulos ?? {}) as Record<string, string>) };
-  for (const m of plano.meses) if (m.tema?.trim()) titulos[String(m.mes)] = m.tema.trim();
-  await ok(sb().from("portais").update({ plano_titulos: titulos }).eq("id", portalId));
-  const ja = new Set((itens ?? []).map((i) => `${i.mes}|${String(i.texto).trim().toLowerCase()}`));
-  const novos = plano.meses.flatMap((m) => m.tarefas.map((texto, i) => ({ portal_id: portalId, mes: m.mes, ordem: 200 + i, texto: texto.trim() })))
-    .filter((x) => x.texto && !ja.has(`${x.mes}|${x.texto.toLowerCase()}`));
-  if (novos.length) await ok(sb().from("plano_itens").insert(novos));
-  return novos.length;
+  if (mensal.error || antigo.error) throw new Error((mensal.error ?? antigo.error)!.message);
+  const chave = (t: string) => t.trim().toLowerCase();
+  const ja = new Set((mensal.data ?? []).map((i) => chave(String(i.texto))));
+  const velho = new Map((antigo.data ?? []).map((i) => [chave(String(i.texto)), i as { id: string; feito: boolean }]));
+  const novos: Record<string, unknown>[] = [];
+  for (const m of mesesDoPlano(plano, inicio)) {
+    const linhas = [...(m.tema?.trim() ? [{ tipo: "marco", texto: m.tema.trim() }] : []), ...m.tarefas.map((t) => ({ tipo: "tarefa", texto: t.trim() }))];
+    linhas.forEach((l, i) => {
+      const k = chave(l.texto), v = velho.get(k);
+      if (!k || ja.has(k) || (l.tipo === "tarefa" && v?.feito)) return;
+      ja.add(k);
+      novos.push({ portal_id: portalId, mes: m.quando, tipo: l.tipo, texto: l.texto, ordem: 200 + i, status: "aberto", origem: "diagnostico", ref_plano_item: l.tipo === "tarefa" ? v?.id ?? null : null, criado_por: por || "equipe" });
+    });
+  }
+  // A frente (Estoque, Pessoas, Clientes, Conteúdo) sai da mesma regra do banco; sem certeza, a equipe classifica.
+  const frentes = await Promise.all(novos.map((n) => sb().rpc("plano_mensal_frente", { t: n.texto as string })));
+  novos.forEach((n, i) => { n.frente = (frentes[i].data as string | null) ?? null; });
+  if (novos.length) {
+    const { data, error } = await sb().from("plano_mensal_itens").insert(novos).select("id");
+    if (error) throw new Error(error.message);
+    if (!data?.length) throw new Error("Não deu para levar ao Plano Mensal: nada mudou no banco.");
+  }
+  await salvarPreparo(portalId, { plano: { ...plano, aplicado_em: new Date().toISOString(), aplicado_mes: inicio } });
+  await fecharParada(portalId, "plano");
+  return novos.filter((n) => n.tipo === "tarefa").length;
+}
+/** A parada aprovada deixa de aparecer como "pronta esperando decisão". No meio do "Montar tudo", quem anda é a fila. */
+async function fecharParada(portalId: string, parada: Parada) {
+  const p = await buscarPreparo(portalId);
+  const a = p?.agente ?? {};
+  if (a.estado !== "pronto" || a.parada !== parada || p?.fila?.length || p?.fila_atual) return false;
+  await salvarPreparo(portalId, { agente: { ...a, estado: "aplicado" } });
+  return true;
+}
+/** Material só da Camilla (Solução, perguntas): ela leu e está ok. Nada vai para a loja. */
+export async function marcarRevisada(portalId: string, parada: Parada) {
+  if (!(await fecharParada(portalId, parada))) throw new Error("Esta etapa ainda está sendo montada pelo agente. Abra a preparação para ver.");
 }
 /** Dá baixa numa parada pronta sem aplicar nada: ela sai do Meu dia e da fila da Claudia. O Plano de Ação e o
  *  Diagnóstico da loja não são tocados; o texto da preparação fica guardado. Grava quem, quando e o motivo. */
@@ -251,6 +293,7 @@ export async function liberarGuia(portalId: string) {
   const { data, error } = await sb().from("loja_diagnostico").update({ status: "liberada", liberada_em: new Date().toISOString() }).eq("portal_id", portalId).eq("loja", "").select("status");
   if (error) throw new Error(error.message);
   if (!data?.length) throw new Error("Não deu para liberar agora. Tente de novo.");
+  await fecharParada(portalId, "guia");
 }
 
 /** Dias úteis (segunda a sexta) entre uma data e hoje. */

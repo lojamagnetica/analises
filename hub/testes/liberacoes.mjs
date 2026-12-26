@@ -80,12 +80,11 @@ async function abrir(perfil, extra, rpc = {}) {
   await page.getByRole("button", { name: /Recolher/ }).first().waitFor({ timeout: 15000 }).catch(() => {});
   ok((await page.getByRole("button", { name: /Recolher/ }).count()) === 1, "Camilla vê o que a Claudia liberou, com Recolher");
   await page.screenshot({ path: `${SHOTS}/camilla-liberado.png`, fullPage: true });
-  // Filas por natureza: o Placar não entra no "para revisar" da Camilla.
+  // Lista única por loja: o Placar em montagem aparece em Revisar e liberar, com o Aprovar.
   await page.goto(`${BASE}/equipe/aprovar/`);
-  await page.getByText("Assinatura").first().waitFor({ timeout: 20000 });
-  const t = await page.locator("main").innerText();
+  await page.locator(".revisar-item", { hasText: "Placar dos 90 dias" }).waitFor({ timeout: 20000 });
   await page.screenshot({ path: `${SHOTS}/camilla-aprovar.png`, fullPage: true });
-  ok(!/Placar dos 90/.test(t), "Placar não aparece na fila de assinatura");
+  ok(await page.locator(".revisar-item", { hasText: "Placar dos 90 dias" }).getByRole("button", { name: "Aprovar" }).count() === 1, "Placar aparece na lista única da Camilla");
   await page.close();
 }
 {

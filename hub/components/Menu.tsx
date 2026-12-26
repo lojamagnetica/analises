@@ -71,8 +71,9 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       itens: [
         // Uma porta para liberar: o que espera a assinatura da Camilla, a montagem da Claudia (checklist), as Leituras
         // da semana e o histórico (quem liberou e quando, com o Recolher).
-        ...(aprova ? [{ href: "/equipe/aprovar", rotulo: "Assinatura da Camilla", icone: "check", soMentora: true }] : []),
-        ...(monta ? [{ href: "/equipe/liberar", rotulo: "Montagem da Claudia", icone: "check" }] : []),
+        // Revisar e liberar junta tudo por loja (assinatura e montagem). A Claudia vê a mesma lista e segue liberando a montagem na dela.
+        ...(aprova || monta ? [{ href: "/equipe/aprovar", rotulo: "Revisar e liberar", icone: "check" }] : []),
+        ...(cs ? [{ href: "/equipe/liberar", rotulo: "Montagem da Claudia", icone: "check" }] : []),
         { href: "/equipe/leituras", rotulo: "Leituras da semana", icone: "chart" },
         ...(aprova ? [{ href: "/equipe/liberado", rotulo: "Histórico", icone: "refresh", soMentora: true }] : []),
       ],

@@ -8,7 +8,7 @@ import { Carregando, useDados } from "@/lib/hub";
 import { Recolhivel } from "@/components/Recolhivel";
 import { dataCurta, hoje } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { buscarParaAprovar, paraRevisar } from "@/lib/aprovar";
+import { buscarRevisar } from "@/lib/revisar";
 import { buscarProntas } from "@/lib/pronta";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -24,7 +24,7 @@ async function buscarMapa() {
     sb.from("portais").select("id, loja, cs_acompanha").eq("ativo", true),
     sb.from("loja_combinados").select("id, portal_id, texto, prazo").eq("quem", "camilla").eq("status", "aberto").order("prazo", { ascending: true, nullsFirst: false }),
     sb.from("reunioes").select("portal_id, titulo, data").gte("data", inicio).lt("data", fim).order("data"),
-    buscarParaAprovar().catch(() => null),
+    buscarRevisar({ checar: false }).catch(() => null),
     buscarProntas().catch(() => null),
   ]);
   const ps = (portais ?? []) as { id: string; loja: string; cs_acompanha: boolean }[];
@@ -33,7 +33,7 @@ async function buscarMapa() {
   const reunioes = ((reun ?? []) as Omit<Reuniao, "loja">[]).map((r) => ({ ...r, loja: r.portal_id ? nome.get(r.portal_id) ?? null : null }));
   const aCaminho = ps.filter((p) => !p.cs_acompanha).length;
   const incompletas = ps.filter((p) => p.cs_acompanha && prontas && (prontas.get(p.id)?.falta.length ?? 0) > 0).length;
-  return { devo, reunioes, revisar: revisar ? paraRevisar(revisar.itens).length : 0, aCaminho, incompletas };
+  return { devo, reunioes, revisar: revisar ? revisar.itens.length : 0, aCaminho, incompletas };
 }
 
 const hora = (iso: string) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Recife", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
@@ -83,7 +83,7 @@ export function MeuMapa() {
       </Recolhivel>
 
       <div className="grade g3 mb">
-        <Link href="/equipe/aprovar" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>3 · Revisar e liberar</small><b style={{ display: "block", fontSize: "var(--fs-numero-p)" }}>{dados.revisar}</b><small className="mudo">liberar, validar, responder a Claudia</small></Link>
+        <Link href="/equipe/aprovar" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>3 · Revisar e liberar</small><b style={{ display: "block", fontSize: "var(--fs-numero-p)" }}>{dados.revisar}</b><small className="mudo">aprovar, editar ou excluir, por loja</small></Link>
         <Link href="/equipe/lojas" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>A caminho da Claudia</small><b style={{ display: "block", fontSize: "var(--fs-numero-p)" }}>{dados.aCaminho}</b><small className="mudo">lojas que ainda estão com você</small></Link>
         <Link href="/equipe/lojas" className="card" style={{ textDecoration: "none", color: "inherit" }}><small>Com a Claudia, mas incompletas</small><b style={{ display: "block", fontSize: "var(--fs-numero-p)", color: dados.incompletas ? "var(--orange)" : undefined }}>{dados.incompletas}</b><small className="mudo">veja o que falta em Minhas lojas</small></Link>
       </div>

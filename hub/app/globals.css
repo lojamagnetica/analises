@@ -1044,6 +1044,12 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 @media (max-width: 560px) { .filas-camilla { grid-template-columns: 1fr; } }
 .para-reuniao h3 svg { width: 20px; height: 20px; flex: none; color: var(--red); }
 
+/* Revisar e liberar: cada pendência numa linha, com Editar, Aprovar e Excluir sempre no mesmo lugar. */
+.revisar-item { padding: 12px 0; border-top: 1px solid var(--line); }
+.revisar-linha { display: flex; gap: 8px 16px; justify-content: space-between; align-items: center; }
+.revisar-botoes { display: flex; gap: 6px; flex: none; }
+@media (max-width: 720px) { .revisar-linha { flex-direction: column; align-items: stretch; } .revisar-botoes > * { flex: 1; text-align: center; justify-content: center; } }
+
 /* Lote "sugerido encerrar": loja · assunto · motivo · Manter, numa leitura só. */
 .lote-linha { display: grid; grid-template-columns: minmax(90px, 150px) minmax(0, 1.4fr) minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .lote-assunto { font-weight: 600; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }

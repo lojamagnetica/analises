@@ -36,12 +36,12 @@ await page.locator("[data-liberar-combinado]").click();
 await page.waitForTimeout(800);
 ok(banco.tabelas.loja_combinados.find((c) => c.id === "c1").status === "aberto", "Liberar muda o rascunho para aberto no banco");
 
-// Abas no topo, lidas do menu: Liberações tem as 4 portas.
+// Abas no topo, lidas do menu: Liberações tem uma porta só para liberar (Revisar e liberar), as Leituras e o Histórico.
 await page.goto(`${BASE}/equipe/liberado/`);
 const abas = page.locator("nav.abas-area");
 await abas.waitFor({ timeout: 15000 });
 const t = await abas.innerText();
-ok(/Assinatura da Camilla/.test(t) && /Montagem da Claudia/.test(t) && /Leituras da semana/.test(t) && /Histórico/.test(t), "Liberações: as 4 telas viram abas no topo");
+ok(/Revisar e liberar/.test(t) && /Leituras da semana/.test(t) && /Histórico/.test(t), "Liberações: as telas viram abas no topo");
 
 // Meu dia: lembretes agrupados (3 da Turma nova viram 1); Conversas da equipe não lista mais lembretes.
 await page.goto(`${BASE}/empresa/cs/`);

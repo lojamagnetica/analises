@@ -7,6 +7,7 @@
 // Decisões (pedidos da CS) e combinados têm as filas deles. Nenhum contador soma naturezas diferentes.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { diasUteis } from "@/lib/diagnostico-preparo";
+import { chavesExcluidas } from "@/lib/excluidas";
 
 export type Natureza = "assinatura" | "operacional" | "rotina" | "decisao" | "combinado";
 
@@ -89,7 +90,8 @@ export type ItemOperacional = {
 /** A fila da Claudia: tudo o que é operacional e ainda não foi liberado. */
 export async function buscarOperacionais(): Promise<{ itens: ItemOperacional[]; ativos: Map<string, string> }> {
   const s = sb();
-  const [portais, ciclos, camp, reun] = await Promise.all([
+  const [fora, portais, ciclos, camp, reun] = await Promise.all([
+    chavesExcluidas(),
     s.from("portais").select("id, loja").eq("ativo", true),
     s.from("loja_ciclo").select("portal_id, updated_at").eq("liberado", false),
     s.from("loja_campanhas").select("id, portal_id, nome, inicio, planejada, updated_at").eq("status", "rascunho"),
@@ -112,7 +114,8 @@ export async function buscarOperacionais(): Promise<{ itens: ItemOperacional[]; 
         chave: `rg${r.id}`, tipo: "reuniao_gestao" as const, id: r.id, portal: r.portal_id, quando: r.data, titulo: `${NOMES[r.tipo]} (reunião de gestão)`, destino: "/consultoria/reunioes",
       })),
   ];
-  return { itens, ativos };
+  // O que a Camilla excluiu em Revisar e liberar sai também da fila da Claudia.
+  return { itens: itens.filter((i) => !fora.has(i.chave)), ativos };
 }
 
 // ───── Estado por área (item 5) ─────

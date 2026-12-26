@@ -11,9 +11,10 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataHora } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import {
-  aplicarHub, aplicarPlano, apagarArquivo, darBaixa, buscarPreparo, conferirParada, decidirNumero, excluirPreparo, idade, importarDrive, levarMercado, liberarGuia, linkArquivo, listarArquivos, montarTudo, novaNota, pararFila, pendentes, resolverNota, rodarParada, salvarPreparo, subirArquivo,
+  aplicarHub, apagarArquivo, darBaixa, buscarPreparo, conferirParada, decidirNumero, excluirPreparo, idade, importarDrive, levarMercado, liberarGuia, linkArquivo, listarArquivos, montarTudo, novaNota, pararFila, pendentes, resolverNota, rodarParada, salvarPreparo, subirArquivo,
   type Escolha, type Parada, type Preparo,
 } from "@/lib/diagnostico-preparo";
+import { PlanoParaAprovar } from "@/components/PlanoParaAprovar";
 import { PainelDeBase } from "@/components/PainelDeBase";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -167,6 +168,9 @@ function Preparar({ portalId }: { portalId: string }) {
     const t = setInterval(async () => { await conferirParada(portalId).catch(() => null); recarregar(); }, 20000);
     return () => clearInterval(t);
   }, [ocupado, naFila, recarregar, portalId]);
+  // Vindo de Revisar e liberar (#guia, #plano…): a página já abre na parada que espera a decisão.
+  const pronta = !!dados;
+  useEffect(() => { if (pronta && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView(); }, [pronta]);
   if (!dados) return <Carregando />;
 
   const salvar = async (x: Partial<Preparo>, aviso = "Salvo ✓") => { setMsg(""); try { await salvarPreparo(portalId, x); setMsg(aviso); recarregar(); } catch (e) { setMsg((e as Error).message); } };
@@ -189,18 +193,20 @@ function Preparar({ portalId }: { portalId: string }) {
       <Link className="voltar" href="/empresa/minha-central/diagnostico">← Diagnósticos</Link>
       <Titulo titulo={`Preparar o diagnóstico · ${exibirLoja(dados.loja)}`} sub={`O agente prepara, você estuda, revisa e decide em cada parada. Nada daqui vai para ${dados.responsavel || "a loja"} sem você liberar.`} />
       {ag?.estado && (
-        <div className={`aviso mb${ag.estado === "pronto" ? " ok" : ""}`}>
+        <div className={`aviso mb${ag.estado === "pronto" || ag.estado === "aplicado" ? " ok" : ""}`}>
           {ag.estado === "trabalhando" && !caiu && <>O agente está fazendo <b>{NOMES[ag.parada ?? "raiox"]}</b> (começou {dataHora(ag.inicio)}). Costuma levar de 5 a 20 minutos (com muito material, pode passar disso). Pode fechar a tela: ele continua, e a resposta fica guardada aqui.</>}
           {caiu && <>{NOMES[ag.parada ?? "raiox"]} parou no meio. Peça de novo no botão da parada.</>}
           {ag.estado === "trabalhando" && !!ag.tentativas && <> Refazendo sozinho depois de um bloqueio da conferência ({ag.refazendo?.join("; ")}).</>}
           {ag.estado === "pronto" && <>✓ <b>{NOMES[ag.parada ?? "raiox"]}</b> pronto em {dataHora(ag.fim)} ({idade(ag.fim).texto}).{ag.segurada ? <> <b>Segurado:</b> {ag.segurada} {ag.segurada === 1 ? "número sem fonte espera" : "números sem fonte esperam"} a sua decisão.</> : null}</>}
           {ag.estado === "erro" && <>{NOMES[ag.parada ?? "raiox"]}: {ag.msg}</>}
+          {ag.estado === "aplicado" && <>✓ <b>{NOMES[ag.parada ?? "raiox"]}</b> aprovado. Não espera mais nada de você.</>}
           {ag.estado === "dispensado" && ag.baixa && <><b>{NOMES[ag.baixa.parada]}</b>: baixa sem aplicar em {dataHora(ag.baixa.em)}, por {ag.baixa.por}. Motivo: {ag.baixa.motivo}</>}
           {ag.estado === "bloqueado" && <><b>{NOMES[ag.parada ?? "raiox"]}</b>: {ag.msg} O rascunho não foi guardado como pronto. Veja abaixo e peça de novo com um ajuste.</>}
           {(ag.avisos ?? []).length > 0 && <div style={{ marginTop: 4 }}><small>Arquivos: {ag.avisos!.join(" · ")}</small></div>}
         </div>
       )}
       {msg && <div className="aviso mb">{msg}</div>}
+      {ag?.estado === "pronto" && ag.parada && <p className="mb"><button type="button" className="btn p peq" onClick={() => document.getElementById(ag.parada!)?.scrollIntoView({ behavior: "smooth" })}>Ir para {NOMES[ag.parada]}</button></p>}
 
       <PainelDeBase portalId={portalId} />
 
@@ -250,7 +256,7 @@ function Preparar({ portalId }: { portalId: string }) {
       </div>
 
       <div className="card card-borda mb" style={{ ["--c" as string]: r ? "var(--green)" : "var(--orange)" }}>
-        <h2 style={{ marginTop: 0 }}>1 · Raio-X e proposta</h2>
+        <h2 id="raiox" style={{ marginTop: 0, scrollMarginTop: 90 }}>1 · Raio-X e proposta</h2>
         {r && <>
           <p style={{ whiteSpace: "pre-wrap" }}>{r.resumo}</p>
           <div className="grade g4 mb">
@@ -294,7 +300,7 @@ function Preparar({ portalId }: { portalId: string }) {
       </div>
 
       <div className="card card-borda mb" style={{ ["--c" as string]: p?.mercado ? "var(--green)" : "var(--line)" }}>
-        <h2 style={{ marginTop: 0 }}>Pesquisa: concorrentes e mercado</h2>
+        <h2 id="mercado" style={{ marginTop: 0, scrollMarginTop: 90 }}>Pesquisa: concorrentes e mercado</h2>
         <p className="ajuda" style={{ marginTop: 0 }}>Primeiro os concorrentes que a loja citou (onde ela tem vantagem e onde está o desafio de diferenciação). Depois as referências grandes e validadas do segmento, nunca uma inspiração pequena demais. O agente pesquisa na internet; você revisa antes de ir para a loja.</p>
         <label className="ajuda" style={{ display: "block" }}>Concorrentes e referências que a loja citou, e a cidade (o agente também procura no formulário)
           <textarea rows={3} value={conc ?? p?.concorrentes ?? ""} placeholder="Ex.: Cidade: Maringá (PR). Concorrentes: @loja1, @loja2. Se inspira em: @perfil1" onChange={(x) => setConc(x.target.value)} />
@@ -316,7 +322,7 @@ function Preparar({ portalId }: { portalId: string }) {
       </div>
 
       <div className="card card-borda mb" style={{ ["--c" as string]: p?.respostas ? "var(--green)" : pergs.length ? "var(--orange)" : "var(--line)", opacity: p?.escolha ? 1 : 0.6 }}>
-        <h2 style={{ marginTop: 0 }}>2 · Perguntas do gargalo</h2>
+        <h2 id="perguntas" style={{ marginTop: 0, scrollMarginTop: 90 }}>2 · Perguntas do gargalo</h2>
         {!p?.escolha && <p className="mudo">Primeiro escolha o gargalo e a alavanca no Raio-X.</p>}
         {pergs.map((q, i) => (
           <div key={i} className="linha mb" style={{ gap: 8 }}>
@@ -338,7 +344,7 @@ function Preparar({ portalId }: { portalId: string }) {
       </div>
 
       <div className="card card-borda mb" style={{ ["--c" as string]: s ? "var(--green)" : "var(--line)", opacity: p?.escolha ? 1 : 0.6 }}>
-        <h2 style={{ marginTop: 0 }}>3 · Solução, roteiro e PDF</h2>
+        <h2 id="solucao" style={{ marginTop: 0, scrollMarginTop: 90 }}>3 · Solução, roteiro e PDF</h2>
         {!p?.respostas && p?.escolha && <p className="ajuda">Dá para montar sem as respostas, mas fica melhor com elas.</p>}
         {s && <>
           <div className="aviso ok mb"><b>Frase do diagnóstico:</b> {s.frase}</div>
@@ -363,7 +369,7 @@ function Preparar({ portalId }: { portalId: string }) {
       </div>
 
       <div className="card card-borda mb" style={{ ["--c" as string]: p?.guia ? (pendentes(p) ? "var(--orange)" : "var(--green)") : "var(--line)", opacity: p?.escolha ? 1 : 0.6 }}>
-        <h2 style={{ marginTop: 0 }}>4 · Guia da reunião (o Diagnóstico da loja)</h2>
+        <h2 id="guia" style={{ marginTop: 0, scrollMarginTop: 90 }}>4 · Guia da reunião (o Diagnóstico da loja)</h2>
         <p className="ajuda" style={{ marginTop: 0 }}>Um documento só, na ordem da reunião de 1h30: resumo, Raio-X, números que provam, roteiro com as falas, Mapa de Ouro, missões, Instagram, perguntas, estacionamento e o que falta. Você revisa o guia inteiro e libera: a versão da loja (sem falas, perguntas nem notas) vai para o portal e a jornada começa.</p>
         {p?.guia && <>
           <p style={{ margin: "0 0 8px" }}><b>“{p.guia.resumo?.frase?.replace(/^[“"]|[”"]$/g, "")}”</b></p>
@@ -386,7 +392,7 @@ function Preparar({ portalId }: { portalId: string }) {
       </div>
 
       <div className="card card-borda mb" style={{ ["--c" as string]: "var(--purple)", opacity: s ? 1 : 0.6 }}>
-        <h2 style={{ marginTop: 0 }}>Formato antigo: o Diagnóstico da loja por campos</h2>
+        <h2 id="hub" style={{ marginTop: 0, scrollMarginTop: 90 }}>Formato antigo: o Diagnóstico da loja por campos</h2>
         <p className="ajuda" style={{ marginTop: 0 }}>Escreva nos ajustes o que mudou na reunião (o que foi decidido, as metas calibradas). O agente monta a versão do Diagnóstico que {dados.responsavel || "a loja"} vai ver. Ela fica guardada aqui: você compara com o que já existe e só aplica se quiser.</p>
         {p?.hub && (() => {
           const h = p.hub as { cenario?: { resumo?: string; foco?: string[] }; alertas?: { nivel: string; alerta: string; acao: string }[]; performance?: { leitura?: string }; estoque?: { leitura?: string } };
@@ -411,35 +417,20 @@ function Preparar({ portalId }: { portalId: string }) {
       </div>
 
       <div className="card card-borda mb" style={{ ["--c" as string]: "var(--green)", opacity: p?.escolha ? 1 : 0.6 }}>
-        <h2 style={{ marginTop: 0 }}>5 · Plano de Ação</h2>
-        <p className="ajuda" style={{ marginTop: 0 }}>O agente lista tudo o que {dados.responsavel || "a loja"} pediu (formulário, Comercial, transcrições), olha o Diagnóstico e os planos que você já fez para outras lojas, e monta o plano mês a mês, com o que ela mais quer nos 2 primeiros meses. Fica aqui como rascunho: só vai para a loja quando você aplicar.</p>
+        <h2 id="plano" style={{ marginTop: 0, scrollMarginTop: 90 }}>5 · Plano de Ação</h2>
+        <p className="ajuda" style={{ marginTop: 0 }}>O agente lista tudo o que {dados.responsavel || "a loja"} pediu (formulário, Comercial, transcrições), olha o Diagnóstico e os planos que você já fez para outras lojas, e monta o plano mês a mês, com o que ela mais quer nos 2 primeiros meses. Fica aqui como rascunho: só vai para o Plano Mensal da loja quando você aprovar.</p>
         {p?.plano && (() => {
           const pl = p.plano;
           return (
             <div className="mb">
               {pl.resumo && <p style={{ whiteSpace: "pre-wrap" }}>{pl.resumo}</p>}
-              <div className="grade g2" style={{ gap: 10 }}>
-                {pl.meses.map((m) => (
-                  <div key={m.mes} className="card" style={{ margin: 0 }}>
-                    <b>Mês {m.mes} · {m.tema}</b><br /><small className="mudo">{m.porque}</small>
-                    <ol style={{ margin: "6px 0 0", paddingLeft: 18 }}>{m.tarefas.map((x, i) => <li key={i}>{x}</li>)}</ol>
-                  </div>
-                ))}
-              </div>
+              <PlanoParaAprovar portalId={portalId} loja={exibirLoja(dados.loja)} aoMudar={recarregar} />
               <h3>O que ela pediu e em que mês entra</h3>
               <div className="tabela-wrap mb"><table className="tabela"><thead><tr><th>Pedido</th><th>Mês</th><th>Como</th></tr></thead><tbody>
                 {[...pl.pedidos].sort((a, b) => a.mes - b.mes).map((x, i) => <tr key={i}><td>{x.pedido}<br /><small className="mudo">{x.fonte}</small></td><td><b>{x.mes}</b></td><td>{x.como}</td></tr>)}
               </tbody></table></div>
               {pl.fora.length > 0 && <div className="aviso mb"><b>Fica fora do plano:</b> {pl.fora.map((x) => `${x.pedido} (${x.porque})`).join(" · ")}</div>}
-              {aprova && (
-                <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
-                  <button type="button" className="btn p peq" onClick={async () => {
-                    if (!(await confirmar("Aplicar no Plano de Ação da loja? Os temas dos meses são trocados por estes e as tarefas entram junto com as que já existem (tarefa igual não repete). A loja passa a ver."))) return;
-                    try { const n = await aplicarPlano(portalId, pl); setMsg(`Aplicado ✓ ${n} ${n === 1 ? "tarefa nova" : "tarefas novas"} no Plano de Ação.`); } catch (x) { setMsg((x as Error).message); }
-                  }}>Aplicar no Plano de Ação</button>
-                  <button type="button" className="btn s peq" onClick={() => abrirPortal(portalId, "/plano")}>Abrir o Plano de Ação atual</button>
-                </div>
-              )}
+              <button type="button" className="btn s peq mt" onClick={() => abrirPortal(portalId, "/plano-mensal")}>Abrir o Plano Mensal da loja</button>
               {aprova && <BaixaSemAplicar p={p} parada="plano" portalId={portalId} aoMudar={recarregar} />}
             </div>
           );

@@ -13,7 +13,7 @@ import { dia, hoje, moeda } from "@/lib/formato";
 import { listarEnvios, RELATORIOS_SEMANA, semanaAtual } from "@/lib/rotina";
 import { buscarFontes, esperaRelatorio } from "@/lib/fontes";
 import {
-  buscarLeitura, buscarLeiturasAnteriores, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, type NumerosLeitura, responderPergunta, semanaDe, type Leitura, type Missao,
+  buscarLeitura, buscarLeiturasAnteriores, corteDaLeitura, buscarNumerosSemana, caixaDaSemana, salvarNumerosSemana, semanaPassada, despublicar, encaminharLeitura, excluirLeitura, marcarAcao, montarRascunho, numerosDaLoja, publicarLeitura, type NumerosLeitura, responderPergunta, semanaDe, type Leitura, type Missao,
 } from "@/lib/leitura";
 import { exibirLoja } from "@/lib/nome-loja";
 
@@ -331,12 +331,15 @@ function Publicada({ l, recarregar, extra, anteriores = [] }: { l: Leitura; reca
 export function LeituraDaSemana() {
   const { portal, equipe, nome, aprova } = usePortal();
   const [lojaNum] = useLojaFoco();
-  const { dados, recarregar } = useDados(async () => ({
-    ...(await buscarLeitura(portal.id, equipe)),
-    numeros: equipe ? await numerosDaLoja(portal.id, undefined, lojaNum).catch(() => null) : null,
+  const { dados, recarregar } = useDados(async () => {
+    const l = await buscarLeitura(portal.id, equipe);
+    return {
+    ...l,
+    // O mês do cabeçalho corta no mesmo dia que o texto do rascunho (o mesmo caixa, o mesmo total).
+    numeros: equipe ? await numerosDaLoja(portal.id, undefined, lojaNum, corteDaLeitura(l.rascunho)).catch(() => null) : null,
     // A loja vê as semanas anteriores recolhidas no Histórico, abaixo do que falta fazer.
     anteriores: equipe ? [] : await buscarLeiturasAnteriores(portal.id),
-  }), [portal.id, equipe, lojaNum]);
+  }; }, [portal.id, equipe, lojaNum]);
   const [editando, setEditando] = useState(false);
   const [texto, setTexto] = useState<string | null>(null);
   const [acoes, setAcoes] = useState<string[] | null>(null);
@@ -369,7 +372,7 @@ export function LeituraDaSemana() {
           <div className="grade g4 mb" style={{ gap: 8 }}>
             <div className="kpi"><small>Semana passada{n.informados ? " (informada)" : ""}</small><b>{moeda(n.semanaPassada)}</b></div>
             <div className="kpi"><small>Dias lançados (de 6)</small><b>{n.diasLancados}</b></div>
-            <div className="kpi"><small>Vendeu no mês</small><b>{moeda(n.noMes)}</b></div>
+            <div className="kpi"><small>Vendeu no mês{n.noMesAte ? ` até ${n.noMesAte.slice(8, 10)}/${n.noMesAte.slice(5, 7)}` : ""}</small><b>{moeda(n.noMes)}</b></div>
             <div className="kpi"><small>Meta do mês</small><b>{n.meta ? moeda(n.meta) : "—"}</b></div>
           </div>
         )}

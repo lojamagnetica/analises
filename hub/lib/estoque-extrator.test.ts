@@ -1,7 +1,7 @@
 // Regra única de leitura de estoque: dados fictícios, no desenho dos relatórios que as lojas mandam.
 import assert from "node:assert/strict";
 import { dataDoRelatorio, estadoInicial, lerFaixaPdf, lerPlanilha, provar, somar, type LinhaPos } from "../supabase/functions/_shared/estoque-extrator.ts";
-import { itensDesconhecidos, naoConferidos } from "../supabase/functions/_shared/estoque-conferencia.ts";
+import { emPortugues, itensDesconhecidos, naoConferidos } from "../supabase/functions/_shared/estoque-conferencia.ts";
 import { fotoUnica, mesesUnicos, notaDosPrecos, paradosUnicos, resumoUnico, type EstoqueUnico } from "./estoque-unico-calculo.ts";
 
 // ── Planilha: todas as linhas, com o total conferido ──
@@ -40,6 +40,10 @@ const resumo = { valor: 13050.4, pct: 37.7, pecas: 1240, nome: "Vestido Lua" };
 assert.deepEqual(naoConferidos("São R$ 13.050 (37,7%) em 1.240 peças, R$ 13 mil.", resumo), []);
 assert.deepEqual(naoConferidos("São R$ 14.000, 40% e 900 peças.", resumo), ["R$ 14.000", "40%", "900 peças"]);
 assert.deepEqual(itensDesconhecidos(["vestido lua", "Vestido Sol"], resumo), ["Vestido Sol"]);
+
+const tecido = { nome: "ALFAIATARIA 95%POLIESTER 5%ELASTANO", conj: "CONJ 589.01 / BEGE", pct: 96.3, metros: 25113.353, pecas: 5844, valor: 445436 };
+assert.deepEqual(naoConferidos("ALFAIATARIA 95%POLIESTER 5%ELASTANO, 96,3% do valor, 25.113,353 MT e 40%.", tecido), ["40%"], "número dentro do nome não conta");
+assert.equal(emPortugues("De 2026-11-10: 96.3%, 25113.353 MT, 447.61 KG, 5844 peças, R$ 445.436 e CONJ 589.01 / BEGE em 2026.", tecido), "De 10/11/2026: 96,3%, 25.113,353 MT, 447,61 KG, 5.844 peças, R$ 445.436 e CONJ 589.01 / BEGE em 2026.");
 
 // ── O que as telas recebem ──
 const base = { id: "a", loja: "", cnpj: null, nome: "a.pdf", data: "2026-10-05", data_origem: "arquivo", colunas: {}, unidade_leitura: "páginas", unidades_total: 2, unidades_lidas: 2, produtos: 2, pecas: 10, custo: 100, venda: 300, soma_custo: 100, soma_venda: 300, total_arquivo: null, negativos: 0, negativos_regra: "abatem", unidades: null, analise: null, analise_status: null, analise_motivo: null, analise_em: null,

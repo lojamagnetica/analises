@@ -4,7 +4,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { registrarCusto } from "../_shared/custo.ts";
-import { itensDesconhecidos, naoConferidos, textosDe } from "../_shared/estoque-conferencia.ts";
+import { emPortugues, itensDesconhecidos, naoConferidos, textosDe } from "../_shared/estoque-conferencia.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!, SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const MODELO = "claude-opus-5-5";
@@ -50,12 +50,30 @@ CUIDADOS
 
 type Extracao = Record<string, unknown> & { id: string; portal_id: string; status: string; vigente: boolean; resumo: Record<string, unknown> };
 
+const dadosDe = (x: Extracao) => ({ data_do_relatorio: x.data, loja: x.loja || null, colunas_do_relatorio: x.colunas, produtos: x.produtos, pecas: x.pecas, preco_de_custo: x.custo, preco_de_venda: x.venda, unidades: x.unidades, ...x.resumo });
+
+/** Confere o texto da IA contra o resumo e acerta o formato dos números. Nada aqui chama a IA. */
+// deno-lint-ignore no-explicit-any
+function conferir(bruta: any, x: Extracao, dados: unknown) {
+  // Os nomes de produto (nome, itens) ficam exatamente como no relatório.
+  // deno-lint-ignore no-explicit-any
+  const acertar = (v: any, k = ""): any => typeof v === "string" ? (k === "nome" || k === "itens" ? v : emPortugues(v, dados)) : Array.isArray(v) ? v.map((i) => acertar(i, k)) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([c, i]) => [c, acertar(i, c)])) : v;
+  const { avisos: _antes, ...resto } = bruta;
+  const a = acertar(resto);
+  // Trava em código: sem coluna de marca, nenhuma marca aparece, mesmo que a IA escreva.
+  const tem = (x.resumo.tem ?? {}) as Record<string, boolean>;
+  if (!tem.marca) a.marca.itens = [];
+  const itens = [...a.parado.onde, ...a.encalhadas, ...a.marca.itens, ...a.repor.itens].map((i: { nome: string }) => i.nome).concat(a.acoes.flatMap((i: { itens: string[] }) => i.itens));
+  const avisos = [...naoConferidos(textosDe(a).join("\n"), dados).map((n) => `número que não está no resumo: ${n}`), ...itensDesconhecidos(itens, dados).map((n) => `item que não está no resumo: ${n}`)];
+  return { analise: { ...a, avisos }, analise_status: avisos.length ? "com_aviso" : "conferida", analise_motivo: null };
+}
+
 async function diagnosticar(admin: SupabaseClient, x: Extracao, rodada: string) {
   const marcar = async (c: Record<string, unknown>) => { const { error } = await admin.from("estoque_extracoes").update({ ...c, analise_em: new Date().toISOString(), rodada }).eq("id", x.id); if (error) console.error("diagnóstico do estoque", error.message); };
   try {
     const chave = Deno.env.get("ANTHROPIC_API_KEY");
     if (!chave) throw new Error("a chave da IA não está configurada");
-    const dados = { data_do_relatorio: x.data, loja: x.loja || null, colunas_do_relatorio: x.colunas, produtos: x.produtos, pecas: x.pecas, preco_de_custo: x.custo, preco_de_venda: x.venda, unidades: x.unidades, ...x.resumo };
+    const dados = dadosDe(x);
     // Só o resumo, sem tentar de novo: uma falha fica registrada e para.
     const client = new Anthropic({ apiKey: chave, maxRetries: 0 });
     const msg = await client.beta.messages.stream({
@@ -67,12 +85,7 @@ async function diagnosticar(admin: SupabaseClient, x: Extracao, rodada: string) 
     await registrarCusto({ portal_id: x.portal_id, analise: "estoque_diagnostico", etapa: "diagnostico", modelo: msg.model, uso: msg.usage, detalhe: { rodada, extracao: x.id } });
     if (msg.stop_reason !== "end_turn") throw new Error(`a resposta não terminou (${msg.stop_reason})`);
     const a = JSON.parse(msg.content.map((c) => (c.type === "text" ? c.text : "")).join(""));
-    // Trava em código: sem coluna de marca, nenhuma marca aparece, mesmo que a IA escreva.
-    const tem = (x.resumo.tem ?? {}) as Record<string, boolean>;
-    if (!tem.marca) a.marca.itens = [];
-    const itens = [...a.parado.onde, ...a.encalhadas, ...a.marca.itens, ...a.repor.itens].map((i: { nome: string }) => i.nome).concat(a.acoes.flatMap((i: { itens: string[] }) => i.itens));
-    const avisos = [...naoConferidos(textosDe(a).join("\n"), dados).map((n) => `número que não está no resumo: ${n}`), ...itensDesconhecidos(itens, dados).map((n) => `item que não está no resumo: ${n}`)];
-    await marcar({ analise: { ...a, avisos }, analise_status: avisos.length ? "com_aviso" : "conferida", analise_motivo: null });
+    await marcar(conferir(a, x, dados));
   } catch (e) {
     await marcar({ analise_status: "falhou", analise_motivo: (e as Error).message.slice(0, 400) });
   }
@@ -94,6 +107,14 @@ Deno.serve(async (req) => {
     if (!b?.id || !rodada) return json({ erro: "falta a extração ou a rodada" }, 400);
     const { data: x } = await admin.from("estoque_extracoes").select("*").eq("id", b.id).maybeSingle();
     if (!x || x.status !== "completa" || !x.vigente || !x.resumo) return json({ erro: "o diagnóstico só sai de leitura completa e vigente" }, 409);
+    // Refaz só a conferência do texto que já existe: sem IA e sem custo.
+    if (b?.reconferir) {
+      if (!x.analise || x.analise_status === "analisando") return json({ erro: "ainda não há texto para conferir" }, 409);
+      const c = conferir(x.analise, x as Extracao, dadosDe(x as Extracao));
+      const { error } = await admin.from("estoque_extracoes").update(c).eq("id", x.id);
+      if (error) throw new Error(error.message);
+      return json({ status: c.analise_status, avisos: c.analise.avisos });
+    }
     // Teto da rodada: para e avisa ANTES de estourar. A pior conta desta chamada é a saída inteira mais o resumo.
     const [{ data: regra }, { data: gasto }, { data: preco }] = await Promise.all([
       admin.from("hub_config").select("valor").eq("chave", "estoque_regra_unica").single(),

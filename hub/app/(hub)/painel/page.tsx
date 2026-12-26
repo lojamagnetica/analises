@@ -492,9 +492,9 @@ function ParadosDeHoje({ portalId, loja }: { portalId: string; loja: string }) {
         <p className="ajuda" style={{ marginTop: 0 }}>O texto acima é a análise do dia do Diagnóstico. Aqui, os parados de hoje, pela mesma conta das telas de Estoque e do Plano do mês.</p>
         {!dados.foto ? <p className="mudo" style={{ margin: 0 }}>Sem base: enviar o relatório de estoque em Estoque e Compras › Relatórios de estoque para os parados aparecerem aqui.</p>
           : !par ? <p className="mudo" style={{ margin: 0 }}>{!dados.temDetalhe ? "Sem base: falta o relatório de vendas por produto (ou o detalhe de produtos no Fechamento de caixa) para saber o que parou." : "Aguardando a leitura do estoque por produto."}</p>
-          : par.lista.length ? (
+          : par.n ? (
             <>
-              <p className="frente-frase" style={{ marginTop: 0 }}>{par.lista.length} {par.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} {doisPrecos(par.somaCusto, par.somaVenda, moeda).replace("Preço de custo", "preço de custo")}.</p>
+              <p className="frente-frase" style={{ marginTop: 0 }}>{par.n} {par.n === 1 ? "produto parado soma" : "produtos parados somam"} {doisPrecos(par.somaCusto, par.somaVenda, moeda).replace("Preço de custo", "preço de custo")}.</p>
               <ParadosPorCategoria grupos={par.porCategoria} />
               <RegraDaLeitura parcial={par.parcial} cobertura={par.cobertura} diasVendas={par.diasVendas} />
             </>

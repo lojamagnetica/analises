@@ -1,0 +1,57 @@
+// Regra única de leitura de estoque: dados fictícios, no desenho dos relatórios que as lojas mandam.
+import assert from "node:assert/strict";
+import { dataDoRelatorio, estadoInicial, lerFaixaPdf, lerPlanilha, provar, somar, type LinhaPos } from "../supabase/functions/_shared/estoque-extrator.ts";
+import { itensDesconhecidos, naoConferidos } from "../supabase/functions/_shared/estoque-conferencia.ts";
+import { fotoUnica, mesesUnicos, notaDosPrecos, paradosUnicos, resumoUnico, type EstoqueUnico } from "./estoque-unico-calculo.ts";
+
+// ── Planilha: todas as linhas, com o total conferido ──
+const cab = ["Código", "Produto", "Categoria", "Quantidade", "Preço Custo", "Preço Venda"];
+const linhas = [cab, ["10", "Vestido Lua", "Vestidos", 2, 50, 120], ["11", "Saia Total Look", "Saias", 1, 30, 80], ["12", "Blusa Sol", "Blusas", 0, 20, 60]];
+const p = lerPlanilha("Plan1", linhas)!;
+assert.equal(p.registros.length, 3, "produto com a palavra total no nome continua produto; saldo zero também é lido");
+const pr = provar(somar(p.registros), p.total, { nome: "linhas", total: p.linhas_total, lidas: p.linhas_lidas }, p.nao_explicadas.length);
+assert.deepEqual([pr.completa, pr.pecas, pr.custo, pr.venda], [true, 3, 130, 320]);
+
+// Linha que o código não entende: vira parcial, com o motivo; nunca um total calado.
+const ruim = lerPlanilha("Plan1", [...linhas, ["13", "Calça Mar", "Calças", "muitas", 10, 20]])!;
+const pruim = provar(somar(ruim.registros), ruim.total, { nome: "linhas", total: ruim.linhas_total, lidas: ruim.linhas_lidas }, ruim.nao_explicadas.length);
+assert.equal(pruim.completa, false); assert.match(pruim.motivos.join(), /não foi entendida/);
+
+// Página que faltou, e soma que não fecha com o total do arquivo.
+const s = somar(p.registros);
+assert.match(provar(s, { produtos: null, pecas: 3, custo: 130, venda: 320 }, { nome: "páginas", total: 10, lidas: 9 }, 0).motivos.join(), /faltam 1 de 10 páginas/);
+assert.match(provar(s, { produtos: null, pecas: 4, custo: 130, venda: 320 }, { nome: "páginas", total: 1, lidas: 1 }, 0).motivos.join(), /não fecha/);
+assert.equal(provar(s, null, { nome: "páginas", total: 1, lidas: 1 }, 0).completa, false, "PDF sem total próprio não é prova");
+
+// ── PDF: colunas pela posição, em duas faixas de páginas, com o nome invadindo a unidade ──
+const L = (pagina: number, y: number, ...it: [number, string][]): LinhaPos => ({ pagina, y, it: it.map(([x, t]) => ({ x, r: x + t.length * 4, s: t })) });
+const cabPdf = (pg: number) => L(pg, 700, [20, "Código"], [80, "Produto"], [300, "Un"], [360, "Quantidade"], [440, "Custo"], [520, "Total Custo"]);
+const e = estadoInicial();
+const f1 = lerFaixaPdf([cabPdf(1), L(1, 680, [20, "1"], [80, "Malha Azul"], [300, "MT"], [360, "10,50"], [440, "2,00"], [520, "21,00"])], e);
+const volta = JSON.parse(JSON.stringify(e)); // o estado passa pelo banco entre uma faixa e outra
+const f2 = lerFaixaPdf([cabPdf(2), L(2, 680, [20, "2"], [80, "Pano Copa"], [300, "PC"], [360, "4"], [440, "5,00"], [520, "20,00"]), L(2, 660, [80, "Total"], [520, "41,00"])], volta);
+const ppdf = provar(somar(f2, somar(f1)), volta.total, { nome: "páginas", total: 2, lidas: 2 }, volta.nao.length);
+assert.deepEqual([ppdf.completa, ppdf.custo, f1[0].unidade, f2[0].unidade], [true, 41, "MT", "PC"], JSON.stringify(ppdf));
+
+assert.equal(dataDoRelatorio([], "estoque_2026-12-08.csv", "2026-12-26")?.data, "2026-12-08");
+
+// ── Conferência do texto da IA ──
+const resumo = { valor: 13050.4, pct: 37.7, pecas: 1240, nome: "Vestido Lua" };
+assert.deepEqual(naoConferidos("São R$ 13.050 (37,7%) em 1.240 peças, R$ 13 mil.", resumo), []);
+assert.deepEqual(naoConferidos("São R$ 14.000, 40% e 900 peças.", resumo), ["R$ 14.000", "40%", "900 peças"]);
+assert.deepEqual(itensDesconhecidos(["vestido lua", "Vestido Sol"], resumo), ["Vestido Sol"]);
+
+// ── O que as telas recebem ──
+const base = { id: "a", loja: "", cnpj: null, nome: "a.pdf", data: "2026-10-05", data_origem: "arquivo", colunas: {}, unidade_leitura: "páginas", unidades_total: 2, unidades_lidas: 2, produtos: 2, pecas: 10, custo: 100, venda: 300, soma_custo: 100, soma_venda: 300, total_arquivo: null, negativos: 0, negativos_regra: "abatem", unidades: null, analise: null, analise_status: null, analise_motivo: null, analise_em: null,
+  resumo: { valor_em: "preço de custo", valor_total: 100, produtos_com_saldo: 2, produtos_sem_saldo: 0, tem: { categoria: true, marca: false, fornecedor: false, entrada: false }, vendas: { tem: true, base: "vendas por produto", dias: 20, janela_curta: true }, por_marca: [], por_fornecedor: [], maiores: [], cobertura: { meses: 3, venda_media_mes: 100 },
+    por_categoria: [{ nome: "Saias", produtos: 1, pecas: 4, valor: 40, custo: 40, venda: 120, pct: 40, parado_pecas: 4, parado_valor: 40, vendidas: 0, dias_de_estoque: null }], parados: { produtos: 1, pecas: 4, valor: 40, custo: 40, venda: 120, pct: 40 }, parados_lista: [] } };
+const u = (...v: object[]) => ({ vigentes: v, outras: [] }) as unknown as EstoqueUnico;
+assert.equal(fotoUnica(u()), null, "sem extração completa: sem base");
+assert.equal(resumoUnico(u()).valor, null);
+assert.deepEqual([fotoUnica(u(base))!.valor_custo, mesesUnicos(u(base)), paradosUnicos(u(base))!.parcialDias], [100, 3, true]);
+const semCusto = { ...base, id: "b", nome: "b.pdf", custo: null, venda: 50 };
+assert.equal(fotoUnica(u(base, semCusto))!.valor_custo, 100);
+assert.match(notaDosPrecos(u(base, semCusto).vigentes)!, /1 dos 2 estoques: b\.pdf/);
+assert.equal(fotoUnica(u({ ...base, pecas: null, unidades: [] }))!.pecas, null, "unidades misturadas: sem total de peças");
+assert.equal(paradosUnicos(u({ ...base, resumo: { ...base.resumo, vendas: { tem: false } } })), null, "sem histórico de vendas não há parado");
+console.log("estoque-extrator: tudo certo");

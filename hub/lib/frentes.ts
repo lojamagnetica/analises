@@ -6,6 +6,8 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje, moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
+import { buscarEstoqueUnico } from "@/lib/estoque-unico";
+import { fotoUnica, notaDosPrecos, paradosUnicos, resumoUnico } from "@/lib/estoque-unico-calculo";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
 import { MESES_MINIMO_CONFIAVEL, comTotalDoRelatorio, diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, comVendaDaFonte, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
@@ -89,21 +91,25 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
 
   // Estoque (valor, meses, parados)
   if (!nao("estoque")) {
-    const est = resumoEstoque(fotosE.fotos, venda.media);
+    const unico = "unico" in fotosE ? fotosE.unico : null;
+    const est = unico ? resumoUnico(unico) : resumoEstoque(fotosE.fotos, venda.media);
     const ult = manualE[0];
     // Relatório mais novo ainda em leitura (partes): aviso ao lado do número vigente, nunca o número pela metade.
     const lendo = fotosE.emLeitura.length ? ` ${fraseEmLeitura(fotosE.emLeitura)}.` : "";
     const fotoIds = fotosE.fotos[0]?.ids ?? [];
     let parTxt = "";
     // Parado se mede na janela de vendas por produto que o Hub tem (até 60 dias); abaixo disso, análise parcial.
-    if (fotoIds.length && itens.data?.length) {
-      const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada, categoria").in("foto_id", fotoIds);
-      const p = parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, diasDeVendas(itens.data as ItemVendido[], hj), fotosE.fotos[0]?.pecas ?? null);
+    const comParados = (p: ReturnType<typeof parados>) => {
       // Sem a lista inteira lida, a frase diz que é análise parcial e quanto das peças foi lido.
-      if (p.produtosLidos > 0 && p.lista.length) parTxt = ` ${p.lista.length} ${p.lista.length === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}${p.parcial || p.parcialDias ? ` (análise parcial: ${[p.parcial ? `${Math.round(p.cobertura * 100)}% das peças lidas` : "", p.parcialDias ? `${p.diasVendas} de 60 dias de vendas por produto` : ""].filter(Boolean).join(", ")})` : ""}.`;
+      if (p.produtosLidos > 0 && p.n) parTxt = ` ${p.n} ${p.n === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}${p.parcial || p.parcialDias ? ` (análise parcial: ${[p.parcial ? `${Math.round(p.cobertura * 100)}% das peças lidas` : "", p.parcialDias ? `${p.diasVendas} de 60 dias de vendas por produto` : ""].filter(Boolean).join(", ")})` : ""}.`;
+    };
+    if (unico) { const p = paradosUnicos(unico); if (p) comParados(p); parTxt += ` ${notaDosPrecos(unico.vigentes) ?? ""}`.trimEnd(); }
+    else if (fotoIds.length && itens.data?.length) {
+      const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada, categoria").in("foto_id", fotoIds);
+      comParados(parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, diasDeVendas(itens.data as ItemVendido[], hj), fotosE.fotos[0]?.pecas ?? null));
     }
     // Proteção (23/12/2026): leitura suspeita de parcial nunca vira selo "em dia", meses de venda nem orientação.
-    const suspeitaE = fotosE.fotos[0]?.suspeita ?? (est.meses != null && est.meses < MESES_MINIMO_CONFIAVEL ? `dá ${meses(est.meses)} mês de venda, pouco demais para o total inteiro` : null);
+    const suspeitaE = fotosE.fotos[0]?.suspeita ?? (!unico && est.meses != null && est.meses < MESES_MINIMO_CONFIAVEL ? `dá ${meses(est.meses)} mês de venda, pouco demais para o total inteiro` : null);
     cards.push(est.valor != null && suspeitaE ? {
       frente: "estoque", titulo: "Estoque", link: "/estoque-compras/relatorios#relatorios", fonte: fontes.estoque, estado: "parcial",
       numero: null, frase: `Análise parcial: o Hub leu ${doisPrecos(est.custo, est.venda, moeda)}${fotosE.fotos[0]?.pecas != null ? ` e ${Math.round(Number(fotosE.fotos[0].pecas))} peças` : ""} do relatório de ${est.data?.split("-").reverse().join("/")}, mas ${suspeitaE}. Este número não é o total do estoque: sem orientação de compra até a leitura completa.${lendo}`,
@@ -191,6 +197,13 @@ async function enviosDeEstoque(portalId: string, loja: string, lojas: string[]):
  *  por data e o estado dos envios (para a página Estoque). escolhida: id de uma foto anterior para rever. */
 export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhida = "", lojas: string[] = []) {
   const hj = hoje();
+  // Fonte única (regra de 26/12/2026): quando vale, nada é recalculado do arquivo aqui.
+  const unico = await buscarEstoqueUnico(portalId, loja);
+  if (unico) {
+    const [fontes, venda, manual] = await Promise.all([buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined), buscarManual(portalId, "estoque")]);
+    return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo: resumoUnico(unico), foto: fotoUnica(unico), emLeitura: [], manual: manual[0] ?? null, media: venda.media, parados: paradosUnicos(unico),
+      temDetalhe: unico.vigentes.length > 0 && unico.vigentes.every((x) => x.resumo.vendas.tem), historico: [], vendoAnterior: false, envios: [] as EnvioEstoque[], porLojaPede: false, unico };
+  }
   const [fontes, venda, { data: brutas }, itens, manual, envios] = await Promise.all([
     buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined),
     sb().from("loja_estoque_foto").select("id, loja, data, criado_em, arquivo, valor_custo, valor_venda, total_relatorio_custo, total_relatorio_venda, pecas, completa, partes_total, partes_lidas, partes_falhas")
@@ -219,7 +232,7 @@ export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhid
     par = parados((pos ?? []) as Posicao[], vendidos, hj, diasDeVendas(vendidos, hj), lista[0].pecas ?? null);
   }
   return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo, foto: lista[0] ?? null, emLeitura: corte > 0 ? [] : fotos.emLeitura, manual: manual[0] ?? null, media: venda.media, parados: par, temDetalhe: vendidos.length > 0,
-    historico, vendoAnterior: corte > 0, envios, porLojaPede: daLoja == null };
+    historico, vendoAnterior: corte > 0, envios, porLojaPede: daLoja == null, unico: null };
 }
 
 /** Frente Crediário: a foto mais recente e quem está em atraso (para a página Clientes). */

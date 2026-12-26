@@ -9,6 +9,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { estoqueUnicoDe } from "../_shared/estoque-unico.ts";
 import { conferir as conferirTexto, termosDaLoja, type Conta, type OutraLoja } from "../_shared/diagnostico-conferencia.ts";
 import { resumoClientes, resumoPedidos, resumoProdutos, resumoReceber, resumoSaldo, resumoVendedoras } from "../_shared/resumo-planilhas.ts";
 
@@ -61,13 +62,15 @@ async function resumo(admin: SupabaseClient, portal: string, b: Record<string, u
   const r2 = (n: number) => Math.round(n * 100) / 100;
   const tot = { faturamento: r2(dias.reduce((s, d) => s + Number(d.faturamento ?? 0), 0)), vendas: dias.reduce((s, d) => s + Number(d.vendas ?? 0), 0), pecas: dias.reduce((s, d) => s + Number(d.pecas ?? 0), 0) };
   const f = foto.data as Record<string, unknown> | null;
+  // Fonte única do estoque (regra de 26/12/2026) onde ela já vale; nas outras lojas, a foto de sempre.
+  const unico = await estoqueUnicoDe(admin, portal);
   return {
     caixa: dias.length ? {
       fonte: `Fechamento de caixa do Hub, ${dias.length} dias lançados de ${de.split("-").reverse().join("/")} a ${ate.split("-").reverse().join("/")}`,
       ...tot, pecas_por_venda: tot.vendas ? r2(tot.pecas / tot.vendas) : null, ticket: tot.vendas ? r2(tot.faturamento / tot.vendas) : null, preco_medio: tot.pecas ? r2(tot.faturamento / tot.pecas) : null,
       por_pessoa: [...por.values()].map((x) => ({ nomes: [...x.nomes], faturamento: r2(x.faturamento), vendas: x.vendas, pecas: x.pecas })).sort((a, c) => c.faturamento - a.faturamento),
     } : null,
-    estoque: f ? { fonte: `relatório de estoque de ${String(f.data).split("-").reverse().join("/")} (${String(f.arquivo ?? "").split("/").pop()}), lido ${f.lido_por === "codigo" ? "por código, o arquivo inteiro" : "pelo leitor do Hub"}`,
+    estoque: unico ? (unico.estoque ? { fonte: `relatório de estoque de ${String(unico.estoque.data).split("-").reverse().join("/")}, ${unico.estoque.leitura}`, pecas: unico.estoque.pecas, custo: unico.estoque.valor_custo, venda: unico.estoque.valor_venda, por_estoque: unico.estoque.lojas, parados: unico.parados } : null) : f ? { fonte: `relatório de estoque de ${String(f.data).split("-").reverse().join("/")} (${String(f.arquivo ?? "").split("/").pop()}), lido ${f.lido_por === "codigo" ? "por código, o arquivo inteiro" : "pelo leitor do Hub"}`,
       pecas: Number(f.pecas), custo: Number(f.total_relatorio_custo ?? f.valor_custo), venda: f.valor_venda != null ? Number(f.total_relatorio_venda ?? f.valor_venda) : null } : null,
     crediario: cred.data ? { fonte: `relatório de crediário de ${String(cred.data.data).split("-").reverse().join("/")}`, a_receber: Number(cred.data.a_receber), ...(fiado ? { clientes_no_relatorio: fiado.clientes, clientes_com_saldo: fiado.com_saldo, saldo_somado: fiado.saldo_total } : {}) } : null,
     clientes: cli ? { fonte: `cadastro de clientes (${String(arq.clientes).split("/").pop()}), contado por código`, ...cli } : null,

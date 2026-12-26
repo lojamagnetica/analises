@@ -14,6 +14,7 @@ import { PDFDocument } from "npm:pdf-lib@1.17.1";
 import { extractText, getDocumentProxy } from "npm:unpdf@1.9.1";
 import { conferir as conferirTexto, termosDaLoja, type Conta, type OutraLoja } from "../_shared/diagnostico-conferencia.ts";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { estoqueUnicoDe } from "../_shared/estoque-unico.ts";
 // Quantas vezes o agente refaz sozinho uma parada bloqueada pela conferência (0 = nunca; regra 6 da Camilla).
 const REFAZER_SOZINHO = 0;
 
@@ -362,7 +363,9 @@ async function arquivos(admin: SupabaseClient, portalId: string, filtro?: RegExp
 async function arquivos_(admin: SupabaseClient, portalId: string, filtro?: RegExp) {
   const itens: Item[] = [];
   const avisos: string[] = [];
-  const [{ data: todos }, { data: dup }] = await Promise.all([
+  const [{ data: regra }, { data: todos }, { data: dup }] = await Promise.all([
+    // Regra única do estoque: o arquivo de estoque nunca vai para o modelo; entra o resumo calculado (relatorios_vigentes).
+    admin.rpc("estoque_regra_vale", { p_portal: portalId }),
     admin.storage.from("relatorios").list(portalId, { limit: 300, sortBy: { column: "created_at", order: "desc" } }),
     // Arquivo marcado como duplicado no painel de base (mesmo conteúdo de outro já enviado) nunca entra em soma nenhuma.
     admin.from("diagnostico_arquivos").select("arquivo").eq("portal_id", portalId).not("duplicado_de", "is", null),
@@ -370,7 +373,7 @@ async function arquivos_(admin: SupabaseClient, portalId: string, filtro?: RegEx
   const duplicados = new Set((dup ?? []).map((d) => String(d.arquivo).split("/").pop()));
   // O mesmo arquivo importado duas vezes do Drive (mesmo final de nome e tamanho, ou o mesmo conteúdo) entra uma vez só.
   const vistos = new Set<string>();
-  const lista = (todos ?? []).filter((x) => x.id && !duplicados.has(x.name) && (!filtro || filtro.test(x.name))).filter((x) => {
+  const lista = (todos ?? []).filter((x) => x.id && !duplicados.has(x.name) && !(regra && /(^|-)estoque(_linha|_marca)?__/.test(x.name)) && (!filtro || filtro.test(x.name))).filter((x) => {
     const etag = String(x.metadata?.eTag ?? "").replace(/"/g, "");
     if (etag && vistos.has(etag)) return false;
     if (etag) vistos.add(etag);
@@ -610,10 +613,12 @@ async function juntar(admin: SupabaseClient, portalId: string) {
     admin.from("loja_clientes").select("n_compras, total, ultima_compra").eq("portal_id", portalId).limit(5000),
     admin.from("diagnostico_arquivos").select("arquivo, insumo, resumo, motivo").eq("portal_id", portalId).in("insumo", ["estoque", "crediario", "clientes"]).is("duplicado_de", null),
   ]);
+  const unicoE = await estoqueUnicoDe(admin, portalId);
   const cl = (cliStats ?? []) as { n_compras: number | null; total: number | null; ultima_compra: string | null }[];
   const relatorios_vigentes = {
     regra: "Estes números vêm dos relatórios conferidos e são a fonte única: valem sobre os números digitados nos Dados da loja (que são só o declarado pela loja). Onde houver relatório, use o relatório; o declarado só entra onde não há relatório, e sempre dito como \"declarado pela loja\".",
-    estoque: estoqueVigenteDe(fotosE ?? []),
+    estoque: unicoE ? unicoE.estoque : estoqueVigenteDe(fotosE ?? []),
+    ...(unicoE ? { estoque_parados: unicoE.parados } : {}),
     crediario: fotoC ?? null,
     clientes: cl.length ? { na_carteira: cl.length, total_comprado: Math.round(cl.reduce((t, c) => t + Number(c.total || 0), 0) * 100) / 100,
       com_5_ou_mais_compras: cl.filter((c) => (c.n_compras ?? 0) >= 5).length, com_data_da_ultima_compra: cl.filter((c) => c.ultima_compra).length } : null,

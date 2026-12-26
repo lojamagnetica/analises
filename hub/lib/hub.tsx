@@ -143,7 +143,7 @@ export function emDemonstracao() {
 }
 const CHAVE_COMO_CS = "lm-como-cs";
 function lerComoCs() { try { return localStorage.getItem(CHAVE_COMO_CS) === "1"; } catch { return false; } }
-function lerComoLoja() {
+export function lerComoLoja() {
   if (janelaDaLoja()) return true;
   try { return localStorage.getItem(CHAVE_COMO_LOJA) === "1"; } catch { return false; }
 }

@@ -90,6 +90,8 @@ export type FotoComPartes = FotoEstoque & { id: string; loja: string | null; arq
 /** Relatório mais novo que ainda está sendo lido: não vira número, só o aviso "X de Y partes". */
 export type EstoqueEmLeitura = { loja: string; data: string; lidas: number; total: number; falhas: number };
 export type FotoVigente = FotoEstoque & { ids: string[]; lojas: { loja: string; data: string }[];
+  /** Total provado contra o arquivo inteiro (fonte única, lib/estoque-unico.ts): as suspeitas de leitura parcial não se aplicam. */
+  provada?: boolean;
   /** Leitura suspeita de parcial (o total do relatório pode não ter vindo inteiro): o motivo. Sem selo nem orientação. */
   suspeita?: string | null;
   /** Relatórios mais novos que trouxeram só parte do estoque: ficaram de lado (não substituem o total). */
@@ -217,7 +219,7 @@ export function parados(posicao: Posicao[], vendidos: ItemVendido[], hoje: strin
   }
   const porCategoria = [...grupos.values()].map(({ dias: ds, ...g }) => ({ ...g, diasParado: ds.length ? Math.round(ds.reduce((t, x) => t + x, 0) / ds.length) : null }))
     .sort((a, b) => (b.custo ?? b.venda ?? 0) - (a.custo ?? a.venda ?? 0));
-  return { lista, soma: lista.reduce((t, p) => t + p.valor, 0), somaCusto: somaDe("custo"), somaVenda: somaDe("venda"), base: posicao.some((p) => p.custo != null) ? "custo" as const : "venda" as const,
+  return { n: lista.length, lista, soma: lista.reduce((t, p) => t + p.valor, 0), somaCusto: somaDe("custo"), somaVenda: somaDe("venda"), base: posicao.some((p) => p.custo != null) ? "custo" as const : "venda" as const,
     cobertura, parcial: cobertura < COBERTURA_MINIMA, produtosLidos: posicao.length, porCategoria, diasVendas: dias, parcialDias: dias < 60 };
 }
 /** Quantos dias de vendas por produto o Hub tem até hoje (no máximo 60): parado se mede nessa janela. */

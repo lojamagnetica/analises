@@ -4,6 +4,8 @@
 // os Mais vendidos do mês, os Produtos vendidos no período (lista de vendas) e o Estoque por marca (cruzando com a
 // lista de estoque). Atendidos pelo caixa, esses relatórios nunca são cobrados da loja (migração 0311).
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { buscarEstoqueUnico } from "@/lib/estoque-unico";
+import { fotoUnica } from "@/lib/estoque-unico-calculo";
 
 export type SlotDerivado = "mais_vendidos" | "lista_vendas" | "estoque_marca" | "vendas_cliente";
 export type Derivado = { estado: "derivado" | "derivado_parcial"; texto: string };
@@ -46,6 +48,20 @@ export async function montarDerivados(portalId: string, mes: string, loja = "") 
     if (i.vendedora?.trim()) { const v = porVendedora.get(i.vendedora.trim()) ?? { nome: i.vendedora.trim(), pecas: 0, valor: 0 }; v.pecas += i.quantidade; v.valor += i.valor; porVendedora.set(v.nome, v); }
   }
   const produtos = [...porProduto.values()].sort((a, b) => b.valor - a.valor);
+  // Fonte única (regra de 26/12/2026): a marca vem do resumo calculado da extração inteira. Sem coluna de marca no arquivo, nenhuma marca.
+  const unico = await buscarEstoqueUnico(portalId, loja);
+  if (unico) {
+    const m = new Map<string, { marca: string; pecas: number; custo: number; venda: number; vendidas: number }>();
+    const porMarcaMes = new Map<string, number>();
+    for (const i of itens) if (i.marca?.trim()) porMarcaMes.set(i.marca.trim().toLowerCase(), (porMarcaMes.get(i.marca.trim().toLowerCase()) ?? 0) + i.quantidade);
+    for (const x of unico.vigentes) for (const g of x.resumo.por_marca) {
+      const nome = g.nome === "Sem nome no relatório" ? "Sem marca na lista" : g.nome;
+      const a = m.get(nome) ?? { marca: nome, pecas: 0, custo: 0, venda: 0, vendidas: porMarcaMes.get(nome.toLowerCase()) ?? 0 };
+      a.pecas += g.pecas; a.custo += g.custo ?? 0; a.venda += g.venda ?? 0; m.set(nome, a);
+    }
+    return { produtos, vendedoras: [...porVendedora.values()].sort((a, b) => b.valor - a.valor), marcas: [...m.values()].sort((a, b) => b.custo - a.custo || b.venda - a.venda), fotoEstoque: fotoUnica(unico)?.data ?? null, listaCompleta: true, listaLida: 1,
+      pecas: itens.reduce((t, i) => t + i.quantidade, 0), valor: itens.reduce((t, i) => t + i.valor, 0) };
+  }
   // Estoque por marca: a lista de estoque vigente (última foto completa), cruzada com o que vendeu no mês.
   let fq = sb().from("loja_estoque_foto").select("id, data, pecas, pecas_listadas, lista_completa").eq("portal_id", portalId).eq("completa", true).order("data", { ascending: false }).limit(1);
   if (loja) fq = fq.in("loja", [loja, ""]);

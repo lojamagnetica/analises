@@ -42,6 +42,7 @@ const varTxt = (c: number | null, v: number | null) => {
   const t = [um("o preço de custo", c), um("o preço de venda", v)].filter(Boolean).join(" e ");
   return t ? ` Desde a foto anterior, ${t}.` : "";
 };
+import { EstoqueConferido } from "@/components/EstoqueConferido";
 import { FRENTES } from "@/lib/fontes";
 import { SeloFonte } from "@/components/QuatroFrentes";
 
@@ -58,6 +59,7 @@ export function FrenteEstoque({ portalId }: { portalId: string }) {
   const { dados: d } = useDados(() => buscarEstoqueDetalhe(portalId, loja, escolhida, lojas), [portalId, loja, escolhida, lojas.join("|")]);
   if (!d) return <Carregando />;
   if (d.fonte.estado === "nao_se_aplica") return null;
+  if (d.unico) return <EstoqueConferido u={d.unico} manual={d.manual} />;
   const r = d.resumo;
   const meses = (m: number) => m.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
   // Proteção (23/12/2026): leitura suspeita de parcial não vira selo nem meses de venda.

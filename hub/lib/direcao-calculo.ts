@@ -143,7 +143,7 @@ export type ParadosDoDia = { n: number; soma: number; parcial?: boolean; categor
 export type EntradaFrentes = {
   estoque: { semFonte: boolean; naoSeAplica: boolean; valor: number | null; meses: number | null; parados: ParadosDoDia | null; ativar: string;
     /** Leitura suspeita de parcial (o total pode não ter vindo inteiro): sem cor, sem meses, sem orientação. */
-    suspeita?: string | null; declarado?: number | null; daLoja?: boolean; vendaRelatorio?: number | null };
+    suspeita?: string | null; provada?: boolean; declarado?: number | null; daLoja?: boolean; vendaRelatorio?: number | null };
   pessoas: { solo: boolean; vendedoras: { nome: string; problema: string; faltaRitmo: number | null; vendas: number }[]; carteira?: string | null };
   clientes: { crediario: { semFonte: boolean; naoSeAplica: boolean; vencido: number | null; aReceber: number | null; emAtraso: number | null } ; chamar: number; ativar: string };
   conteudo: { planejados: number; publicados: number; campanha: string | null };
@@ -160,7 +160,7 @@ function frenteEstoque(x: EntradaFrentes["estoque"]): FrenteDia {
   // Número que só a loja digitou: aparece como declarado, sem meses e sem orientação de compra.
   if (x.daLoja) return { ...base, cor: "apagada", frase: `Sem base no relatório. Declarado pela loja: ${brl(x.valor)}. A orientação de compra acende com o relatório de estoque. ${x.ativar}`, href: "/estoque-compras/relatorios#relatorios", botao: "Enviar o estoque" };
   // Proteção (23/12/2026): leitura parcial nunca vira selo, meses de venda ou "siga comprando".
-  const suspeita = x.suspeita ?? (x.meses != null && x.meses < 1 ? "deu menos de 1 mês de venda, pouco demais para o total inteiro" : null);
+  const suspeita = x.suspeita ?? (!x.provada && x.meses != null && x.meses < 1 ? "deu menos de 1 mês de venda, pouco demais para o total inteiro" : null);
   if (suspeita) return { ...base, cor: "apagada", frase: `Análise parcial: o Hub leu ${brl(x.valor)} do relatório, mas ${suspeita}. Este número não é o total do estoque: sem orientação de compra até a leitura completa.${x.declarado ? ` Declarado pela loja: ${brl(x.declarado)}.` : ""}`, href: "/estoque-compras/relatorios#relatorios", botao: "Ver o relatório" };
   // O declarado nos Dados da loja é a preço de venda: compara com o preço de venda do relatório.
   if (x.declarado && x.vendaRelatorio && Math.max(x.vendaRelatorio, x.declarado) / Math.min(x.vendaRelatorio, x.declarado) > 1.5) return { ...base, cor: "apagada", frase: `Relatório: ${brl(x.vendaRelatorio)} a preço de venda · Declarado pela loja: ${brl(x.declarado)}. Os dois não batem: sem orientação de compra até conferir.`, href: "/estoque-compras/relatorios#relatorios", botao: "Ver o relatório" };
@@ -169,7 +169,7 @@ function frenteEstoque(x: EntradaFrentes["estoque"]): FrenteDia {
   const par = x.parados && x.parados.n
     ? ` Gire os ${plural(x.parados.n, "produto parado", "produtos parados")} (${brl(x.parados.soma)}) antes de comprar${cats.length ? `: ${cats.join(", ")}` : ""}.${x.parados.parcial ? " Análise parcial." : ""}`
     : " Gire o que está parado antes de comprar.";
-  if (x.meses == null) return { ...base, cor: "apagada", frase: `${brl(x.valor)} em estoque. Os meses de venda aparecem quando a loja tiver um mês de caixa fechado no Hub.${x.parados?.n ? par : ""}` };
+  if (x.meses == null) return { ...base, cor: "apagada", frase: `${brl(x.valor)} em estoque. ${x.provada && x.vendaRelatorio == null ? "O relatório não traz o preço de venda, por isso não dá para dizer quantos meses de venda ele cobre." : "Os meses de venda aparecem quando a loja tiver um mês de caixa fechado no Hub."}${x.parados?.n ? par : ""}` };
   const cor: Cor = x.meses > 4.5 ? "vermelho" : x.meses > 3 ? "amarelo" : "verde";
   return { ...base, cor, frase: `${brl(x.valor)} = ${meses(x.meses)} ${x.meses >= 1.5 ? "meses" : "mês"} de venda.${cor === "verde" ? " Estoque na medida: siga comprando pelo que mais vende." : par}` };
 }

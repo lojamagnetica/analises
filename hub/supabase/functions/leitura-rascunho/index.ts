@@ -8,6 +8,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { comLoja, registrarCusto } from "../_shared/custo.ts";
+import { estoqueUnicoDe } from "../_shared/estoque-unico.ts";
 import { chamarComPiloto, reserva } from "../_shared/modelo.ts";
 // A loja da análise vai junto no registro de custo (regra 5).
 const rascunho = (...a: Parameters<typeof rascunho_>) => comLoja(a[1], () => rascunho_(...a));
@@ -152,6 +153,9 @@ async function arquivosDaSemana(admin: SupabaseClient, portalId: string, de: str
       }
     }
   }
+  // Regra única do estoque: o arquivo de estoque nunca vai para o modelo; entra o resumo calculado (estoque e parados).
+  const { data: regra } = await admin.rpc("estoque_regra_vale", { p_portal: portalId });
+  if (regra) todos.splice(0, todos.length, ...todos.filter((a) => !a.slot.startsWith("estoque_")));
   const escolhidos = todos.filter((a) => a.daSemana);
   // O mais recente de cada frente que a semana não trouxe.
   const grupos: string[][] = [["mais_vendidos", "lista_vendas"], ["estoque_linha", "estoque_marca"], ["crediario_semana", "contas_receber"]];
@@ -250,7 +254,9 @@ async function crediarioEConteudo(admin: SupabaseClient, portalId: string, de: s
   // Mapa de fontes: o sistema da loja produz o detalhe de produto? Sem isso, é fonte parcial (nunca "faltou relatório").
   const { data: fp } = await admin.from("loja_fontes").select("estado").eq("portal_id", portalId).eq("frente", "produtos").maybeSingle();
   const produtos_fonte = (fp?.estado as string | undefined) ?? (produtos_caixa ? "automatico" : "parcial");
-  return { crediario, conteudo, estoque: estoqueVigenteDe(fotosE ?? []), parados: await paradosDaFoto(admin, portalId, fotosE ?? [], ate), produtos_caixa, produtos_fonte };
+  // Fonte única do estoque (regra de 26/12/2026) onde ela já vale; nas outras lojas, a foto de sempre.
+  const unico = await estoqueUnicoDe(admin, portalId);
+  return { crediario, conteudo, estoque: unico ? unico.estoque : estoqueVigenteDe(fotosE ?? []), parados: unico ? unico.parados : await paradosDaFoto(admin, portalId, fotosE ?? [], ate), produtos_caixa, produtos_fonte };
 }
 
 /** As regras do caixa que a loja respondeu (como cada forma de pagamento ou lançamento do sistema dela conta). */

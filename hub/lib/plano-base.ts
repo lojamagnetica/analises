@@ -71,6 +71,8 @@ export async function buscarBaseDoMes(portalId: string, mes: string, loja = "") 
     if (loja && c.loja && c.loja !== loja) continue;
     novidades.push({ categoria: nomeCat(c.categoria), pecas: Number(c.pecas || 0), valor: c.valor != null ? Number(c.valor) : null, quando: c.dia, fonte: "Minhas compras" });
   }
+  for (const x of estoque?.unico?.vigentes ?? []) for (const e of x.resumo.entradas_30 ?? [])
+    novidades.push({ categoria: nomeCat(e.nome), pecas: e.pecas, valor: e.valor, quando: e.ate, fonte: `Relatório de estoque de ${x.data.split("-").reverse().join("/")} (data de entrada)` });
   const fotoIds = estoque?.foto?.ids ?? [];
   if (fotoIds.length) {
     const { data: entradas } = await sb().from("loja_estoque_posicao").select("categoria, quantidade, custo, ultima_entrada").in("foto_id", fotoIds).gte("ultima_entrada", somaDias(hoje(), -30)).limit(2000);

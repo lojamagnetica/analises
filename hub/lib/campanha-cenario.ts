@@ -51,14 +51,21 @@ export type CampanhaDaLoja = { id: string; portal_id: string; nome: string; stat
 /** Os textos do modelo que ferem a regra de linguagem (a equipe corrige antes de criar campanhas). */
 export const avisosDeLinguagem = (a: Acao, etapas: Etapa[], dias: DiaModelo[], materiais: Material[]) => textosComSobra(etapas, dias, materiais, a);
 
+/** Textos que mudam conforme o cenário da loja (o modelo do B também serve ao C, que não tem bazar). */
+export const TROCAS_DO_CENARIO: Record<string, Record<string, string>> = {
+  B: { "{fim_do_verao}": "separe as últimas peças do verão para o bazar de fevereiro", "{resposta_liquida}": "Quando tiver bazar, quem está na nossa lista fica sabendo primeiro." },
+  C: { "{fim_do_verao}": "anote as últimas peças do verão; em fevereiro a loja vai direto para a prévia do inverno, sem desconto", "{resposta_liquida}": "Quando chegar novidade, quem está na nossa lista fica sabendo primeiro." },
+};
+
 /** Cria a campanha da loja a partir do modelo, em rascunho. Outra campanha da loja no período: não cria e devolve o
  *  conflito (a Camilla decide, nada é trocado sozinho). */
-export async function criarCampanhaDoCenario(p: { portalId: string; loja?: string; acao: Acao; etapas: Etapa[]; dias: DiaModelo[]; materiais: Material[]; abertura: string }) {
+export async function criarCampanhaDoCenario(p: { portalId: string; loja?: string; acao: Acao; etapas: Etapa[]; dias: DiaModelo[]; materiais: Material[]; abertura: string; cenario?: string }) {
   if (!p.acao.cenario) throw new Error("Este modelo ainda não tem cenário (A, B ou C). Marque nos Dados da ação.");
   const linguagem = avisosDeLinguagem(p.acao, p.etapas, p.dias, p.materiais);
   if (linguagem.length) throw new Error(`Antes, troque "sobrou/sobras" no modelo: ${linguagem.join(" · ")}.`);
   const { data: portal } = await sb().from("portais").select("loja, whatsapp").eq("id", p.portalId).single();
-  const trocas: Record<string, string> = { "{loja}": exibirLoja(portal?.loja ?? "") };
+  const cenario = p.cenario || p.acao.cenario;
+  const trocas: Record<string, string> = { "{loja}": exibirLoja(p.loja || portal?.loja || ""), ...(TROCAS_DO_CENARIO[cenario] ?? {}) };
   if (portal?.whatsapp) trocas["{whatsapp}"] = portal.whatsapp;
   const c = montarCampanha(p.acao, p.etapas, p.dias, p.materiais, p.abertura, trocas);
   const { data: atuais, error: e1 } = await sb().from("loja_campanhas").select("id, nome, status, preparo_desde, inicio, fim, loja, acao_id").eq("portal_id", p.portalId);
@@ -68,7 +75,7 @@ export async function criarCampanhaDoCenario(p: { portalId: string; loja?: strin
   const { data, error } = await sb().from("loja_campanhas").insert({
     portal_id: p.portalId, loja: p.loja || null, nome: c.nome, chamada: c.chamada, preparo_desde: c.preparo_desde, inicio: c.inicio, fim: c.fim,
     antes: c.antes, dias: c.dias, materiais: c.materiais, feitos: {}, status: "rascunho", planejada: false,
-    acao_id: p.acao.id, cenario: p.acao.cenario, abertura: p.abertura, plano: { trocas, modelo: p.acao.titulo },
+    acao_id: p.acao.id, cenario, abertura: p.abertura, plano: { trocas, modelo: p.acao.titulo },
   }).select("id").single();
   if (error) throw new Error(error.message.includes("loja_campanhas_um_por_modelo") ? "Esta loja já tem a campanha deste cenário." : error.message);
   return { criada: data.id as string, conflitos: [] as { nome: string; status: string; inicio: string; fim: string }[] };

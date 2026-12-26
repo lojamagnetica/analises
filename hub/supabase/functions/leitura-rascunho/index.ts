@@ -128,7 +128,9 @@ async function paradosDaFoto(admin: SupabaseClient, portalId: string, fotos: any
 async function arquivosDaSemana(admin: SupabaseClient, portalId: string, de: string, ate: string) {
   const blocos: unknown[] = []; const nomes: string[] = []; let bytes = 0;
   const { data: lojas } = await admin.storage.from(BALDE).list(`${portalId}/gestao`);
-  type Arq = { caminho: string; slot: string; subiu: string; daSemana: boolean };
+  // quando = a data do relatório (pasta do dia); subiu = quando a loja mandou. Relatório antigo mandado depois
+  // (ex.: inventário de outubro subido em dezembro) nunca passa na frente do mais recente pela data do envio.
+  type Arq = { caminho: string; slot: string; subiu: string; quando: string; daSemana: boolean };
   const todos: Arq[] = [];
   for (const l of (lojas ?? []).filter((x) => !x.id)) {
     const base = `${portalId}/gestao/${l.name}`;
@@ -146,7 +148,7 @@ async function arquivosDaSemana(admin: SupabaseClient, portalId: string, de: str
         const subiu = String(f.created_at ?? "").slice(0, 10);
         if (subiu > soma(ate, 1)) continue;
         const daSemana = dia ? dia >= soma(de, -1) : subiu >= de;
-        todos.push({ caminho: `${base}/${p.name}/${f.name}`, slot: f.name.split("__")[0], subiu, daSemana });
+        todos.push({ caminho: `${base}/${p.name}/${f.name}`, slot: f.name.split("__")[0], subiu, quando: dia ?? subiu, daSemana });
       }
     }
   }
@@ -155,7 +157,7 @@ async function arquivosDaSemana(admin: SupabaseClient, portalId: string, de: str
   const grupos: string[][] = [["mais_vendidos", "lista_vendas"], ["estoque_linha", "estoque_marca"], ["crediario_semana", "contas_receber"]];
   for (const g of grupos) {
     if (escolhidos.some((a) => g.includes(a.slot))) continue;
-    const ultimo = todos.filter((a) => g.includes(a.slot)).sort((x, y) => y.subiu.localeCompare(x.subiu) || g.indexOf(x.slot) - g.indexOf(y.slot))[0];
+    const ultimo = todos.filter((a) => g.includes(a.slot)).sort((x, y) => y.quando.localeCompare(x.quando) || y.subiu.localeCompare(x.subiu) || g.indexOf(x.slot) - g.indexOf(y.slot))[0];
     if (ultimo) escolhidos.push(ultimo);
   }
   // Primeiro vendas por produto, depois estoque e crediário.
@@ -170,7 +172,7 @@ async function arquivosDaSemana(admin: SupabaseClient, portalId: string, de: str
     const info = lido.get(a.caminho);
     if (/_parte\d{2,}\.[a-z]+$/i.test(a.caminho)) continue;
     const nome = a.caminho.split("/").slice(-2).join("/"), baixo = nome.toLowerCase();
-    const rotulo = `${SLOT_TITULO[a.slot] ?? a.slot} · enviado em ${dm(a.subiu)}${a.daSemana ? "" : " (relatório anterior à semana: cite com a data, sem urgência emprestada)"}`;
+    const rotulo = `${SLOT_TITULO[a.slot] ?? a.slot}${a.quando !== a.subiu ? ` de ${dm(a.quando)}` : ""} · enviado em ${dm(a.subiu)}${a.daSemana ? "" : " (relatório anterior à semana: cite com a data, sem urgência emprestada)"}`;
     const jaLido = async () => {
       let produtos = "";
       if (a.slot === "mais_vendidos" || a.slot === "lista_vendas") {

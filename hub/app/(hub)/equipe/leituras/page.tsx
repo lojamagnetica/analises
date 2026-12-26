@@ -12,7 +12,7 @@ import { dia, hoje, moeda } from "@/lib/formato";
 import { diaDeLoja } from "@/lib/feriados";
 import { somarDias } from "@/lib/acoes-mes";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { buscarLeitura, despublicar, desfazerVeto, encaminharLeitura, liberarLeituras, montarRascunho, numerosDaLoja, publicarLeitura, semanaDaLeitura, vetarLeitura, type Leitura } from "@/lib/leitura";
+import { buscarLeitura, corteDaLeitura, despublicar, desfazerVeto, encaminharLeitura, liberarLeituras, montarRascunho, numerosDaLoja, publicarLeitura, semanaDaLeitura, vetarLeitura, type Leitura } from "@/lib/leitura";
 import { confirmar } from "@/components/Confirmar";
 import { exibirLoja } from "@/lib/nome-loja";
 import { NumerosPorLoja } from "@/components/LeituraDaSemana";
@@ -124,7 +124,11 @@ function Resumo({ dados, aoEditar, recarregar }: { dados: Awaited<ReturnType<typ
 
 function Editor({ loja, aoPublicar, nav, aoEntrar }: { loja: Loja; aoPublicar: () => void; nav?: React.ReactNode; aoEntrar?: () => void }) {
   const { nome, abrirPortal } = useEquipe();
-  const { dados, recarregar } = useDados(async () => ({ ...(await buscarLeitura(loja.id, true)), numeros: await numerosDaLoja(loja.id).catch(() => null) }), [loja.id]);
+  const { dados, recarregar } = useDados(async () => {
+    const l = await buscarLeitura(loja.id, true);
+    // O mês do cabeçalho corta no mesmo dia que o texto do rascunho (o mesmo caixa, o mesmo total).
+    return { ...l, numeros: await numerosDaLoja(loja.id, undefined, "", corteDaLeitura(l.rascunho)).catch(() => null) };
+  }, [loja.id]);
   const [texto, setTexto] = useState<string | null>(null);
   const [acoes, setAcoes] = useState<string[] | null>(null);
   const [msg, setMsg] = useState("");
@@ -159,7 +163,7 @@ function Editor({ loja, aoPublicar, nav, aoEntrar }: { loja: Loja; aoPublicar: (
         <div className="grade g4 mt mb" style={{ gap: 8 }}>
           <div className="kpi"><small>Vendeu na semana{n.informados ? " (informado)" : ""}</small><b>{moeda(n.semanaPassada)}</b></div>
           <div className="kpi"><small>Dias de caixa</small><b>{n.diasLancados} de 6</b></div>
-          <div className="kpi"><small>Vendeu no mês</small><b>{moeda(n.noMes)}</b></div>
+          <div className="kpi"><small>Vendeu no mês{n.noMesAte ? ` até ${n.noMesAte.slice(8, 10)}/${n.noMesAte.slice(5, 7)}` : ""}</small><b>{moeda(n.noMes)}</b></div>
           <div className="kpi"><small>Meta do mês</small><b>{n.meta ? moeda(n.meta) : "—"}</b>{n.meta ? <small className="mudo">{Math.round((n.noMes / n.meta) * 100)}% · o ritmo pede {ritmo}%</small> : null}</div>
         </div>
       )}

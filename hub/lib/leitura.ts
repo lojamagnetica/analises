@@ -16,7 +16,14 @@ import { exibirLoja } from "@/lib/nome-loja";
 
 export type Acao = { t: string; feita: boolean };
 export type Missao = { foco: string; criterio: string; mensagem: string; meta: number };
-export type Rascunho = { texto: string; acoes: string[]; para_camilla?: string; agente?: boolean; missao?: Missao | null; perguntas?: string[]; relatorios?: string[] };
+export type Rascunho = { texto: string; acoes: string[]; para_camilla?: string; agente?: boolean; missao?: Missao | null; perguntas?: string[]; relatorios?: string[]; numeros?: { hoje?: string } };
+
+/** O último dia de caixa que o texto da Leitura usa ("até ontem" do dia em que o rascunho foi montado). O cabeçalho
+ *  "Vendeu no mês" corta no mesmo dia, para o número do cabeçalho e o do texto serem o mesmo. */
+export const corteDaLeitura = (l: Leitura | null | undefined) => {
+  const h = l?.rascunho?.numeros?.hoje;
+  return h && /^\d{4}-\d{2}-\d{2}$/.test(h) ? somaDias(h, -1) : undefined;
+};
 export type Pergunta = { p: string; r: string };
 export type Leitura = {
   id: string; portal_id: string; semana: string; texto: string; acoes: Acao[]; autor_nome: string; updated_at: string;
@@ -129,8 +136,9 @@ export async function montarRascunho(alvo: { portal_id: string } | { todas: true
 
 /** Os números para a equipe ler antes de escrever: a semana no caixa, o mês pela fonte única (venda_do_mes) e a meta do
  *  Plano do mês. loja: a loja marcada (vazio = a empresa). Portal com mais de uma loja: vem também cada loja separada. */
-export async function numerosDaLoja(portalId: string, semana = semanaDaLeitura(), loja = ""): Promise<NumerosLeitura> {
-  const mes = hoje().slice(0, 7);
+export async function numerosDaLoja(portalId: string, semana = semanaDaLeitura(), loja = "", ateDia?: string): Promise<NumerosLeitura> {
+  // ateDia: o corte do texto da Leitura (corteDaLeitura). Com caixa, o mês soma o caixa até esse dia, como o texto.
+  const mes = (ateDia ?? hoje()).slice(0, 7);
   const passada = somaDias(semana, -7);
   const [{ data: caixa }, plano, { data: p }, informados] = await Promise.all([
     sb().from("loja_caixa").select("dia, faturamento, loja").eq("portal_id", portalId).gte("dia", [passada, `${mes}-01`].sort()[0]).lte("dia", fimDoMes(mes)),
@@ -148,7 +156,9 @@ export async function numerosDaLoja(portalId: string, semana = semanaDaLeitura()
     return {
       loja: l,
       semanaPassada: semanaCaixa || (!l ? Number(informados?.faturamento ?? 0) : 0),
-      noMes: venda?.valor ?? 0, origem: venda && venda.origem !== "caixa" ? venda.fonte : null,
+      noMes: ateDia && venda?.origem === "caixa" ? Math.round(soma((d) => d >= `${mes}-01` && d <= ateDia) * 100) / 100 : venda?.valor ?? 0,
+      noMesAte: ateDia && venda?.origem === "caixa" ? ateDia : null,
+      origem: venda && venda.origem !== "caixa" ? venda.fonte : null,
       diasLancados: new Set(dela.filter((c) => c.dia >= passada && c.dia < semana).map((c) => c.dia)).size,
       meta: plano ? metaDoPlano(plano.dados, l || undefined) : null,
     };
@@ -166,7 +176,7 @@ export async function numerosDaLoja(portalId: string, semana = semanaDaLeitura()
     porLoja: !loja && lojas.length > 1 ? await Promise.all(lojas.map(daLoja)) : [],
     acoes: acs.map((i) => ({ texto: i.texto, prazo: i.prazo, feito: i.status === "feito", publicados: ex[i.id]?.publicados ?? 0, total: ex[i.id]?.total ?? 0 })) };
 }
-type NumerosDeUmaLoja = { loja: string; semanaPassada: number; noMes: number; origem: string | null; diasLancados: number; meta: number | null };
+type NumerosDeUmaLoja = { loja: string; semanaPassada: number; noMes: number; noMesAte?: string | null; origem: string | null; diasLancados: number; meta: number | null };
 export type NumerosLeitura = NumerosDeUmaLoja & { informados: NumerosSemana | null; porLoja: NumerosDeUmaLoja[];
   /** Ações da semana do Plano do mês com a execução: publicado = feito (a mesma conta do Plano do mês). */
   acoes: { texto: string; prazo: string; feito: boolean; publicados: number; total: number }[] };

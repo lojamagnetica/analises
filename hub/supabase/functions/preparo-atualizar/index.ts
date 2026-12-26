@@ -145,6 +145,24 @@ Deno.serve(async (req) => {
   const b = await req.json().catch(() => ({})) as Record<string, unknown>;
   const portal = String(b.portal_id ?? "");
   if (!/^[0-9a-f-]{36}$/.test(portal)) return json({ erro: "Informe a loja." }, 400);
+  // Só leitura: procura cada número nos textos que o Hub leu desta loja (_texto/), com o trecho em volta.
+  // Serve para conferir número por número se ele tem fonte, sem modelo e sem custo.
+  if (Array.isArray(b.procurar)) {
+    const termos = (b.procurar as unknown[]).map(String).filter(Boolean).slice(0, 200);
+    const { data: lista } = await admin.storage.from("relatorios").list(`${portal}/_texto`, { limit: 1000 });
+    const nomes = (lista ?? []).map((x) => x.name).filter((n) => n.endsWith(".txt") && !n.startsWith("_lastro-"));
+    const achados: Record<string, { arquivo: string; trecho: string }[]> = Object.fromEntries(termos.map((t) => [t, []]));
+    for (const n of nomes) {
+      const { data } = await admin.storage.from("relatorios").download(`${portal}/_texto/${n}`);
+      if (!data) continue;
+      const tx = await data.text();
+      for (const t of termos) {
+        let i = tx.indexOf(t), c = 0;
+        while (i >= 0 && c < 3) { achados[t].push({ arquivo: n, trecho: tx.slice(Math.max(0, i - 90), i + t.length + 90).replace(/\s+/g, " ") }); c++; i = tx.indexOf(t, i + t.length); }
+      }
+    }
+    return json({ arquivos: nomes.length, nomes, achados });
+  }
   try {
     const r = await resumo(admin, portal, b);
     if (b.so_resumo) return json(r);

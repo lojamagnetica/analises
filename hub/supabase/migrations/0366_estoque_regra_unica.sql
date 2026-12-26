@@ -233,7 +233,8 @@ $$;
 revoke all on function public.estoque_gasto_rodada(text) from public, anon, authenticated;
 grant execute on function public.estoque_gasto_rodada(text) to service_role;
 
--- Começa só nas 6 lojas de controle. A verificação semanal nasce desligada: liga depois da conferência da Camilla.
-insert into public.hub_config (chave, valor) values ('estoque_regra_unica', jsonb_build_object('todas', false, 'semanal', false, 'teto_grande', 6, 'teto_semanal', 3, 'portais', jsonb_build_array(
-  'c870719a-4757-48fb-bd91-655b8d49f298', 'b0298014-ed5c-47a4-8feb-24e0ff9ca428', 'ddca2674-2098-46a2-bd6b-5e10aaab990f', '50b4ea2c-8aeb-4bf3-8146-38d0e49e5670', 'b61b09d7-2a76-467a-959e-70ec1ce2abdf', '14fbb6d5-8e4a-45b6-9f06-41e869ebb58a')))
+-- Começa só nas 6 lojas de controle (a lista "portais" é preenchida direto no banco). A verificação semanal nasce desligada:
+-- liga depois da conferência da Camilla.
+insert into public.hub_config (chave, valor) values ('estoque_regra_unica', '{"todas": false, "semanal": false, "teto_grande": 6, "teto_semanal": 3, "portais": []}')
 on conflict (chave) do nothing;
+notify pgrst, 'reload schema';

@@ -85,6 +85,8 @@ export function LojasDoCenario({ acao, etapas, materiais }: { acao: Acao; etapas
   const [aviso, setAviso] = useState<{ ok?: string; erro?: string; conflito?: { loja: string; lista: { nome: string; status: string; inicio: string; fim: string }[] } }>({});
   const [portal, setPortal] = useState("");
   const [abertura, setAbertura] = useState(acao.data_acao);
+  // O modelo do Cenário B também serve ao C (mesmo janeiro, sem o bazar): a Claudia escolhe o cenário da loja.
+  const [cenarioLoja, setCenarioLoja] = useState(acao.cenario ?? "");
   const [daLoja, setDaLoja] = useState<CampanhaDaLoja[] | null>(null);
   const { dados, recarregar } = useDados(async () => {
     const [q, dias, { data: portais }] = await Promise.all([
@@ -104,7 +106,7 @@ export function LojasDoCenario({ acao, etapas, materiais }: { acao: Acao; etapas
   const criar = async () => {
     setAviso({});
     try {
-      const r = await criarCampanhaDoCenario({ portalId: portal, acao, etapas, dias: dados.dias, materiais, abertura });
+      const r = await criarCampanhaDoCenario({ portalId: portal, acao, etapas, dias: dados.dias, materiais, abertura, cenario: cenarioLoja || undefined });
       if (r.criada) { setAviso({ ok: `Campanha criada em rascunho para ${nomeLoja(portal)}. Ela entrou na sua fila (Liberações › Montagem da Claudia): confira e libere. Os posts e as conferências nascem na loja quando você liberar.` }); recarregar(); escolher(portal); }
       else setAviso({ conflito: { loja: nomeLoja(portal), lista: r.conflitos } });
     } catch (e) { setAviso({ erro: (e as Error).message }); }
@@ -152,6 +154,7 @@ export function LojasDoCenario({ acao, etapas, materiais }: { acao: Acao; etapas
               {dados.portais.filter((p) => (p.tipo ?? "Mentoria") === "Mentoria").map((p) => <option key={p.id} value={p.id}>{exibirLoja(p.loja)}</option>)}
             </select></div>
           <div><label className="rotulo">Abertura (dia principal da loja)</label><input type="date" value={abertura} onChange={(e) => setAbertura(e.target.value)} /></div>
+          {acao.cenario === "B" && <div><label className="rotulo">Cenário da loja</label><select value={cenarioLoja} onChange={(e) => setCenarioLoja(e.target.value)}><option value="B">B (com o bazar de fevereiro)</option><option value="C">C (sem bazar)</option></select></div>}
         </div>
         {portal && daLoja && (
           <div className="mt">
@@ -165,7 +168,7 @@ export function LojasDoCenario({ acao, etapas, materiais }: { acao: Acao; etapas
                 ))}
               </div>
             )}
-            <button className="btn p peq" type="button" onClick={async () => { if (await confirmar(`Criar a campanha do cenário ${acao.cenario} para ${nomeLoja(portal)}, abrindo em ${dia(abertura)}? Ela nasce em rascunho, na sua fila para conferir e liberar.`)) criar(); }}>Criar a campanha da loja</button>
+            <button className="btn p peq" type="button" onClick={async () => { if (await confirmar(`Criar a campanha do cenário ${cenarioLoja || acao.cenario} para ${nomeLoja(portal)}, abrindo em ${dia(abertura)}? Ela nasce em rascunho, na sua fila para conferir e liberar.`)) criar(); }}>Criar a campanha da loja</button>
           </div>
         )}
       </div>

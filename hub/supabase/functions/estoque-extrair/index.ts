@@ -10,7 +10,7 @@ import { cnpjDe, dataDoRelatorio, estadoInicial, lerFaixaPdf, lerPlanilha, linha
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!, SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const BALDE = "relatorios";
-const FAIXA = 80; // páginas por chamada
+const FAIXA = 30; // páginas por chamada (cada chamada tem 2 s de processador: 80 estourava com mais de um arquivo junto)
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-aviso", "Access-Control-Allow-Methods": "POST, OPTIONS" };
 const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const hoje = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());

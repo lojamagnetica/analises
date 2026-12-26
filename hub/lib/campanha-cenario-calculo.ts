@@ -25,11 +25,13 @@ export const trocar = (t: string | null | undefined, trocas: Record<string, stri
   Object.entries(trocas).reduce((s, [k, v]) => s.split(k).join(v), t ?? "");
 const trocarCampos = trocar;
 
-/** {d+N} vira "DD/MM" e {s+N} vira "SEXTA, DD/MM", contando N dias a partir da abertura (igual a campanha_datas no banco). */
+/** {d+N} vira "DD/MM", {s+N} vira "SEXTA, DD/MM" (roteiro) e {w+N} vira "sexta, DD/MM" (legenda e mensagem),
+ *  contando N dias a partir da abertura (igual a campanha_datas no banco). */
 const SEMANA = ["DOMINGO", "SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO"];
-export const datasNoTexto = (t: string, abertura: string) => t.replace(/\{([ds])([+-]?\d+)\}/g, (_, k: string, n: string) => {
+export const datasNoTexto = (t: string, abertura: string) => t.replace(/\{([dsw])([+-]?\d+)\}/g, (_, k: string, n: string) => {
   const d = somar(abertura, Number(n));
-  return (k === "s" ? `${SEMANA[new Date(ms(d)).getUTCDay()]}, ` : "") + dm(d);
+  const nome = SEMANA[new Date(ms(d)).getUTCDay()];
+  return (k === "s" ? `${nome}, ` : k === "w" ? `${nome.toLowerCase()}, ` : "") + dm(d);
 });
 
 /** As datas da campanha da loja e o que vai para a "Sua campanha" (o Antes, os destaques do dia e da semana, as

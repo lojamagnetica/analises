@@ -47,4 +47,5 @@ assert.deepEqual(conflitos([{ id: "3", nome: "Dezembro", preparo_desde: "2026-11
 // Datas no texto andam com a abertura (Plano B: abrir em 15/01 em vez de 08/01).
 assert.equal(datasNoTexto("{s+0}, ÀS 9H · fecha {d+15}", "2027-01-08"), "SEXTA, 08/01, ÀS 9H · fecha 23/01");
 assert.equal(datasNoTexto("{s+0} · {s-3}", "2027-01-15"), "SEXTA, 15/01 · TERÇA, 12/01");
+assert.equal(datasNoTexto("abre {w+0}, às 9h", "2027-02-13"), "abre sábado, 13/02, às 9h");
 console.log("campanha-cenario-calculo ok");

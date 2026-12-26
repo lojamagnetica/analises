@@ -41,6 +41,9 @@ export type DadosPlano = {
   canais?: MetaCanal[];
   /** Bônus de quem cuida de todos os canais (ex.: supervisor), pago quando TODOS batem a mesma faixa. */
   bonus_geral?: { quem: string; valores: number[] };
+  /** A meta de cada campanha do mês (id da campanha → R$ e % das peças, declarado). Fonte única: a campanha lê daqui.
+   *  Campanha que ocupa o mês inteiro não tem valor próprio: a meta dela é a meta do mês. */
+  campanhas?: Record<string, { reais?: number | null; pecas_pct?: number | null }>;
 };
 /** Uma faixa de meta: o valor, a comissão do time (%) e a da gerente (%). */
 export type FaixaMeta = { valor: number; comissao: number; gerente: number };
@@ -119,6 +122,16 @@ export const metaDoPlano = (d: Partial<DadosPlano>, loja?: string) => {
   if (dasLojas) return dasLojas;
   return d.base ? Math.round((d.base * (1 + (d.crescimento ?? CRESCIMENTO_PADRAO) / 100)) / 100) * 100 : null;
 };
+
+/** A campanha ocupa o mês inteiro (do dia 1 ao último dia)? Aí a meta dela é a meta do mês. */
+export const campanhaDoMesInteiro = (c: { inicio: string; fim: string }, mes: string) => c.inicio <= `${mes}-01` && c.fim >= fimDoMes(mes);
+/** A meta da campanha (fonte única no Plano do mês): o mês inteiro = a meta do mês; senão, o valor gravado para ela. */
+export function metaDaCampanha(d: Partial<DadosPlano> | null | undefined, c: { id: string; inicio: string; fim: string; loja?: string | null }, mes: string) {
+  if (!d) return { reais: null as number | null, pecas_pct: null as number | null, doMes: false };
+  const doMes = campanhaDoMesInteiro(c, mes);
+  const g = d.campanhas?.[c.id];
+  return { reais: doMes ? metaDoPlano(d, c.loja || undefined) : g?.reais ?? null, pecas_pct: g?.pecas_pct ?? null, doMes };
+}
 
 /** A meta do mês de cada pessoa: a meta da loja dela dividida entre as vendedoras daquela loja (ou o que a lojista ajustou). */
 export function metasDasPessoas(d: Partial<DadosPlano>, pessoas: { id: string; loja?: string | null }[]) {

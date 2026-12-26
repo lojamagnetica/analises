@@ -57,8 +57,9 @@ begin
     if d.tipo = 'post' then
       if not exists (select 1 from loja_posts p where p.campanha_id = c.id and p.data = dt and p.tema = campanha_trocar(d.tema, tr)) then
         insert into loja_posts (portal_id, data, hora, formato, objetivo, tema, roteiro, legenda, fazer, modelo, origem, status, loja, campanha_id)
-        values (c.portal_id, dt, d.hora, d.formato, d.objetivo, campanha_trocar(d.tema, tr), campanha_trocar(d.roteiro, tr), campanha_trocar(d.legenda, tr),
-                campanha_trocar(d.fazer, tr), d.modelo, 'campanha', 'Roteiro', nullif(c.loja, ''), c.id);
+        values (c.portal_id, dt, d.hora, coalesce(d.formato, 'Reels'), coalesce(d.objetivo, 'Atrair'), coalesce(campanha_trocar(d.tema, tr), ''),
+                coalesce(campanha_trocar(d.roteiro, tr), ''), coalesce(campanha_trocar(d.legenda, tr), ''),
+                coalesce(campanha_trocar(d.fazer, tr), ''), d.modelo, 'campanha', 'Roteiro', nullif(c.loja, ''), c.id);
         n := n + 1;
       end if;
     else

@@ -23,6 +23,8 @@ export function CamposAcao({ a }: { a?: Acao }) {
       <textarea name="decisoes" rows={3} defaultValue={a ? escreverDecisoes(a.decisoes) : ""} placeholder="Meu perfil: Perfil 1 · Estoque parado | Perfil 2 · Estoque saudável" />
       <div className="grade g2" style={{ gap: 12 }}>
         <div><label className="rotulo">Aumento para a meta sugerida (%)</label><input type="number" name="aumento" defaultValue={a?.aumento ?? 30} /></div>
+        <div><label className="rotulo">Cenário (campanha-modelo)</label>
+          <select name="cenario" defaultValue={a?.cenario ?? ""}><option value="">Sem cenário (ação do mês comum)</option><option value="A">Cenário A</option><option value="B">Cenário B</option><option value="C">Cenário C</option></select></div>
       </div>
       <p className="ajuda">Meta sugerida para a loja = venda de um dia normal × dias de venda + este aumento. Textos aceitam - para listas e **negrito**.</p>
     </>

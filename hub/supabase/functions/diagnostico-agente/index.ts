@@ -1032,7 +1032,7 @@ Deno.serve(async (req) => {
   }
   if (!CHAVE) return json({ erro: "Falta a chave do Claude no Supabase." }, 412);
 
-  const { portal_id, parada, conferir: so_conferir, continuar, medir, conferir_atual, lastro } = await req.json().catch(() => ({}));
+  const { portal_id, parada, conferir: so_conferir, continuar, medir, conferir_atual, lastro, todos } = await req.json().catch(() => ({}));
   // Conferência sem custo (só a chave interna): monta o pedido da parada, conta e devolve o que coube, sem enviar ao Claude.
   if (medir && liberado && portal_id && PARADAS.includes(parada)) {
     try {
@@ -1052,7 +1052,7 @@ Deno.serve(async (req) => {
       if (!v) continue;
       const { existe } = await lerLastro(admin, portal_id, k);
       const c = await conferirParada(admin, portal_id, existe ? k : "raiox", v);
-      out[k] = { lastro: existe ? k : "raiox", bloqueia: c.bloqueia, bloqueios: c.bloqueios, semLastro: c.semLastro.length, exemplos: c.semLastro.slice(0, 15).map((x) => x.valor), semTexto: c.semTexto.length };
+      out[k] = { lastro: existe ? k : "raiox", bloqueia: c.bloqueia, bloqueios: c.bloqueios, semLastro: c.semLastro.length, exemplos: c.semLastro.slice(0, 15).map((x) => x.valor), ...(todos ? { lista: c.semLastro.map((x) => ({ valor: x.valor, onde: x.onde })) } : {}), semTexto: c.semTexto.length };
     }
     return json(out);
   }

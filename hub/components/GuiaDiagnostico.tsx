@@ -150,7 +150,7 @@ export function GuiaDiagnostico({ g, modo, escolhido }: { g: Guia; modo: "trabal
       )}
 
       <Secao id="mapa" titulo={trabalho ? "5 · Mapa de Ouro" : "Mapa de Ouro"}>
-        <div className="card mb" style={{ background: "var(--soft)" }}><h3 style={{ marginTop: 0 }}>Frase do diagnóstico</h3><p style={{ margin: 0, fontWeight: 600 }}>“{(g.mapa?.frase ?? "").replace(/^[“"]|[”"]$/g, "")}”</p></div>
+        <div className="card mb" style={{ background: "var(--soft)" }}>{/* A frase é uma só: a do resumo (o Mapa não guarda cópia). */}<h3 style={{ marginTop: 0 }}>Frase do diagnóstico</h3><p style={{ margin: 0, fontWeight: 600 }}>“{(g.resumo?.frase ?? "").replace(/^[“"]|[”"]$/g, "")}”</p></div>
         <div className="card mb">
           <h3 style={{ marginTop: 0 }}>Resultado Nº 1</h3>
           <ul style={{ margin: 0, paddingLeft: 20 }}>

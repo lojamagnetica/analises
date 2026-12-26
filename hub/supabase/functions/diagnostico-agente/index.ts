@@ -107,8 +107,8 @@ const ESQUEMAS: Record<Exclude<Parada, "mercado">, unknown> = {
       crediario: obj({ central: { type: "boolean" }, linhas: lista(obj({ item: t, dado: t, fonte: t })), leitura: t }),
     }),
     roteiro: lista(obj({ tempo: t, bloco: t, falas: lista(t), nota: t })),
+    // Sem frase própria: o Mapa de Ouro mostra a frase do resumo (fonte única, decisão da Camilla de 26/12/2026).
     mapa: obj({
-      frase: t,
       resultado: obj({ pilar: t, numeros: t, hoje: t, meta: t }),
       solucao: obj({ titulo: t, passos: lista(t) }),
       decisoes: lista(t), rapido: t, alternativa: t,
@@ -178,7 +178,7 @@ const TAREFA: Record<Parada, string> = {
     "2) raiox: as 4 notas (0 a 10, pilares exatamente como no Raio-X), selo forte/medio/fraco, o que faz bem e o fraco de cada pilar; faz_bem = o que ela faz bem (a Camilla diz primeiro); ponto_fraco = o ponto fraco principal em 2 ou 3 frases.",
     "3) numeros (Números que provam): vendas mês a mês (líquido, peças, vendas, preço médio da peça e observação; null quando o mês não tem o dado, nunca zero), o resumo do período, os indicadores (ticket médio, peças por venda, preço médio, desconto…) e o que as vendas mostram; estoque (peças, valor a venda e a custo, cobertura, o que o estoque mostra, compra × saúde e uma frase para a reunião); crediário em números (a receber, atrasado, %) com central=true só quando o crediário pesa no gargalo ou na alternativa.",
     "4) roteiro (1h30): blocos com o tempo (0–10 acolhimento, 10–25 raio-x rápido, 25–50 mergulho no gargalo, 50–70 Mapa de Ouro, 70–80 fica para depois, 80–90 fechamento), cada um com as FALAS prontas da Camilla (frases curtas, entre aspas na tela) e uma nota do que fazer.",
-    "5) mapa (Mapa de Ouro): frase do diagnóstico; Resultado Nº 1 (pilar, números que provam, hoje, meta em 90 dias SEMPRE terminando com \"(a calibrar pela Camilla)\"); rascunho da solução passo a passo; decisões a tomar ao vivo com ela; ponteiro de resultado rápido (a alavanca); a alternativa de gargalo.",
+    "5) mapa (Mapa de Ouro): NÃO escreva frase aqui (o Mapa mostra a frase do resumo, que é a fonte única); Resultado Nº 1 (pilar, números que provam, hoje, meta em 90 dias SEMPRE terminando com \"(a calibrar pela Camilla)\"); rascunho da solução passo a passo; decisões a tomar ao vivo com ela; ponteiro de resultado rápido (a alavanca); a alternativa de gargalo.",
     "6) missoes: exatamente 2 (1 correcao do gargalo e 1 aceleracao da alavanca), com passos, responsável (nome da pessoa da loja) e prazo (data); filtro = o filtro anti-excesso (o que foi para o Estacionamento e por que cabe na semana real da loja).",
     "7) instagram: dados do perfil (da Análise do Instagram e dos prints), o que mais reagiu, padrões, referências e concorrentes que ela citou e a visão dela.",
     "8) perguntas para fazer ao vivo: do gargalo, do tema alternativo (para decidir se vira gargalo) e para esclarecer os dados (cada inconsistência dos dados vira uma pergunta). Nunca pergunte o que ela já respondeu.",

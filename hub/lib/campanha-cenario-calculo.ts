@@ -23,10 +23,20 @@ export const temSobra = (t: string | null | undefined) => /\bsobr(ou|aram|as)\b|
 /** Troca {loja}, {whatsapp} pelo que o Hub sabe da loja (o resto, como {seu_nome}, a loja completa no post). */
 export const trocar = (t: string | null | undefined, trocas: Record<string, string>) =>
   Object.entries(trocas).reduce((s, [k, v]) => s.split(k).join(v), t ?? "");
+const trocarCampos = trocar;
+
+/** {d+N} vira "DD/MM" e {s+N} vira "SEXTA, DD/MM", contando N dias a partir da abertura (igual a campanha_datas no banco). */
+const SEMANA = ["DOMINGO", "SEGUNDA", "TERÇA", "QUARTA", "QUINTA", "SEXTA", "SÁBADO"];
+export const datasNoTexto = (t: string, abertura: string) => t.replace(/\{([ds])([+-]?\d+)\}/g, (_, k: string, n: string) => {
+  const d = somar(abertura, Number(n));
+  return (k === "s" ? `${SEMANA[new Date(ms(d)).getUTCDay()]}, ` : "") + dm(d);
+});
 
 /** As datas da campanha da loja e o que vai para a "Sua campanha" (o Antes, os destaques do dia e da semana, as
  *  conferências e os materiais). Os posts e as conferências viram dado só quando a campanha é liberada (no banco). */
-export function montarCampanha(a: AcaoBase, etapas: EtapaBase[], dias: DiaModelo[], materiais: MaterialBase[], abertura: string, trocas: Record<string, string>) {
+export function montarCampanha(a: AcaoBase, etapas: EtapaBase[], dias: DiaModelo[], materiais: MaterialBase[], abertura: string, trocasDaLoja: Record<string, string>) {
+  const trocar = (t: string | null | undefined, tr: Record<string, string>) => datasNoTexto(trocarCampos(t, tr), abertura);
+  const trocas = trocasDaLoja;
   const delta = diasEntre(a.data_acao, abertura);
   const data = (rel: number) => somar(a.data_acao, rel + delta);
   const inicio = abertura;
@@ -65,9 +75,10 @@ export function textosComSobra(etapas: EtapaBase[], dias: DiaModelo[], materiais
   return achados;
 }
 
-/** Campanhas da mesma loja que se cruzam com o período (outra campanha no ar = a Camilla decide, nada é trocado sozinho). */
+/** Campanhas da mesma loja que vendem ao mesmo tempo (outra campanha no ar = a Camilla decide, nada é trocado sozinho).
+ *  Compara só o período de venda (início ao fim): preparar janeiro enquanto a campanha de dezembro termina não é conflito. */
 export function conflitos<C extends { id: string; nome: string; preparo_desde: string | null; inicio: string; fim: string; acao_id?: string | null; loja?: string | null; status: string }>(
   campanhas: C[], de: string, ate: string, acaoId: string, loja = "") {
-  return campanhas.filter((c) => c.acao_id !== acaoId && (c.preparo_desde && c.preparo_desde < c.inicio ? c.preparo_desde : c.inicio) <= ate && c.fim >= de
+  return campanhas.filter((c) => c.acao_id !== acaoId && c.inicio <= ate && c.fim >= de
     && (!loja || !c.loja || c.loja === loja));
 }

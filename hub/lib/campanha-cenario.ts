@@ -63,7 +63,7 @@ export async function criarCampanhaDoCenario(p: { portalId: string; loja?: strin
   const c = montarCampanha(p.acao, p.etapas, p.dias, p.materiais, p.abertura, trocas);
   const { data: atuais, error: e1 } = await sb().from("loja_campanhas").select("id, nome, status, preparo_desde, inicio, fim, loja, acao_id").eq("portal_id", p.portalId);
   if (e1) throw new Error(e1.message);
-  const outras = conflitos((atuais ?? []) as CampanhaDaLoja[], c.preparo_desde, c.fim, p.acao.id, p.loja ?? "");
+  const outras = conflitos((atuais ?? []) as CampanhaDaLoja[], c.inicio, c.fim, p.acao.id, p.loja ?? "");
   if (outras.length) return { criada: null, conflitos: outras.map((x) => ({ nome: x.nome, status: x.status, inicio: x.inicio, fim: x.fim })) };
   const { data, error } = await sb().from("loja_campanhas").insert({
     portal_id: p.portalId, loja: p.loja || null, nome: c.nome, chamada: c.chamada, preparo_desde: c.preparo_desde, inicio: c.inicio, fim: c.fim,

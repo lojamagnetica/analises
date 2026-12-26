@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { montarCampanha, temSobra, conflitos, textosComSobra, type DiaModelo } from "./campanha-cenario-calculo.ts";
+import { montarCampanha, temSobra, conflitos, textosComSobra, datasNoTexto, type DiaModelo } from "./campanha-cenario-calculo.ts";
 
 // Modelo fictício: abertura em 08/01/2027, preparo desde 25/12, fim em 23/01.
 const a = { id: "m", titulo: "Liquida Verão da {loja}", resumo: "Chamada", data_acao: "2027-01-08", inicio: "2026-12-25", fim: "2027-01-23", cenario: "A" };
@@ -41,5 +41,10 @@ const outras = [
   { id: "1", nome: "Bazar", preparo_desde: "2026-12-28", inicio: "2027-01-04", fim: "2027-01-18", acao_id: null, status: "liberada" },
   { id: "2", nome: "Carnaval", preparo_desde: "2027-01-29", inicio: "2027-02-01", fim: "2027-02-15", acao_id: null, status: "liberada" },
 ];
-assert.deepEqual(conflitos(outras, "2026-12-25", "2027-01-23", "m").map((x) => x.nome), ["Bazar"]);
+assert.deepEqual(conflitos(outras, "2027-01-08", "2027-01-23", "m").map((x) => x.nome), ["Bazar"]);
+// Preparar janeiro enquanto a campanha de dezembro termina não é conflito (só o período de venda conta).
+assert.deepEqual(conflitos([{ id: "3", nome: "Dezembro", preparo_desde: "2026-11-20", inicio: "2026-11-23", fim: "2026-12-30", acao_id: null, status: "liberada" }], "2027-01-08", "2027-01-23", "m"), []);
+// Datas no texto andam com a abertura (Plano B: abrir em 15/01 em vez de 08/01).
+assert.equal(datasNoTexto("{s+0}, ÀS 9H · fecha {d+15}", "2027-01-08"), "SEXTA, 08/01, ÀS 9H · fecha 23/01");
+assert.equal(datasNoTexto("{s+0} · {s-3}", "2027-01-15"), "SEXTA, 15/01 · TERÇA, 12/01");
 console.log("campanha-cenario-calculo ok");

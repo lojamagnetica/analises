@@ -31,13 +31,33 @@ export function citados(texto: string): Citado[] {
   };
   ler(new RegExp(`R\\$\\s*${NUM}(?:\\s*(milhão|milhões|mil)(?![\\p{L}]))?`, "giu"));
   ler(new RegExp(`(?<![\\d.,])${NUM}\\s*%`, "gu"));
-  ler(new RegExp(`(?<![\\d.,])${NUM}\\s*(?:mil\\s+)?(?:peças?|pecas?|produtos?|itens|metros?|quilos?|kg|unidades?)(?![\\p{L}])`, "giu"));
+  ler(new RegExp(`(?<![\\d.,])${NUM}\\s*(?:mil\\s+)?(?:peças?|pecas?|produtos?|itens|metros?|quilos?|kg|mt|pc|un|unidades?)(?![\\p{L}])`, "giu"));
   return achados;
 }
 
+/** Guarda os nomes do resumo fora do texto enquanto fn mexe nele: "95% POLIESTER" no nome do tecido não é número da análise. */
+function semOsNomes(texto: string, resumo: unknown, fn: (t: string) => string): string {
+  const nomes = [...new Set(textosDe(resumo))].filter((n) => /\d/.test(n) && n.length >= 4 && !/^\d{4}-\d{2}-\d{2}$/.test(n)).sort((a, b) => b.length - a.length);
+  const guardados: string[] = [];
+  let t = texto;
+  for (const n of nomes) t = t.replaceAll(n, () => `\uE000${String.fromCharCode(0xe100 + guardados.push(n))}\uE001`);
+  return fn(t).replace(/\uE000(.)\uE001/g, (_, c: string) => guardados[c.charCodeAt(0) - 0xe101]);
+}
+/** Datas e números do texto no formato brasileiro: 96.3% vira 96,3%; 25113.353 MT vira 25.113,353 MT; 2026-11-10 vira 10/11/2026. */
+export function emPortugues(texto: string, resumo: unknown): string {
+  const milhar = (n: string) => n.replace(/\B(?=(\d{3})+$)/g, ".");
+  return semOsNomes(texto, resumo, (t) => t
+    .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, "$3/$2/$1")
+    .replace(/(?<![\d.,/])(\d+)\.(\d{1,2})(?![\d.,]*\d)/g, (_, a: string, b: string) => `${milhar(a)},${b}`)
+    .replace(/(?<![\d.,/])(\d{4,})\.(\d+)(?![\d.,]*\d)/g, (_, a: string, b: string) => `${milhar(a)},${b}`)
+    .replace(/(?<![\d.,/])(\d{4,})(?=\s+(?:peças?|produtos?|itens|MT|KG|PC|UN)(?![\p{L}]))/gu, (_, a: string) => milhar(a)));
+}
+
 /** O que o texto diz e o resumo não tem. */
-export function naoConferidos(texto: string, resumo: unknown): string[] {
+export function naoConferidos(bruto: string, resumo: unknown): string[] {
   const nums = numerosDe(resumo);
+  let texto = "";
+  semOsNomes(bruto, resumo, (t) => (texto = t));
   return [...new Set(citados(texto).filter((c) => !nums.some((n) => Math.abs(n - c.valor) < c.passo + 1e-9)).map((c) => c.texto))];
 }
 /** Itens citados que não estão no resumo (nome exato, sem acento e sem diferença de maiúscula). */

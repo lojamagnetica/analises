@@ -21,7 +21,7 @@ async function abrir(unico, extra = {}) {
   const page = await ctx.newPage();
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
   const l = lojaBase({ tipo: "Consultoria" });
-  await simular(page, { tabelas: { ...l.tabelas, loja_estoque_foto: [{ id: "f1", portal_id: l.portal, loja: "", data: "2026-12-10", criado_em: "2026-12-10T12:00:00Z", valor_custo: 11111, valor_venda: null, pecas: 77, produtos: 1, arquivo: "velho", completa: true, partes_total: 0, partes_lidas: 0, partes_falhas: 0 }] }, rpc: { estoque_unico: () => unico }, ...extra });
+  await simular(page, { tabelas: { ...l.tabelas, loja_equipe: [{ id: "e1", portal_id: l.portal, nome: "Ana", funcao: "Vendedora", ativo: true }], loja_rotina: [], loja_planner: [], loja_clientes: [], loja_combinados: [], loja_posts: [], loja_crediario_foto: [], loja_chamar: [], plano_itens: [], reunioes: [], loja_leituras: [], loja_fontes: [], loja_marca_kit: [], loja_estoque_foto: [{ id: "f1", portal_id: l.portal, loja: "", data: "2026-12-10", criado_em: "2026-12-10T12:00:00Z", valor_custo: 11111, valor_venda: null, pecas: 77, produtos: 1, arquivo: "velho", completa: true, partes_total: 0, partes_lidas: 0, partes_falhas: 0 }] }, rpc: { estoque_unico: () => unico }, ...extra });
   return page;
 }
 const texto = async (page, caminho, espera) => { await page.goto(`${BASE}${caminho}`); await page.locator(espera).first().waitFor({ timeout: 20000 }); return (await page.locator("main").innerText()).replace(/\u00a0/g, " "); };
@@ -42,5 +42,6 @@ ok(/metros/.test(misturada) && /251,5/.test(misturada) && /quilos/.test(misturad
 ok(/sem base/i.test(sembase) && !/11\.111/.test(sembase), "sem extração: sem base, sem o número antigo");
 ok(/11\.111/.test(loja) && !/Só a equipe vê/.test(loja), "a loja continua com a tela de hoje");
 ok(!/Análise parcial: o Hub leu/.test(inicio), "Início: o total provado não cai na suspeita de leitura parcial");
+ok(!/siga comprando/.test(inicio) && /Gire os 700 produtos parados/.test(inicio), "Início: com muito valor parado, não manda seguir comprando");
 await browser.close();
 console.log("estoque-unico: tudo certo");

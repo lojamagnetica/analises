@@ -170,7 +170,9 @@ function frenteEstoque(x: EntradaFrentes["estoque"]): FrenteDia {
     ? ` Gire os ${plural(x.parados.n, "produto parado", "produtos parados")} (${brl(x.parados.soma)}) antes de comprar${cats.length ? `: ${cats.join(", ")}` : ""}.${x.parados.parcial ? " Análise parcial." : ""}`
     : " Gire o que está parado antes de comprar.";
   if (x.meses == null) return { ...base, cor: "apagada", frase: `${brl(x.valor)} em estoque. ${x.provada && x.vendaRelatorio == null ? "O relatório não traz o preço de venda, por isso não dá para dizer quantos meses de venda ele cobre." : "Os meses de venda aparecem quando a loja tiver um mês de caixa fechado no Hub."}${x.parados?.n ? par : ""}` };
-  const cor: Cor = x.meses > 4.5 ? "vermelho" : x.meses > 3 ? "amarelo" : "verde";
+  // Poucos meses de venda no total não quer dizer estoque na medida: com mais de 30% do valor sem venda, primeiro girar.
+  const presoNoParado = !!x.provada && !!x.parados && x.parados.soma > 0.3 * x.valor;
+  const cor: Cor = x.meses > 4.5 ? "vermelho" : x.meses > 3 || presoNoParado ? "amarelo" : "verde";
   return { ...base, cor, frase: `${brl(x.valor)} = ${meses(x.meses)} ${x.meses >= 1.5 ? "meses" : "mês"} de venda.${cor === "verde" ? " Estoque na medida: siga comprando pelo que mais vende." : par}` };
 }
 

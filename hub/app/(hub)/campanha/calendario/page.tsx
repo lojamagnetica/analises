@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 import { buscarPlanejadas } from "@/lib/planejador";
 import { FOCO_DO_MES, cicloDe, modelosDoMes } from "@/lib/campanhas-modelo";
@@ -23,6 +24,12 @@ export default function CalendarioMagnetico() {
   const [ano, setAno] = useState(Number(agora.slice(5, 7)) >= 10 ? anoAtual + 1 : anoAtual);
   const { dados } = useDados(() => buscarCalendario(portal.id, ano), [portal.id, ano]);
   const { dados: planejadas } = useDados(() => buscarPlanejadas(portal.id).catch(() => []), [portal.id]);
+  // A campanha do cenário (a lista da Claudia, ex.: janeiro A/B/C): quando a loja tem, ela vale no lugar do modelo genérico.
+  const { dados: doCenario } = useDados(async () => {
+    const { data } = await supabaseBrowser().from("loja_campanhas").select("id, nome, inicio, fim, cenario, status")
+      .eq("portal_id", portal.id).not("cenario", "is", null).gte("fim", `${ano}-01-01`).lte("inicio", `${ano}-12-31`);
+    return (data ?? []) as { id: string; nome: string; inicio: string; fim: string; cenario: string; status: string }[];
+  }, [portal.id, ano]);
   const [c, setC] = useState<Calendario | null>(null);
   const [status, setStatus] = useState("");
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -115,8 +122,14 @@ export default function CalendarioMagnetico() {
                     ))}
                   </div>
                 </fieldset>
-                {/* Campanhas-modelo do varejo com o ciclo de 15 dias; mês sem data forte: foco de coleção/giro. */}
-                {modelosDoMes(ano, i + 1).length ? modelosDoMes(ano, i + 1).map((mo) => {
+                {(doCenario ?? []).filter((x) => x.inicio.startsWith(mesDe(i))).map((x) => (
+                  <div key={x.id} className="aviso ok" style={{ margin: 0 }}>
+                    <b>Sua campanha do mês: {x.nome}</b> · cenário {x.cenario} · {x.inicio.slice(8)}/{x.inicio.slice(5, 7)} a {x.fim.slice(8)}/{x.fim.slice(5, 7)}{x.status !== "liberada" ? " · esperando liberar" : ""}
+                    <div><Link href={`/campanha?id=${x.id}`}>Abrir a campanha</Link></div>
+                  </div>
+                ))}
+                {/* Campanhas-modelo do varejo com o ciclo de 15 dias; mês sem data forte: foco de coleção/giro. Com campanha do cenário no mês, ela vale no lugar. */}
+                {(doCenario ?? []).some((x) => x.inicio.startsWith(mesDe(i))) ? null : modelosDoMes(ano, i + 1).length ? modelosDoMes(ano, i + 1).map((mo) => {
                   const c = cicloDe(mo, ano);
                   const dd = (x: string) => `${x.slice(8)}/${x.slice(5, 7)}`;
                   const jaPlanejada = (planejadas ?? []).some((x) => x.nome.toLowerCase() === mo.nome.toLowerCase() && x.inicio.slice(0, 4) === String(ano));

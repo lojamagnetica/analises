@@ -9,6 +9,7 @@ import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
 import { Copiar } from "@/components/Copiar";
 import { CampanhaVitrine } from "@/components/CampanhaVitrine";
+import { MetaDaCampanha } from "@/components/MetaDaCampanha";
 import { antesFeitos, buscarCampanha, buscarCampanhaAtiva, buscarCampanhas, urlMaterial, buscarPostsDaCampanha, itensDoDia, marcarCampanha, semanaDaCampanha, semanasDaCampanha, type Aba, type Campanha, type MaterialCampanha } from "@/lib/campanha";
 
 import { Icone } from "@/components/Icone";
@@ -74,6 +75,7 @@ export default function SuaCampanha() {
       {erro && <div className="aviso mb">{erro}</div>}
 
       {portal.area_campanhas && extra && <CampanhaVitrine c={c} numero={extra.numero || 1} posts={extra.posts} irPara={(a) => { setAba(a); requestAnimationFrame(() => document.getElementById("passo-a-passo")?.scrollIntoView({ behavior: "smooth" })); }} />}
+      <MetaDaCampanha c={c} />
       {(c.materiais?.length ?? 0) > 0 && <Materiais lista={c.materiais!} />}
       {portal.area_campanhas && !extra && <GrupoVip c={c} />}
 

@@ -37,7 +37,7 @@ export default function AcoesEquipe() {
             {dados.length === 0 && <tr><td colSpan={5} className="mudo">Nenhuma ação ainda.</td></tr>}
             {dados.map((a) => (
               <tr key={a.id}>
-                <td><b>{a.titulo}</b></td>
+                <td><b>{a.titulo}</b>{a.cenario ? <> <span className="selo andamento">cenário {a.cenario}</span></> : null}</td>
                 <td>{dia(a.data_acao)}</td>
                 <td><span className={`selo ${situacao(a).classe}`}>{situacao(a).texto}</span></td>
                 <td>{a.publicada ? <span className="selo feito">publicada</span> : <span className="selo alerta">rascunho</span>}</td>

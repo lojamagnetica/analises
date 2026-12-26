@@ -13,6 +13,7 @@ import {
   resultadosDaAcao, type Etapa, type Material,
 } from "@/lib/acoes-mes";
 import { exibirLoja } from "@/lib/nome-loja";
+import { CalendarioDoModelo, LojasDoCenario } from "@/components/CenarioDoModelo";
 
 function CamposEtapa({ e }: { e?: Etapa }) {
   return (
@@ -62,14 +63,16 @@ function EditarAcao() {
       <Titulo voltar={{ href: "/equipe/acoes", rotulo: "Ações do Mês" }} titulo={a.titulo} sub={`Dia principal ${dia(a.data_acao)} · ${dados.etapas.length} etapas · ${dados.materiais.length} materiais`} />
       <div className="card card-borda mb" style={{ ["--c" as string]: a.publicada ? "var(--green)" : "var(--orange)" }}>
         <div className="linha entre">
-          <div><b>{a.publicada ? "Publicada: todos os portais veem esta ação." : "Rascunho: só a equipe vê."}</b></div>
-          {aprova
+          <div><b>{a.cenario ? `Campanha-modelo do cenário ${a.cenario}: as lojas recebem a campanha pela lista abaixo, sem publicar o modelo.` : a.publicada ? "Publicada: todos os portais veem esta ação." : "Rascunho: só a equipe vê."}</b></div>
+          {a.cenario && !a.publicada ? null : aprova
             ? <button className={`btn ${a.publicada ? "s" : "p"}`} type="button" onClick={() => fazer(() => acaoPublicar(a.id, !a.publicada), a.publicada ? "Voltou para rascunho." : "Publicada nos portais.")}>{a.publicada ? "Despublicar" : "Publicar nos portais"}</button>
             : <small className="mudo">{a.publicada ? "Publicada: para mudar, peça à Camilla para despublicar." : "Só a Camilla publica nos portais."}</small>}
         </div>
       </div>
       {aviso.ok && <div className="aviso ok mb">{aviso.ok}</div>}
       {aviso.erro && <div className="aviso mb">{aviso.erro}</div>}
+
+      {a.cenario && <LojasDoCenario acao={a} etapas={dados.etapas} materiais={dados.materiais} />}
 
       <div className="secao">Resultado das lojas · {dados.resultados.length} ativaram</div>
       <div className="card tabela-wrap mb">
@@ -119,6 +122,8 @@ function EditarAcao() {
           <form className="mt" action={(f) => fazer(() => etapaSalvar(a.id, null, f), "Etapa criada.")}><CamposEtapa /><div className="linha mt"><button className="btn p peq" type="submit">Criar etapa</button></div></form>
         </details>
       </div>
+
+      <CalendarioDoModelo acao={a} etapas={dados.etapas} materiais={dados.materiais} />
 
       <div className="secao">Materiais prontos</div>
       <div className="card">

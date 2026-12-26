@@ -18,7 +18,7 @@ import { fimDoMes, mesValido } from "@/lib/caixa";
 import { quemVende } from "@/lib/pessoas";
 import { metasDasVendedoras, sugestaoDeMetas } from "@/lib/metas-vendedoras";
 import {
-  CRESCIMENTO_PADRAO, RESULTADOS, canaisDoPlano, STATUS_PLANO, buscarPlano, completar, faltaNoPlano, metaDoPlano, nomeMes, prazoDoPlano, salvarPlano,
+  CRESCIMENTO_PADRAO, RESULTADOS, canaisDoPlano, STATUS_PLANO, buscarPlano, completar, faltaNoPlano, metaDaCampanha, metaDoPlano, nomeMes, prazoDoPlano, salvarPlano,
   diasDeLoja, metasDoTime, semanasDoMes, sugerirSemanas, vendaDoAnoPassado, type DadosPlano, type StatusPlano,
 } from "@/lib/plano-mes";
 
@@ -56,7 +56,7 @@ function Plano({ mes }: { mes: string }) {
   const anoPassado = Number(mes.slice(0, 4)) - 1;
   const { dados: base, recarregar } = useDados(async () => {
     const sb = supabaseBrowser();
-    const [linha, { data: datas }, { data: antigo }, acoes, venda, { data: diag }, { data: time }] = await Promise.all([
+    const [linha, { data: datas }, { data: antigo }, acoes, venda, { data: diag }, { data: time }, { data: camps }] = await Promise.all([
       buscarPlano(portal.id, mes),
       sb.from("datas_comerciais").select("dia, titulo").eq("mes", nMes).order("dia", { nullsFirst: true }),
       sb.from("planeje").select("bloco, texto").eq("portal_id", portal.id).eq("mes", nMes),
@@ -64,6 +64,8 @@ function Plano({ mes }: { mes: string }) {
       vendaDoAnoPassado(portal.id, mes).catch(() => null),
       sb.from("loja_diagnostico").select("dados").eq("portal_id", portal.id).eq("status", "liberada"),
       sb.from("loja_equipe").select("id, nome, funcao").eq("portal_id", portal.id).eq("ativo", true).order("nome"),
+      // As campanhas que caem no mês: a meta de cada uma mora aqui (fonte única), a campanha lê do plano.
+      sb.from("loja_campanhas").select("id, nome, inicio, fim, loja, cenario").eq("portal_id", portal.id).lte("inicio", fimDoMes(mes)).gte("fim", `${mes}-01`).order("inicio"),
     ]);
     const fim = fimDoMes(mes);
     const opcoes = acoes.filter((a) => a.publicada && (a.venda_inicio ?? a.data_acao) <= fim && a.fim >= `${mes}-01`);
@@ -72,6 +74,7 @@ function Plano({ mes }: { mes: string }) {
       // As datas que mudam de dia todo ano (Mães, Páscoa, Black Friday...) entram com o dia certo deste ano.
       linha, datas: datasDoMes((datas ?? []) as { dia: number | null; titulo: string }[], mes), venda, opcoes, linhasDiag,
       time: (time ?? []) as { id: string; nome: string; funcao: string | null }[],
+      campanhas: (camps ?? []) as { id: string; nome: string; inicio: string; fim: string; loja: string | null; cenario: string | null }[],
       antigo: (antigo ?? []).filter((b) => (b.texto as string).trim()) as { bloco: string; texto: string }[],
     };
   }, [portal.id, mes]);
@@ -175,6 +178,29 @@ function Plano({ mes }: { mes: string }) {
             <div className="kpi"><small>{canais.length ? "Meta do mês da loja (Meta 1)" : "Meta do mês"}</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(meta)}</b></div>
             <div className="kpi"><small>Por semana</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(meta / 4)}</b></div>
             <div className="kpi"><small>Por dia ({diasNoMes} dias, sem domingos)</small><b style={{ fontSize: "var(--fs-numero-p)" }}>{moeda(meta / diasNoMes)}</b></div>
+          </div>
+        )}
+        {meta && base.campanhas.length > 0 && (
+          <div className="mt">
+            <b>Meta das campanhas do mês</b>
+            <p className="ajuda" style={{ marginTop: 2 }}>A meta de cada campanha mora aqui, uma só: a página da campanha e as conferências de segunda leem este valor. Campanha que ocupa o mês inteiro tem a meta do mês.</p>
+            {base.campanhas.map((c) => {
+              const m = metaDaCampanha(d, c, mes);
+              const g = d.campanhas?.[c.id] ?? {};
+              const grava = (x: { reais?: number | null; pecas_pct?: number | null }) => muda({ campanhas: { ...(d.campanhas ?? {}), [c.id]: { ...g, ...x } } });
+              return (
+                <div key={c.id} style={{ padding: "8px 0", borderTop: "1px solid var(--line)" }}>
+                  <div><b>{c.nome}</b>{c.cenario ? ` · cenário ${c.cenario}` : ""} <small className="mudo">{dataCurta(c.inicio)} a {dataCurta(c.fim)}</small></div>
+                  <div className="grade g2" style={{ gap: "0 12px" }}>
+                    {m.doMes
+                      ? <div className="kpi"><small>Meta da campanha (o mês inteiro)</small><b>{moeda(m.reais ?? 0)}</b></div>
+                      : <CampoReais rotulo={`Desta meta do mês (${moeda(meta)}), a campanha é`} valor={g.reais ?? 0} vazio dica="Ex.: 30.000" mudar={(v) => grava({ reais: v || null })} />}
+                    <CampoReais sem rotulo="Vender quantos % das peças da campanha (declarado)" valor={g.pecas_pct ?? 0} vazio mudar={(v) => grava({ pecas_pct: v || null })} />
+                  </div>
+                  {!m.doMes && m.reais != null && m.reais > meta && <p className="ajuda">A meta da campanha passa da meta do mês. Confira.</p>}
+                </div>
+              );
+            })}
           </div>
         )}
         {meta && time.length > 0 && (

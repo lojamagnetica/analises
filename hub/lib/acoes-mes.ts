@@ -8,6 +8,8 @@ export type Decisao = { pergunta: string; opcoes: string[] };
 export type Acao = {
   id: string; titulo: string; resumo: string; publico: string | null; oferta: string | null; contexto: string | null;
   data_acao: string; inicio: string; venda_inicio: string | null; fim: string; aumento: number; publicada: boolean; decisoes: Decisao[];
+  /** Cenário da campanha-modelo (A, B, C…): a loja recebe a campanha deste modelo pela lista da Claudia. */
+  cenario?: string | null;
 };
 export type Etapa = { id: string; acao_id: string; ordem: number; quando: string; dias: number | null; titulo: string; tarefas: string[] };
 export type Material = { id: string; acao_id: string; ordem: number; tipo: "Mensagem" | "Conteúdo" | "Script" | "Vitrine"; titulo: string; texto: string };
@@ -126,7 +128,7 @@ export async function acaoSalvar(id: string | null, form: FormData) {
   const dados = {
     titulo: t("titulo").slice(0, 200), resumo: t("resumo").slice(0, 4000), publico: t("publico") || null, oferta: t("oferta") || null,
     contexto: t("contexto") || null, data_acao: t("data_acao"), inicio: t("inicio"), venda_inicio: t("venda_inicio") || null, fim: t("fim"),
-    aumento: Number(t("aumento")) || 0, decisoes: lerDecisoes(t("decisoes")),
+    aumento: Number(t("aumento")) || 0, decisoes: lerDecisoes(t("decisoes")), cenario: t("cenario") || null,
   };
   if (!dados.titulo || !dados.data_acao || !dados.inicio || !dados.fim) throw new Error("Preencha título e as datas.");
   if (id) { await ok(sb().from("acoes").update(dados).eq("id", id)); return id; }

@@ -1,7 +1,7 @@
 "use client";
 
 import { TextoMarcado } from "@/components/TextoMarcado";
-import { confirmar } from "@/components/Confirmar";
+import { confirmar, perguntar } from "@/components/Confirmar";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -11,7 +11,7 @@ import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataHora } from "@/lib/formato";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import {
-  aplicarHub, aplicarPlano, apagarArquivo, buscarPreparo, conferirParada, decidirNumero, excluirPreparo, idade, importarDrive, levarMercado, liberarGuia, linkArquivo, listarArquivos, montarTudo, novaNota, pararFila, pendentes, resolverNota, rodarParada, salvarPreparo, subirArquivo,
+  aplicarHub, aplicarPlano, apagarArquivo, darBaixa, buscarPreparo, conferirParada, decidirNumero, excluirPreparo, idade, importarDrive, levarMercado, liberarGuia, linkArquivo, listarArquivos, montarTudo, novaNota, pararFila, pendentes, resolverNota, rodarParada, salvarPreparo, subirArquivo,
   type Escolha, type Parada, type Preparo,
 } from "@/lib/diagnostico-preparo";
 import { PainelDeBase } from "@/components/PainelDeBase";
@@ -40,6 +40,25 @@ function Rodar({ p, parada, rotulo, ocupado, pode, aoPedir }: { p: Preparo | nul
 }
 
 /** O que a conferência achou numa parada (Parte D): bloqueios e números sem fonte, cada um para a Camilla decidir. */
+/** Dar baixa sem aplicar: a parada pronta sai do Meu dia e da fila da Claudia, sem tocar no que a loja vê. */
+function BaixaSemAplicar({ p, parada, portalId, aoMudar }: { p: Preparo | null; parada: Parada; portalId: string; aoMudar: () => void }) {
+  const { nome } = useEquipe();
+  const [msg, setMsg] = useState("");
+  if (p?.agente?.estado !== "pronto" || p.agente.parada !== parada) return null;
+  return (
+    <div className="mt">
+      <button type="button" className="btn s peq" onClick={async () => {
+        const motivo = await perguntar(parada === "plano"
+          ? "Dar baixa no Plano sem aplicar? O Plano de Ação da loja não muda e este plano fica guardado aqui. Escreva o motivo:"
+          : "Dar baixa no Guia sem liberar? O Diagnóstico da loja não muda e o guia fica guardado aqui. Escreva o motivo:");
+        if (!motivo?.trim()) return;
+        try { await darBaixa(portalId, parada, motivo, nome || "equipe"); setMsg("Baixa registrada ✓ Saiu das pendências."); aoMudar(); } catch (x) { setMsg((x as Error).message); }
+      }}>Dar baixa sem aplicar</button>
+      {msg && <small className="mudo" style={{ marginLeft: 8 }}>{msg}</small>}
+    </div>
+  );
+}
+
 function Conferencia({ p, parada, portalId, aoMudar }: { p: Preparo | null; parada: Parada; portalId: string; aoMudar: () => void }) {
   const { aprova, nome } = useEquipe();
   const [fonte, setFonte] = useState<Record<string, string>>({});
@@ -176,6 +195,7 @@ function Preparar({ portalId }: { portalId: string }) {
           {ag.estado === "trabalhando" && !!ag.tentativas && <> Refazendo sozinho depois de um bloqueio da conferência ({ag.refazendo?.join("; ")}).</>}
           {ag.estado === "pronto" && <>✓ <b>{NOMES[ag.parada ?? "raiox"]}</b> pronto em {dataHora(ag.fim)} ({idade(ag.fim).texto}).{ag.segurada ? <> <b>Segurado:</b> {ag.segurada} {ag.segurada === 1 ? "número sem fonte espera" : "números sem fonte esperam"} a sua decisão.</> : null}</>}
           {ag.estado === "erro" && <>{NOMES[ag.parada ?? "raiox"]}: {ag.msg}</>}
+          {ag.estado === "dispensado" && ag.baixa && <><b>{NOMES[ag.baixa.parada]}</b>: baixa sem aplicar em {dataHora(ag.baixa.em)}, por {ag.baixa.por}. Motivo: {ag.baixa.motivo}</>}
           {ag.estado === "bloqueado" && <><b>{NOMES[ag.parada ?? "raiox"]}</b>: {ag.msg} O rascunho não foi guardado como pronto. Veja abaixo e peça de novo com um ajuste.</>}
           {(ag.avisos ?? []).length > 0 && <div style={{ marginTop: 4 }}><small>Arquivos: {ag.avisos!.join(" · ")}</small></div>}
         </div>
@@ -361,6 +381,7 @@ function Preparar({ portalId }: { portalId: string }) {
             try { await liberarGuia(portalId); setMsg("Liberado ✓ O diagnóstico está no portal da loja."); recarregar(); } catch (x) { setMsg((x as Error).message); }
           }}>{pendentes(p) ? `Liberar (antes, decida ${pendentes(p)} ${pendentes(p) === 1 ? "ponto" : "pontos"})` : "Liberar o diagnóstico para a loja"}</button>
         )}
+        {p?.guia && <BaixaSemAplicar p={p} parada="guia" portalId={portalId} aoMudar={recarregar} />}
         <Rodar p={p} parada="guia" rotulo="Montar o guia da reunião" ocupado={ocupado} pode={!!p?.escolha} aoPedir={pedir("guia")} />
       </div>
 
@@ -419,6 +440,7 @@ function Preparar({ portalId }: { portalId: string }) {
                   <button type="button" className="btn s peq" onClick={() => abrirPortal(portalId, "/plano")}>Abrir o Plano de Ação atual</button>
                 </div>
               )}
+              {aprova && <BaixaSemAplicar p={p} parada="plano" portalId={portalId} aoMudar={recarregar} />}
             </div>
           );
         })()}

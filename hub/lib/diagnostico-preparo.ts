@@ -33,7 +33,8 @@ export type Solucao = {
 /** O Contrato de Foco que a Solução propõe para a ficha da loja. */
 export type Contrato = { foco_curto: string; resultado_n1: string; indicador: string; fundamentos: string[] };
 export type Escolha = { gargalo: string; alavanca: string; obs: string };
-export type Agente = { parada?: Parada; estado?: "trabalhando" | "pronto" | "erro" | "bloqueado"; inicio?: string; fim?: string; msg?: string; avisos?: string[]; lote?: string;
+export type Agente = { parada?: Parada; estado?: "trabalhando" | "pronto" | "erro" | "bloqueado" | "dispensado";
+  /** Baixa sem aplicar: quem, quando e por quê (a parada sai das pendências; nada é aplicado na loja). */ baixa?: { parada: Parada; por: string; em: string; motivo: string }; inicio?: string; fim?: string; msg?: string; avisos?: string[]; lote?: string;
   /** Números sem fonte esperando a decisão da Camilla (a parada fica segurada). */ segurada?: number;
   /** Refazendo sozinho depois de um bloqueio da conferência. */ tentativas?: number; refazendo?: string[] };
 /** O guia da reunião de diagnóstico (padrão novo): as 10 seções, na ordem da reunião de 1h30. */
@@ -123,6 +124,18 @@ export async function aplicarPlano(portalId: string, plano: PlanoAgente) {
     .filter((x) => x.texto && !ja.has(`${x.mes}|${x.texto.toLowerCase()}`));
   if (novos.length) await ok(sb().from("plano_itens").insert(novos));
   return novos.length;
+}
+/** Dá baixa numa parada pronta sem aplicar nada: ela sai do Meu dia e da fila da Claudia. O Plano de Ação e o
+ *  Diagnóstico da loja não são tocados; o texto da preparação fica guardado. Grava quem, quando e o motivo. */
+export async function darBaixa(portalId: string, parada: Parada, motivo: string, por: string) {
+  const p = await buscarPreparo(portalId);
+  const a = p?.agente ?? {};
+  if (a.estado !== "pronto" || a.parada !== parada) throw new Error("Esta parada não está pronta esperando decisão.");
+  if (!motivo.trim()) throw new Error("Escreva o motivo da baixa.");
+  const agente: Agente = { ...a, estado: "dispensado", baixa: { parada, por, em: new Date().toISOString(), motivo: motivo.trim() } };
+  const { data, error } = await sb().from("diagnostico_preparo").update({ agente, updated_at: new Date().toISOString() }).eq("portal_id", portalId).select("portal_id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não deu para dar baixa agora. Tente de novo.");
 }
 /** Leva a pesquisa de concorrentes e mercado para o Diagnóstico da loja, sempre escondida da loja até a Camilla liberar. */
 export async function levarMercado(portalId: string, m: Mercado) {

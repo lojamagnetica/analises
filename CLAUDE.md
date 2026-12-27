@@ -161,6 +161,8 @@ Valem para toda campanha nova, de qualquer loja. As ferramentas abaixo já exist
 - Cadência (`cal_modulo_aberto`, uma regra só no banco): para quem comprou, "Comece aqui", Calendário de datas e Kit sempre abertos e cada mês abre em `cal_modulos.prepara_em` (a data de começar a preparar do próprio material); para mentorados vale o cadeado da Camilla (`situacao`). Mês novo precisa estar montado antes do `prepara_em` dele.
 - O repositório é público: textos, PDFs e capas do programa NUNCA entram aqui. Texto fica em `cal_*`; arquivo, no bucket privado `calendario`, com link que vence.
 - Quem decide o acesso é o banco (`cal_acesso`): mentorado com portal ativo (dona e gerente) entra de graça e as respostas são da loja; comprador (papel `comprador`, sem portal) só alcança o programa; reembolso corta. Conta nova nasce `comprador`, nunca `mentorado`. Tabela nova do Hub nunca abre leitura para "qualquer pessoa logada": usar `is_equipe()`, `meu_portal()` ou `pode_ver()`.
+- Fonte do texto = o Estúdio (`estudio_docs`, projeto "Campanhas e calendário anual"); onde o Hub for diferente, vale o Estúdio. Conteúdo novo entra em `cal_rascunho` (migração 0373), ao lado do que está no ar: só a equipe e os testadores veem, e "Liberar" (`cal_rascunho_liberar`, só da Camilla) põe no lugar, guarda a versão anterior em `cal_historico` e não mexe em cadeado. PDF é anexo por aula (`cal_anexos`, bucket privado); sem arquivo, "PDF em breve".
+- Conta de teste da Compradora (`portais.so_calendario`, migração 0374): "Ver 100% como a loja" nela mostra a visão de quem comprou. Nunca recebe login; quem compra não tem portal.
 - Publicar, recolher e tirar cadeado de mês é da Camilla, na própria tela. Teste: `testes/calendario-2027.mjs`.
 
 ## Gamificação Brasil

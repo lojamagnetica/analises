@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ETAPAS, type Respostas } from "@/lib/conteudo";
 import { buscarEntrada, dadosCompletos, marcarDadosEnviados, type Entrada } from "@/lib/entrada";
@@ -58,6 +58,8 @@ export type Portal = {
   venda_listas?: { tipos?: string[]; linhas?: string[]; rotulo_linha?: string } | null;
   /** Quem ajuda no conteúdo (nomes, mostrados no menu Conteúdo). */
   apoio_conteudo?: string | null;
+  /** Conta de teste do perfil "Compradora do Calendário": em "ver como a loja", só o Club com o 04.2 aberto. */
+  so_calendario?: boolean;
   /** Tem uma medição de Vendas por canal em andamento (só então a página aparece no menu). */
   medicao_canais?: boolean;
   canais?: string[] | null;
@@ -230,7 +232,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     const csId = cs?.id;
     const comoEnviosAgora = comoLojaAgora ? lerComoEnvios() : "";
     // Quem comprou só o curso não passa pela entrada da mentoria.
-    const entrada = portal && portal.tipo !== "Curso" ? await buscarEntrada(portal.id, persFaltam === 0, comoLojaAgora, !!portal.sem_equipe) : null;
+    const entrada = portal && portal.tipo !== "Curso" && !portal.so_calendario ? await buscarEntrada(portal.id, persFaltam === 0, comoLojaAgora, !!portal.sem_equipe) : null;
     // A loja terminou de mandar tudo: começa o prazo do Diagnóstico.
     if (entrada && !equipe && !entrada.dadosEm && dadosCompletos(entrada)) {
       await marcarDadosEnviados();
@@ -343,8 +345,10 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
 
 export function useHub() {
   const hub = useContext(Contexto);
-  if (!hub) throw new Error("useHub fora do HubProvider");
-  return hub;
+  // A equipe em "ver como a loja" na conta de teste do Calendário vê exatamente a visão de quem comprou.
+  const visao = useMemo(() => (hub?.equipe && hub.comoLoja && hub.portal?.so_calendario ? { ...hub, comprador: true } : hub), [hub]);
+  if (!visao) throw new Error("useHub fora do HubProvider");
+  return visao;
 }
 
 /** Para páginas do portal. A casca do Hub (layout) só mostra essas páginas quando há portal aberto. */

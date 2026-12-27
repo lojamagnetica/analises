@@ -225,6 +225,10 @@ export function quandoAbre(m: Pick<Modulo, "abre_em" | "prepara_em"> | null, ace
   return m?.prepara_em && m.prepara_em > hoje ? `Abre em ${m.prepara_em.slice(8)}/${m.prepara_em.slice(5, 7)}` : "Em breve";
 }
 
+/** "Ver como a loja": a equipe lê tudo no banco, então a tela repete a regra de cal_modulo_aberto para quem está sendo visto. */
+export const abertoNaVisao = (m: Modulo, comprador: boolean, hoje: string) =>
+  m.situacao === "liberado" || (comprador && ([0, 13, 14].includes(m.id) || (!!m.prepara_em && m.prepara_em <= hoje)));
+
 /** Quantas etapas o mês tem para a barra de progresso. */
 export const totalDeEtapas = (modulo: number) => (modulo > 12 ? 0 : 7);
 /** Comece aqui: uma por aula; na versão sem ação da semana em cada aula, conta também a tarefa do fim. */

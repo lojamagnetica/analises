@@ -57,7 +57,8 @@ function Casca({ children }: { children: React.ReactNode }) {
   // Equipe que abre uma página da empresa sai sozinha do "Ver como a loja" e do modo apresentação.
   const areaEquipe = caminho.startsWith("/empresa") || caminho.startsWith("/equipe");
   const equipe = hub.equipe && (!hub.comoLoja || areaEquipe);
-  const destino = desvio(caminho, { ...hub, equipe });
+  const comprador = hub.comprador && !(hub.equipe && areaEquipe);
+  const destino = desvio(caminho, { ...hub, equipe, comprador });
   // A loja (ou a equipe vendo como a loja) passa pela entrada; a equipe vê tudo.
   const entReal = !equipe && hub.portal && !hub.soCaixa ? hub.entrada : null;
   // Demonstração do onboarding: o vídeo de boas-vindas não trava as telas (a Claudia mostra cada etapa).
@@ -137,16 +138,22 @@ function Casca({ children }: { children: React.ReactNode }) {
   };
 
   // Compradora do Calendário: sem menu da mentoria; o mapa do Club (só o 04.2 abre), os próprios dados e Sair.
-  if (hub.comprador) {
+  if (comprador) {
     return (
       <div className="main" style={{ maxWidth: 1140, margin: "0 auto", padding: "12px 14px 60px" }}>
         <div className="linha entre mb" style={{ flexWrap: "wrap", gap: 8 }}>
           <Link href="/cursos" className="linha" style={{ gap: 8, textDecoration: "none", color: "inherit" }}><Simbolo tamanho={22} /><b>Club Lojas Magnéticas</b></Link>
           <span className="linha" style={{ gap: 8 }}>
             {caminho.startsWith("/conta") ? <Link className="btn s peq" href="/cursos">Voltar ao mapa</Link> : <Link className="btn s peq" href="/conta">Meus dados</Link>}
-            <button type="button" className="btn s peq" onClick={() => supabaseBrowser().auth.signOut().then(() => router.replace("/login"))}>Sair</button>
+            {!hub.equipe && <button type="button" className="btn s peq" onClick={() => supabaseBrowser().auth.signOut().then(() => router.replace("/login"))}>Sair</button>}
           </span>
         </div>
+        {hub.equipe && !hub.apresentacao && (
+          <div className="faixa equipe">
+            Você está vendo exatamente o que uma Compradora do Calendário vê: só o Club, com o 04.2 aberto.
+            <button type="button" onClick={() => hub.verComoLoja(false)}>Voltar para a visão da equipe</button>
+          </div>
+        )}
         <main>{destino ? <Carregando /> : children}</main>
       </div>
     );

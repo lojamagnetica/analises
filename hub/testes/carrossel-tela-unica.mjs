@@ -44,12 +44,11 @@ async function pagina() {
   page.on("pageerror", (e) => { falhas.push(e.message); console.log("erro na página:", e.message); });
   await simular(page, { tabelas, rpc }); await aceitarNaTela(page);
   await page.goto(`${BASE}/conteudo/montador/`);
-  await page.locator("[data-secao=colecoes]").waitFor({ timeout: 40000 });
+  await page.locator("[data-secao=carrosseis]").waitFor({ timeout: 40000 });
   return page;
 }
 const abrir = async (page) => {
-  await page.locator("[data-secao=colecoes]").click();
-  await page.getByRole("button", { name: "Abrir a coleção Coleção Teste" }).click();
+  await page.locator("[data-secao=carrosseis]").click();
   await page.getByRole("button", { name: "Abrir o carrossel Carrossel teste" }).click();
   await page.locator("[data-deck] [data-slide]").nth(2).waitFor();
   await page.waitForTimeout(1500);
@@ -63,7 +62,7 @@ await abrir(page);
 {
   const y = await page.locator("[data-slide]").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().top)));
   ok(y.length === 3 && new Set(y).size === 1, `os 3 slides lado a lado (${y.join(", ")})`);
-  ok(await page.getByRole("tab", { name: /Coleções/ }).count() === 1, "o índice da biblioteca continua em cima");
+  ok(await page.getByRole("tab", { name: /Feminino/ }).count() === 1, "o índice da biblioteca continua em cima");
   ok(await page.locator("[data-editor-do-slide]").count() === 0, "o editor completo só abre no Editar");
   ok(await contagem(page) === "0 de 3 fotos são suas", `conta só os lugares de foto da loja (${await contagem(page)})`);
 }
@@ -150,7 +149,7 @@ await page.close();
 {
   const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
   const p = await c.newPage(); await simular(p, { tabelas, rpc });
-  await p.goto(`${BASE}/conteudo/montador/`); await p.locator("[data-secao=colecoes]").waitFor({ timeout: 40000 }); await abrir(p);
+  await p.goto(`${BASE}/conteudo/montador/`); await p.locator("[data-secao=carrosseis]").waitFor({ timeout: 40000 }); await abrir(p);
   const x = await p.locator("[data-slide]").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().left)));
   ok(new Set(x).size === 1, "no celular, um embaixo do outro");
   await p.getByRole("button", { name: "Editar o slide 2" }).click(); await p.waitForTimeout(900);

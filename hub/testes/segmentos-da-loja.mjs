@@ -78,7 +78,7 @@ const nomes = async (page) => page.locator(".capa-modelo .capa-nome").allInnerTe
   const vistos = [];
   for (const [aba, nome] of [["Feminino", "Look feminino"], ["Masculino", "Look masculino"], ["Acessórios", "Bolsa da semana"]]) {
     await page.locator("[data-indice-montador]").getByRole("tab", { name: new RegExp(aba) }).click();
-    if (!(await page.locator("[data-secao=unica][aria-selected=true]").count())) await page.locator("[data-secao=unica]").click();
+    await page.locator("[data-secao=unica]").click();
     await page.locator(".capa-modelo").first().waitFor({ timeout: 20000 });
     const n = await nomes(page);
     if (n.includes(nome) && !n.includes("Sandália nova")) vistos.push(aba);

@@ -37,7 +37,8 @@ async function abrir(modelo, viewport) {
   // O tratamento desligado (sem a chave): o carrossel funciona do mesmo jeito com foto de fundo liso.
   await page.route(`${URL_SUPABASE}/functions/v1/foto-manequim`, (r) => r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, body: '{"ligado":false}' }));
   await page.goto(`${BASE}/conteudo/montador/`);
-  await page.locator("[data-secao=looks]").click({ timeout: 20000 });
+  await page.locator("[data-segmento-aba=todos]").click({ timeout: 20000 });
+  await page.locator("[data-secao=looks]").click();
   await page.getByRole("button", { name: `Abrir o modelo ${modelo}`, exact: true }).click();
   const area = page.locator("#biblioteca-editor");
   await area.getByText("+ Próximo slide").waitFor();
@@ -93,8 +94,9 @@ const alfaEm = (page, b64, x, y) => page.evaluate(async ([s, i, j]) => { const i
   ok(p.imagens.every((i) => !i.valores && !i.modelo_id), "as peças soltas não pesam na linha do post");
   await t.area.getByRole("button", { name: "Tirar este slide" }).click(); await t.page.waitForTimeout(400);
   ok(await t.area.getByRole("tab").count() === 1, "tirar um slide");
-  await t.page.locator("[data-secao=unica]").click(); await t.page.waitForTimeout(500);
-  ok(!/linha guia/.test(await t.page.locator("[data-indice-montador]").innerText()), "os looks ficam fora da Imagem única");
+  await t.page.waitForTimeout(500);
+  await t.page.locator("[data-segmento-aba=feminino]").click(); await t.page.waitForTimeout(300);
+  ok(await t.page.locator("[data-secao=looks]").count() === 0 && !/linha guia/.test(await t.page.locator("[data-indice-montador]").innerText()), "os looks ficam em Para todos os segmentos, fora do segmento");
   await t.ctx.close();
 }
 {

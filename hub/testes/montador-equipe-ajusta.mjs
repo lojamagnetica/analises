@@ -36,6 +36,8 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
 const { P, t } = base();
 const abrirPasta = async (page) => {
   await page.goto(`${BASE}/conteudo/montador/`);
+  await page.locator("[data-segmento-aba=feminino]").waitFor({ timeout: 30000 });
+  if (!(await page.locator("[data-segmento-aba=feminino][aria-selected=true]").count())) await page.locator("[data-segmento-aba=feminino]").click();
   await page.locator("[data-secao=campanhas]").click({ timeout: 30000 });
   await page.locator('[data-secao="campanha:janeiro"]').click();
   await page.getByRole("button", { name: "Abrir a pasta Summer Sale" }).click();
@@ -63,9 +65,10 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   // Menu da equipe: a mesma tela da loja, com a marca de exemplo ou a de uma loja.
   await page.goto(`${BASE}/equipe/montador/`);
   await page.locator("[data-indice-montador]").waitFor({ timeout: 40000 });
-  ok(/Montador de conteúdo/.test(await page.locator("h1").first().innerText()) && await page.getByRole("tab", { name: /Imagem única/ }).count() === 1 && await page.getByRole("tab", { name: /Campanhas por mês/ }).count() === 1, "o Montador da equipe é a mesma tela da loja");
+  ok(/Montador de conteúdo/.test(await page.locator("h1").first().innerText()) && await page.getByRole("tab", { name: /Feminino/ }).count() === 1 && await page.getByRole("tab", { name: /Infantil|Brechó|Acessórios/ }).count() === 3, "o Montador da equipe é a mesma tela da loja, com todos os segmentos");
   await page.locator(".cabecalho-marca select").selectOption(P);
   await page.waitForTimeout(800);
+  await page.locator("[data-segmento-aba=feminino]").click();
   await page.locator("[data-secao=campanhas]").click({ timeout: 30000 });
   await page.locator('[data-secao="campanha:janeiro"]').click();
   await page.getByRole("button", { name: "Abrir a pasta Summer Sale" }).click();

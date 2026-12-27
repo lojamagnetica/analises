@@ -20,6 +20,8 @@ import { AREAS_COM_NOVIDADE } from "@/lib/novidades-atalhos";
 import { marcarVisto } from "@/lib/atalho-novo";
 import { gravarAtalhoVisto } from "@/lib/atalho-visto";
 import { exibirLoja } from "@/lib/nome-loja";
+import { programaVisivel } from "@/lib/calendario2027";
+import { Simbolo } from "@/components/Simbolo";
 import { usePlanoMensal } from "@/lib/plano-mensal";
 import { desafioAtivo } from "@/lib/mapa-final";
 import { hoje as hojeRecife } from "@/lib/formato";
@@ -42,6 +44,14 @@ function Casca({ children }: { children: React.ReactNode }) {
       .then(({ data }) => { if (vivo) setDesafio(desafioAtivo({ ligado: (p.menu_extra ?? []).includes("desafio"), inicio: (data?.desafio as { inicio?: string } | null)?.inicio ?? null, hoje: hojeRecife() })); });
     return () => { vivo = false; };
   }, [hub.portal?.id, hub.portal?.menu_extra?.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Programa Calendário Estratégico 2027 no menu: quem decide é o banco (rascunho, portal pausado e vendedora ficam de fora).
+  const [programa, setPrograma] = useState(false);
+  useEffect(() => {
+    if (!hub.portal?.id) { setPrograma(false); return; }
+    let vivo = true;
+    programaVisivel().then((v) => { if (vivo) setPrograma(v); }).catch(() => undefined);
+    return () => { vivo = false; };
+  }, [hub.portal?.id]);
   const router = useRouter();
   const caminho = usePathname().replace(/(.)\/$/, "$1");
   // Equipe que abre uma página da empresa sai sozinha do "Ver como a loja" e do modo apresentação.
@@ -98,7 +108,7 @@ function Casca({ children }: { children: React.ReactNode }) {
   }, [caminho, portalId, hub.equipe]);
 
   const [cursoFechado, setCursoFechado] = useState(false);
-  useEffect(() => { buscarCursoAberto().then((a) => setCursoFechado(!a)); }, [caminho]);
+  useEffect(() => { if (!hub.comprador) buscarCursoAberto().then((a) => setCursoFechado(!a)); }, [caminho, hub.comprador]);
 
   // Área com cadeado nesta loja (Equipe › portal › Áreas que esta loja vê).
   const area = !equipe && hub.portal?.menu_trancado?.length
@@ -126,6 +136,22 @@ function Casca({ children }: { children: React.ReactNode }) {
     return !podeAbrir(href.split("?")[0], ent);
   };
 
+  // Quem só comprou o programa: sem menu da mentoria, só o programa, os próprios dados e Sair.
+  if (hub.comprador) {
+    return (
+      <div className="main" style={{ maxWidth: 1140, margin: "0 auto", padding: "12px 14px 60px" }}>
+        <div className="linha entre mb" style={{ flexWrap: "wrap", gap: 8 }}>
+          <Link href="/calendario-2027" className="linha" style={{ gap: 8, textDecoration: "none", color: "inherit" }}><Simbolo tamanho={22} /><b>Loja Magnética</b></Link>
+          <span className="linha" style={{ gap: 8 }}>
+            {caminho.startsWith("/conta") ? <Link className="btn s peq" href="/calendario-2027">Voltar ao programa</Link> : <Link className="btn s peq" href="/conta">Meus dados</Link>}
+            <button type="button" className="btn s peq" onClick={() => supabaseBrowser().auth.signOut().then(() => router.replace("/login"))}>Sair</button>
+          </span>
+        </div>
+        <main>{destino ? <Carregando /> : children}</main>
+      </div>
+    );
+  }
+
   // Acesso só do caixa: sem menu, só o Fechamento de caixa da loja.
   if (hub.soCaixa) {
     return (
@@ -149,7 +175,7 @@ function Casca({ children }: { children: React.ReactNode }) {
           </div>
         )}
         <nav className="linha mb" style={{ gap: 8, flexWrap: "wrap" }} aria-label="Menu dos envios">
-          {(hub.gerente ? [["/inicio", "Início"], ["/gestao/vez", "Lista da vez"], ["/gestao/resultado", "Resultado e meta"], ["/gestao/caixa", "Fechamento de caixa"], ["/planeje", "Planejamento do mês"], ["/conteudo", "Conteúdo"], ["/conteudo/montador", "Montador de conteúdo"], ["/assistente", "Fale com a Camilla"]]
+          {(hub.gerente ? [["/inicio", "Início"], ["/gestao/vez", "Lista da vez"], ["/gestao/resultado", "Resultado e meta"], ["/gestao/caixa", "Fechamento de caixa"], ["/planeje", "Planejamento do mês"], ...(programa ? [["/calendario-2027", "Calendário Estratégico 2027"]] : []), ["/conteudo", "Conteúdo"], ["/conteudo/montador", "Montador de conteúdo"], ["/assistente", "Fale com a Camilla"]]
             : hub.vendedora ? [["/meu-dia", "Meu dia"], ["/assistente", "Fale com a Camilla"]] : [["/envios", "Envios"], ["/gestao/caixa", "Fechamento de caixa"], ["/mural", "Mural"], ...(hub.veConteudo ? [["/conteudo", "Conteúdo"]] : []), ["/assistente", "Fale com a Camilla"]]).map(([href, rotulo]) => (
             <Link key={href} href={href} className="chip" aria-pressed={caminho === href || caminho.startsWith(href + "/")}
               style={caminho === href || caminho.startsWith(href + "/") ? { background: "var(--ink)", color: "var(--card)", borderColor: "var(--ink)" } : undefined}>{rotulo}</Link>
@@ -160,7 +186,7 @@ function Casca({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const menuProps: PropsMenu = { canais: hub.portal?.canais ?? [], trancados: equipe ? [] : hub.portal?.menu_trancado ?? [], cursoFechado: cursoFechado && hub.portal?.tipo !== "Curso", ocultos: [...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"]), ...ocultosPorEstado], equipe: equipe, temPortal: !!hub.portal, consultoria: hub.portal?.tipo === "Consultoria", estudio: hub.estudio, aprova: hub.aprova, monta: hub.monta, conversas: hub.conversas, calendario: !!hub.perfilConteudo, soCurso: hub.portal?.tipo === "Curso", persFaltam: hub.persFaltam, trava: trava, semComece: completa && !!ent, soEnvio: onboarding, semEquipe: !!hub.portal?.sem_equipe, apoioConteudo: hub.portal?.apoio_conteudo, vendaDiaria: !!hub.portal?.venda_diaria, extras: hub.portal?.menu_extra ?? [], areaCampanhas: !!hub.portal?.area_campanhas, planoMensal: planoMensal, desafio: desafio, nome: hub.apresentacao ? (hub.portal?.responsavel || exibirLoja(hub.portal?.loja) || "") : hub.nome, email: hub.apresentacao ? "" : hub.email, foto: hub.apresentacao ? null : hub.foto };
+  const menuProps: PropsMenu = { canais: hub.portal?.canais ?? [], trancados: equipe ? [] : hub.portal?.menu_trancado ?? [], cursoFechado: cursoFechado && hub.portal?.tipo !== "Curso", ocultos: [...(hub.portal?.menu_oculto ?? []), ...(hub.portal?.medicao_canais ? [] : ["/gestao/canais"]), ...ocultosPorEstado], equipe: equipe, temPortal: !!hub.portal, consultoria: hub.portal?.tipo === "Consultoria", estudio: hub.estudio, aprova: hub.aprova, monta: hub.monta, conversas: hub.conversas, calendario: !!hub.perfilConteudo, soCurso: hub.portal?.tipo === "Curso", persFaltam: hub.persFaltam, trava: trava, semComece: completa && !!ent, soEnvio: onboarding, semEquipe: !!hub.portal?.sem_equipe, apoioConteudo: hub.portal?.apoio_conteudo, vendaDiaria: !!hub.portal?.venda_diaria, extras: hub.portal?.menu_extra ?? [], areaCampanhas: !!hub.portal?.area_campanhas, planoMensal: planoMensal, desafio: desafio, programa: programa, nome: hub.apresentacao ? (hub.portal?.responsavel || exibirLoja(hub.portal?.loja) || "") : hub.nome, email: hub.apresentacao ? "" : hub.email, foto: hub.apresentacao ? null : hub.foto };
   const listaMenu = hub.portal && !areaEquipe ? listaDoMenu(menuProps) : [];
   // Área da equipe: cada grupo do menu é uma área, com as suas telas como abas no topo (fusões de 23/12/2026).
   const abasEquipe = equipe && areaEquipe ? listaDoMenu({ ...menuProps, temPortal: false }).map((g) => ({ ...g, area: true })) : [];

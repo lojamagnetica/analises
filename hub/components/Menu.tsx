@@ -46,7 +46,7 @@ export function grupoDaPagina(lista: Grupo[], caminho: string) {
 }
 
 export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, consultoria: boolean, estudio = false, soCurso = false, canais: string[] = [], aprova = false, monta = aprova, conversas = false, calendario = false,
-  opcoes: { extras?: string[]; areaCampanhas?: boolean; vendaDiaria?: boolean; desafio?: boolean; onboarding?: boolean; planoMensal?: boolean } = {}): Grupo[] {
+  opcoes: { extras?: string[]; areaCampanhas?: boolean; vendaDiaria?: boolean; desafio?: boolean; onboarding?: boolean; planoMensal?: boolean; programa?: boolean } = {}): Grupo[] {
   const g: Grupo[] = [];
   const cs = equipe && monta && !aprova;
   // Equipe de duas (Camilla e Claudia, dez/2026): um menu só, na mesma ordem para as duas, sem itens repetidos.
@@ -101,6 +101,8 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
         // A gaveta: nada some do sistema, só sai do caminho do dia a dia.
         { href: "/equipe/em-atualizacao", rotulo: "Selos de atualização", icone: "check" },
         { href: "/equipe/programa", rotulo: "Programa Brasil", icone: "gift" },
+        // Com um portal aberto, o programa já está no menu da loja.
+        ...(temPortal ? [] : [{ href: "/calendario-2027", rotulo: "Calendário Estratégico 2027", icone: "cal" }]),
         { href: "/equipe/gincanas", rotulo: "Gincanas", icone: "gift", soMentora: true },
         { href: "/equipe/acoes", rotulo: "Ações do Mês", icone: "bolt", soMentora: true },
         { href: "/equipe/biblioteca", rotulo: "Biblioteca", icone: "book" },
@@ -149,7 +151,7 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
   const lojaNaMao = (href: string) => NA_MAO.filter((i) => i.href === href).map((i) => ({ ...i, area: "gestao" }));
   // Mapa final das áreas (G1, 22/12/2026): cada grupo é uma área do menu, na ordem do mapa; o 1º item é a página da área
   // e os outros são as abas dela. Área de um item só vira link direto. A "área" do item (cadeado e esconder) não muda.
-  const { desafio = false, onboarding = false, planoMensal = true } = opcoes;
+  const { desafio = false, onboarding = false, planoMensal = true, programa = false } = opcoes;
   const A = (id: (typeof ORDEM_DO_MENU)[number], icone: string, itens: Item[]): Grupo => ({ id, rotulo: NOME_DO_GRUPO[id], icone, itens, area: true });
   const portal: Grupo[] = [
     A("caixa", "calc", [
@@ -227,6 +229,8 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
     A("mural", "target", [it("/mural", "Mural da loja", "target", "loja")]),
     A("fale", "chat", [it("/assistente", "Fale com a Camilla", "chat", "fale")]),
     ...(desafio ? [A("desafio", "spark", [it("/conteudo/desafio", "Desafio Loja Viral", "spark", "conteudo")])] : []),
+    // Programa Calendário Estratégico 2027: só para quem o banco deixa entrar (cal_acesso).
+    ...(programa ? [A("programa", "cal", [it("/calendario-2027", "Calendário Estratégico 2027", "cal", "programa")])] : []),
     A("curso", "play", [it("/cursos", "Curso/Método", "play", consultoria ? "consultoria" : "jornada")]),
     ...(consultoria ? [A("consultoria", "target", [
       it("/consultoria", "Painel da consultoria", "chart", "consultoria"),
@@ -308,13 +312,13 @@ export const NOME_AREA: Record<string, string> = {
   vendas: "Esta parte", clientes: "Clientes", conteudo: "Conteúdo", fale: "Fale com a Camilla", jornada: "Minha mentoria", consultoria: "Minha consultoria",
 };
 
-export type PropsMenu = { trancados?: string[]; cursoFechado?: boolean; ocultos?: string[]; equipe: boolean; temPortal: boolean; consultoria: boolean; persFaltam: number; trava?: (href: string) => boolean; nome: string; email: string; foto: string | null; estudio?: boolean; soCurso?: boolean; canais?: string[]; aprova?: boolean; monta?: boolean; conversas?: boolean; calendario?: boolean; semComece?: boolean; soEnvio?: boolean; semEquipe?: boolean; apoioConteudo?: string | null; vendaDiaria?: boolean; extras?: string[]; areaCampanhas?: boolean; planoMensal?: boolean; desafio?: boolean };
+export type PropsMenu = { trancados?: string[]; cursoFechado?: boolean; ocultos?: string[]; equipe: boolean; temPortal: boolean; consultoria: boolean; persFaltam: number; trava?: (href: string) => boolean; nome: string; email: string; foto: string | null; estudio?: boolean; soCurso?: boolean; canais?: string[]; aprova?: boolean; monta?: boolean; conversas?: boolean; calendario?: boolean; semComece?: boolean; soEnvio?: boolean; semEquipe?: boolean; apoioConteudo?: string | null; vendaDiaria?: boolean; extras?: string[]; areaCampanhas?: boolean; planoMensal?: boolean; desafio?: boolean; programa?: boolean };
 
 /** A lista do menu da loja já filtrada (esconder, sem equipe, onboarding): o menu lateral e as abas das áreas leem daqui. */
 export function listaDoMenu(props: PropsMenu, leadsNovos = 0) {
   const oculto = (i: Item, g: Grupo) => estacionado(i, g) || !!props.ocultos?.some((o) => o === g.id || o === i.area || o === i.href || o === i.href.split(/[?#]/)[0]);
   return grupos(props.equipe, props.temPortal, props.persFaltam, props.consultoria, props.estudio, props.soCurso, props.canais, props.aprova, props.monta, props.conversas, props.calendario,
-    { extras: props.extras, areaCampanhas: props.areaCampanhas, vendaDiaria: props.vendaDiaria, desafio: props.desafio, onboarding: props.soEnvio, planoMensal: props.planoMensal ?? true })
+    { extras: props.extras, areaCampanhas: props.areaCampanhas, vendaDiaria: props.vendaDiaria, desafio: props.desafio, onboarding: props.soEnvio, planoMensal: props.planoMensal ?? true, programa: props.programa })
     .map((g) => ({ ...g, itens: g.itens.map((i) => (i.href === "/empresa/cs" && leadsNovos ? { ...i, contador: leadsNovos } : i)) }))
     // A equipe esconde da loja uma área (o id da área) ou uma página só (o endereço dela, ex.: "/gestao/canais").
     .map((g) => ({ ...g, itens: g.itens.filter((i) => !oculto(i, g)) }))
@@ -323,7 +327,7 @@ export function listaDoMenu(props: PropsMenu, leadsNovos = 0) {
     .map((g) => (props.semEquipe ? { ...g, itens: g.itens.filter((i) => !DE_TIME.test(i.href)) } : g))
     .map((g) => (g.id === "conteudo-frente" && props.apoioConteudo ? { ...g, rotulo: `Conteúdo · ${props.apoioConteudo}` } : g))
     // Onboarding: só onde a loja manda os arquivos e as informações.
-    .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || i.href === "/envios" || i.href === "/assistente" || LOJA_NA_MAO.includes(i.href)) } : g))
+    .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || i.href === "/envios" || i.href === "/assistente" || i.href === "/calendario-2027" || LOJA_NA_MAO.includes(i.href)) } : g))
     .filter((g) => g.itens.length > 0);
 }
 

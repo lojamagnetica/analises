@@ -23,7 +23,7 @@ export function BarraDoRascunho({ ver, modulos, recarregar }: { ver: ReturnType<
       <p><b>{ver.rascunho ? "Você está vendo o rascunho." : "Você está vendo o que está no ar."}</b> {ver.rascunho ? "As lojas continuam com a versão anterior até a Camilla liberar." : "É o que as lojas veem hoje."}</p>
       <button type="button" className="c27-btn fino" onClick={ver.trocar}>{ver.rascunho ? "Ver o que está no ar" : "Ver o rascunho"}</button>
       {hub.aprova && ver.rascunho && <button type="button" className="c27-btn" disabled={liberando} onClick={async () => {
-        if (!(await confirmar(todos ? "Liberar o rascunho inteiro? Ele entra no lugar da versão que as lojas veem hoje. Os meses com cadeado continuam com cadeado." : "Liberar este rascunho? Ele entra no lugar da versão de hoje. O cadeado não muda."))) return;
+        if (!(await confirmar(todos ? "Liberar o rascunho inteiro? Ele entra no lugar da versão que as lojas veem hoje. O Calendário de datas e o Kit abrem junto para as mentoradas; os meses com cadeado continuam com cadeado." : `Liberar este rascunho? Ele entra no lugar da versão de hoje. ${modulos[0] > 12 ? "Se estiver com cadeado, abre para as mentoradas." : "O cadeado não muda."}`))) return;
         setLiberando(true);
         try { await liberarRascunho(modulos); recarregar(); } catch (e) { avisar(e instanceof Error ? e.message : String(e)); }
         setLiberando(false);

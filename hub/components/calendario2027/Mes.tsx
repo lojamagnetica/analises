@@ -3,12 +3,14 @@
 import { useRef, useState } from "react";
 import type { PropsModulo } from "@/app/(hub)/calendario-2027/modulo/page";
 import { formatoBR } from "@/lib/numero-br";
-import { ETAPAS_DO_MES, salvarVideo, totalDeEtapas, vendasNecessarias, type Fase, type Opcao } from "@/lib/calendario2027";
+import { ETAPAS_DO_MES, salvarVideo, somarDias, totalDeEtapas, vendasNecessarias, type Dia, type Fase, type Opcao } from "@/lib/calendario2027";
 import { hoje } from "@/lib/formato";
 import { Barra, BotaoPdf, Campo, Rico, Tarefa, Video } from "./Partes";
 
-const FASES: Record<Fase, string> = { curiosidade: "Curiosidade", data: "Data marcada", pronta: "Pronta para comprar", no_ar: "Campanha no ar" };
+const FASES: Record<Exclude<Fase, "fim">, string> = { curiosidade: "Curiosidade", data: "Data marcada", pronta: "Pronta para comprar", no_ar: "Campanha no ar" };
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const diaMes = (iso: string) => `${iso.slice(8)}/${iso.slice(5, 7)}`;
+const dataValida = (v?: string) => (v && /^20\d\d-\d\d-\d\d$/.test(v) ? v : null);
 const diaDaSemana = (iso: string) => SEMANA[new Date(`${iso}T12:00:00Z`).getUTCDay()];
 
 function Estrategia({ o, tarefa }: { o: Opcao; tarefa: React.ReactNode }) {
@@ -28,27 +30,48 @@ function Estrategia({ o, tarefa }: { o: Opcao; tarefa: React.ReactNode }) {
   );
 }
 
-function Preparacao({ o }: { o: Opcao }) {
+type ComAbertura = { o: Opcao; respostas: Record<string, string>; salvar?: (campo: string, valor: string) => Promise<void> };
+
+/** Campanha contada da abertura: a loja marca o dia dela e as datas da preparação e do calendário acompanham. */
+function MinhaAbertura({ o, respostas, salvar }: ComAbertura) {
+  const campo = `abertura_${o.letra}`;
+  return (
+    <div className="c27-abertura">
+      <Campo rotulo="Minha abertura" tipo="date" valor={respostas[campo] ?? ""} salvar={salvar && ((v) => salvar(campo, v))} />
+      {!dataValida(respostas[campo]) && <p className="c27-aviso">Exemplo de datas, com abertura em {diaMes(o.dados.abertura!)}: troque pelas suas.</p>}
+    </div>
+  );
+}
+
+function Preparacao({ o, respostas, salvar }: ComAbertura) {
+  const x = o.dados, minha = x.abertura ? dataValida(respostas[`abertura_${o.letra}`]) : null;
+  const quando = (i: number, d: string) => (minha && x.preparacao_dias ? diaMes(somarDias(minha, x.preparacao_dias[i])) : d);
   return (
     <article className={`c27-cartao c27-op op-${o.letra}`}>
       <header><span className="c27-letra">{o.letra}</span><b>{o.nome}</b></header>
-      <ol className="c27-prep">{o.dados.preparacao.map(([d, q, t], i, l) => <li key={d + q} className={i === l.length - 1 ? "abre" : ""}><strong>{d}</strong><small>{q}</small><p>{t}</p></li>)}</ol>
+      {x.abertura && <MinhaAbertura o={o} respostas={respostas} salvar={salvar} />}
+      <ol className={`c27-prep${x.abertura && !minha ? " exemplo" : ""}`}>{x.preparacao.map(([d, q, t], i, l) => <li key={d + q} className={i === l.length - 1 ? "abre" : ""}><strong>{quando(i, d)}</strong><small>{q}</small><p>{t}</p></li>)}</ol>
     </article>
   );
 }
 
-function DiaADia({ o }: { o: Opcao }) {
-  const agora = hoje(), x = o.dados;
+function DiaADia({ o, respostas, salvar }: ComAbertura) {
+  const agora = hoje(), x = o.dados, minha = x.abertura ? dataValida(respostas[`abertura_${o.letra}`]) : null;
+  const dataDe = (d: Dia) => d.data ?? (minha && d.salto != null ? somarDias(minha, d.salto) : null);
   return (
     <article className={`c27-cartao c27-op op-${o.letra}`}>
       <header><span className="c27-letra">{o.letra}</span><b>{o.nome}, <em>dia a dia</em></b></header>
       {x.dias_antes && <p>{x.dias_antes}</p>}
-      <ul className="c27-legenda">{(Object.keys(FASES) as Fase[]).map((f) => <li key={f}><i className={`fase-${f}`} />{FASES[f]}</li>)}</ul>
-      <ol className="c27-dias">{x.dias.map((d) => (
-        <li key={d.data} className={`fase-${d.fase}${d.data === agora ? " hoje" : ""}`}>
-          <div><strong>{d.data.slice(8)}/{d.data.slice(5, 7)}</strong><small>{d.data === agora ? "hoje" : diaDaSemana(d.data)}</small><i>{d.canal}</i></div>
-          <p>{d.texto}</p>
-        </li>))}</ol>
+      {x.abertura && <MinhaAbertura o={o} respostas={respostas} salvar={salvar} />}
+      <ul className="c27-legenda">{(Object.keys(FASES) as (keyof typeof FASES)[]).map((f) => <li key={f}><i className={`fase-${f}`} />{FASES[f]}</li>)}</ul>
+      <ol className="c27-dias">{x.dias.map((d) => {
+        const data = dataDe(d), semana = data && (data === agora ? "hoje" : diaDaSemana(data));
+        return (
+          <li key={d.quando ?? d.data} className={`fase-${d.fase}${data === agora ? " hoje" : ""}`}>
+            <div><strong>{d.quando ?? diaMes(data!)}</strong>{data && <small>{d.quando ? `${diaMes(data)}, ${semana}` : semana}</small>}<i>{d.canal}</i></div>
+            <p>{d.texto}</p>
+          </li>);
+      })}</ol>
       {x.dias_depois && <p><b>{x.dias_depois[0]}:</b> {x.dias_depois[1]}</p>}
       {x.pos_venda && <><h4>Pós-venda</h4><p>{x.pos_venda}</p></>}
     </article>
@@ -109,13 +132,13 @@ export function Mes({ d, respostas, feitas, equipe, salvar, marcar, recarregar }
         </>}
         {etapa === 2 && <>
           <h2>As opções <em>lado a lado</em></h2>
-          <div className="c27-lado">{d.opcoes.map((o) => <Estrategia key={o.letra} o={o} tarefa={null} />)}</div>
+          <div className={`c27-lado${d.opcoes.length > 2 ? " tres" : ""}`}>{d.opcoes.map((o) => <Estrategia key={o.letra} o={o} tarefa={null} />)}</div>
           {tarefa(2, daOpcao("tarefa_estrategia"))}
         </>}
         {etapa === 3 && <>
           <h2><Rico t={x.escolha?.titulo ?? "Qual escolher"} /></h2>
           <p className="c27-grande">{x.escolha?.texto}</p>
-          <div className="c27-lado">{d.opcoes.map((o) => (
+          <div className={`c27-lado${d.opcoes.length > 2 ? " tres" : ""}`}>{d.opcoes.map((o) => (
             <article key={o.letra} className={`c27-escolha op-${o.letra}${escolhida?.letra === o.letra ? " marcada" : ""}`}>
               <header><span className="c27-letra">{o.letra}</span><b>{o.nome}</b></header>
               <p>É pra sua loja se:</p>
@@ -127,13 +150,13 @@ export function Mes({ d, respostas, feitas, equipe, salvar, marcar, recarregar }
         {etapa === 4 && <>
           <h2>Comece pela data de abrir e volte <em>de trás pra frente</em></h2>
           {trocaDeOpcao}
-          {naTela.map((o) => <Preparacao key={o.letra} o={o} />)}
+          {naTela.map((o) => <Preparacao key={o.letra} o={o} respostas={respostas} salvar={salvar} />)}
           {tarefa(4, x.tarefas?.["4"])}
         </>}
         {etapa === 5 && <>
           <h2>O calendário, <em>dia a dia</em></h2>
           {trocaDeOpcao}
-          {naTela.map((o) => <DiaADia key={o.letra} o={o} />)}
+          {naTela.map((o) => <DiaADia key={o.letra} o={o} respostas={respostas} salvar={salvar} />)}
           {tarefa(5, daOpcao("tarefa_dias"))}
         </>}
         {etapa === 6 && <>

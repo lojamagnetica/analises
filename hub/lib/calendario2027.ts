@@ -21,13 +21,17 @@ export type Bloco =
   | { tipo: "ciclos"; itens: [string, string, [string, string[]][]][] }
   | { tipo: "oito"; itens: [string, string][] };
 export type AulaIntro = { id: string; ordem: number; titulo: string; video_url: string | null; dados: { blocos?: Bloco[]; pilar?: string } };
-export type Fase = "curiosidade" | "data" | "pronta" | "no_ar";
+export type Fase = "curiosidade" | "data" | "pronta" | "no_ar" | "fim";
+/** Dia do calendário: com data certa (`data`) ou contado da abertura da loja (`quando` + `salto` em dias; sem salto, só o nome do dia). */
+export type Dia = { data?: string; quando?: string; salto?: number; canal: string; fase: Fase; texto: string };
 export type Opcao = {
   letra: "A" | "B" | "C"; nome: string;
   dados: {
     pilar?: string; titulo: string; problema: string; saida: string; escada?: [string, string, string][]; destaque?: string[]; nota?: string;
     tarefa_estrategia: string; para: string[]; preparacao: [string, string, string][];
-    dias_antes?: string; dias: { data: string; canal: string; fase: Fase; texto: string }[]; dias_depois?: [string, string]; pos_venda?: string; tarefa_dias: string;
+    /** Campanha que depende da data de abrir da loja: a data de exemplo e quantos dias cada preparo fica antes dela. */
+    abertura?: string; preparacao_dias?: number[];
+    dias_antes?: string; dias: Dia[]; dias_depois?: [string, string]; pos_venda?: string; tarefa_dias: string;
     erro: [string, string];
   };
 };
@@ -144,6 +148,13 @@ export async function publicarParaMentorados(sim: boolean) {
 export function vendasNecessarias(meta: string, ticket: string): number | null {
   const m = numeroBR(meta), t = numeroBR(ticket);
   return m == null || t == null || t <= 0 || m <= 0 ? null : Math.ceil(Number((m / t).toFixed(6)));
+}
+
+/** Soma dias a uma data AAAA-MM-DD. */
+export function somarDias(iso: string, dias: number) {
+  const d = new Date(`${iso}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + dias);
+  return d.toISOString().slice(0, 10);
 }
 
 /** Quantas etapas o módulo tem para a barra de progresso (a Introdução: 5 aulas e a tarefa). */

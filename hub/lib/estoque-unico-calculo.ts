@@ -8,7 +8,7 @@ export type ProdutoUnico = { produto: string; codigo: string | null; pecas: numb
 export type ResumoUnico = {
   valor_em: string; valor_total: number | null; produtos_com_saldo: number; produtos_sem_saldo: number;
   tem: { categoria: boolean; marca: boolean; fornecedor: boolean; entrada: boolean };
-  vendas: { tem: boolean; motivo?: string; base?: string; de?: string | null; ate?: string | null; dias?: number | null; dias_com_venda?: number | null; janela_curta?: boolean; sem_inicio?: boolean; casadas?: number | null };
+  vendas: { tem: boolean; motivo?: string; base?: string; de?: string | null; ate?: string | null; dias?: number | null; dias_com_venda?: number | null; dias_cobertos?: number | null; janela_curta?: boolean; sem_inicio?: boolean; casadas?: number | null };
   por_categoria: GrupoUnico[]; por_marca: GrupoUnico[]; por_fornecedor: GrupoUnico[];
   idade?: { faixa: string; pecas: number; valor: number | null; pct: number | null }[];
   entradas_30?: { nome: string; pecas: number; valor: number | null; ate: string }[];
@@ -90,7 +90,9 @@ const dm = (d?: string | null) => (d ? d.split("-").reverse().join("/") : "");
 /** O período das vendas em que o parado se apoia. Sai em toda tela que mostra parado. */
 export function periodoDasVendas(r: ResumoUnico): string {
   if (r.vendas.base === "coluna do relatório" || r.vendas.sem_inicio) return `vendas acumuladas no sistema da loja${r.vendas.ate ? ` até ${dm(r.vendas.ate)}` : ""}, sem a data de início no relatório`;
-  return `vendas de ${dm(r.vendas.de)} a ${dm(r.vendas.ate)}${r.vendas.dias ? ` (${r.vendas.dias} dias)` : ""}`;
+  // Histórico com buracos: a tela diz de quantos dias ele é de verdade.
+  const c = r.vendas.dias_cobertos, falhas = c != null && !!r.vendas.dias && c < r.vendas.dias * 0.8;
+  return `vendas de ${dm(r.vendas.de)} a ${dm(r.vendas.ate)}${r.vendas.dias ? ` (${falhas ? `o Hub só tem vendas por produto de ${c} desses ${r.vendas.dias} dias` : `${r.vendas.dias} dias`})` : ""}`;
 }
 /** Por que não há parado: a frase sai no lugar do número. */
 export function motivoSemParado(u: EstoqueUnico): string | null {

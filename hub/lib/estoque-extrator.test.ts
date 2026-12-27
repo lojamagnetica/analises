@@ -76,6 +76,7 @@ assert.match(notaDosPrecos(u(base, semCusto).vigentes)!, /1 dos 2 estoques: b\.p
 assert.equal(fotoUnica(u({ ...base, pecas: null, unidades: [] }))!.pecas, null, "unidades misturadas: sem total de peças");
 assert.equal(paradosUnicos(u({ ...base, resumo: { ...base.resumo, vendas: { tem: false } } })), null, "sem histórico de vendas não há parado");
 assert.match(paradosUnicos(u({ ...base, resumo: { ...base.resumo, vendas: { tem: true, base: "vendas por produto", de: "2026-11-10", ate: "2026-12-26", dias: 47, janela_curta: true } } }))!.periodo, /10\/11\/2026 a 26\/12\/2026 \(47 dias\)/);
+assert.match(paradosUnicos(u({ ...base, resumo: { ...base.resumo, vendas: { tem: true, base: "vendas por produto", de: "2026-09-01", ate: "2026-12-14", dias: 105, dias_cobertos: 46, janela_curta: true } } }))!.periodo, /só tem vendas por produto de 46 desses 105 dias/);
 const acumulado = { ...base.resumo, vendas: { tem: true, base: "coluna do relatório", ate: "2026-12-23", dias: null, janela_curta: true, sem_inicio: true } } as unknown as Parameters<typeof baseDoParado>[0];
 assert.match(baseDoParado(acumulado), /^Período comparado: vendas acumuladas no sistema da loja até 23\/12\/2026, sem a data de início/);
 assert.match(baseDoParado(acumulado), /indício, não como certeza/);

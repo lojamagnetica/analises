@@ -6,7 +6,7 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import * as XLSX from "npm:xlsx@0.18.5";
 import { getDocumentProxy } from "npm:unpdf@1.9.1";
-import { cnpjDe, dataDoRelatorio, estadoInicial, lerFaixaPdf, lerPlanilha, linhasDaPagina, provar, somar, type EstadoPdf, type LinhaPos, type Prova, type Registro, type ResultadoPlanilha, type Somas } from "../_shared/estoque-extrator.ts";
+import { dataDoRelatorio, estadoInicial, estoqueDe, lerFaixaPdf, lerPlanilha, linhasDaPagina, provar, somar, type EstadoPdf, type LinhaPos, type Prova, type Registro, type ResultadoPlanilha, type Somas } from "../_shared/estoque-extrator.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!, SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const BALDE = "relatorios";
@@ -15,7 +15,8 @@ const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers
 const json = (c: unknown, s = 200) => new Response(JSON.stringify(c), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const hoje = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Recife" }).format(new Date());
 
-type Estado = { pdf: EstadoPdf; somas: Somas; n: number };
+// PDF que chegou cortado em partes (…_parte01.pdf, …_parte02.pdf) é um relatório só: "partes" guarda a lista e onde a leitura está.
+type Estado = { pdf: EstadoPdf; somas: Somas; n: number; partes?: string[]; parte?: number; pagina?: number };
 const chave = (codigo: string, produto: string) => codigo.replace(/\s/g, "").toLowerCase().replace(/^0+/, "") || `n:${produto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim()}`;
 
 async function gravarLinhas(admin: SupabaseClient, id: string, rs: Registro[], de: number) {
@@ -42,13 +43,13 @@ async function baixar(admin: SupabaseClient, caminho: string) {
 }
 const paraEstado = async (buf: Uint8Array) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf as BufferSource))].map((b) => b.toString(16).padStart(2, "0")).join("");
 
-async function faixa(buf: Uint8Array, de: number, estado: EstadoPdf) {
+async function faixa(buf: Uint8Array, de: number, estado: EstadoPdf, antes = 0) {
   const pdf = await getDocumentProxy(new Uint8Array(buf));
   const ate = Math.min(pdf.numPages, de + FAIXA - 1);
   const linhas: LinhaPos[] = [];
   for (let p = de; p <= ate; p++) {
     const pg = await pdf.getPage(p);
-    linhas.push(...linhasDaPagina(p, (await pg.getTextContent()).items as { str?: string; transform?: number[]; width?: number }[]));
+    linhas.push(...linhasDaPagina(antes + p, (await pg.getTextContent()).items as { str?: string; transform?: number[]; width?: number }[]));
     pg.cleanup();
   }
   return { total: pdf.numPages, ate, registros: lerFaixaPdf(linhas, estado) };
@@ -63,17 +64,21 @@ async function andarPdf(admin: SupabaseClient, id: string, aviso: string, bufDad
   const { data: x } = await admin.from("estoque_extracoes").select("arquivo, nome, status, estado, unidades_lidas, data, data_origem").eq("id", id).single();
   if (!x || x.status !== "lendo") return "parada";
   const e = (x.estado ?? { pdf: estadoInicial(), somas: somar([]), n: 0 }) as Estado;
-  const de = Number(x.unidades_lidas) + 1;
-  const { total, ate, registros } = await faixa(bufDado ?? await baixar(admin, x.arquivo), de, e.pdf);
+  const lidas = Number(x.unidades_lidas), de = lidas + 1;
+  const antes = e.partes ? lidas - (e.pagina ?? 0) : 0;
+  const f = await faixa(bufDado ?? await baixar(admin, e.partes ? e.partes[e.parte ?? 0] : x.arquivo), de - antes, e.pdf, antes);
+  const { registros } = f, ate = antes + f.ate, total = antes + f.total;
+  const acabouParte = f.ate >= f.total, acabou = acabouParte && (!e.partes || (e.parte ?? 0) + 1 >= e.partes.length);
+  if (e.partes) { e.pagina = acabouParte ? 0 : f.ate; if (acabouParte) e.parte = (e.parte ?? 0) + 1; }
   await gravarLinhas(admin, id, registros, e.n);
   e.somas = somar(registros, e.somas); e.n += registros.length;
   const cab: Record<string, unknown> = {};
   if (de === 1) {
     const d = dataDoRelatorio(e.pdf.topo, x.nome, hoje());
-    Object.assign(cab, d ? { data: d.data, data_origem: d.origem } : {}, { cnpj: cnpjDe(e.pdf.topo), colunas: Object.fromEntries((e.pdf.colunas ?? []).filter((c) => c.papel !== "outro").map((c) => [c.papel, c.nome])) });
+    Object.assign(cab, d ? { data: d.data, data_origem: d.origem } : {}, { cnpj: estoqueDe(e.pdf.topo), colunas: Object.fromEntries((e.pdf.colunas ?? []).filter((c) => c.papel !== "outro").map((c) => [c.papel, c.nome])) });
   }
   await mudar(admin, id, { ...cab, estado: e, unidades_total: total, unidades_lidas: ate, produtos: e.n, negativos: e.somas.negativas, nao_explicadas: e.pdf.nao.slice(0, 50), total_arquivo: e.pdf.total });
-  if (ate < total) { await chamarProxima(id, aviso); return "lendo"; }
+  if (!acabou) { await chamarProxima(id, aviso); return "lendo"; }
   return await fechar(admin, id, provar(e.somas, e.pdf.total, { nome: "páginas", total, lidas: ate }, e.pdf.nao.length));
 }
 
@@ -87,6 +92,19 @@ function lerAbas(buf: Uint8Array): ResultadoPlanilha | null {
   return melhor;
 }
 
+/** As partes de um relatório cortado, em ordem. Falta uma no meio, ou o inteiro também está lá: não lê pedaço. */
+async function partesDe(admin: SupabaseClient, caminho: string) {
+  const base = caminho.replace(/_parte\d+\.pdf$/i, ""), i = base.lastIndexOf("/"), pasta = base.slice(0, i), nome = base.slice(i + 1);
+  const { data, error } = await admin.storage.from(BALDE).list(pasta, { limit: 1000, search: nome.replace(/__lista$/, "") });
+  if (error) throw new Error(`listar as partes: ${error.message}`);
+  const todos = data ?? [];
+  if (todos.some((o) => o.name === `${nome.replace(/__lista$/, "")}.pdf`)) throw new Error("o relatório inteiro também está guardado: a leitura é dele, não das partes");
+  const lista = todos.filter((o) => o.name.startsWith(`${nome}_parte`) && /_parte\d+\.pdf$/i.test(o.name)).map((o) => ({ n: Number(/_parte(\d+)\.pdf$/i.exec(o.name)![1]), o })).sort((a, b) => a.n - b.n);
+  const falta = lista.findIndex((p, k) => p.n !== k + 1);
+  if (falta >= 0) throw new Error(`falta a parte ${falta + 1} do relatório`);
+  return { base, lista: lista.map((p) => `${pasta}/${p.o.name}`), marcas: lista.map((p) => String(p.o.metadata?.eTag ?? p.o.id)) };
+}
+
 async function extrair(admin: SupabaseClient, caminho: string, o: { loja?: string; rodada?: string; refazer?: boolean; simular?: boolean }, aviso: string) {
   const portal = caminho.split("/")[0];
   if (!/^[0-9a-f-]{36}$/.test(portal)) return { erro: "caminho fora do padrão" };
@@ -94,17 +112,19 @@ async function extrair(admin: SupabaseClient, caminho: string, o: { loja?: strin
     const { data: vale } = await admin.rpc("estoque_regra_vale", { p_portal: portal });
     if (!vale) return { erro: "a regra nova ainda não vale para esta loja" };
   }
+  const partes = /_parte\d+\.pdf$/i.test(caminho) ? await partesDe(admin, caminho) : null;
+  if (partes) caminho = partes.base;
   const arquivo = caminho.split("/").pop() ?? "";
   const nome = arquivo.replace(/^[a-z_0-9]+__\d{13}-|^\d{13}-[a-z_0-9]+__/, "");
-  const buf = await baixar(admin, caminho);
-  const pdf = /\.pdf$/i.test(caminho), planilha = /\.(xlsx|xls|ods|csv)$/i.test(caminho);
+  const buf = await baixar(admin, partes ? partes.lista[0] : caminho);
+  const pdf = !!partes || /\.pdf$/i.test(caminho), planilha = /\.(xlsx|xls|ods|csv)$/i.test(caminho);
   if (o.simular) {
-    if (planilha) { const r = lerAbas(buf); if (!r) return { erro: "colunas de estoque não reconhecidas" }; const { registros, ...resto } = r; return { ...resto, prova: provar(somar(registros), r.total, { nome: "linhas", total: r.linhas_total, lidas: r.linhas_lidas }, r.nao_explicadas.length) }; }
+    if (planilha) { const r = lerAbas(buf); if (!r) return { erro: "colunas de estoque não reconhecidas", abas: primeirasLinhas(buf) }; const { registros, ...resto } = r; return { ...resto, prova: provar(somar(registros), r.total, { nome: "linhas", total: r.linhas_total, lidas: r.linhas_lidas }, r.nao_explicadas.length) }; }
     const e = estadoInicial(); const f = await faixa(buf, 1, e); return { paginas: f.total, lidas: f.ate, colunas: e.colunas, topo: e.topo, somas: somar(f.registros), total: e.total, nao: e.nao, amostra: f.registros.slice(0, 5) };
   }
   const { data: antes } = await admin.from("estoque_extracoes").select("id, status").eq("arquivo", caminho).maybeSingle();
   if (antes && !o.refazer) return { ja_lido: true, id: antes.id, status: antes.status };
-  const hash = await paraEstado(buf);
+  const hash = await paraEstado(partes ? new TextEncoder().encode(partes.marcas.join("|")) : buf);
   let loja = o.loja ?? "";
   const pasta = caminho.split("/")[1] === "gestao" ? caminho.split("/")[2] : null;
   if (!loja && pasta) {
@@ -114,7 +134,7 @@ async function extrair(admin: SupabaseClient, caminho: string, o: { loja?: strin
   }
   const carimbo = /(?:__|\/)(\d{13})-/.exec(caminho)?.[1];
   const envio = carimbo ? new Date(Number(carimbo)).toLocaleDateString("sv-SE", { timeZone: "America/Recife" }) : hoje();
-  const base = { portal_id: portal, loja, arquivo: caminho, nome, hash, tipo: (/\.([a-z]+)$/i.exec(caminho)?.[1] ?? "").toLowerCase(), data: envio, data_origem: "envio", unidade_leitura: pdf ? "páginas" : "linhas", rodada: o.rodada ?? null };
+  const base = { portal_id: portal, loja, arquivo: caminho, nome, hash, tipo: partes ? "pdf" : (/\.([a-z]+)$/i.exec(caminho)?.[1] ?? "").toLowerCase(), data: envio, data_origem: "envio", unidade_leitura: pdf ? "páginas" : "linhas", rodada: o.rodada ?? null };
   // Mesmo conteúdo já lido: registra e ignora.
   const { data: igual } = await admin.from("estoque_extracoes").select("nome, data").eq("portal_id", portal).eq("hash", hash).in("status", ["lendo", "completa", "segurada"]).neq("arquivo", caminho).limit(1).maybeSingle();
   const criar = async (c: Record<string, unknown>) => {
@@ -129,7 +149,7 @@ async function extrair(admin: SupabaseClient, caminho: string, o: { loja?: strin
   };
   if (igual) { const id = await criar({ status: "repetida", motivo: `mesmo arquivo já lido (${igual.nome})` }); return { id, status: "repetida" }; }
   if (!pdf && !planilha) { const id = await criar({ status: "nao_lida", motivo: "formato que o código não lê (mande em planilha ou PDF do sistema)" }); return { id, status: "nao_lida" }; }
-  const id = await criar({ status: "lendo" });
+  const id = await criar({ status: "lendo", ...(partes ? { estado: { pdf: estadoInicial(), somas: somar([]), n: 0, partes: partes.lista, parte: 0, pagina: 0 } } : {}) });
   try {
     if (pdf) return { id, status: await andarPdf(admin, id, aviso, buf) };
     const r = lerAbas(buf);
@@ -138,11 +158,16 @@ async function extrair(admin: SupabaseClient, caminho: string, o: { loja?: strin
     const d = dataDoRelatorio(r.topo, nome, hoje());
     const s = somar(r.registros);
     await gravarLinhas(admin, id, r.registros, 0);
-    await mudar(admin, id, { ...(d ? { data: d.data, data_origem: d.origem } : {}), cnpj: cnpjDe(r.topo), colunas: r.colunas, unidades_total: r.linhas_total, unidades_lidas: r.linhas_lidas, produtos: r.registros.length, negativos: s.negativas, nao_explicadas: r.nao_explicadas.slice(0, 50), total_arquivo: r.total });
+    await mudar(admin, id, { ...(d ? { data: d.data, data_origem: d.origem } : {}), cnpj: estoqueDe(r.topo), colunas: r.colunas, unidades_total: r.linhas_total, unidades_lidas: r.linhas_lidas, produtos: r.registros.length, negativos: s.negativas, nao_explicadas: r.nao_explicadas.slice(0, 50), total_arquivo: r.total });
     return { id, status: await fechar(admin, id, provar(s, r.total, { nome: "linhas", total: r.linhas_total, lidas: r.linhas_lidas }, r.nao_explicadas.length)) };
   } catch (e) {
     await falhou(admin, id, e as Error); throw e;
   }
+}
+/** Só na conferência da equipe: o começo de cada aba, para saber qual coluna o código ainda não conhece. */
+function primeirasLinhas(buf: Uint8Array) {
+  const wb = XLSX.read(buf, { type: "array", sheetRows: 8 });
+  return wb.SheetNames.slice(0, 6).map((a) => ({ aba: a, linhas: XLSX.utils.sheet_to_json(wb.Sheets[a], { header: 1, raw: true, defval: "" }).slice(0, 8) }));
 }
 async function falhou(admin: SupabaseClient, id: string, e: Error) {
   // Parou no meio: fica parcial com o motivo. Ninguém tenta de novo sozinho.

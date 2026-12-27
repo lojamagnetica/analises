@@ -17,12 +17,12 @@ const sem = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u
 const NOMES: [Papel, RegExp][] = [
   ["outro", /^(qtd|quant|quantidade|estoque) (min|minima|minimo|max|maxima|pendente|reservad[ao]|saldo)$|^total disponivel$|^(margem|markup)|^(cor|tam|tamanho|grade|tamanho cor|ncm|atacado|resv .*|ult mov|ultimo movimento|dias( est)?|genero|segmento|cor .*|tam grade|cnpj.*|cod(igo)? (de )?barras?.*|ean|gtin)$/],
   ["vendidos", /^(vendidos|(qtd?|pecas|quantidade) vendid[ao]s?)$/],
-  ["custo_total", /^(total (a |de |do )?(preco de |p )?custo( r)?|(preco )?custo total( r)?|valor (total )?(de |do |a )?custo( total)?|vl?r? custo total)$/],
-  ["venda_total", /^(total (a |de |do |da )?(preco de |p )?(re)?venda( r)?|(re)?venda total( r)?|valor (total )?(de |da |a )?(re)?venda( total)?|vl?r? (re)?venda total|valor total( r)?)$/],
+  ["custo_total", /^(total (a |de |do )?(preco de |p )?custo( r)?|(preco )?custo total( r)?|valor (total )?(de |do |a )?custo( total)?|vl?r? custo total|pr compra total)$/],
+  ["venda_total", /^(total (a |de |do |da )?(preco de |p )?(re)?venda( r)?|(re)?venda total( r)?|valor (total )?(de |da |a )?(re)?venda( total)?|vl?r? (re)?venda total|pr venda total|valor total( r)?)$/],
   ["ultima_entrada", /^(ultima|ult|dt|data)( da| de)?( ultima| ult)? (entrada|compra)$/],
-  ["custo", /^(preco (de )?custo( r)?|custo( r| unit| unitario| medio| un)?|vl?r? (de )?custo( unit(ario)?)?|p custo|pr custo)$/],
-  ["venda", /^(preco( de venda| venda| de revenda| revenda| unit(ario)?| medio)?( r)?|(re)?venda( unit(ario)?| r)?|vl?r? (de )?(re)?venda( unit(ario)?)?|p venda|pr venda|pv|tabela( \d+)?)$/],
-  ["quantidade", /^(qtde?( est| estoque| atual)?|quant(idade)?( estoque)?|estoque( atual| fisico)?|saldo( atual| estoque)?|(qtd )?em estoque|disponivel|pecas)$/],
+  ["custo", /^(preco (de )?custo( r)?|custo( r| unit| unitario| medio| un)?|vl?r? (de )?custo( unit(ario)?)?|p custo|pr custo|pr compra( unitario)?)$/],
+  ["venda", /^(preco( de venda| venda| de revenda| revenda| unit(ario)?| medio)?( r)?|(re)?venda( unit(ario)?| r)?|vl?r? (de )?(re)?venda( unit(ario)?)?|p venda|pr venda( unitario)?|pv|tabela( \d+)?)$/],
+  ["quantidade", /^(qtde?( est| estoque| atual)?|quant(idade)?( estoque)?|estoque( atual| fisico| final)?|saldo( atual| estoque)?|(qtd )?em estoque|disponivel|pecas)$/],
   ["codigo", /^(cod(igo)?( do produto| produto| ref)?|ref(erencia)?|sku|id)$/],
   ["produto", /^((id )?descricao( do produto| produto| do artigo)?|nome( do produto)?|produto|item|mercadoria|desc|artigo)$/],
   ["unidade", /^(un|und|unid|unidade)$/],
@@ -58,12 +58,17 @@ function dataIso(v: unknown): string {
 /** A data que o próprio relatório declara (emissão, "estoque em", "gerado em"); sem ela, a do nome do arquivo. */
 export function dataDoRelatorio(topo: string[], nome: string, limite: string): { data: string; origem: "relatorio" | "nome" } | null {
   const vale = (d: string) => (d && d >= "2020-01-01" && d <= limite ? d : "");
+  // Relatório de período com "Estoque final": a posição é a do último dia do período, não a do dia em que foi impresso.
+  const per = topo.map((t) => /per[ií]odo\s*:?\s*[\d/]+\s*(?:à|a|até|-)\s*(\d{2}\/\d{2}\/\d{4})/i.exec(t)?.[1]).find(Boolean);
+  if (per && vale(dataIso(per))) return { data: dataIso(per), origem: "relatorio" };
   const comPalavra = topo.filter((t) => /emiss|emit|existente|estoque em|gerad|impress|\bdata\b|posi[cç][aã]o em/i.test(t));
   for (const t of [...comPalavra, ...topo]) { const d = vale(dataIso(t)); if (d) return { data: d, origem: "relatorio" }; }
   const dmy = /(\d{2})-(\d{2})-(20\d{2})/.exec(nome);
   const n = /(20\d{2}-\d{2}-\d{2})/.exec(nome)?.[1] ?? (dmy ? `${dmy[3]}-${dmy[2]}-${dmy[1]}` : "");
   return vale(n) ? { data: n, origem: "nome" } : null;
 }
+/** De qual estoque é o arquivo, quando a loja tem mais de um: o CNPJ ou, sem ele, o depósito escrito no cabeçalho. */
+export const estoqueDe = (topo: string[]) => cnpjDe(topo) ?? (/(?:armazenador|dep[oó]sito|local de estoque)\s*:\s*([^:]{2,60}?)\s*$/i.exec(topo.find((l) => /(?:armazenador|dep[oó]sito|local de estoque)\s*:/i.test(l)) ?? "")?.[1].trim() || null);
 export const cnpjDe = (topo: string[]) => /\d{2}\.?\d{3}\.?\d{3}\/\d{4}-?\d{2}/.exec(topo.join(" "))?.[0].replace(/\D/g, "") ?? null;
 
 /** Relatório só de movimento (entradas e saídas de um período) não é posição do estoque: não troca a posição atual. */
@@ -150,7 +155,31 @@ export function linhasDaPagina(pagina: number, itens: { str?: string; transform?
 
 const texto = (l: LinhaPos) => l.it.map((i) => i.s).join(" ");
 
-function cabecalhoPdf(l: LinhaPos, topo: string): Coluna[] | null {
+/** Título de coluna escrito em duas ou três linhas ("Pr Venda" / "Total", "Total R$" / "(Preço de custo)"): junta o que está na
+ *  mesma altura da folha e na mesma coluna. Só muda a coluna quando o nome inteiro é conhecido. */
+function juntarTitulo(cols: Coluna[], l: LinhaPos, acima?: LinhaPos, abaixo?: LinhaPos) {
+  const vizinha = (v?: LinhaPos) => (v && v.pagina === l.pagina && Math.abs(v.y - l.y) <= 16 && !v.it.some((i) => /\d/.test(i.s)) ? v.it : []);
+  const cima = vizinha(acima), baixo = vizinha(abaixo);
+  const cruza = (a: { x: number; r: number }, b: { x: number; r: number }) => Math.min(a.r, b.r) - Math.max(a.x, b.x) > 0;
+  const papelDeTudo = (...s: string[]) => papelDe(s.join(" ").replace(/R\$/g, " "));
+  const usados = new Set<Item>();
+  for (const c of cols) {
+    const a = cima.find((i) => cruza(i, c)), b = baixo.find((i) => cruza(i, c));
+    for (const i of [a, b]) if (i) usados.add(i);
+    if (!a && !b) continue;
+    const p = papelDeTudo(a?.s ?? "", c.nome, b?.s ?? "");
+    if (p) { c.papel = p; c.nome = [a?.s, c.nome, b?.s].filter(Boolean).join(" "); }
+  }
+  for (const a of cima) {
+    const b = baixo.find((i) => cruza(i, a));
+    if (usados.has(a) || !b || usados.has(b)) continue;
+    const p = papelDeTudo(a.s, b.s);
+    if (p) cols.push({ papel: p, x: Math.min(a.x, b.x), r: Math.max(a.r, b.r), nome: `${a.s} ${b.s}` });
+  }
+  cols.sort((a, b) => a.x - b.x);
+}
+
+function cabecalhoPdf(l: LinhaPos, topo: string, acima?: LinhaPos, abaixo?: LinhaPos): Coluna[] | null {
   const cel: Item[] = [];
   for (const i of l.it) {
     const a = cel[cel.length - 1];
@@ -163,6 +192,7 @@ function cabecalhoPdf(l: LinhaPos, topo: string): Coluna[] | null {
     const p: Papel = papelDe(c.s) ?? (base && /^(valor )?(unit|unitario)$/.test(s) ? base : base && s === "total" ? `${base}_total` as Papel : "outro");
     return { papel: p, x: c.x, r: c.r, nome: c.s };
   });
+  juntarTitulo(cols, l, acima, abaixo);
   const tem = (p: Papel) => cols.some((c) => c.papel === p);
   if (cols.length < 3 || !tem("quantidade") || !(tem("produto") || tem("codigo"))) return null;
   // Papel repetido (dois "Estoque"): vale o primeiro.
@@ -202,7 +232,7 @@ export function lerFaixaPdf(linhas: LinhaPos[], e: EstadoPdf): Registro[] {
   for (let k = 0; k < linhas.length; k++) {
     const l = linhas[k], t = texto(l);
     e.linhas++;
-    const cab = cabecalhoPdf(l, e.topo.join(" "));
+    const cab = cabecalhoPdf(l, e.topo.join(" "), linhas[k - 1], linhas[k + 1]);
     if (cab) {
       e.colunas = cab; e.explicadas++;
       // Segunda linha do título ("nome / marca · categoria · cód. barras"): diz onde está a categoria na linha de detalhe.

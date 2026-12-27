@@ -62,8 +62,8 @@ async function resumo(admin: SupabaseClient, portal: string, b: Record<string, u
   const r2 = (n: number) => Math.round(n * 100) / 100;
   const tot = { faturamento: r2(dias.reduce((s, d) => s + Number(d.faturamento ?? 0), 0)), vendas: dias.reduce((s, d) => s + Number(d.vendas ?? 0), 0), pecas: dias.reduce((s, d) => s + Number(d.pecas ?? 0), 0) };
   const f = foto.data as Record<string, unknown> | null;
-  // Fonte única do estoque (regra de 26/12/2026) onde ela já vale; nas outras lojas, a foto de sempre.
-  const unico = await estoqueUnicoDe(admin, portal);
+  // Fonte única do estoque (regra de 26/12/2026) só depois da ativação; antes, a foto de sempre (o Diagnóstico vai para a loja).
+  const unico = await estoqueUnicoDe(admin, portal, true);
   return {
     caixa: dias.length ? {
       fonte: `Fechamento de caixa do Hub, ${dias.length} dias lançados de ${de.split("-").reverse().join("/")} a ${ate.split("-").reverse().join("/")}`,

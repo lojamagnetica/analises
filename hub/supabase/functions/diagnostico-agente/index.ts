@@ -613,7 +613,7 @@ async function juntar(admin: SupabaseClient, portalId: string) {
     admin.from("loja_clientes").select("n_compras, total, ultima_compra").eq("portal_id", portalId).limit(5000),
     admin.from("diagnostico_arquivos").select("arquivo, insumo, resumo, motivo").eq("portal_id", portalId).in("insumo", ["estoque", "crediario", "clientes"]).is("duplicado_de", null),
   ]);
-  const unicoE = await estoqueUnicoDe(admin, portalId);
+  const unicoE = await estoqueUnicoDe(admin, portalId, true);
   const cl = (cliStats ?? []) as { n_compras: number | null; total: number | null; ultima_compra: string | null }[];
   const relatorios_vigentes = {
     regra: "Estes números vêm dos relatórios conferidos e são a fonte única: valem sobre os números digitados nos Dados da loja (que são só o declarado pela loja). Onde houver relatório, use o relatório; o declarado só entra onde não há relatório, e sempre dito como \"declarado pela loja\".",

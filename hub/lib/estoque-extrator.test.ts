@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { dataDoRelatorio, estadoInicial, lerFaixaPdf, lerPlanilha, provar, somar, type LinhaPos } from "../supabase/functions/_shared/estoque-extrator.ts";
 import { emPortugues, itensDesconhecidos, naoConferidos } from "../supabase/functions/_shared/estoque-conferencia.ts";
-import { fotoUnica, mesesUnicos, notaDosPrecos, paradosUnicos, resumoUnico, type EstoqueUnico } from "./estoque-unico-calculo.ts";
+import { fotoUnica, mesesUnicos, notaDosPrecos, baseDoParado, motivoSemParado, paradosUnicos, resumoUnico, type EstoqueUnico } from "./estoque-unico-calculo.ts";
 
 // ── Planilha: todas as linhas, com o total conferido ──
 const cab = ["Código", "Produto", "Categoria", "Quantidade", "Preço Custo", "Preço Venda"];
@@ -58,4 +58,9 @@ assert.equal(fotoUnica(u(base, semCusto))!.valor_custo, 100);
 assert.match(notaDosPrecos(u(base, semCusto).vigentes)!, /1 dos 2 estoques: b\.pdf/);
 assert.equal(fotoUnica(u({ ...base, pecas: null, unidades: [] }))!.pecas, null, "unidades misturadas: sem total de peças");
 assert.equal(paradosUnicos(u({ ...base, resumo: { ...base.resumo, vendas: { tem: false } } })), null, "sem histórico de vendas não há parado");
+assert.match(paradosUnicos(u({ ...base, resumo: { ...base.resumo, vendas: { tem: true, base: "vendas por produto", de: "2026-11-10", ate: "2026-12-26", dias: 47, janela_curta: true } } }))!.periodo, /10\/11\/2026 a 26\/12\/2026 \(47 dias\)/);
+const acumulado = { ...base.resumo, vendas: { tem: true, base: "coluna do relatório", ate: "2026-12-23", dias: null, janela_curta: true, sem_inicio: true } } as unknown as Parameters<typeof baseDoParado>[0];
+assert.match(baseDoParado(acumulado), /^Período comparado: vendas acumuladas no sistema da loja até 23\/12\/2026, sem a data de início/);
+assert.match(baseDoParado(acumulado), /indício, não como certeza/);
+assert.equal(motivoSemParado(u({ ...base, resumo: { ...base.resumo, parados: undefined, vendas: { tem: false, motivo: "o cruzamento não fecha" } } })), "Não dá para afirmar o que está parado: o cruzamento não fecha.");
 console.log("estoque-extrator: tudo certo");

@@ -82,7 +82,7 @@ function UmEstoque({ x, so }: { x: ExtracaoUnica; so: boolean }) {
       <Diagnostico a={x.analise} status={x.analise_status} motivo={x.analise_motivo} />
       <div className="mt">
         <b>O que está parado</b>
-        {r.parados ? <p className="frente-frase" style={NUM}>{n(r.parados.produtos)} produtos{r.parados.pecas != null && !x.unidades ? `, ${n(r.parados.pecas)} peças` : ""}: {cent(r.parados.valor)} em {r.valor_em}, {pct(r.parados.pct)} do estoque{x.negativos && x.negativos_regra === "abatem" ? `. Esta conta usa só os itens com saldo; o total do relatório abate ${n(x.negativos)} itens com saldo negativo no sistema` : ""}.</p> : null}
+        {r.parados ? <p className="frente-frase" style={NUM}>{n(r.parados.produtos)} produtos{r.parados.pecas != null && !x.unidades ? `, ${n(r.parados.pecas)} peças` : ""}: {cent(r.parados.valor)} em {r.valor_em}, {pct(r.parados.pct)} do estoque{x.negativos && x.negativos_regra === "abatem" ? `. Os ${n(x.negativos)} itens com saldo negativo no sistema ficam fora desta conta` : ""}.</p> : null}
         <p className={r.vendas.tem && !r.vendas.janela_curta ? "ajuda" : "aviso"} style={{ margin: "4px 0 0" }}>{baseDoParado(r)}</p>
       </div>
       {r.idade && <Tabela titulo="Tempo desde a última entrada" cab={["Tempo", "Peças", `Valor (${r.valor_em})`, "% do estoque"]} linhas={r.idade.map((i) => [i.faixa, n(i.pecas), cent(i.valor), pct(i.pct)])} />}

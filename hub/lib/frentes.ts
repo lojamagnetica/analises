@@ -7,7 +7,7 @@ import { hoje, moeda } from "@/lib/formato";
 import { buscarPlano, metaDoPlano, vendaDoMes } from "@/lib/plano-mes";
 import { buscarEstoqueVigente } from "@/lib/caixa";
 import { buscarEstoqueUnico } from "@/lib/estoque-unico";
-import { fotoUnica, notaDosPrecos, paradosUnicos, resumoUnico } from "@/lib/estoque-unico-calculo";
+import { fotoUnica, notaDosPrecos, paradosUnicos, motivoSemParado, resumoUnico } from "@/lib/estoque-unico-calculo";
 import { buscarFontes, buscarManual, type EstadoFonte, type Fonte, type Frente } from "@/lib/fontes";
 import { MESES_MINIMO_CONFIAVEL, comTotalDoRelatorio, diasDeVendas, doisPrecos, estoqueVigente, fraseEmLeitura, type FotoComPartes, mediaMensal, parados, recebidoDoVendido, resumoCrediario, resumoEstoque, vendaMeta, comVendaDaFonte, type FotoCrediario, type MedidaCrediario, type FotoEstoque, type ItemVendido, type Posicao } from "@/lib/numeros-calculo";
 
@@ -103,7 +103,7 @@ export async function buscarFrentes(portalId: string, loja = ""): Promise<Card[]
       // Sem a lista inteira lida, a frase diz que é análise parcial e quanto das peças foi lido.
       if (p.produtosLidos > 0 && p.n) parTxt = ` ${p.n} ${p.n === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)}${p.parcial || p.parcialDias ? ` (análise parcial: ${[p.parcial ? `${Math.round(p.cobertura * 100)}% das peças lidas` : "", p.parcialDias ? `${p.diasVendas} de 60 dias de vendas por produto` : ""].filter(Boolean).join(", ")})` : ""}.`;
     };
-    if (unico) { const p = paradosUnicos(unico); if (p) comParados(p); parTxt += ` ${notaDosPrecos(unico.vigentes) ?? ""}`.trimEnd(); }
+    if (unico) { const p = paradosUnicos(unico); if (p?.n) parTxt = ` ${p.n} ${p.n === 1 ? "produto parado soma" : "produtos parados somam"} ${moeda(p.soma)} (${p.periodo}${p.parcialDias ? ": indício, não certeza" : ""}).`; else if (!p && unico.vigentes.length) parTxt = ` ${motivoSemParado(unico)}`; parTxt += ` ${notaDosPrecos(unico.vigentes) ?? ""}`.trimEnd(); }
     else if (fotoIds.length && itens.data?.length) {
       const { data: pos } = await sb().from("loja_estoque_posicao").select("produto, codigo, quantidade, custo, venda, ultima_entrada, categoria").in("foto_id", fotoIds);
       comParados(parados((pos ?? []) as Posicao[], itens.data as ItemVendido[], hj, diasDeVendas(itens.data as ItemVendido[], hj), fotosE.fotos[0]?.pecas ?? null));
@@ -201,7 +201,7 @@ export async function buscarEstoqueDetalhe(portalId: string, loja = "", escolhid
   const unico = await buscarEstoqueUnico(portalId, loja);
   if (unico) {
     const [fontes, venda, manual] = await Promise.all([buscarFontes(portalId), numerosDeVenda(portalId, loja || undefined), buscarManual(portalId, "estoque")]);
-    return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo: resumoUnico(unico), foto: fotoUnica(unico), emLeitura: [], manual: manual[0] ?? null, media: venda.media, parados: paradosUnicos(unico),
+    return { fonte: fontes.estoque, fonteProdutos: fontes.produtos, resumo: resumoUnico(unico), foto: fotoUnica(unico), emLeitura: [], manual: manual[0] ?? null, media: venda.media, parados: paradosUnicos(unico), motivoParado: motivoSemParado(unico),
       temDetalhe: unico.vigentes.length > 0 && unico.vigentes.every((x) => x.resumo.vendas.tem), historico: [], vendoAnterior: false, envios: [] as EnvioEstoque[], porLojaPede: false, unico };
   }
   const [fontes, venda, { data: brutas }, itens, manual, envios] = await Promise.all([

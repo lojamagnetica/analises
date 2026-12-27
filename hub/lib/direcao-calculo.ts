@@ -139,7 +139,7 @@ export type Cor = "verde" | "amarelo" | "vermelho" | "apagada";
 export type FrenteDia = { id: "estoque" | "pessoas" | "clientes" | "conteudo"; nome: string; cor: Cor; frase: string; href: string; botao: string };
 
 /** Parados da mesma conta de Estoque e do Plano (parados() sobre a foto vigente): as categorias que mais seguram dinheiro. */
-export type ParadosDoDia = { n: number; soma: number; parcial?: boolean; categorias?: { categoria: string; valor: number; dias: number | null }[] };
+export type ParadosDoDia = { n: number; soma: number; parcial?: boolean; periodo?: string; categorias?: { categoria: string; valor: number; dias: number | null }[] };
 export type EntradaFrentes = {
   estoque: { semFonte: boolean; naoSeAplica: boolean; valor: number | null; meses: number | null; parados: ParadosDoDia | null; ativar: string;
     /** Leitura suspeita de parcial (o total pode não ter vindo inteiro): sem cor, sem meses, sem orientação. */
@@ -167,7 +167,7 @@ function frenteEstoque(x: EntradaFrentes["estoque"]): FrenteDia {
   // As 3 categorias que mais seguram dinheiro parado (com o tempo parado). Análise parcial nunca esconde: diz que é parcial.
   const cats = (x.parados?.categorias ?? []).slice(0, 3).map((c) => `${c.categoria} (${brl(c.valor)}${c.dias != null ? `, ${c.dias} dias` : ""})`);
   const par = x.parados && x.parados.n
-    ? ` Gire os ${plural(x.parados.n, "produto parado", "produtos parados")} (${brl(x.parados.soma)}) antes de comprar${cats.length ? `: ${cats.join(", ")}` : ""}.${x.parados.parcial ? " Análise parcial." : ""}`
+    ? ` Gire os ${plural(x.parados.n, "produto parado", "produtos parados")} (${brl(x.parados.soma)}) antes de comprar${cats.length ? `: ${cats.join(", ")}` : ""}.${x.parados.periodo ? ` Parado medido em ${x.parados.periodo}${x.parados.parcial ? ": indício, não certeza" : ""}.` : x.parados.parcial ? " Análise parcial." : ""}`
     : " Gire o que está parado antes de comprar.";
   if (x.meses == null) return { ...base, cor: "apagada", frase: `${brl(x.valor)} em estoque. ${x.provada && x.vendaRelatorio == null ? "O relatório não traz o preço de venda, por isso não dá para dizer quantos meses de venda ele cobre." : "Os meses de venda aparecem quando a loja tiver um mês de caixa fechado no Hub."}${x.parados?.n ? par : ""}` };
   // Poucos meses de venda no total não quer dizer estoque na medida: com mais de 30% do valor sem venda, primeiro girar.

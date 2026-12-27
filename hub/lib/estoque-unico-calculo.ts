@@ -8,7 +8,7 @@ export type ProdutoUnico = { produto: string; codigo: string | null; pecas: numb
 export type ResumoUnico = {
   valor_em: string; valor_total: number | null; produtos_com_saldo: number; produtos_sem_saldo: number;
   tem: { categoria: boolean; marca: boolean; fornecedor: boolean; entrada: boolean };
-  vendas: { tem: boolean; motivo?: string; base?: string; de?: string | null; ate?: string | null; dias?: number | null; dias_com_venda?: number | null; janela_curta?: boolean; casadas?: number | null };
+  vendas: { tem: boolean; motivo?: string; base?: string; de?: string | null; ate?: string | null; dias?: number | null; dias_com_venda?: number | null; janela_curta?: boolean; sem_inicio?: boolean; casadas?: number | null };
   por_categoria: GrupoUnico[]; por_marca: GrupoUnico[]; por_fornecedor: GrupoUnico[];
   idade?: { faixa: string; pecas: number; valor: number | null; pct: number | null }[];
   entradas_30?: { nome: string; pecas: number; valor: number | null; ate: string }[];
@@ -80,15 +80,26 @@ export function paradosUnicos(u: EstoqueUnico) {
   const lista = v.flatMap((x) => x.resumo.parados_lista ?? []).map((p) => ({ produto: p.produto, codigo: p.codigo, quantidade: p.pecas, custo: p.custo, venda: p.venda, valor: Number(p.valor ?? 0), categoria: p.categoria, ultima_entrada: null as string | null })).sort((a, b) => b.valor - a.valor);
   const janelas = v.map((x) => x.resumo.vendas).filter((x) => x.base === "vendas por produto").map((x) => x.dias ?? 1);
   const diasVendas = janelas.length ? Math.min(...janelas) : 60;
+  const periodos = [...new Set(v.map((x) => periodoDasVendas(x.resumo)))];
   return { n: v.reduce((t, x) => t + x.resumo.parados!.produtos, 0), lista, soma: somaDe(v.map((x) => x.resumo.parados!.valor)) ?? 0, somaCusto: somaDe(v.map((x) => x.resumo.parados!.custo)), somaVenda: somaDe(v.map((x) => x.resumo.parados!.venda)),
     base: v.every((x) => x.resumo.valor_em === "preço de custo") ? "custo" as const : "venda" as const, cobertura: 1, parcial: false, produtosLidos: v.reduce((t, x) => t + x.produtos, 0),
-    porCategoria: [...grupos.values()].sort((a, b) => (b.custo ?? b.venda ?? 0) - (a.custo ?? a.venda ?? 0)), diasVendas, parcialDias: diasVendas < 60 };
+    porCategoria: [...grupos.values()].sort((a, b) => (b.custo ?? b.venda ?? 0) - (a.custo ?? a.venda ?? 0)), diasVendas, parcialDias: v.some((x) => x.resumo.vendas.janela_curta), periodo: periodos.join("; ") };
 }
 
-/** "Vendas por produto de DE a ATÉ": em que a palavra "parado" se apoia. */
+const dm = (d?: string | null) => (d ? d.split("-").reverse().join("/") : "");
+/** O período das vendas em que o parado se apoia. Sai em toda tela que mostra parado. */
+export function periodoDasVendas(r: ResumoUnico): string {
+  if (r.vendas.base === "coluna do relatório" || r.vendas.sem_inicio) return `vendas acumuladas no sistema da loja${r.vendas.ate ? ` até ${dm(r.vendas.ate)}` : ""}, sem a data de início no relatório`;
+  return `vendas de ${dm(r.vendas.de)} a ${dm(r.vendas.ate)}${r.vendas.dias ? ` (${r.vendas.dias} dias)` : ""}`;
+}
+/** Por que não há parado: a frase sai no lugar do número. */
+export function motivoSemParado(u: EstoqueUnico): string | null {
+  const x = u.vigentes.find((v) => !v.resumo.vendas.tem);
+  return x ? `Não dá para afirmar o que está parado: ${x.resumo.vendas.motivo}.` : null;
+}
+/** Em que a palavra "parado" se apoia. */
 export function baseDoParado(r: ResumoUnico): string {
-  const dm = (d?: string | null) => (d ? d.split("-").reverse().join("/") : "");
   if (!r.vendas.tem) return `Não dá para afirmar o que está parado: ${r.vendas.motivo}.`;
-  if (r.vendas.base === "coluna do relatório") return "Parado = produto com saldo e nenhuma venda na coluna de vendidos do próprio relatório (acumulado, sem período informado).";
-  return `Parado = produto com saldo e sem nenhuma venda nas vendas por produto que o Hub tem: ${dm(r.vendas.de)} a ${dm(r.vendas.ate)}.${r.vendas.janela_curta ? " É um período curto (menos de 60 dias): trate como indício." : ""}`;
+  const indicio = r.vendas.sem_inicio ? " Sem saber desde quando o sistema conta, trate como indício, não como certeza." : r.vendas.janela_curta ? " É um período curto (menos de 60 dias): trate como indício, não como certeza." : "";
+  return `Período comparado: ${periodoDasVendas(r)}. Parado = produto com saldo e sem nenhuma venda nesse período.${indicio}`;
 }

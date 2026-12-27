@@ -43,14 +43,16 @@ O QUE RESPONDER
 
 CUIDADOS
 - "vendas.janela_curta" verdadeiro: o parado foi medido em poucos dias. Diga o período e trate como indício, nunca como certeza; não chame de crítico só por isso.
-- "vendas.base" = "coluna do relatório": a venda é o acumulado que o próprio relatório traz, sem período. Diga isso.
+- "vendas.base" = "coluna do relatório": a venda é o acumulado do sistema da loja até a data do relatório, sem a data de início ("sem_inicio"). Diga isso sempre que falar de parado e trate como indício, nunca como certeza.
+- Todo texto que cita parado diz o período das vendas comparadas.
+- "vendas.tem" falso: escreva o motivo que está em "vendas.motivo" e não cite nenhum número de parado, encalhado ou reposição.
 - Categoria "Sem nome no relatório": são peças sem categoria no cadastro. Diga que o cadastro precisa ser completado; não adivinhe o que são.
 - "unidades" preenchido: a loja mistura metro, quilo e peça. Nunca fale em total de peças; fale de cada unidade.
 - Português do Brasil, simples e direto, frases curtas, palavras do dia a dia. Nunca use "balcão", "composição", "refino", "sobras" nem travessão. Fale das peças e do estoque, nunca acuse a dona ou o time.`;
 
 type Extracao = Record<string, unknown> & { id: string; portal_id: string; status: string; vigente: boolean; resumo: Record<string, unknown> };
 
-const dadosDe = (x: Extracao) => ({ data_do_relatorio: x.data, loja: x.loja || null, colunas_do_relatorio: x.colunas, produtos: x.produtos, pecas: x.pecas, preco_de_custo: x.custo, preco_de_venda: x.venda, unidades: x.unidades, ...x.resumo });
+const dadosDe = (x: Extracao) => ({ data_do_relatorio: x.data, loja: x.loja || null, colunas_do_relatorio: x.colunas, produtos: x.produtos, pecas: x.pecas, preco_de_custo: x.custo, preco_de_venda: x.venda, unidades: x.unidades, itens_com_saldo_negativo: x.negativos, ...x.resumo });
 
 /** Confere o texto da IA contra o resumo e acerta o formato dos números. Nada aqui chama a IA. */
 // deno-lint-ignore no-explicit-any

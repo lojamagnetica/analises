@@ -2,6 +2,7 @@
 # um toque de letra de mão, linha fina e nada de preço nem de tamanho na arte.
 import base64,json,re,glob,os
 H='../../'
+TEX='tex/'
 b=lambda p:base64.b64encode(open(p,'rb').read()).decode()
 MAO="@font-face{font-family:Mao;src:url(data:font/woff2;base64,"+b(H+'public/fontes/homemade-apple-400.woff2')+") format('woff2')}"
 SILS={}
@@ -26,9 +27,10 @@ def st(s):
         if v!='-':o.append(f'{n}:{v}px')
     return ';'.join(o+x[1:])
 class M:
-    def __init__(s,op,cod,nome,h,obj): s.op,s.cod,s.nome,s.w,s.h,s.obj=op,cod,nome,1080,h,obj;s.c=[];s.b=[];s.ex={};s.sil=set()
+    def __init__(s,op,cod,nome,h,obj): s.op,s.cod,s.nome,s.w,s.h,s.obj=op,cod,nome,1080,h,obj;s.c=[];s.b=[];s.ex={};s.sil=set();s.tex=None
     def e(s,cls,pos): s.b.append(f'<div class="{cls}" style="{st(pos)}"></div>');return s
     def foto(s,ch,rot,pos,ex=None): s.c.append(dict(chave=ch,rotulo=rot,tipo='foto',valor=''));s.b.append(f'<div class="foto" data-campo="{ch}" style="{st(pos)}"></div>');s.ex[ch]=ex and 'f:'+ex;return s
+    def fundo(s,tex): s.tex=tex;s.c.append(dict(chave='fundo',rotulo='Foto de fundo (se quiser trocar)',tipo='foto',valor=''));s.b.append('<div class="foto fd" data-campo="fundo" style="inset:0"></div>');return s.e('vb','- - - 340|opacity:.9') if tex=='palmeira' else s
     def peca(s,ch,rot,sil,pos,z,ex=None): s.sil.add(sil);s.c.append(dict(chave=ch,rotulo=rot,tipo='foto',valor=''));s.b.append(f'<div class="peca {sil}" data-peca data-campo="{ch}" style="{st(pos)};z-index:{z}"></div>');s.ex[ch]=ex and 'f:'+ex;return s
     def t(s,ch,rot,val,cls,pos,ex=None):
         s.c.append(dict(chave=ch,rotulo=rot,tipo='texto',valor=val));s.b.append(f'<div class="{cls}" data-campo="{ch}" style="{st(pos)};z-index:9"></div>')
@@ -112,6 +114,61 @@ m=a('B','B15','Reels · Capa da mala','s','desejo').cena('Foto do cenário')
 m.t('mao','Letra de mão','a mala','m br','98 300 880 -|font-size:72px').t('tit','Título do vídeo','das férias','t br','108 446 860 -|font-size:52px').e('li br','108 532 972 -').t('sub','Linha de baixo','o que não pode faltar','p br','108 556 860 -|font-size:32px')
 m.e('','420 672 240 90|border:20px solid #7A4B2E|border-radius:34px 34px 0 0').e('','100 740 880 900|background:#F3EADD|border:22px solid #8A5836|border-radius:56px|box-shadow:0 26px 60px rgba(20,13,9,.45)').e('','142 782 796 816|border:3px dashed #B98F6B|border-radius:30px|opacity:.7')
 for i,(ch,rot,sil,pos,z,ex) in enumerate([('peca1','Peça 1','blusa','168 806 230 470',3,'maio1'),('peca2','Peça 2','blusa','392 812 310 350',3,'camisa3'),('peca3','Peça 3','saia','676 806 240 560',3,'saia2'),('peca4','Peça 4','calcado','176 1330 330 200',4,'sand1'),('item1','Bolsa','bolsa','430 1150 230 250',4,'bolsa3'),('item2','Óculos','oculos','530 1420 170 84',4,'oculos2'),('item3','Chapéu','chapeu','664 1380 256 170',4,'chapeu3')]): m.peca(ch,rot,sil,pos,z,'rec/'+ex+'.png')
+# ───────── KIT DE POSTS (segunda referência da Camilla no Canva): cartões sobre textura, moldura, mural e mood.
+# Os fundos são desenhados por fundos.py (nenhuma foto de terceiros) e a loja pode trocar pela foto dela.
+TX=lambda n:'background-image:url(data:image/jpeg;base64,'+b(TEX+n+'.jpg')+')'
+def base(op,n,nome,obj,tex): return a(op,f'{op}{n}','Feed · '+nome,'f',obj).fundo(tex)
+def ico(p,vb='0 0 48 48',cor='%232A1D16'): return f"background:url(&quot;data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='{vb}' fill='none' stroke='{cor}' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E{p}%3C/svg%3E&quot;) center/contain no-repeat"
+LUPA="%3Ccircle cx='20' cy='20' r='12'/%3E%3Cpath d='M29 29l12 12'/%3E"
+CORACAO="%3Cpath d='M24 41S6 30 6 17a9 9 0 0 1 18-3 9 9 0 0 1 18 3c0 13-18 24-18 24Z'/%3E"
+ENVIA="%3Cpath d='M42 6L20 28M42 6L28 42l-8-14L6 20Z'/%3E"
+SETA="%3Cpath d='M6 24h36M30 12l12 12-12 12'/%3E"
+CX='background:var(--fundo)|box-shadow:0 18px 50px rgba(20,13,9,.16)'
+UP='text-transform:uppercase|letter-spacing:.16em'
+def rodape(m,cls='br',esq='nome da loja'): return m.t('rod','Rodapé, à esquerda',esq,'p '+cls,f'76 1330 440 -|font-size:24px').t('arroba','O @ da sua loja','@nomedaloja','p r '+cls,'564 1330 440 -|font-size:24px')
+# — Summer Sale —
+m=a('A','A16','Feed · Sale em três','f','vender').e('bf','0 0 1080 1440').t('esq','Canto esquerdo','edição de verão','p','228 236 330 -|font-size:24px|'+UP).t('dir','Canto direito','2027','p r','590 236 262 -|font-size:24px|'+UP).e('li','228 288 624 -|opacity:.3')
+for i in range(3): m.t(f's{i+1}',f'Palavra {i+1}','sale','f c dq',f'180 {330+i*236} 720 -|font-size:236px|line-height:1|letter-spacing:-.02em|text-transform:uppercase|opacity:{(.22,.4,.62)[i]}')
+m.t('sub','Linha de baixo','Summer Sale abre 01/01','p c','140 1110 800 -|font-size:36px').arroba('')
+m=base('A',17,'Celular, abriu','vender','sombra').e('','326 262 428 850|border:3px solid #2A1D16|border-radius:64px|background:var(--fundo)').foto('foto','Foto do look','342 278 396 818|border-radius:50px','rec/pref1.jpg').e('','470 296 140 26|background:#2A1D16|border-radius:20px')
+m.e('ba','406 992 268 64').t('bt','Botão','me chama','p c','406 1003 268 -|font-size:27px|'+UP).t('tit','Nome da campanha','Summer Sale | 27','t c','140 1158 800 -|font-size:46px').t('sub','Linha de baixo','abriu hoje, no WhatsApp e na loja','p c','140 1226 800 -|font-size:30px').arroba('')
+m=base('A',18,'Etiqueta da semana','vender','linho').e('','452 250 176 300|border:3px solid #8A7A68|border-radius:88px 88px 60px 60px').e('','374 496 332 480|'+CX+'|border-radius:120px 120px 14px 14px').e('','522 530 36 36|border-radius:50%|background:#B9AA98')
+m.t('sem','Semana','semana 1','p c','384 610 312 -|font-size:27px|'+UP).t('cat','Categoria da semana','Vestidos','t c','384 680 312 -|font-size:50px').e('li','490 764 100 -|opacity:.35').t('of','Condição (sem preço)','condição\nespecial','p c','384 786 312 -|font-size:30px').t('dt','Datas','de 01 a 10/01','p c','140 1040 800 -|font-size:34px');rodape(m,'')
+m=base('A',19,'Celular e aviso','vender','sombra').e('','226 370 316 600|border:12px solid #2A1D16|border-radius:48px|background:var(--fundo)').e('','326 376 116 24|background:#2A1D16|border-radius:0 0 16px 16px').t('c1','Celular, em cima','Summer','t c','244 448 280 -|font-size:44px').foto('foto','Foto do look','262 540 244 270','rec/pref2.jpg').t('c2','Celular, embaixo','Sale','t c','244 842 280 -|font-size:44px')
+m.e('','570 370 290 600|background:#2A1D16|border-radius:14px').t('x','Fechar','×','p br r','760 378 76 -|font-size:44px').t('t1','Aviso, linha 1','semana 1','p br c','580 530 270 -|font-size:27px|'+UP).t('t2','Aviso, em destaque','condição especial','t br c','590 594 250 -|font-size:44px').t('t3','Aviso, linha 3','em peças\nselecionadas','p br c','580 730 270 -|font-size:29px');rodape(m,'')
+m=base('A',20,'Lembrete','vender','areia').e('vn','- - - -|opacity:.35').e('','236 470 608 260|border:3px solid #fffdfa|border-radius:70px').e('','402 440 276 62|background:#CDB9A2|border-radius:40px').t('lb','Etiqueta','lembrete','p c','402 450 276 -|font-size:27px|color:#2A1D16|'+UP).t('tit','A frase','a semana 1 da Summer Sale\nvai só até 10/01','p br c','256 548 568 -|font-size:36px').t('sub','Linha de baixo','me chama que eu separo a sua','p br c','240 770 600 -|font-size:30px').arroba()
+m=base('A',21,'Últimas peças','vender','palmeira').e('','318 450 444 522|background:rgba(20,13,9,.8)').e('li br','366 498 348 -|opacity:.4').t('t1','Linha de cima','últimas','p br c','338 590 404 -|font-size:34px').t('t2','Em destaque','peças','t br c','338 636 404 -|font-size:84px|'+UP).t('t3','Linha de baixo','da seleção final','p br c','338 768 404 -|font-size:32px').e('','500 950 80 44|border-radius:30px|background:var(--fundo)').e('','518 958 44 28|'+ico(SETA)).arroba()
+def conta(op,n,l2): base(op,n,'Contagem','novidade','agua').e('vn','- - - -').t('l1','Linha de cima','faltam só','p br c','140 500 800 -|font-size:32px|'+UP).e('','304 580 228 228|border-radius:46px|'+CX).e('','548 580 228 228|border-radius:46px|'+CX).t('n1','Primeiro número','0','t c','304 626 228 -|font-size:110px').t('n2','Segundo número','5','t c','548 626 228 -|font-size:110px').t('l2','O que vai abrir',l2,'p br c','140 846 800 -|font-size:32px').e('','376 976 328 74|background:#2A1D16|border-radius:8px').t('bt','Botão','ativa o lembrete','p br c','376 991 328 -|font-size:28px').arroba()
+conta('A',22,'dias para a Summer Sale\nabrir no WhatsApp e na loja')
+def cartao(op,n,nome,ex,bt): base(op,n,nome,'desejo','linho').e('','280 330 520 742|border-radius:30px|'+CX).e('','318 358 46 46|'+ico(CORACAO)).e('','716 358 46 46|'+ico(ENVIA)).foto('foto','Foto do look','318 426 444 500',ex).e('ba','318 952 444 84|border-radius:10px').t('bt','Botão',bt,'p c','318 972 444 -|font-size:31px').t('sub','Linha de baixo','manda pra amiga que vai querer também','p c','140 1120 800 -|font-size:30px').arroba('')
+cartao('A',23,'Eu quero','26','comenta EU QUERO')
+# — Summer Collection —
+m=base('B',16,'Vem coleção aí','novidade','linho')
+m.foto('f1','Foto do cenário','144 440 276 616','rec/cena.jpg').e('','422 260 424 454|background:#fffdfa|box-shadow:0 8px 26px rgba(20,13,9,.14)').foto('f2','Foto do look','448 284 372 404','26').foto('f3','Foto do tecido de perto','466 946 470 262','rec/h_tecido.jpg').e('','308 676 470 294|'+CX).e('','528 656 38 38|border-radius:50%|background:radial-gradient(circle at 35% 30%,#fff,#A9A39B)').t('tit','A frase','prepara a mala:\na Summer Collection\nabre 01/01','p c','326 744 434 -|font-size:36px').arroba('',1300)
+m=base('B',17,'Mood do verão','desejo','linho').foto('f1','Foto do cenário','232 0 300 510','rec/mar.jpg').foto('f2','Foto do look','572 240 242 392','33').t('tit','Palavra','mood de verão','m','222 520 340 -|font-size:44px').e('','212 684 324 416|background:#fffdfa|box-shadow:0 8px 26px rgba(20,13,9,.14)').foto('f3','Foto do detalhe','230 702 288 318','rec/chapeu.jpg').foto('f4','Foto de outro look','558 800 302 556','26')
+for x,y in((676,222),(692,782)): m.e('',f'{x} {y} 38 38|border-radius:50%|background:radial-gradient(circle at 35% 30%,#fff,#A9A39B)')
+m.t('arroba','O @ da sua loja','@nomedaloja','p','212 1130 330 -|font-size:27px')
+m=a('B','B18','Feed · Peças da coleção','f','desejo').e('','0 0 1080 1440|background:#fffdfa')
+for i,(ch,rot,sil,pos,ex) in enumerate([('peca1','Peça 1','blusa','130 180 420 720','maio1'),('item1','Óculos','oculos','560 330 260 110','oculos3'),('item2','Bolsa','bolsa','700 120 280 240','bolsa3'),('peca2','Peça 2','saia','570 560 430 830','saia1'),('item3','Calçado','calcado','90 1090 410 230','sand1')]): m.peca(ch,rot,sil,pos,3,'rec/'+ex+'.png')
+def busca(m,x,y,w,ch,rot,v,fs=27): m.e('',f'{x} {y} {w} 78|background:#EFEBE5|border-radius:40px|z-index:8|box-shadow:0 6px 20px rgba(20,13,9,.1)').t(ch,rot,v,'p c',f'{x+20} {y+20} {w-90} -|font-size:{fs}px|color:#2A1D16|'+UP).e('',f'{x+w-66} {y+21} 36 36|z-index:9|'+ico(LUPA))
+busca(m,620,470,350,'b1','Busca 1','verão 27',25);busca(m,110,960,560,'b2','Busca 2','Summer Collection',25);m.arroba('')
+m=base('B',19,'Quatro combinações','desejo','linho').t('tit','Título','4 jeitos de usar neste verão','t c','140 190 800 -|font-size:42px')
+for i,(x,y,ex) in enumerate([(216,300,'pref1'),(552,300,'pref2'),(216,694,'pref3'),(552,694,'cena')]): m.e('',f'{x} {y} 312 370|background:#fffdfa|border:2px solid rgba(42,29,22,.4)').foto(f'f{i+1}',f'Foto da combinação {i+1}',f'{x+8} {y+8} 296 354','rec/'+ex+'.jpg')
+m.e('ba','216 1088 312 26').e('','552 1088 312 26|background:var(--destaque)').t('sub','Linha de baixo','qual é a sua cara?\ncomenta 1, 2, 3 ou 4','p c','140 1150 800 -|font-size:32px').arroba('')
+def pergunta(op,n,nome,t): base(op,n,nome,'desejo','palmeira').e('','328 560 424 268|border-radius:26px|'+CX).foto('foto','Foto redonda (loja ou look)','500 516 80 80|border-radius:50%|border:5px solid #fffdfa','26').t('tit','A pergunta',t,'t c','352 618 376 -|font-size:36px').e('','372 734 336 62|background:var(--destaque)|border-radius:26px').t('bt','Convite','comenta aqui','p c br','372 744 336 -|font-size:26px').arroba()
+pergunta('B',20,'Pergunta','praia, piscina\nou cidade?')
+m=base('B',21,'Leveza','desejo','linho').t('tit','Letra de mão','leveza','m','178 180 700 -|font-size:72px').foto('f1','Foto do detalhe','162 390 356 666','rec/mao.jpg').foto('f2','Foto do look','546 390 356 666','33').t('sub','Linha de baixo','é o que a gente quer vestir em janeiro','p c','140 1100 800 -|font-size:32px').arroba('')
+m=base('B',22,'Foto na areia','desejo','areia').e('','258 420 534 640|background:#fffdfa|box-shadow:0 24px 60px rgba(20,13,9,.4)').foto('foto','Foto do look','288 450 474 484','rec/mar.jpg').t('l1','Legenda, à esquerda','da areia\npro almoço','p','290 952 236 -|font-size:27px|line-height:1.3|color:#2A1D16').t('l2','Legenda, à direita','Summer\nCollection | 27','p r','526 952 236 -|font-size:27px|line-height:1.3|color:#2A1D16').arroba()
+m=base('B',23,'Arco','desejo','linhoesc').foto('foto','Foto do look','304 270 472 730|border-radius:236px 236px 0 0','26').t('tit','Letra de mão','um look, o dia inteiro','m br c','90 1050 900 -|font-size:52px');rodape(m)
+m=a('B','B24','Feed · Mural da coleção','f','desejo').e('ba','0 0 1080 1440')
+for i,(x,y,w,h,ex) in enumerate([(-40,-60,360,330,'pref1'),(352,-120,360,560,'mar'),(744,-60,380,330,'cena'),(-40,300,360,560,'pref2'),(352,470,360,560,'33'),(744,300,380,560,'pref3'),(-40,890,360,560,'chapeu'),(352,1060,360,440,'mao'),(744,890,380,560,'26')]): m.foto(f'f{i+1}',f'Foto {i+1}',f'{x} {y} {w} {h}|rotate:-4deg|border:14px solid #fffdfa|box-shadow:0 6px 18px rgba(20,13,9,.12)',ex if ex.isdigit() else f'rec/{ex}.jpg')
+m=base('B',25,'Recado na água','vender','agua').e('','242 556 596 340|border-radius:44px|'+CX).e('','474 486 132 132|border-radius:50%|background:var(--fundo)|border:3px solid #CDBFB2').logo('488 522 104 60').t('tit','O recado','me conta pra onde você vai\nque eu monto os seus looks\ne te mando no WhatsApp','p c','272 648 536 -|font-size:34px').t('arroba','O @ da sua loja','@nomedaloja','f c','272 826 536 -|font-size:26px')
+m=base('B',26,'Instantânea na palmeira','prova','palmeira').e('','326 376 428 676|background:#F4F1EB|box-shadow:0 24px 60px rgba(20,13,9,.4)').foto('foto','Foto do look ou da cliente (com autorização)','354 432 372 496','33').t('leg','Legenda','verão 27','m c','346 942 388 -|font-size:36px|color:#2A1D16').arroba()
+def lupa(op,n,nome,t): m=base(op,n,nome,'desejo','sombra');m.c[0]['rotulo']='Foto de fundo (peças de perto)';m.ex['fundo']='f:rec/h_tecido.jpg';m.e('','130 670 820 100|background:#2A1D16|border-radius:60px').e('','176 698 44 44|'+ico(LUPA,cor='%23fffdfa')).t('tit','A busca',t,'p br','250 692 670 -|font-size:34px').arroba()
+lupa('B',27,'Busca','onde achar look leve pro verão?')
+conta('B',28,'dias para a Summer Collection\nabrir no WhatsApp e na loja')
+m=a('B','B29','Feed · Peça marcada','f','desejo').e('bf','0 0 1080 1440').e('','224 420 632 1020|border:2px solid #2A1D16|opacity:.6').peca('foto','Foto de pessoa com o look (fundo liso)','pessoa','260 170 560 1270|background-position:center bottom',3,'rec/m1.png').e('','90 800 400 80|background:#fffdfa|border-radius:40px|z-index:7|box-shadow:0 8px 24px rgba(20,13,9,.16)').e('','90 800 158 80|background:#2A1D16|border-radius:40px|z-index:8').t('tag','Etiqueta','look','p br c','90 820 158 -|font-size:25px|'+UP).t('nome','Nome da peça','Vestido midi','p','270 818 212 -|font-size:28px|color:#2A1D16')
+m.t('tit','Título','leve do começo ao fim do dia','t c','140 110 800 -|font-size:38px')
 # ───────── MASCULINO (referência da Camilla: moldura de foto instantânea com o tecido de perto, letra de forma pequena)
 MOLD='background:#fff|box-shadow:0 14px 40px rgba(20,13,9,.28)'
 def mold(m,x,y,w,ch,rot,ex,ct,rt,val,fs=36,h2=None):
@@ -129,10 +186,11 @@ def hs(cod,nome,obj,tit,extra):
 hs('H5','Story · Campanha no ar','vender','Summer Sale\nsemana 1','me chama que eu separo o seu')
 hs('H6','Reels · Capa','desejo','3 looks\ndo verão',None)
 def html(m):
-    col='Janeiro · '+{'A':'Summer Sale','B':'Summer Collection','C':'Carrossel da coleção','H':'Masculino'}[m.op]
-    d=dict(nome=m.nome,segmento='Todos os nichos',colecao=col,grupo=col,ordem=int(m.cod[1:]),largura=m.w,altura=m.h,campos=m.c)
+    col='Janeiro · '+{'A':'Summer Sale','B':'Summer Collection','C':'Summer Collection','H':'Moda masculina'}[m.op]
+    d=dict(nome=m.nome,segmento='Masculino' if m.op=='H' else 'Todos os nichos',colecao=col,grupo=col,ordem=int(m.cod[1:])+(100 if m.op=='C' else 0),largura=m.w,altura=m.h,campos=m.c)
     body=''.join(m.b);sil=''.join(f'.{n}{{background-image:{PESSOA if n=="pessoa" else SILS[n]}}}' for n in sorted(m.sil))
-    return d,f'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>{m.nome}</title><style>{MAO if chr(34)+"m " in body else ""}{CSS%dict(w=m.w,h=m.h)}{sil}</style><script type="application/json" id="modelo">{json.dumps(d,ensure_ascii=False)}</script></head><body><div class="card">{body}</div></body></html>'
+    if m.tex: sil+='.fd{'+TX(m.tex)+'}'
+    return d,f'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>{m.nome}</title><style>{MAO if re.search('"m[ "]',body) else ""}{CSS%dict(w=m.w,h=m.h)}{sil}</style><script type="application/json" id="modelo">{json.dumps(d,ensure_ascii=False)}</script></head><body><div class="card">{body}</div></body></html>'
 if __name__=='__main__':
     out=[]
     for f in glob.glob('modelos/*.html'): os.remove(f)

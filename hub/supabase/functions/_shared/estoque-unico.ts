@@ -5,11 +5,12 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 type X = any;
 const soma = (v: X[]) => { const x = v.filter((n) => n != null).map(Number); return x.length ? Math.round(x.reduce((t, n) => t + n, 0) * 100) / 100 : null; };
 
-/** null = a regra nova não vale para a loja (segue a foto antiga). { estoque: null } = vale e está sem base. */
-export async function estoqueUnicoDe(admin: SupabaseClient, portalId: string): Promise<{ estoque: X; parados: X } | null> {
+/** paraLoja: texto que a loja vai ler (Leitura, Diagnóstico) só usa a leitura nova depois da ativação ("na_loja"); antes, segue o número que ela já vê.
+ *  null = a regra nova não vale para a loja (segue a foto antiga). { estoque: null } = vale e está sem base. */
+export async function estoqueUnicoDe(admin: SupabaseClient, portalId: string, paraLoja = false): Promise<{ estoque: X; parados: X } | null> {
   const { data, error } = await admin.rpc("estoque_unico", { p_portal: portalId });
   if (error) throw new Error(`estoque: ${error.message}`);
-  if (!data) return null;
+  if (!data || (paraLoja && !data.na_loja)) return null;
   const v = (data.vigentes ?? []) as X[];
   if (!v.length) return { estoque: null, parados: null };
   const comVenda = v.filter((x) => x.resumo.vendas.tem);

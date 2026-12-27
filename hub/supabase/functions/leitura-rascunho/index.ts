@@ -254,8 +254,8 @@ async function crediarioEConteudo(admin: SupabaseClient, portalId: string, de: s
   // Mapa de fontes: o sistema da loja produz o detalhe de produto? Sem isso, é fonte parcial (nunca "faltou relatório").
   const { data: fp } = await admin.from("loja_fontes").select("estado").eq("portal_id", portalId).eq("frente", "produtos").maybeSingle();
   const produtos_fonte = (fp?.estado as string | undefined) ?? (produtos_caixa ? "automatico" : "parcial");
-  // Fonte única do estoque (regra de 26/12/2026) onde ela já vale; nas outras lojas, a foto de sempre.
-  const unico = await estoqueUnicoDe(admin, portalId);
+  // Fonte única do estoque (regra de 26/12/2026) só depois da ativação; antes, a foto que a loja já vê (o arquivo não vai para o modelo).
+  const unico = await estoqueUnicoDe(admin, portalId, true);
   return { crediario, conteudo, estoque: unico ? unico.estoque : estoqueVigenteDe(fotosE ?? []), parados: unico ? unico.parados : await paradosDaFoto(admin, portalId, fotosE ?? [], ate), produtos_caixa, produtos_fonte };
 }
 

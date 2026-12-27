@@ -1,6 +1,6 @@
 // Regra única de leitura de estoque: dados fictícios, no desenho dos relatórios que as lojas mandam.
 import assert from "node:assert/strict";
-import { dataDoRelatorio, estadoInicial, lerFaixaPdf, lerPlanilha, provar, somar, type LinhaPos } from "../supabase/functions/_shared/estoque-extrator.ts";
+import { dataDoRelatorio, estadoInicial, estoqueDe, lerFaixaPdf, lerPlanilha, provar, somar, type LinhaPos } from "../supabase/functions/_shared/estoque-extrator.ts";
 import { emPortugues, itensDesconhecidos, naoConferidos, paradoSemBase } from "../supabase/functions/_shared/estoque-conferencia.ts";
 import { fotoUnica, mesesUnicos, notaDosPrecos, baseDoParado, motivoSemParado, paradosUnicos, resumoUnico, type EstoqueUnico } from "./estoque-unico-calculo.ts";
 
@@ -34,6 +34,19 @@ const ppdf = provar(somar(f2, somar(f1)), volta.total, { nome: "páginas", total
 assert.deepEqual([ppdf.completa, ppdf.custo, f1[0].unidade, f2[0].unidade], [true, 41, "MT", "PC"], JSON.stringify(ppdf));
 
 assert.equal(dataDoRelatorio([], "estoque_2026-12-08.csv", "2026-12-26")?.data, "2026-12-08");
+
+assert.equal(dataDoRelatorio(["Emissão: 10/07/2026 09:42", "Período: 01/01/2026 à 30/06/2026"], "x.pdf", "2026-12-26")?.data, "2026-06-30");
+assert.deepEqual([estoqueDe(["Tipo: Acabado Armazenador: LOJA"]), estoqueDe(["CNPJ: 11.222.333/0001-44"]), estoqueDe(["Relatório"])], ["LOJA", "11222333000144", null]);
+
+// ── PDF: título de coluna em duas linhas, embaixo ou em volta do cabeçalho ──
+const e2 = estadoInicial();
+const volta2 = lerFaixaPdf([L(1, 710, [440, "Total R$"], [540, "Total R$"]), L(1, 702, [20, "Código"], [80, "Descrição"], [300, "UN"], [340, "Estoque"]), L(1, 694, [420, "(Preço de custo)"], [520, "(Preço de venda)"]),
+  L(1, 680, [20, "516"], [80, "Bermuda Lua"], [300, "UN"], [350, "-1"], [440, "- 169,90"], [540, "- 369,90"]), L(1, 660, [20, "517"], [80, "Blusa Sol"], [300, "UN"], [350, "2"], [440, "100,00"], [540, "240,00"])], e2);
+assert.deepEqual(volta2.map((g) => [g.quantidade, g.custo_total, g.venda_total]), [[-1, -169.9, -369.9], [2, 100, 240]]);
+const e3 = estadoInicial();
+const per = lerFaixaPdf([L(1, 700, [20, "Código:"], [70, "Mercadoria:"], [290, "Estoque Compras:"], [400, "Vendas:"], [450, "Estoque"], [500, "Pr Compra"], [560, "Pr Venda"], [620, "Pr Compra"], [680, "Pr Venda"]), L(1, 692, [290, "Anterior:"], [452, "Final:"], [500, "Unitário:"], [560, "Unitário:"], [622, "Total:"], [682, "Total:"]),
+  L(1, 680, [20, "16049"], [70, "Bag"], [300, "1"], [420, "0"], [465, "3"], [510, "34,95"], [570, "69,90"], [625, "104,85"], [685, "209,70"])], e3);
+assert.deepEqual([per[0].quantidade, per[0].custo, per[0].venda, per[0].custo_total, per[0].venda_total], [3, 34.95, 69.9, 104.85, 209.7]);
 
 // ── Conferência do texto da IA ──
 const resumo = { valor: 13050.4, pct: 37.7, pecas: 1240, nome: "Vestido Lua" };

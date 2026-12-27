@@ -1,0 +1,86 @@
+// Teste de tela: PROGRAMA CALENDÁRIO ESTRATÉGICO 2027 (/calendario-2027). O conteúdo daqui é inventado: o real mora só no banco.
+// O bloqueio de verdade é do banco (migração 0371); aqui se confere o que a tela faz com cada resposta dele.
+// 1) Mentorado: item no menu só quando o banco deixa; mês com cadeado não abre; mês liberado abre e guarda a resposta.
+// 2) Comprador: sem o menu da loja, e link de outra área volta para o programa.
+// 3) Sem compra: só a página do programa, sem conteúdo.
+// 4) Programa em rascunho: não aparece no menu da loja.
+// Rode com o site servido: node testes/calendario-2027.mjs [porta]
+import { createRequire } from "node:module";
+import { lojaBase, simular } from "./simulado.mjs";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
+const falhas = [];
+const ok = (c, msg) => { if (!c) { falhas.push(msg); console.log("✗", msg); } else console.log("✓", msg); };
+const browser = await chromium.launch();
+
+const opcao = (letra, nome) => ({ modulo_id: 1, letra, nome, dados: { titulo: `Título ${letra}`, problema: "p", saida: "s", tarefa_estrategia: "t", para: ["x"], preparacao: [["01/12", "antes", `prepara ${letra}`]], dias: [{ data: "2027-01-02", canal: "Stories", fase: "no_ar", texto: `dia ${letra}` }], tarefa_dias: "t", erro: ["e", "e"] } });
+async function abrir(acesso, { comprador = false } = {}) {
+  const l = lojaBase();
+  if (comprador) { Object.assign(l.tabelas.perfis[0], { papel: "comprador", portal_id: null }); l.tabelas.portais = []; }
+  const programa = { nome: "Programa teste", preco_centavos: 14700, link_compra: null, publicado_mentorados: acesso === "mentorado", publicado_venda: false };
+  const page = await browser.newPage({ viewport: { width: 1300, height: 1600 } });
+  page.on("pageerror", (e) => ok(false, `erro na página: ${e.message}`));
+  const banco = await simular(page, {
+    tabelas: { ...l.tabelas,
+      cal_modulos: [{ id: 0, ciclo: null, titulo: "Introdução", situacao: "liberado" }, { id: 1, ciclo: 1, titulo: "Janeiro", situacao: "liberado" }, { id: 2, ciclo: 1, titulo: "Fevereiro", situacao: "cadeado", abre_em: "Abre em janeiro" }],
+      cal_conteudo: [{ modulo_id: 1, dados: { exemplos: {}, tarefas: {}, datas: [], medir: [], escolha: { titulo: "Escolha", texto: "t" } } }],
+      cal_opcoes: [opcao("A", "Primeira"), opcao("B", "Segunda")], cal_aulas: [], cal_respostas: [], cal_progresso: [] },
+    rpc: { cal_acesso: () => acesso, cal_entrar: () => ({ acesso, participante: acesso === "nenhum" ? null : "c1", programa }) },
+  });
+  return { page, banco };
+}
+const caminho = (page) => new URL(page.url()).pathname;
+
+async function mentorado() {
+  const { page, banco } = await abrir("mentorado");
+  await page.goto(`${BASE}/inicio/`);
+  await page.locator('aside.side a[href*="calendario-2027"]').first().waitFor({ timeout: 20000 }).catch(() => null);
+  ok(await page.locator('aside.side a[href*="calendario-2027"]').count() > 0, "mentorado: o programa aparece no menu");
+  await page.goto(`${BASE}/calendario-2027/`);
+  await page.locator(".c27-modulo").first().waitFor({ timeout: 20000 });
+  ok(await page.locator(".c27-modulo.fechado").count() === 1, "mentorado: o mês com cadeado não abre");
+  await page.goto(`${BASE}/calendario-2027/modulo/?n=1`);
+  await page.locator(".c27-etapas button").nth(2).click();
+  await page.locator(".c27-escolha.op-B button").click();
+  await page.locator(".c27-etapas button").nth(3).click();
+  const t = await page.locator(".c27-etapa").innerText();
+  ok(t.includes("prepara B") && !t.includes("prepara A"), "mentorado: a preparação mostra só a opção escolhida");
+  await page.locator(".c27-etapas button").nth(6).click();
+  await page.locator(".c27-campo", { hasText: "Meta em R$" }).locator("input").fill("50.000");
+  await page.locator(".c27-campo", { hasText: "Ticket médio" }).locator("input").fill("230");
+  await page.waitForTimeout(2000);
+  ok(await page.locator(".c27-conta strong").innerText() === "218", "mentorado: meta ÷ ticket arredonda para cima (218)");
+  ok(banco.tabelas.cal_respostas.some((r) => r.valor === "50.000"), "mentorado: a resposta foi guardada sozinha");
+  await page.close();
+}
+async function comprador() {
+  const { page } = await abrir("comprador", { comprador: true });
+  for (const r of ["inicio", "clientes", "equipe/lojas"]) {
+    await page.goto(`${BASE}/${r}/`);
+    await page.waitForURL(/calendario-2027/, { timeout: 15000 }).catch(() => null);
+    ok(caminho(page).includes("/calendario-2027"), `comprador: /${r} volta para o programa`);
+  }
+  await page.locator(".c27-modulo").first().waitFor({ timeout: 20000 });
+  ok(await page.locator("aside.side").count() === 0, "comprador: sem o menu da loja");
+  await page.close();
+}
+async function semCompra() {
+  const { page } = await abrir("nenhum", { comprador: true });
+  await page.goto(`${BASE}/calendario-2027/modulo/?n=1`);
+  await page.locator(".c27").waitFor({ timeout: 20000 });
+  const t = await page.locator(".c27").innerText();
+  ok(!t.includes("Preparação") && t.includes("As vendas abrem em breve"), "sem compra: só a página do programa");
+  await page.close();
+}
+async function rascunho() {
+  const { page } = await abrir("nenhum");
+  await page.goto(`${BASE}/inicio/`);
+  await page.locator("aside.side .nav-area").first().waitFor({ timeout: 20000 });
+  await page.waitForTimeout(2000);
+  ok(await page.locator('aside.side a[href*="calendario-2027"]').count() === 0, "rascunho: a loja não vê o programa no menu");
+  await page.close();
+}
+await Promise.all([mentorado(), comprador(), semCompra(), rascunho()]);
+await browser.close();
+if (falhas.length) { console.log(`\n${falhas.length} falha(s)`); process.exit(1); }
+console.log("\nTudo certo.");

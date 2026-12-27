@@ -104,6 +104,8 @@ export type Hub = {
   /** Entra nas Conversas da equipe: só a Camilla e a CS. */
   conversas: boolean;
   equipe: boolean;
+  /** Quem só comprou o programa Calendário Estratégico (papel "comprador", sem portal): vê o programa, os próprios dados e Sair. */
+  comprador: boolean;
   portal: Portal | null;
   pers: Map<number, { respostas: Respostas; concluida: boolean }>;
   persFaltam: number;
@@ -284,6 +286,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
         carregar().then(() => router.push("/empresa/cs"));
       },
       equipe,
+      comprador: perfil?.papel === "comprador" && !portalId,
       portal,
       pers,
       persFaltam,
@@ -390,13 +393,15 @@ export const ACESSO_VENDEDORA = ["/meu-dia", "/assistente", "/conta"];
 /** O link gerencial: acompanhar resultado e meta, lançar o caixa, planejar o mês, conteúdo e montador, falar com a Camilla. */
 // O gerente começa pelo Início da loja (meta, placar, campanha e atalhos), igual ao da loja (MILA, 16/12/2026).
 // Gestora (Gerente): controla o fluxo do time na Lista da vez (janeiro/2027, todas as lojas).
-export const ACESSO_GERENTE = ["/inicio", "/gestao/vez", "/ciclo", "/leitura", "/mural", "/campanhas", "/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
+export const ACESSO_GERENTE = ["/inicio", "/calendario-2027", "/gestao/vez", "/ciclo", "/leitura", "/mural", "/campanhas", "/gestao/resultado", "/gestao/caixa", "/planeje", "/campanha", "/conteudo", "/assistente", "/conta"];
 export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente", "/conta"];
 
 export const DE_TIME = /^\/(pessoas|mural|time|clientes\/missoes)(\/|$)/;
 
 /** Para onde mandar quem abriu uma página que não pode ver (null = pode ver). */
-export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; vendedora?: boolean; gerente?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null }) {
+export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; vendedora?: boolean; gerente?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null; comprador?: boolean }) {
+  // Quem só comprou o programa: qualquer outro endereço volta para o programa.
+  if (hub.comprador) return /^\/(calendario-2027|conta)(\/|$)/.test(caminho) ? null : "/calendario-2027";
   const livre = caminho === "/" || caminho.startsWith("/conta") || caminho.startsWith("/sem-portal");
   // Página escondida da loja (guardada pelo endereço em menu_oculto): a loja não abre nem pelo link.
   if (!hub.equipe && hub.portal && (hub.portal.menu_oculto ?? []).includes(caminho.replace(/(.)\/$/, "$1"))) return "/inicio";
@@ -432,6 +437,8 @@ export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { 
   if (hub.portal?.tipo === "Curso" && !hub.equipe && !livre && !caminho.startsWith("/cursos")) return "/cursos";
   if (livre || hub.portal) return null;
   // Sem portal aberto, a equipe vê o curso como prévia (sem progresso).
+  // O programa abre sem portal: a equipe confere e quem não tem acesso vê a página dele (o banco decide o conteúdo).
+  if (caminho === "/calendario-2027" || caminho.startsWith("/calendario-2027/")) return null;
   if (hub.equipe && (caminho === "/cursos" || caminho.startsWith("/cursos/fundamento"))) return null;
   return hub.equipe ? "/empresa" : "/sem-portal";
 }

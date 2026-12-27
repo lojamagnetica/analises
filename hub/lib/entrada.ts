@@ -27,7 +27,7 @@ export type VideoBoasVindas = { url: string; segundos: number };
 /** Páginas que nunca travam. */
 /** Loja na mão (Vendas do dia, Crediário, Compras): a loja registra desde o primeiro dia. */
 export const LOJA_NA_MAO = ["/gestao/vendas", "/gestao/crediario", "/gestao/minhas-compras", "/gestao/estoque-loja"];
-const SEMPRE = [...LOJA_NA_MAO, "/envios", "/gestao/semana", "/estoque-compras/relatorios", "/clientes/crediario", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/jornada", "/reunioes", "/cursos", "/duvidas", "/assistente", "/consultoria", "/contrato"];
+const SEMPRE = [...LOJA_NA_MAO, "/envios", "/gestao/semana", "/estoque-compras/relatorios", "/clientes/crediario", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/jornada", "/reunioes", "/cursos", "/duvidas", "/assistente", "/consultoria", "/contrato", "/calendario-2027"];
 /** Só a página exata (as subpáginas seguem as regras). */
 const SEMPRE_EXATA = ["/conteudo"];
 /** Do mais específico para o mais geral: a primeira regra que casa decide. O que não está aqui espera o Diagnóstico. */
@@ -45,7 +45,7 @@ export function requisito(caminho: string): Requisito | null {
 }
 
 /** Onboarding: enquanto o Diagnóstico não sai, a loja vê só a boas-vindas e as áreas onde manda arquivos e informações. */
-const ABERTAS_NO_ONBOARDING = [...LOJA_NA_MAO, "/envios", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/assistente", "/duvidas", "/personalizacao", "/pessoas/teste"];
+const ABERTAS_NO_ONBOARDING = [...LOJA_NA_MAO, "/envios", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/assistente", "/duvidas", "/personalizacao", "/pessoas/teste", "/calendario-2027"];
 /** Só loja nova na fase de entrada: a loja atual (entrada concluída pela equipe ou liberada) nunca está em onboarding,
  *  com ou sem Diagnóstico liberado (decisão da Camilla, 23/12/2026). */
 export const emOnboarding = (e: Entrada | null | undefined) => !!e && !e.livre && !e.concluida && !e.diagnostico;

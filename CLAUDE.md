@@ -153,6 +153,12 @@ Valem para toda campanha nova, de qualquer loja. As ferramentas abaixo já exist
 - Emoji das legendas: ✨. Linguagem da cliente: "look", nunca "composição".
 - Destaque de produto (traço com o nome no card, legenda, roteiro) fala do benefício para a cliente ("espaçosa", "confortável", "ajustável"), nunca da cor ou de detalhe sem uso: cor não faz ninguém comprar.
 
+## Programa Calendário Estratégico 2027 (`/calendario-2027`)
+- Programa gravado, separado do Curso do Método (tabelas próprias `cal_*`, migração 0371, `lib/calendario2027.ts`). Nas telas é "programa", nunca "curso", e o texto não tem gênero. Cores e letras próprias só dentro de `.c27`.
+- O repositório é público: textos, PDFs e capas do programa NUNCA entram aqui. Texto fica em `cal_*`; arquivo, no bucket privado `calendario`, com link que vence.
+- Quem decide o acesso é o banco (`cal_acesso`): mentorado com portal ativo (dona e gerente) entra de graça e as respostas são da loja; comprador (papel `comprador`, sem portal) só alcança o programa; reembolso corta. Conta nova nasce `comprador`, nunca `mentorado`. Tabela nova do Hub nunca abre leitura para "qualquer pessoa logada": usar `is_equipe()`, `meu_portal()` ou `pode_ver()`.
+- Publicar, recolher e tirar cadeado de mês é da Camilla, na própria tela. Teste: `testes/calendario-2027.mjs`.
+
 ## Gamificação Brasil
 Processo e agente em `.claude/skills/gamificacao-brasil/SKILL.md`: depois do diagnóstico e do plano de ação, transforma os principais desafios em processo medido pelo Hub e termina com a loja no ranking Brasil.
 

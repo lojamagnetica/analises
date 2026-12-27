@@ -14,7 +14,7 @@ CSS="""*{box-sizing:border-box;margin:0;padding:0}body{width:%(w)dpx;height:%(h)
 .card>*{position:absolute}i{font-family:MontCG,Georgia,serif;font-style:italic;font-weight:500;font-size:1.14em;line-height:0}
 .foto{background-color:var(--apoio);background-image:@SIL@;background-size:cover;background-position:center;background-repeat:no-repeat}
 .vn{inset:0;background:rgba(20,13,9,.32);pointer-events:none}.vb{left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(20,13,9,.55),rgba(20,13,9,0));pointer-events:none}
-.br{color:#fff;text-shadow:0 0 26px rgba(20,13,9,.5),0 1px 4px rgba(20,13,9,.4)}.c{text-align:center}.r{text-align:right}.dq{color:var(--destaque)}
+.br{color:#fffdfa;text-shadow:0 0 26px rgba(20,13,9,.5),0 1px 4px rgba(20,13,9,.4)}.c{text-align:center}.r{text-align:right}.dq{color:var(--destaque)}
 .m{font-family:Mao,cursive;line-height:1.5}.t{line-height:1.22}.p{line-height:1.5}.f{font-weight:600}
 .li{height:2px;background:currentColor;opacity:.75}.bf{background:var(--fundo)}.ba{background:var(--apoio)}
 .peca{background-repeat:no-repeat;background-size:contain;background-position:center}[data-logo]{object-fit:contain}.fl{display:flex;flex-direction:column}

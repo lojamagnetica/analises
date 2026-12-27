@@ -3,7 +3,7 @@
 // Designs prontos tirados dos kits do Canva, fiéis ao Canva (cada kit com o seu estilo), separados por nicho.
 // A loja escolhe no Montador, troca textos e fotos (as fotos de exemplo já vêm no design) e baixa a imagem.
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { lerDefinicao, type Campo, type Modelo } from "@/lib/modelos";
+import { coresPorPapel, esquecerHtml, fotosDoHtml, lerDefinicao, VAZIA, type Campo, type Modelo, type Valores } from "@/lib/modelos";
 
 const sb = () => supabaseBrowser();
 export const TODOS_NICHOS = "Todos os nichos";
@@ -22,8 +22,10 @@ export type Design = {
   zonas?: { tipo: string }[] | null;
   /** Logo inicial quando a loja abre o modelo ("" como no modelo, "sem", ou um canto) e outros segmentos em que ele aparece. */
   logo_preset?: string | null; segmentos_extra?: string[] | null;
+  /** O que a equipe ajustou e salvou no modelo (migração 0376). As fotos salvas ficam em fotos_modelo e vêm com o HTML. */
+  ajustes?: Valores | null;
 };
-const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,logo_preset,segmentos_extra,portal_id";
+const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,logo_preset,segmentos_extra,portal_id,ajustes";
 
 export async function listarDesigns(soLiberados = false): Promise<Design[]> {
   let q = sb().from("modelos_design").select(COLUNAS).order("segmento").order("colecao").order("ordem");
@@ -43,9 +45,9 @@ export function doNicho(lista: Design[], segmento: string | null): Design[] {
 }
 
 /** O design no formato do editor de modelos (o HTML vem de modelos_design, não do Storage). */
-export const comoModelo = (d: Design): Modelo => ({
+export const comoModelo = (d: Design, carrossel?: string): Modelo => ({
   id: d.id, portal_id: "", nome: d.nome, grupo: d.colecao, largura: d.largura, altura: d.altura,
-  arquivo: `design:${d.id}`, campos: d.campos, ordem: d.ordem, logo_preset: d.logo_preset ?? "",
+  arquivo: `design:${d.id}${carrossel ? `@${carrossel}` : ""}`, campos: d.campos, ordem: d.ordem, logo_preset: d.logo_preset ?? "", ajustes: d.ajustes ?? {},
 });
 
 /** A equipe sobe os .html (um ou vários). Nicho e coleção vêm de dentro do arquivo; se faltar, usa os do formulário. */
@@ -93,3 +95,60 @@ export async function excluirDesign(id: string) {
   const { error } = await sb().from("modelos_design").delete().eq("id", id);
   if (error) throw new Error(error.message);
 }
+
+// ─── A equipe ajusta o modelo na mesma tela da loja (pedido da Camilla, 27/12/2026) ───
+/** Foto menor para morar no modelo: 1400 px em JPG; peça sem fundo (PNG) continua PNG, com 1000 px. */
+function encolher(src: string): Promise<string> {
+  return new Promise((ok, falha) => {
+    const img = new Image();
+    img.onload = () => {
+      const png = /^data:image\/png/.test(src);
+      const k = Math.min(1, (png ? 1000 : 1400) / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+      ok(png ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.84));
+    };
+    img.onerror = () => falha(new Error("Não consegui ler a foto."));
+    img.src = src;
+  });
+}
+/** Separa o que muda em relação à base: textos e posições de um lado, fotos do outro. A logo e as cores são de cada
+ *  loja: a escolha de qual logo não entra no modelo e a cor da paleta entra pelo papel dela ("@destaque"). */
+export async function separarAjustes(m: Modelo, base: Valores, v: Valores, html: string): Promise<{ ajustes: Valores; fotos: Record<string, string> }> {
+  const ajustes: Valores = {}, fotos = { ...fotosDoHtml(html) };
+  const fotosDoModelo = new Set(m.campos.filter((c) => c.tipo === "foto").map((c) => c.chave));
+  const novo: Valores = { ...v, __cores: coresPorPapel(html, v) };
+  delete novo.__logo_id;
+  for (const k of new Set([...Object.keys(base), ...Object.keys(novo)])) {
+    const x = novo[k] ?? "";
+    if (fotosDoModelo.has(k)) {
+      if (x === VAZIA) { fotos[k] = ""; continue; }
+      if (x.startsWith("data:")) { fotos[k] = await encolher(x); continue; }
+    }
+    if (k !== "__logo_id" && x !== (base[k] ?? "")) ajustes[k] = x;
+  }
+  return { ajustes, fotos };
+}
+async function mudarDesign(ids: string[], campos: Record<string, unknown>): Promise<void> {
+  if (!ids.length) return;
+  const { data, error } = await sb().from("modelos_design").update(campos).in("id", ids).select("id");
+  if (error) throw new Error(error.message);
+  if ((data ?? []).length < ids.length) throw new Error("Não salvou tudo: parte dos modelos não mudou no banco. Recarregue a página.");
+}
+/** Salva no modelo: as lojas passam a abrir a arte assim. Devolve os ajustes gravados. */
+export async function salvarNoModelo(d: Design, v: Valores, html: string): Promise<Valores> {
+  const m = comoModelo({ ...d, ajustes: {} });
+  const base = { ...Object.fromEntries(m.campos.map((c) => [c.chave, c.valor ?? ""])), ...(m.logo_preset ? { __logo: m.logo_preset } : {}) };
+  const { ajustes, fotos } = await separarAjustes(m, base, v, html);
+  await mudarDesign([d.id], { ajustes, fotos_modelo: fotos });
+  esquecerHtml(d.id);
+  return ajustes;
+}
+/** Volta ao modelo de origem: tira os ajustes e as fotos que a equipe salvou. */
+export async function voltarAoOriginal(id: string) { await mudarDesign([id], { ajustes: {}, fotos_modelo: {} }); esquecerHtml(id); }
+export const aprovarDesigns = (ids: string[], por: string) => mudarDesign(ids, { situacao: "aprovado", liberado: true, motivo: null, revisado_por: por, revisado_em: new Date().toISOString() });
+/** Sai das lojas e volta a rascunho (só a equipe vê). Também traz de volta o modelo excluído. */
+export const voltarARascunho = (ids: string[]) => mudarDesign(ids, { situacao: "revisar", liberado: false, motivo: null });
+/** Excluir pelo Montador: some da biblioteca e fica guardado, para dar para trazer de volta. */
+export const EXCLUIDO = "Excluído no Montador";
+export const guardarExcluido = (id: string, por: string) => mudarDesign([id], { situacao: "devolvido", liberado: false, motivo: `${EXCLUIDO} por ${por}`, revisado_por: por, revisado_em: new Date().toISOString() });

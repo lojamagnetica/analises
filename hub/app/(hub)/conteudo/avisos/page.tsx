@@ -10,6 +10,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Titulo } from "@/components/Titulo";
 import { Icone } from "@/components/Icone";
+import { MarcaDagua, SEM_MARCA } from "@/components/MarcaDagua";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { buscarKit } from "@/lib/kit";
@@ -69,7 +70,7 @@ function SubirFoto({ rotulo, foto, exemplo, mudar }: { rotulo: string; foto: Fot
 }
 
 /** Editor do modelo de data (mesmo desenho do Montador): a loja troca os textos e a foto e baixa a arte. */
-function EditorData({ m, id, fontes, fechar }: { m: ModeloData; id: Identidade; fontes: boolean; fechar: () => void }) {
+function EditorData({ m, id: idDaLoja, fontes, fechar }: { m: ModeloData; id: Identidade; fontes: boolean; fechar: () => void }) {
   const cv = useRef<HTMLCanvasElement>(null);
   const s = textosDaData(m)[0];
   const [kic, setKic] = useState(s?.kic ?? "");
@@ -79,6 +80,8 @@ function EditorData({ m, id, fontes, fechar }: { m: ModeloData; id: Identidade; 
   const [f2, setF2] = useState<Foto>(fotoVazia(10));
   const [ex, setEx] = useState<[boolean, boolean]>([false, false]);
   const [msg, setMsg] = useState("");
+  const [marca, setMarca] = useState(SEM_MARCA);
+  const id = { ...idDaLoja, marca_dagua: marca };
   // Elementos mexidos pela loja (mover, tamanho, camada, fora): só nesta arte, o modelo não muda.
   const [edicao, setEdicao] = useState<Edicao>({});
   const els = useRef<ElementoCanvas[]>([]);
@@ -107,6 +110,7 @@ function EditorData({ m, id, fontes, fechar }: { m: ModeloData; id: Identidade; 
         {(info?.kic !== undefined || s.kic) && <label className="campo">Linha de cima<input value={kic} onChange={(e) => setKic(e.target.value)} /></label>}
         <label className="campo">{info?.tit ?? "Texto"}<textarea rows={3} value={tit} onChange={(e) => setTit(e.target.value)} /></label>
         {(info?.pre !== undefined || s.pre) && <label className="campo">{info?.pre ?? "Texto de apoio"}<textarea rows={2} value={pre} onChange={(e) => setPre(e.target.value)} /></label>}
+        <div style={{ margin: "6px 0 10px" }}><MarcaDagua valor={marca} mudar={setMarca} temLogo={!!(id.logo_img || id.logo_svg_path)} /></div>
         <p className="ajuda" style={{ margin: "4px 0 10px" }}>Use | para quebrar a linha e *palavra* para o destaque.</p>
         {fotos > 0 && <SubirFoto rotulo={fotos === 2 ? "Foto 1" : "Foto"} foto={f1} exemplo={ex[0]} mudar={(f, e) => { setF1(f); setEx((x) => [e, x[1]]); }} />}
         {fotos === 2 && <SubirFoto rotulo="Foto 2" foto={f2} exemplo={ex[1]} mudar={(f, e) => { setF2(f); setEx((x) => [x[0], e]); }} />}

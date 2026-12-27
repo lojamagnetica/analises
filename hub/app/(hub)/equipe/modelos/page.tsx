@@ -11,7 +11,7 @@ import { AjustesDoModelo } from "@/components/AjustesDoModelo";
 import { PreviaModelo, MARCA_EXEMPLO } from "@/components/PreviaModelo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
-import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
+import { comoModelo, listarDesigns, voltarARascunho, type Design } from "@/lib/modelos-design";
 import { CarrosselRevisao } from "@/components/CarrosselRevisao";
 import { listarCarrosseis, type Carrossel } from "@/lib/carrosseis";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -129,7 +129,7 @@ function Cartao({ d, mudou }: { d: Design; mudou: () => void }) {
           {!devolver && <button type="button" className="btn s peq" onClick={() => setDevolver(true)}>Devolver</button>}
         </div>
       )}
-      {d.situacao === "devolvido" && <div className="linha mt" style={{ gap: 8 }}><BotaoReconverter d={d} fazer={fazer} /></div>}
+      {d.situacao === "devolvido" && <div className="linha mt" style={{ gap: 8 }}><BotaoReconverter d={d} fazer={fazer} /><button type="button" className="btn s peq" onClick={() => fazer(() => voltarARascunho([d.id]))}>Voltar para revisar</button></div>}
       {devolver && (
         <div className="mt">
           <label className="rotulo">O que não ficou fiel? (fica no modelo)</label>

@@ -1,6 +1,6 @@
 // Teste de tela: fusões da área da empresa (Envio 4, 23/12/2026).
 // Combinados recebe os rascunhos (com o Liberar); cada grupo do menu vira abas no topo; lembretes moram no Meu dia,
-// agrupados, e saem de Conversas da equipe; Montador (gestão) e a gaveta Programas e ferramentas.
+// agrupados, e saem de Conversas da equipe; Montador de conteúdo e a gaveta Programas e ferramentas.
 // Rode com o site servido: node testes/fusoes-equipe.mjs [porta]
 import { createRequire } from "node:module";
 import { aceitarNaTela, simular } from "./simulado.mjs";
@@ -52,10 +52,10 @@ await page.goto(`${BASE}/equipe/conversas/`);
 await page.waitForTimeout(2500);
 ok(!/Turma nova: chamar Ana/.test(await page.locator("main").innerText()), "Conversas da equipe: os lembretes saíram (ficam no Meu dia)");
 
-// Menu: Montador (gestão) e a gaveta Programas e ferramentas.
+// Menu: Montador de conteúdo e a gaveta Programas e ferramentas.
 for (const b of await page.locator("aside button").all()) if ((await b.getAttribute("aria-expanded")) === "false") await b.click().catch(() => {});
 const menu = (await page.locator("aside a").allInnerTexts()).map((x) => x.trim());
-ok(menu.includes("Fila (subir e revisar)") && menu.includes("Biblioteca"), "Montador (gestão): Fila e Biblioteca");
+ok(["Montador", "Fila (subir e revisar)", "Coleções e categorias"].every((x) => menu.includes(x)), "Montador de conteúdo: Montador, Fila e Coleções");
 ok(["Selos de atualização", "Programa Brasil", "Ações do Mês"].every((x) => menu.includes(x)), "Programas e ferramentas: nada sumiu do sistema");
 
 await browser.close();

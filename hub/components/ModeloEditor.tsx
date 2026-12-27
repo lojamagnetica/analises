@@ -7,10 +7,14 @@
 import { avisar, confirmar } from "@/components/Confirmar";
 import { MinhasPecas, useTratarFoto } from "@/components/FotoDaPeca";
 import { soltarPeca } from "@/lib/foto-peca";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { camadasDoCard, chaveFora, elementosDe, lerOrdem, type Camada } from "@/lib/modelos";
+import { MarcaDagua } from "@/components/MarcaDagua";
 import { useMarcaParaPecas } from "@/lib/marca-pecas";
-import { LIVRE0, chaveLivre, gravarLivre, lerLivre, type Livre, POSICOES_LOGO, SEM, aplicar, coresDoHtml, lerCores, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lugaresDePeca, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
+import { LIVRE0, chaveLivre, gravarLivre, lerLivre, type Livre, POSICOES_LOGO, SEM, VAZIA, MARCA, FORCA_DA_MARCA, temFundoDaMarca, fotosDoHtml, aplicar, coresDoHtml, coresTrocadas, trocarCores, chaveAjuste, logosDoCard, gerarImagem, htmlDoModelo, lugaresDePeca, lerAjuste, lerFoto, montarNoFrame, nomeArquivo, posicaoDoModelo, valoresPadrao, type Modelo, type Valores } from "@/lib/modelos";
+
+/** Fundo da arte pelos papéis da paleta: cada loja vê a cor dela. */
+const FUNDOS = [{ id: "fundo", nome: "Fundo", cor: "fundo" }, { id: "apoio", nome: "Apoio", cor: "apoio" }, { id: "destaque", nome: "Destaque", cor: "destaque" }, { id: "texto", nome: "Cor do texto", cor: "texto" }];
 
 type Props = {
   modelo: Modelo;
@@ -26,9 +30,11 @@ type Props = {
   baixarTambem?: boolean;
   /** Sem os botões de baixar: quem baixa é o carrossel que está em volta. */
   semBaixar?: boolean;
+  /** A equipe ajustando o modelo: pode deixar vazio um lugar que tem foto de exemplo. */
+  equipe?: boolean;
 };
 
-export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar, baixarTambem, semBaixar }: Props) {
+export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar, baixarTambem, semBaixar, equipe }: Props) {
   const [v, setV] = useState<Valores>({ ...valoresPadrao(modelo), ...(inicial ?? {}), ...(rascunho ?? {}) });
   const tratar = useTratarFoto();
   const primeira = useRef(true);
@@ -53,10 +59,14 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
   useEffect(() => {
     if (!html || !frame.current) return;
     montado.current = false;
-    montarNoFrame(frame.current, trocarCores(html, lerCores(v)), modelo, v).then((d) => { montado.current = true; setTemLogo(logosDoCard(d).length > 0); arrastar(d); depois(d); });
+    montarNoFrame(frame.current, trocarCores(html, coresTrocadas(html, v)), modelo, v).then((d) => { montado.current = true; setTemLogo(logosDoCard(d).length > 0); arrastar(d); depois(d); });
   }, [html, v.__cores]); // eslint-disable-line react-hooks/exhaustive-deps
   const cores = html ? coresDoHtml(html) : [];
-  const trocadas = lerCores(v);
+  const trocadas = coresTrocadas(html, v);
+  // Fotos de exemplo salvas no modelo: valem enquanto o lugar não tem outra foto.
+  const doModelo = useMemo(() => fotosDoHtml(html), [html]);
+  const comFoto = (k: string) => { const x = v[k] ?? ""; return x === SEM || x === VAZIA ? false : !!(x || doModelo[k]); };
+  const doKit = (papel: string) => html.match(new RegExp(`--${papel}:(#[0-9a-fA-F]{3,8})`))?.[1] ?? "transparent";
   const mudarCor = (orig: string, nova: string) => mudar("__cores", JSON.stringify({ ...trocadas, [orig]: nova }));
   // Atualiza a prévia a cada letra, sem recarregar o modelo.
   useEffect(() => {
@@ -163,6 +173,7 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
     mudar("__ordem", ordem.join(","));
   };
   const tirar = (id: string, fora: boolean) => {
+    if (id === MARCA) { mudar("__marca", ""); setSel(null); return; }
     setV((x) => { const y = { ...x }; if (fora) y[chaveFora(id)] = "1"; else delete y[chaveFora(id)]; return y; });
     if (fora) setSel(null); else setSel(id);
   };
@@ -273,6 +284,18 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
     );
   };
 
+  const qualLogo = marca && marca.logos.length > 1 ? <>
+              <b style={{ fontSize: 13.5, marginTop: 6 }}>Qual logo</b>
+              <div className="chips" role="group" aria-label="Qual logo vai nesta peça">
+                {marca.logos.map((l) => (
+                  <button key={l.id} type="button" className={`chip${(v.__logo_id || "principal") === l.id ? " escolhido" : ""}`} aria-pressed={(v.__logo_id || "principal") === l.id}
+                    onClick={() => mudar("__logo_id", l.id === "principal" ? "" : l.id)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                    <img src={l.src} alt="" style={{ height: 18, maxWidth: 40, objectFit: "contain" }} />{l.nome}
+                  </button>
+                ))}
+              </div>
+            </> : null;
+
   return (
     <div className="grade" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 18, alignItems: "start" }}>
       <div style={{ display: "grid", gap: 12 }}>
@@ -287,19 +310,19 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
                     <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", textDecoration: "underline", font: "inherit" }} onClick={() => mudar(c.chave, "")}>usar de novo</button>
                   </div>
                 ) : <>
-                <label className="card" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 12, borderStyle: v[c.chave] ? "solid" : "dashed" }}>
+                <label className="card" style={{ display: "block", cursor: "pointer", textAlign: "center", padding: 12, borderStyle: comFoto(c.chave) ? "solid" : "dashed" }}>
                   <input type="file" accept="image/*" hidden onChange={async (e) => { const f = e.target.files?.[0]; e.target.value = ""; const pronta = f && (await tratar(f, c.rotulo)); if (pronta) porFoto(c.chave, pronta); }} />
-                  {v[c.chave] ? "✓ Foto escolhida · toque para trocar" : "Toque para escolher a foto"}
+                  {!comFoto(c.chave) ? "Toque para escolher a foto" : v[c.chave] ? "✓ Foto escolhida · toque para trocar" : "Foto de exemplo · toque para pôr a sua"}
                 </label>
                 <MinhasPecas rotulo={c.rotulo} aoEscolher={(f) => porFoto(c.chave, f)} />
-                {!v[c.chave] && <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline", justifySelf: "start" }} onClick={() => mudar(c.chave, SEM)}>Não usar esta foto (sai do card)</button>}
+                {(!v[c.chave] || v[c.chave] === VAZIA) && <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline", justifySelf: "start" }} onClick={() => mudar(c.chave, SEM)}>Não usar esta foto (sai do card)</button>}
                 </>}
-                {v[c.chave] && v[c.chave] !== SEM && (
+                {comFoto(c.chave) && (
                   <div style={{ display: "grid", gap: 2, fontSize: 13, padding: "2px 4px" }}>
                     <span className="linha entre"><span>Zoom</span>
                       <span className="linha" style={{ gap: 12 }}>
                         <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline" }} onClick={() => setV((x) => { const y = { ...x }; delete y[chaveAjuste(c.chave)]; return y; })}>Voltar ao original</button>
-                        <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline", color: "var(--red, #b42318)" }} onClick={async () => { if ((await confirmar("Tirar esta foto do card?"))) setV((x) => { const y = { ...x, [c.chave]: "" }; delete y[chaveAjuste(c.chave)]; return y; }); }}>Tirar a foto</button>
+                        <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline", color: "var(--red, #b42318)" }} onClick={async () => { if ((await confirmar("Tirar esta foto do card?"))) setV((x) => { const y = { ...x, [c.chave]: equipe && !x[c.chave] ? VAZIA : "" }; delete y[chaveAjuste(c.chave)]; return y; }); }} hidden={!v[c.chave] && !equipe}>Tirar a foto</button>
                       </span>
                     </span>
                     <input type="range" min={1} max={3} step={0.02} value={ajuste(c.chave).z} onChange={(e) => ajustar(c.chave, "z", Number(e.target.value))} />
@@ -327,19 +350,25 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
             </div>
             <small className="mudo">Se a logo atrapalhar a foto, mude de canto ou tire.</small>
             {/* Qual logo ou símbolo vai nesta peça (regra de 20/12): vem do kit da marca (editor único). */}
-            {marca && marca.logos.length > 1 && (v.__logo ?? "") !== "sem" && <>
-              <b style={{ fontSize: 13.5, marginTop: 6 }}>Qual logo</b>
-              <div className="chips" role="group" aria-label="Qual logo vai nesta peça">
-                {marca.logos.map((l) => (
-                  <button key={l.id} type="button" className={`chip${(v.__logo_id || "principal") === l.id ? " escolhido" : ""}`} aria-pressed={(v.__logo_id || "principal") === l.id}
-                    onClick={() => mudar("__logo_id", l.id === "principal" ? "" : l.id)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
-                    <img src={l.src} alt="" style={{ height: 18, maxWidth: 40, objectFit: "contain" }} />{l.nome}
-                  </button>
-                ))}
-              </div>
-            </>}
+            {(v.__logo ?? "") !== "sem" && qualLogo}
           </div>
         )}
+        {temFundoDaMarca(html) && (
+          <div style={{ display: "grid", gap: 4 }} data-cor-do-fundo>
+            <b style={{ fontSize: "var(--fs-texto-p)" }}>Cor do fundo</b>
+            <div className="chips" role="group" aria-label="Cor do fundo">
+              {[{ id: "", nome: "Da paleta da loja", cor: "" }, ...FUNDOS, ...(marca?.paleta ?? []).filter((p) => !p.papel).map((p) => ({ id: p.hex, nome: p.nome || p.hex, cor: p.hex })), { id: "neutro", nome: "Neutro", cor: "#EFE9E0" }].map((o) => (
+                <button key={o.id} type="button" className={`chip${(v.__fundo ?? "") === o.id ? " escolhido" : ""}`} aria-pressed={(v.__fundo ?? "") === o.id} onClick={() => mudar("__fundo", o.id)} style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>
+                  {o.cor && <span style={{ width: 14, height: 14, borderRadius: 7, border: "1px solid var(--line)", background: o.cor.startsWith("#") ? o.cor : doKit(o.cor) }} />}{o.nome}
+                </button>
+              ))}
+            </div>
+            <small className="mudo">Fundo neutro abre sozinho na cor da paleta da loja. Escolha outra cor da marca se preferir.</small>
+          </div>
+        )}
+        <MarcaDagua valor={{ lugar: v.__marca ?? "", forca: Number(v.__marca_forca) || FORCA_DA_MARCA, cor: v.__marca_cor ?? "" }} temLogo={!!marca?.logos.length || html.includes('id="logo-loja"')}
+          mudar={(n) => setV((x) => ({ ...x, __marca: n.lugar, __marca_forca: String(n.forca), __marca_cor: n.cor }))} />
+        {!!v.__marca && (!temLogo || v.__logo === "sem") && qualLogo && <div>{qualLogo}</div>}
         {cores.length > 0 && (
           <div style={{ display: "grid", gap: 4 }}>
             <span className="linha entre"><b style={{ fontSize: 13.5 }}>Cores</b>

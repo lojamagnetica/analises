@@ -17,7 +17,9 @@ export const CARROSSEL_DE_LOOKS = "Carrossel de looks";
 const MAXIMO = 20; // limite do Instagram
 type Slide = { id: number; modelo: Modelo; v: Valores };
 
-export function CarrosselDeLooks({ inicial, opcoes, preparar, portalId, loja, post, aoFechar }: {
+export function CarrosselDeLooks({ inicial, opcoes, preparar, portalId, loja, post, aoFechar, semData }: {
+  /** Montador da equipe: sem loja, só baixar. */
+  semData?: boolean;
   inicial: Design; opcoes: Design[]; preparar: (d: Design) => Promise<Modelo>; portalId: string; loja: string;
   /** Aberto de um post do Conteúdo da semana: o carrossel entra nele. */
   post: { id: string; data: string; hora: string | null; objetivo: Objetivo } | null; aoFechar: () => void;
@@ -115,7 +117,7 @@ export function CarrosselDeLooks({ inicial, opcoes, preparar, portalId, loja, po
       )}
       <ModeloEditor key={s.id} modelo={s.modelo} rascunho={s.v} aoMudar={(v) => setSlides((l) => l.map((x) => (x.id === s.id ? { ...x, v } : x)))} semBaixar />
       {msg && <div className="aviso mt" role="status">{msg}</div>}
-      <div className="card mt agenda-peca" style={{ padding: 12 }}>
+      {!semData && <div className="card mt agenda-peca" style={{ padding: 12 }}>
         <b>Quando vai postar?</b>
         <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "2px 0 8px" }}>Com a data, os slides entram juntos no Conteúdo da semana como <b>Programado</b>. Sem data, baixe as imagens na ordem.</p>
         <div className="linha" style={{ gap: 8, flexWrap: "wrap", alignItems: "end" }}>
@@ -129,7 +131,7 @@ export function CarrosselDeLooks({ inicial, opcoes, preparar, portalId, loja, po
             <Link className="btn p peq" href={`/conteudo/post?id=${feito.id}`}>Pronto para postar</Link>
           </div>
         )}
-      </div>
+      </div>}
       <div className="linha mt" style={{ gap: 8, flexWrap: "wrap" }}>
         <button type="button" className="btn s" disabled={baixando} onClick={baixar}>{baixando ? "Gerando…" : slides.length > 1 ? `Baixar os ${slides.length} slides` : "Baixar o slide"}</button>
         {atual > 0 && <button type="button" className="btn s" disabled={baixando} onClick={() => mover(-1)}>Mover para antes</button>}

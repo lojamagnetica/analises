@@ -87,12 +87,14 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
       ],
     });
     g.push({
-      id: "montador-gestao", rotulo: "Montador (gestão)", icone: "pencil",
+      id: "montador-gestao", rotulo: "Montador de conteúdo", icone: "pencil",
       itens: [
         // Fila: subir (print ou link do Canva), revisar, não reproduzíveis, devolvidos e carrosséis.
-        // Biblioteca: o que já está aprovado (coleções, nicho, liberar e recolher).
+        // Coleções e categorias: nicho, categoria e liberação por coleção.
+        // Montador: a mesma tela das lojas, com a barra de ajustar, aprovar e excluir.
+        { href: "/equipe/montador", rotulo: "Montador", icone: "pencil" },
         { href: "/equipe/modelos", rotulo: "Fila (subir e revisar)", icone: "check" },
-        { href: "/equipe/designs", rotulo: "Biblioteca", icone: "pencil" },
+        { href: "/equipe/designs", rotulo: "Coleções e categorias", icone: "folder" },
       ],
     });
     g.push({

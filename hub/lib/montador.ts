@@ -17,6 +17,8 @@ export type Identidade = {
   logo_svg_path?: string;
   /** Logo em imagem (PNG, de preferência com fundo transparente): a que a loja sobe no Kit da marca. Vale quando não há logo_svg_path. */
   logo_img?: string;
+  /** Marca d'água escolhida para a peça aberta (só na tela, não fica no kit). */
+  marca_dagua?: { lugar: string; forca: number; cor: string };
   /** O arquivo do kit (loja_marca_arquivos) que é a logo principal; sem ele, a principal veio só como imagem. */
   logo_arquivo?: string;
   logo_viewbox?: [number, number, number, number];
@@ -274,7 +276,27 @@ export function desenhar(cv: HTMLCanvasElement, formato: Formato, d: Dados, id: 
   pintar(g.x, g.grupo, formato, d, id, w, h);
   const els = g.terminar();
   compor(real, els, ed ?? d.edicao, w, h);
+  marcaDagua(real, id, w, h);
   return els;
+}
+
+/** A logo da loja bem clara por cima da peça pronta, no lugar escolhido. */
+function marcaDagua(x: CanvasRenderingContext2D, id: Identidade, w: number, h: number) {
+  const m = id.marca_dagua;
+  if (!m?.lugar) return;
+  const vb = id.logo_viewbox ?? [0, 0, 1000, 600];
+  const img = id.logo_svg_path ? null : imagemDoCanto(id.logo_img);
+  if (!img && !id.logo_svg_path) return;
+  const lw = img ? img.width : vb[2], lh = img ? img.height : vb[3], centro = m.lugar === "centro";
+  const s = Math.min((w * (centro ? 0.5 : 0.22)) / lw, (h * (centro ? 0.3 : 0.1)) / lh), W = lw * s, H = lh * s;
+  const X = centro ? (w - W) / 2 : m.lugar.endsWith("esq") ? 64 : w - W - 64, Y = centro ? (h - H) / 2 : m.lugar.startsWith("sup") ? 64 : h - H - 64;
+  // Numa folha à parte, para pintar a logo de branco ou preto sem tocar na peça.
+  const f = document.createElement("canvas"); f.width = Math.max(1, Math.round(W)); f.height = Math.max(1, Math.round(H));
+  const c = f.getContext("2d")!;
+  if (img) c.drawImage(img, 0, 0, f.width, f.height);
+  else { c.scale(s, s); c.translate(-vb[0], -vb[1]); c.fillStyle = id.cores?.destaque ?? "#000"; c.fill(new Path2D(id.logo_svg_path)); c.setTransform(1, 0, 0, 1, 0, 0); }
+  if (m.cor) { c.globalCompositeOperation = "source-in"; c.fillStyle = m.cor === "branca" ? "#fff" : "#000"; c.fillRect(0, 0, f.width, f.height); }
+  x.save(); x.globalAlpha = m.forca; x.drawImage(f, X, Y); x.restore();
 }
 
 type Grupo = ReturnType<typeof gravar>["grupo"];

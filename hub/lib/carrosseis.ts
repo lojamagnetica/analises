@@ -5,7 +5,8 @@
 // (fonte "design") ou nas datas comemorativas (fonte "data"). Nasce em "revisar"; a loja só vê o aprovado.
 // Peça de carrossel aprovado sai da "Imagem única" da loja. Tabela modelos_carrossel (migração 0343).
 import { supabaseBrowser } from "@/lib/supabase/client";
-import type { Design } from "@/lib/modelos-design";
+import { comoModelo, separarAjustes, type Design } from "@/lib/modelos-design";
+import { esquecerHtml, valoresPadrao, type Valores } from "@/lib/modelos";
 
 export type SituacaoCarrossel = "revisar" | "aprovado" | "devolvido" | "desfeito";
 export type Carrossel = {
@@ -54,6 +55,17 @@ export async function mudarTextoDaTela(c: Carrossel, pecaId: string, valores: Re
   const textos = { ...(c.textos ?? {}) };
   if (Object.keys(limpos).length) textos[pecaId] = limpos; else delete textos[pecaId];
   return mudar(c.id, { textos });
+}
+
+/** Equipe, na tela da loja: salva a tela só dentro deste carrossel (textos, posições, cores e fotos). A peça não muda. */
+export async function salvarTelaNoCarrossel(c: Carrossel, d: Design, v: Valores, html: string) {
+  const m = comoModelo(d);
+  const { ajustes, fotos } = await separarAjustes(m, valoresPadrao(m), v, html);
+  const { data, error } = await sb().from("modelos_carrossel").select("fotos").eq("id", c.id).single();
+  if (error) throw new Error(error.message);
+  const novo = await mudar(c.id, { textos: { ...(c.textos ?? {}), [d.id]: ajustes }, fotos: { ...(data.fotos ?? {}), [d.id]: fotos } } as Partial<Carrossel>);
+  esquecerHtml(c.id);
+  return novo;
 }
 
 /** Equipe: aprova (a loja passa a ver), devolve com o motivo ou desfaz (volta tudo a imagem única). Nada se apaga. */

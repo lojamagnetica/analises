@@ -11,13 +11,13 @@ for f in glob.glob(H+'supabase/modelos-looks/*.html'):
 SIL="url(\"data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 500'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='.13' stroke-width='3' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M200 92v-14a17 17 0 1 0-17-17'/%3E%3Cpath d='M200 92L108 140h184Z'/%3E%3Cpath d='M150 142q50 44 100 0l18 30q-20 46-14 84l46 164q-100 26-200 0l46-164q6-38-14-84Z'/%3E%3C/g%3E%3C/svg%3E\")"
 PESSOA="url(\"data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 760'%3E%3Cpath fill='%23CDBFB2' stroke='%23B7A696' stroke-width='3' d='M150 20q42 0 42 52t-28 66l4 18q70 14 82 60l26 190-30 6-34-150-8 90 22 400H46l22-400-8-90-34 150-30-6 26-190q12-46 82-60l4-18q-28-14-28-66t42-52Z'/%3E%3C/svg%3E\")"
 CSS="""*{box-sizing:border-box;margin:0;padding:0}body{width:%(w)dpx;height:%(h)dpx;overflow:hidden}
-.card{position:relative;width:%(w)dpx;height:%(h)dpx;overflow:hidden;background:var(--fundo);color:var(--texto);font-family:var(--fonte-apoio,Arial);font-weight:400}
+.card{position:relative;width:%(w)dpx;height:%(h)dpx;overflow:hidden;background:var(--fundo-arte,var(--fundo));color:var(--texto);font-family:var(--fonte-apoio,Arial);font-weight:400}
 .card>*{position:absolute}i{font-family:MontCG,Georgia,serif;font-style:italic;font-weight:500;font-size:1.14em;line-height:0}
 .foto{background-color:var(--apoio);background-image:@SIL@;background-size:cover;background-position:center;background-repeat:no-repeat}
 .vn{inset:0;background:rgba(20,13,9,.32);pointer-events:none}.vb{left:0;right:0;bottom:0;background:linear-gradient(to top,rgba(20,13,9,.55),rgba(20,13,9,0));pointer-events:none}
 .br{color:#fffdfa;text-shadow:0 0 26px rgba(20,13,9,.5),0 1px 4px rgba(20,13,9,.4)}.c{text-align:center}.r{text-align:right}.dq{color:var(--destaque)}
 .m{font-family:Mao,cursive;line-height:1.5}.t{line-height:1.22}.p{line-height:1.5}.f{font-weight:600}
-.li{height:2px;background:currentColor;opacity:.75}.bf{background:var(--fundo)}.ba{background:var(--apoio)}
+.li{height:2px;background:currentColor;opacity:.75}.bf{background:var(--fundo-arte,var(--fundo))}.ba{background:var(--apoio)}
 .peca{background-repeat:no-repeat;background-size:contain;background-position:center}[data-logo]{object-fit:contain}.fl{display:flex;flex-direction:column}
 """.replace('@SIL@',SIL.replace('%','%%'))
 GIF='data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
@@ -117,6 +117,9 @@ for i,(ch,rot,sil,pos,z,ex) in enumerate([('peca1','Peça 1','blusa','168 806 23
 # ───────── KIT DE POSTS (segunda referência da Camilla no Canva): cartões sobre textura, moldura, mural e mood.
 # Os fundos são desenhados por fundos.py (nenhuma foto de terceiros) e a loja pode trocar pela foto dela.
 TX=lambda n:'background-image:url(data:image/jpeg;base64,'+b(TEX+n+'.jpg')+')'
+# As claras são só o relevo, em cinza: a cor vem da paleta da loja (--tinta) ou da que ela escolher (--fundo-arte).
+ESCURAS=('linhoesc','palmeira')
+TINTA=';background-color:var(--fundo-arte,var(--tinta,#EFE9E0));background-blend-mode:multiply'
 def base(op,n,nome,obj,tex): return a(op,f'{op}{n}','Feed · '+nome,'f',obj).fundo(tex)
 def ico(p,vb='0 0 48 48',cor='%232A1D16'): return f"background:url(&quot;data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='{vb}' fill='none' stroke='{cor}' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E{p}%3C/svg%3E&quot;) center/contain no-repeat"
 LUPA="%3Ccircle cx='20' cy='20' r='12'/%3E%3Cpath d='M29 29l12 12'/%3E"
@@ -148,7 +151,7 @@ m.foto('f1','Foto do cenário','144 440 276 616','rec/cena.jpg').e('','422 260 4
 m=base('B',17,'Mood do verão','desejo','linho').foto('f1','Foto do cenário','232 0 300 510','rec/mar.jpg').foto('f2','Foto do look','572 240 242 392','33').t('tit','Palavra','mood de verão','m','222 520 340 -|font-size:44px').e('','212 684 324 416|background:#fffdfa|box-shadow:0 8px 26px rgba(20,13,9,.14)').foto('f3','Foto do detalhe','230 702 288 318','rec/chapeu.jpg').foto('f4','Foto de outro look','558 800 302 556','26')
 for x,y in((676,222),(692,782)): m.e('',f'{x} {y} 38 38|border-radius:50%|background:radial-gradient(circle at 35% 30%,#fff,#A9A39B)')
 m.t('arroba','O @ da sua loja','@nomedaloja','p','212 1130 330 -|font-size:27px')
-m=a('B','B18','Feed · Peças da coleção','f','desejo').e('','0 0 1080 1440|background:#fffdfa')
+m=a('B','B18','Feed · Peças da coleção','f','desejo').e('bf','0 0 1080 1440')
 for i,(ch,rot,sil,pos,ex) in enumerate([('peca1','Peça 1','blusa','130 180 420 720','maio1'),('item1','Óculos','oculos','560 330 260 110','oculos3'),('item2','Bolsa','bolsa','700 120 280 240','bolsa3'),('peca2','Peça 2','saia','570 560 430 830','saia1'),('item3','Calçado','calcado','90 1090 410 230','sand1')]): m.peca(ch,rot,sil,pos,3,'rec/'+ex+'.png')
 def busca(m,x,y,w,ch,rot,v,fs=27): m.e('',f'{x} {y} {w} 78|background:#EFEBE5|border-radius:40px|z-index:8|box-shadow:0 6px 20px rgba(20,13,9,.1)').t(ch,rot,v,'p c',f'{x+20} {y+20} {w-90} -|font-size:{fs}px|color:#2A1D16|'+UP).e('',f'{x+w-66} {y+21} 36 36|z-index:9|'+ico(LUPA))
 busca(m,620,470,350,'b1','Busca 1','verão 27',25);busca(m,110,960,560,'b2','Busca 2','Summer Collection',25);m.arroba('')
@@ -160,7 +163,7 @@ pergunta('B',20,'Pergunta','praia, piscina\nou cidade?')
 m=base('B',21,'Leveza','desejo','linho').t('tit','Letra de mão','leveza','m','178 180 700 -|font-size:72px').foto('f1','Foto do detalhe','162 390 356 666','rec/mao.jpg').foto('f2','Foto do look','546 390 356 666','33').t('sub','Linha de baixo','é o que a gente quer vestir em janeiro','p c','140 1100 800 -|font-size:32px').arroba('')
 m=base('B',22,'Foto na areia','desejo','areia').e('','258 420 534 640|background:#fffdfa|box-shadow:0 24px 60px rgba(20,13,9,.4)').foto('foto','Foto do look','288 450 474 484','rec/mar.jpg').t('l1','Legenda, à esquerda','da areia\npro almoço','p','290 952 236 -|font-size:27px|line-height:1.3|color:#2A1D16').t('l2','Legenda, à direita','Summer\nCollection | 27','p r','526 952 236 -|font-size:27px|line-height:1.3|color:#2A1D16').arroba()
 m=base('B',23,'Arco','desejo','linhoesc').foto('foto','Foto do look','304 270 472 730|border-radius:236px 236px 0 0','26').t('tit','Letra de mão','um look, o dia inteiro','m br c','90 1050 900 -|font-size:52px');rodape(m)
-m=a('B','B24','Feed · Mural da coleção','f','desejo').e('ba','0 0 1080 1440')
+m=a('B','B24','Feed · Mural da coleção','f','desejo').e('','0 0 1080 1440|background:var(--fundo-arte,var(--apoio))')
 for i,(x,y,w,h,ex) in enumerate([(-40,-60,360,330,'pref1'),(352,-120,360,560,'mar'),(744,-60,380,330,'cena'),(-40,300,360,560,'pref2'),(352,470,360,560,'33'),(744,300,380,560,'pref3'),(-40,890,360,560,'chapeu'),(352,1060,360,440,'mao'),(744,890,380,560,'26')]): m.foto(f'f{i+1}',f'Foto {i+1}',f'{x} {y} {w} {h}|rotate:-4deg|border:14px solid #fffdfa|box-shadow:0 6px 18px rgba(20,13,9,.12)',ex if ex.isdigit() else f'rec/{ex}.jpg')
 m=base('B',25,'Recado na água','vender','agua').e('','242 556 596 340|border-radius:44px|'+CX).e('','474 486 132 132|border-radius:50%|background:var(--fundo)|border:3px solid #CDBFB2').logo('488 522 104 60').t('tit','O recado','me conta pra onde você vai\nque eu monto os seus looks\ne te mando no WhatsApp','p c','272 648 536 -|font-size:34px').t('arroba','O @ da sua loja','@nomedaloja','f c','272 826 536 -|font-size:26px')
 m=base('B',26,'Instantânea na palmeira','prova','palmeira').e('','326 376 428 676|background:#F4F1EB|box-shadow:0 24px 60px rgba(20,13,9,.4)').foto('foto','Foto do look ou da cliente (com autorização)','354 432 372 496','33').t('leg','Legenda','verão 27','m c','346 942 388 -|font-size:36px|color:#2A1D16').arroba()
@@ -185,12 +188,16 @@ def hs(cod,nome,obj,tit,extra):
     if extra: m.e('vb','- - - 560').t('sub','Linha de baixo',extra,'p br c','90 1500 900 -|font-size:34px').arroba()
 hs('H5','Story · Campanha no ar','vender','Summer Sale\nsemana 1','me chama que eu separo o seu')
 hs('H6','Reels · Capa','desejo','3 looks\ndo verão',None)
+def fundo_marca(m):
+    # Fundo que a loja pode trocar pela paleta: as artes sem foto na tela toda e sem textura escura.
+    cheia=any('data-campo="foto"' in x and f'width:1080px;height:{m.h}px' in x for x in m.b) or 'class="vn"' in ''.join(m.b[:2]) and not m.tex
+    return '' if cheia or m.tex in ESCURAS else ' data-fundo-marca="#EFE9E0"'
 def html(m):
     col='Janeiro · '+{'A':'Summer Sale','B':'Summer Collection','C':'Summer Collection','H':'Moda masculina'}[m.op]
     d=dict(nome=m.nome,segmento='Masculino' if m.op=='H' else 'Todos os nichos',colecao=col,grupo=col,ordem=int(m.cod[1:])+(100 if m.op=='C' else 0),largura=m.w,altura=m.h,campos=m.c)
     body=''.join(m.b);sil=''.join(f'.{n}{{background-image:{PESSOA if n=="pessoa" else SILS[n]}}}' for n in sorted(m.sil))
-    if m.tex: sil+='.fd{'+TX(m.tex)+'}'
-    return d,f'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>{m.nome}</title><style>{MAO if re.search('"m[ "]',body) else ""}{CSS%dict(w=m.w,h=m.h)}{sil}</style><script type="application/json" id="modelo">{json.dumps(d,ensure_ascii=False)}</script></head><body><div class="card">{body}</div></body></html>'
+    if m.tex: sil+='.fd{'+TX(m.tex)+('' if m.tex in ESCURAS else TINTA)+'}'
+    return d,f'<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>{m.nome}</title><style>{MAO if re.search('"m[ "]',body) else ""}{CSS%dict(w=m.w,h=m.h)}{sil}</style><script type="application/json" id="modelo">{json.dumps(d,ensure_ascii=False)}</script></head><body><div class="card"{fundo_marca(m)}>{body}</div></body></html>'
 if __name__=='__main__':
     out=[]
     for f in glob.glob('modelos/*.html'): os.remove(f)

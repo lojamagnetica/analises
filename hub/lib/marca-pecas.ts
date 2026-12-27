@@ -2,7 +2,7 @@
 
 // A marca da loja para as peças (editor único, 22/12/2026): a paleta do kit (a única cor) e as logos e símbolos,
 // para o editor de peças mostrar só as cores da paleta e deixar escolher qual logo vai em cada peça.
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { useHub } from "@/lib/hub";
 import { buscarKit, logoEmPng } from "@/lib/kit";
 import { arquivoDaLogo, buscarKitMarca, ehImagem } from "@/lib/marca-kit";
@@ -12,10 +12,14 @@ import { registrarLogos } from "@/lib/modelos";
 export type LogoDaMarca = { id: string; nome: string; src: string; principal: boolean };
 export type MarcaParaPecas = { paleta: CorDaPaleta[]; logos: LogoDaMarca[] };
 
+/** No Montador da equipe: a loja cuja marca está na tela ("" = a marca de exemplo). */
+export const PortalDaPeca = createContext<string | null>(null);
+
 /** null: fora de um portal (equipe montando modelos); undefined: a marca da loja ainda carregando. */
 export function useMarcaParaPecas(): MarcaParaPecas | null | undefined {
   const { portal } = useHub();
-  const id = portal?.id ?? null;
+  const daTela = useContext(PortalDaPeca);
+  const id = (daTela ?? portal?.id) || null;
   const [m, setM] = useState<MarcaParaPecas | null | undefined>(id ? undefined : null);
   useEffect(() => {
     if (!id) { setM(null); return; }

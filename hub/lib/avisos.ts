@@ -7,6 +7,7 @@ import { datasMoveis } from "@/lib/calendario-varejo";
 import { lojaFechada, type EscalaMes } from "@/lib/escala";
 import type { Identidade } from "@/lib/montador";
 import type { Valores, Campo } from "@/lib/modelos";
+import { luz } from "@/lib/marca-paleta";
 
 export const CATEGORIAS = [
   { id: "horarios", nome: "Horários", icone: "cal", ajuda: "Horário de funcionamento, horário especial, feriado e domingo." },
@@ -124,14 +125,16 @@ const fonteFace = (familia: string, arquivo: string, peso: string, estilo = "nor
  *  letra de apoio e a logo (img com data-logo). Sem kit, fica com a paleta neutra do Hub e o nome da loja escrito. */
 export function vestirHtml(html: string, kit: Identidade | null): string {
   const c = { ...CORES_HUB, ...(kit?.cores ?? {}) };
+  // Fundo neutro (linho, areia, sombra) na cor da loja: a cor de apoio da paleta; se o texto não for ler bem nela, a de fundo.
+  const tinta = luz(c.apoio) - luz(c.texto) >= 0.4 ? c.apoio : c.fundo;
   const apoio = FONTES_APOIO[kit?.letra_apoio ?? "montserrat"] ?? "MontMS";
   const estilo = `<style data-kit>${[
     fonteFace("MontCGR", "cormorant-300.woff2", "300"), fonteFace("MontCG", "cormorant-500-italico.woff2", "500", "italic"),
     fonteFace("MontMS", "montserrat-400.woff2", "400"), fonteFace("MontMS", "montserrat-600.woff2", "600"),
     fonteFace("MontPR", "prompt-400.woff2", "400"), fonteFace("MontPR", "prompt-600.woff2", "600"),
     fonteFace("MontPP", "poppins-400.woff2", "400"), fonteFace("MontPP", "poppins-600.woff2", "600"),
-  ].join("")}:root{--fundo:${c.fundo};--apoio:${c.apoio};--destaque:${c.destaque};--texto:${c.texto};--fonte-apoio:'${apoio}',Arial,sans-serif}</style>`;
-  let h = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, `${estilo}</head>`) : estilo + html;
+  ].join("")}:root{--fundo:${c.fundo};--apoio:${c.apoio};--destaque:${c.destaque};--texto:${c.texto};--tinta:${tinta};--fonte-apoio:'${apoio}',Arial,sans-serif}</style>${kit?.logo_img ? `<script type="text/plain" id="logo-loja">${kit.logo_img}</script>` : ""}`;
+  let h = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => `${estilo}</head>`) : estilo + html;
   const logo = kit?.logo_img;
   if (logo) {
     h = h.replace(/<img([^>]*?)\sdata-logo([^>]*)>/gi, (_t, a: string, b: string) => `<img${(a + b).replace(/\ssrc=(["'])[^"']*\1/i, "")} data-logo src="${logo}">`);

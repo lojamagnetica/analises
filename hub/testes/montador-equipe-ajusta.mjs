@@ -49,7 +49,9 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   await page.goto(`${BASE}/conteudo/montador/`);
   await page.locator("[data-indice-montador]").waitFor({ timeout: 30000 });
   await page.waitForTimeout(800);
-  ok(await page.locator("[data-secao=campanhas]").count() === 0, "tudo em rascunho: a loja não vê a pasta da campanha");
+  await page.locator("[data-secao=campanhas]").click();
+  await page.getByRole("button", { name: "Abrir Janeiro" }).click();
+  ok(await page.locator("[data-campanhas=janeiro] [data-mes-vazio]").count() === 1 && await page.locator("[data-campanhas=janeiro] .capa-modelo").count() === 0, "tudo em rascunho: a loja abre o mês e não vê a campanha");
   await page.close();
 }
 {
@@ -61,7 +63,7 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   // Menu da equipe: a mesma tela da loja, com a marca de exemplo ou a de uma loja.
   await page.goto(`${BASE}/equipe/montador/`);
   await page.locator("[data-indice-montador]").waitFor({ timeout: 40000 });
-  ok(/Montador de conteúdo/.test(await page.locator("h1").first().innerText()) && await page.getByRole("tab", { name: /Imagem única/ }).count() === 1 && await page.getByRole("tab", { name: /Datas comemorativas/ }).count() === 1, "o Montador da equipe é a mesma tela da loja");
+  ok(/Montador de conteúdo/.test(await page.locator("h1").first().innerText()) && await page.getByRole("tab", { name: /Imagem única/ }).count() === 1 && await page.getByRole("tab", { name: /Campanhas por mês/ }).count() === 1, "o Montador da equipe é a mesma tela da loja");
   await page.locator(".cabecalho-marca select").selectOption(P);
   await page.waitForTimeout(800);
   await page.locator("[data-secao=campanhas]").click({ timeout: 30000 });

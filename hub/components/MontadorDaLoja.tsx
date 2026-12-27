@@ -24,7 +24,7 @@ import { vestirHtml } from "@/lib/avisos";
 import { buscarKit } from "@/lib/kit";
 import { segmentosDaLoja } from "@/lib/capa";
 import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, pastasDaLoja, pastasDe, PASTAS, recebeCampanhaDeModa, TODOS } from "@/lib/biblioteca";
-import { campanhaDaColecao, mesDoModelo, ordenarMeses, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
+import { campanhaDaColecao, mesDaData, mesDoModelo, MESES_DO_ANO, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
 import { apagarModelo, guardarHtml, htmlDoModelo, lerFoto, listarModelos, subirModelo, type Modelo, type Valores } from "@/lib/modelos";
 import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
 import { Titulo } from "@/components/Titulo";
@@ -33,7 +33,7 @@ import { Carregando, useDados, useLojaFoco, usePortal, type Portal } from "@/lib
 import { agendarPeca, postDoMontador } from "@/lib/montador-post";
 import { MODELOS_DO_POST, diaCurto, modeloServeAoPost, postDoModelo } from "@/lib/montador-post-calculo";
 import { OBJETIVOS as OBJETIVOS_POST, type Objetivo as ObjetivoPost } from "@/lib/instagram";
-import { dia } from "@/lib/formato";
+import { dia, hoje } from "@/lib/formato";
 import {
   baixarCanvas, buscarDatas, buscarModelos, buscarModelosDosMeses, coresDaMarca, fotoDeExemplo, ordenarDatas, type ModeloData, papelNoPonto, PAPEIS, type Cores, type Papel, buscarMontador, listarNichos, carregarFontes, compartilharCanvas, desenhar, lerImagem,
   type Dados, type Montador, type Formato, type Foto, type Identidade, type ModeloMes, type SlideModelo,
@@ -281,7 +281,7 @@ function Montar({ id: idDaLoja, portalId, equipe, modelos, datas, abrir, semList
     id: d.id, mes: "", segmento: d.data_comemorativa, ordem: d.ordem, nome: `${d.data_comemorativa} · ${d.nome}`, descricao: d.descricao,
     referencia_url: d.referencia_url, referencia_perfil: d.referencia_perfil, referencia_data: null, curtidas: d.curtidas, comentarios: d.comentarios, slides: d.slides, liberado: d.liberado,
   });
-  // Aberto pelo índice da biblioteca (Modelos do mês ou Datas comemorativas): abre o carrossel inteiro aqui.
+  // Aberto pelo índice da biblioteca (carrossel do mês ou data comemorativa): abre o carrossel inteiro aqui.
   useEffect(() => { if (abrir) { if (abrir.tipo === "mes") usarModelo(abrir.m as ModeloMes); else usarData(abrir.m as ModeloData); } }, [abrir?.vez]); // eslint-disable-line react-hooks/exhaustive-deps
   // Carrossel montado pela loja: a partir de qualquer formato, "Próximo slide" acrescenta uma página
   // (mesmo formato, textos copiados, fotos em branco). As fichas do look seguem numeradas 1, 2, 3…
@@ -576,13 +576,13 @@ function QuandoVisivel({ children, altura }: { children: React.ReactNode; altura
 type PostAberto = NonNullable<Awaited<ReturnType<typeof postDoMontador>>>;
 
 // Índice do Montador (plano aprovado pela Camilla em 23/12/2026), no formato Canva: atalhos por segmento (os da loja;
-// a equipe vê todos), Datas comemorativas e Avisos. Dentro do segmento: Modelos do mês (o conjunto do mês), Coleções
+// a equipe vê todos), Campanhas por mês e Avisos. Dentro do segmento: Coleções
 // (capa da coleção + os carrosséis dentro, cada um uma unidade com as telas em ordem) e Imagem única (frases e anúncios).
 // Peça de carrossel aprovado sai da Imagem única. A loja não vê a referência ao post original.
-const DATAS = "datas";
-const nomeMesIso = (iso: string) => { const [a, m] = iso.split("-").map(Number); return m ? `${["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"][m - 1]} de ${a}` : iso; };
-/** Subpastas de Campanhas do mês que não vêm do nome da coleção. */
-const NATAL = "Natal e Ano Novo", LOTE = "Carrosséis do mês";
+// Tudo o que é de um mês mora em Campanhas por mês (pedido da Camilla, 27/12/2026): os 12 meses sempre abertos e, em cada
+// um, as campanhas, as datas comemorativas e os carrosséis daquele mês. Nada disso tem outro atalho.
+/** A subpasta do mês com o conjunto de carrosséis de cada segmento. */
+const LOTE = "Carrosséis do mês";
 const nomeDoMes = (m: string) => m[0].toUpperCase() + m.slice(1);
 type AbrirNoMontar = (tipo: "mes" | "data", m: ModeloMes | ModeloData) => void;
 function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loja, post, modelosMes, datas, abrirNoMontar }: {
@@ -593,11 +593,11 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   const [carrosseis, setCarrosseis] = useState<Carrossel[]>([]);
   const [aba, setAba] = useState(pastasLoja[0] ?? "feminino");
   // O índice só lista os atalhos: nada abre sozinho. Abre só a seção escolhida (aberto de um post: a Imagem única).
-  const [secao, setSecao] = useState<null | "mes" | "colecoes" | "looks" | "unica" | typeof DATAS | "campanhas" | `campanha:${string}`>(post ? "unica" : null);
+  const [secao, setSecao] = useState<null | "colecoes" | "looks" | "unica" | "outras-datas" | "campanhas" | `campanha:${string}`>(post ? "unica" : null);
   const [colecao, setColecao] = useState<string | null>(null);
   const [dataAberta, setDataAberta] = useState<string | null>(null);
   const [campanha, setCampanha] = useState<string | null>(null);
-  // Os lotes de todos os meses (o atalho "Modelos do mês" mostra só o mais recente do segmento).
+  // Os lotes de carrosséis de todos os meses.
   const [dosMeses, setDosMeses] = useState<ModeloMes[]>([]);
   const [unidadeId, setUnidadeId] = useState<string | null>(null);
   const unidade = carrosseis.find((c) => c.id === unidadeId) ?? null;
@@ -662,9 +662,8 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   const outras = equipe ? PASTAS.filter((p) => !pastasLoja.includes(p.id) && (daBiblioteca.some((d) => !campanhaDaColecao(d.colecao) && pastasDe(d).includes(p.id)) || modelosMes.some((m) => pastaDe(m.segmento) === p.id))).map((p) => p.id) : [];
   const atalhos = [...pastasLoja, ...outras];
   const naPasta = (d: Design) => daPasta([d], aba).length > 0 && !deData(d);
-  const mesDaPasta = modelosMes.filter((m) => pastaDe(m.segmento) === aba);
   const carDaPasta = carDesign.filter((c) => { const k = capaDe(c); return !!k && naPasta(k); });
-  // Campanhas do mês: uma pasta só, com um mês em cada subpasta ("Janeiro") e, dentro, uma por campanha. A de um segmento só
+  // Campanhas por mês: uma pasta só, com os 12 meses em subpastas ("Janeiro") e, dentro, uma por campanha. A de um segmento só
   // (moda masculina) aparece para quem tem esse segmento, por último; loja só de utilidades e livraria não recebe as de moda.
   const servem = daBiblioteca.filter((d) => campanhaDaColecao(d.colecao) && (equipe || (pastasDe(d)[0] === TODOS && recebeCampanhaDeModa(pastasLoja)) || pastasDe(d).some((p) => atalhos.includes(p))));
   const mesAberto = secao?.startsWith("campanha:") ? secao.slice(9) : null;
@@ -682,7 +681,7 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   const colecoes = [...new Set(carDaPasta.map((c) => c.colecao))];
   const unicas = daBiblioteca.filter((d) => naPasta(d) && !ehLook(d) && !usados.has(d.id));
   const filtrada = unicas.filter((d) => (doPost && post ? modeloServeAoPost(post.objetivo, d.objetivo) : !objetivo || d.objetivo === objetivo));
-  // Datas comemorativas: uma pasta por data, na ordem do ano (a de Natal junta Natal e Ano Novo).
+  // Datas comemorativas: uma pasta por data (a de Natal junta Natal e Ano Novo), dentro do mês dela.
   const pastaDaData = new Map<string, { designs: Design[]; car: Carrossel[]; modelos: ModeloData[] }>();
   const pd = (n: string) => { if (!pastaDaData.has(n)) pastaDaData.set(n, { designs: [], car: [], modelos: [] }); return pastaDaData.get(n)!; };
   for (const d of lista) { const n = dataDaColecao(d); if (n) pd(n).designs.push(d); }
@@ -707,14 +706,15 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   };
   const objetivoDaPeca = (agenda.objetivo || postDoModelo(aberto?.objetivo)) as ObjetivoPost;
   const limpar = () => { setColecao(null); setDataAberta(null); setCampanha(null); setUnidade(null); setAberto(null); };
-  // O mês junta as campanhas dele, o Natal (dezembro) e o conjunto de carrosséis do mês, por segmento.
+  // O mês junta as campanhas dele, as datas comemorativas que caem nele e o conjunto de carrosséis do mês, por segmento.
   const lotesDoMes = (mes: string) => dosMeses.filter((m) => mesDoModelo(m) === mes && (equipe || atalhos.includes(pastaDe(m.segmento))));
-  const natal = (mes: string) => (mes === "dezembro" && pastaDaData.has(NATAL) ? NATAL : null);
+  const datasDoMes = (mes: string) => nomesDatas.filter((n) => mesDaData(n) === mes);
+  // Data que não é de um mês só (ex.: "Estamos contratando") não some: ganha o atalho "Outras datas", só quando existe.
+  const outrasDatas = nomesDatas.filter((n) => !mesDaData(n));
   const totalDaData = (n: string) => { const x = pastaDaData.get(n)!; return x.car.length + x.modelos.filter((m) => !x.car.some((c) => c.fonte === "data" && c.pecas.includes(m.id) && c.situacao === "aprovado")).length + x.designs.filter((d) => !usados.has(d.id)).length; };
-  const mesesCampanha = ordenarMeses([...new Set([...servem.map((d) => campanhaDaColecao(d.colecao)!.mes), ...dosMeses.map(mesDoModelo).filter((m): m is string => !!m && lotesDoMes(m).length > 0), ...(natal("dezembro") ? ["dezembro"] : [])])]);
-  const pastasDoMes = (mes: string) => new Set(servem.filter((d) => campanhaDaColecao(d.colecao)!.mes === mes).map((d) => campanhaDaColecao(d.colecao)!.pasta)).size + (natal(mes) ? 1 : 0) + (lotesDoMes(mes).length ? 1 : 0);
+  const pastasDoMes = (mes: string) => new Set(servem.filter((d) => campanhaDaColecao(d.colecao)!.mes === mes).map((d) => campanhaDaColecao(d.colecao)!.pasta)).size + datasDoMes(mes).length + (lotesDoMes(mes).length ? 1 : 0);
   const emCampanhas = secao === "campanhas" || !!mesAberto;
-  const irPara = (n: string) => { setAba(n); if (secao === DATAS || emCampanhas) setSecao(null); limpar(); };
+  const irPara = (n: string) => { setAba(n); if (secao === "outras-datas" || emCampanhas) setSecao(null); limpar(); };
   const abrirSecao = (x: typeof secao) => { setSecao(secao === x ? null : x); limpar(); };
   const rascunho = (c: Carrossel) => c.situacao !== "aprovado" ? <span className="selo espera">Para revisar · só a equipe vê</span> : null;
   const CapaCarrossel = ({ c }: { c: Carrossel }) => {
@@ -728,7 +728,18 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
       </button>
     );
   };
-  // O que tem dentro da pasta de uma data: a mesma em Datas comemorativas e no mês dela em Campanhas do mês.
+  // A pasta de uma data (capa) e o que tem dentro dela.
+  const CapaData = ({ n, abrirData }: { n: string; abrirData: () => void }) => {
+    const x = pastaDaData.get(n)!, c = x.car.find((y) => y.fonte === "design"), k = c ? capaDe(c) : x.designs[0], total = totalDaData(n);
+    return (
+      <button type="button" className="capa-modelo" onClick={abrirData} aria-label={`Abrir a pasta ${n}`}>
+        {k ? <QuandoVisivel altura={Math.round((180 * k.altura) / k.largura)}><PreviaModelo modelo={comoModelo(k, c?.id)} marca={kit} largura={180} valores={c?.textos?.[k.id]} /></QuandoVisivel>
+          : x.modelos[0] ? <span style={{ display: "block", width: 180 }}><PreviaData m={{ ...x.modelos[0], slides: (x.modelos[0].slides ?? []).slice(0, 1) }} id={idMontador} fontes={fontes} tick={0} /></span>
+          : <span className="quadrado-vazio" style={{ width: 180, height: 225 }}><Icone nome="folder" /></span>}
+        <span className="capa-nome">{n}</span><span className="capa-obj">{total} {total === 1 ? "modelo" : "modelos"}</span>
+      </button>
+    );
+  };
   const dentroDaData = (nome: string) => {
     const x = pastaDaData.get(nome) ?? { designs: [], car: [], modelos: [] };
     const naData = new Set(x.car.filter((c) => c.fonte === "data" && c.situacao === "aprovado").flatMap((c) => c.pecas));
@@ -773,15 +784,14 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   return (
     <section className="card mb biblioteca" data-indice-montador>
       <div><h2 style={{ margin: 0 }}>Biblioteca de modelos</h2>
-        <p className="mudo" style={{ margin: "4px 0 0" }}>Escolha o segmento ou a data. Cada carrossel abre inteiro, com as telas em ordem e a sua marca.</p></div>
+        <p className="mudo" style={{ margin: "4px 0 0" }}>Escolha o segmento ou o mês. Cada carrossel abre inteiro, com as telas em ordem e a sua marca.</p></div>
       <div className="pastas mt" role="tablist" aria-label="Atalhos do Montador">
-        {atalhos.map((p) => <button key={p} type="button" role="tab" aria-selected={aba === p && secao !== DATAS && !emCampanhas} className={`pasta${aba === p && secao !== DATAS && !emCampanhas ? " ativa" : ""}`} onClick={() => irPara(p)}><Icone nome="folder" /> {nomePasta(p)}</button>)}
-        {mesesCampanha.length > 0 && <button type="button" role="tab" aria-selected={emCampanhas} className={`pasta${emCampanhas ? " ativa" : ""}`} onClick={() => abrirSecao("campanhas")} data-secao="campanhas"><Icone nome="folder" /> Campanhas do mês</button>}
-        {mesDaPasta.length > 0 && <button type="button" role="tab" aria-selected={secao === "mes"} className={`pasta${secao === "mes" ? " ativa" : ""}`} onClick={() => abrirSecao("mes")} data-secao="mes"><Icone nome="folder" /> Modelos do mês · {nomeMesIso(mesDaPasta[0].mes).split(" ")[0]}</button>}
+        <button type="button" role="tab" aria-selected={emCampanhas} className={`pasta${emCampanhas ? " ativa" : ""}`} onClick={() => abrirSecao("campanhas")} data-secao="campanhas"><Icone nome="folder" /> Campanhas por mês</button>
+        {atalhos.map((p) => <button key={p} type="button" role="tab" aria-selected={aba === p && secao !== "outras-datas" && !emCampanhas} className={`pasta${aba === p && secao !== "outras-datas" && !emCampanhas ? " ativa" : ""}`} onClick={() => irPara(p)}><Icone nome="folder" /> {nomePasta(p)}</button>)}
         {colecoes.length > 0 && <button type="button" role="tab" aria-selected={secao === "colecoes"} className={`pasta${secao === "colecoes" ? " ativa" : ""}`} onClick={() => abrirSecao("colecoes")} data-secao="colecoes"><Icone nome="folder" /> Coleções</button>}
         {looks.length > 0 && <button type="button" role="tab" aria-selected={secao === "looks"} className={`pasta${secao === "looks" ? " ativa" : ""}`} onClick={() => abrirSecao("looks")} data-secao="looks"><Icone nome="folder" /> Looks com várias peças</button>}
         <button type="button" role="tab" aria-selected={secao === "unica"} className={`pasta${secao === "unica" ? " ativa" : ""}`} onClick={() => abrirSecao("unica")} data-secao="unica"><Icone nome="folder" /> Imagem única</button>
-        <button type="button" role="tab" aria-selected={secao === DATAS} className={`pasta${secao === DATAS ? " ativa" : ""}`} onClick={() => abrirSecao(DATAS)}><Icone nome="folder" /> Datas comemorativas</button>
+        {outrasDatas.length > 0 && <button type="button" role="tab" aria-selected={secao === "outras-datas"} className={`pasta${secao === "outras-datas" ? " ativa" : ""}`} onClick={() => abrirSecao("outras-datas")} data-secao="outras-datas"><Icone nome="folder" /> Outras datas</button>}
         <Link className="pasta" href="/conteudo/avisos"><Icone nome="folder" /> Avisos da loja</Link>
       </div>
       {erro && <div className="aviso mt">{erro}</div>}
@@ -790,12 +800,13 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
         <p className="mudo mt" data-indice-fechado>Escolha um atalho acima: abre só a seção escolhida.</p>
       ) : secao === "campanhas" ? (
         <div className="mt" data-meses>
-          <CartoesDosMeses meses={mesesCampanha.map((m) => ({ mes: m, nome: nomeDoMes(m), pastas: pastasDoMes(m) }))} abrir={(m) => abrirSecao(`campanha:${m}`)} />
+          <CartoesDosMeses atual={MESES_DO_ANO[Number(hoje().slice(5, 7)) - 1]} meses={MESES_DO_ANO.map((m) => ({ mes: m, nome: nomeDoMes(m), pastas: pastasDoMes(m) }))} abrir={(m) => abrirSecao(`campanha:${m}`)} />
         </div>
       ) : mesAberto ? (
         <div className="mt" data-campanhas={mesAberto}>
           {!campanha ? (<>
             <div className="linha entre mb" style={{ gap: 8 }}><b>{nomeDoMes(mesAberto)}</b><button type="button" className="btn s peq" onClick={() => abrirSecao("campanhas")}>← Todos os meses</button></div>
+            {pastasDoMes(mesAberto) === 0 && <p className="mudo" data-mes-vazio>Os modelos de {mesAberto} entram aqui assim que ficarem prontos.</p>}
             <div className="capas">
               {pastasCampanha.map((n) => { const x = naCampanha(n); const k = x.car[0] ? capaDe(x.car[0]) : x.artes[0]; const total = x.car.length + x.artes.length; return (
                 <button key={n} type="button" className="capa-modelo" onClick={() => setCampanha(n)} aria-label={`Abrir a pasta ${n}`}>
@@ -803,12 +814,7 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
                   <span className="capa-nome">{n}</span><span className="capa-obj">{total} {total === 1 ? "modelo" : "modelos"}</span>
                 </button>
               ); })}
-              {natal(mesAberto) && (() => { const x = pastaDaData.get(NATAL)!; const c = x.car.find((y) => y.fonte === "design"); const k = c ? capaDe(c) : x.designs[0]; const total = totalDaData(NATAL); return (
-                <button type="button" className="capa-modelo" onClick={() => setCampanha(NATAL)} aria-label={`Abrir a pasta ${NATAL}`}>
-                  {k && <QuandoVisivel altura={Math.round((180 * k.altura) / k.largura)}><PreviaModelo modelo={comoModelo(k, c?.id)} marca={kit} largura={180} valores={c?.textos?.[k.id]} /></QuandoVisivel>}
-                  <span className="capa-nome">{NATAL}</span><span className="capa-obj">{total} {total === 1 ? "modelo" : "modelos"}</span>
-                </button>
-              ); })()}
+              {datasDoMes(mesAberto).map((n) => <CapaData key={n} n={n} abrirData={() => setCampanha(n)} />)}
               {lotesDoMes(mesAberto).length > 0 && (
                 <button type="button" className="capa-modelo" onClick={() => setCampanha(LOTE)} aria-label={`Abrir a pasta ${LOTE}`}>
                   <span className="quadrado-vazio" style={{ width: 180, height: 225 }}><Icone nome="folder" /></span>
@@ -816,9 +822,9 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
                 </button>
               )}
             </div>
-          </>) : campanha === NATAL || campanha === LOTE ? (<>
+          </>) : campanha === LOTE || datasDoMes(mesAberto).includes(campanha) ? (<>
             <div className="linha entre" style={{ gap: 8 }}><b>{campanha}</b><button type="button" className="btn s peq" onClick={limpar}>← {nomeDoMes(mesAberto)}</button></div>
-            {campanha === NATAL ? dentroDaData(NATAL) : [...new Set(lotesDoMes(mesAberto).map((m) => m.segmento))].map((seg) => (
+            {campanha !== LOTE ? dentroDaData(campanha) : [...new Set(lotesDoMes(mesAberto).map((m) => m.segmento))].map((seg) => (
               <div key={seg}><div className="secao">{seg[0].toUpperCase() + seg.slice(1)}</div>
                 <div className="capas">{lotesDoMes(mesAberto).filter((m) => m.segmento === seg).map((m) => <CartaoDoMes key={m.id} m={m} />)}</div></div>
             ))}
@@ -847,19 +853,10 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
             );
           })()}
         </div>
-      ) : secao === DATAS ? (
+      ) : secao === "outras-datas" ? (
         <div className="mt" data-datas>
           {!dataAberta ? (
-            !nomesDatas.length ? <p className="mudo">Ainda não há modelos de datas comemorativas.</p> : (
-              <div className="capas">
-                {nomesDatas.map((n) => { const total = totalDaData(n); return (
-                  <button key={n} type="button" className="capa-modelo" onClick={() => setDataAberta(n)} aria-label={`Abrir a pasta ${n}`}>
-                    <span className="quadrado-vazio" style={{ width: 120, height: 120 }}><Icone nome="folder" /></span>
-                    <span className="capa-nome">{n}</span><span className="capa-obj">{total} {total === 1 ? "modelo" : "modelos"}</span>
-                  </button>
-                ); })}
-              </div>
-            )
+            <div className="capas">{outrasDatas.map((n) => <CapaData key={n} n={n} abrirData={() => setDataAberta(n)} />)}</div>
           ) : (() => {
             return <>
                 <div className="linha entre" style={{ gap: 8 }}><b>{dataAberta}</b><button type="button" className="btn s peq" onClick={() => setDataAberta(null)}>← Todas as datas</button></div>
@@ -869,15 +866,6 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
         </div>
       ) : (
         <div className="mt" data-segmento={aba}>
-          {secao === "mes" && mesDaPasta.length > 0 && (
-            <div className="card mb" data-modelos-do-mes>
-              <div className="linha entre"><b>Modelos do mês · {nomeMesIso(mesDaPasta[0].mes)}</b>{mesDaPasta.some((m) => !m.liberado) && <span className="selo espera">Rascunho: só a equipe vê</span>}</div>
-              <p className="mudo" style={{ margin: "4px 0 10px" }}>O conjunto do mês: os formatos de carrossel que mais performaram. Cada um abre inteiro no Montar, com a capa e as telas dentro.</p>
-              <div className="capas">
-                {mesDaPasta.map((m) => <CartaoDoMes key={m.id} m={m} />)}
-              </div>
-            </div>
-          )}
           {secao === "colecoes" && colecoes.length > 0 && !colecao && (
             <div className="capas" data-colecoes>
               {colecoes.map((n) => { const cs = carDaPasta.filter((c) => c.colecao === n); const k = capaDe(cs[0]); return (

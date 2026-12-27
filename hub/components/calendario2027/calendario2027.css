@@ -87,3 +87,14 @@
 .c27-heroi h1, .c27-erros h2, .c27-erros h3 { color: var(--escuro-texto) !important; } .c27-barra i, .c27-meses b { background: var(--red); }
 .c27-tarefa { border: 1px solid var(--line); border-left: 4px solid var(--red); } .c27-tarefa small { letter-spacing: .12em; text-transform: uppercase; font-size: var(--fs-legenda); }
 .c27-marcar .op-A b { background: var(--vinho); color: #F7F6F2; } .c27-escolha.op-B .c27-btn, .c27-escolha.op-C .c27-btn { background: var(--vinho); color: #F7F6F2 !important; }
+
+/* Anexos, ação da semana, ligação com o Método, calendário do ano, kit e banco de benefícios */
+.c27 .c27-titulo { margin: 18px 0 0; } .c27-anexos { margin: 18px 0; } .c27-anexo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 10px 14px; margin-top: 8px; } .c27-anexo > div { flex: 1 1 200px; } .c27-anexo b { display: block; font-weight: 600; } .c27-anexo small { color: var(--muted); } .c27-anexo-equipe { display: flex; gap: 14px; }
+.c27-acao { border: 2px solid var(--red); border-radius: 14px; background: var(--soft); padding: 16px 18px; margin: 18px 0; } .c27-acao small { color: var(--red); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; } .c27 .c27-acao p { margin: 6px 0 0; font-size: 19px; color: var(--ink); font-weight: 500; }
+.c27-metodo { border-top: 1px solid var(--line); padding-top: 4px; margin: 18px 0; } .c27 .c27-metodo p { margin: 0 0 4px; color: var(--muted); } .c27-metodo b { color: var(--ink); }
+.c27-pontos li { border-top: 1px solid var(--line); padding: 11px 0; } .c27-pontos b { color: var(--ink); }
+.c27 .c27-doze { display: grid; gap: 8px 34px; } .c27 .c27-doze section { margin: 14px 0 0; } .c27-datas li[class*="tipo-"] { border-left: 5px solid var(--t); padding-left: 12px; } .c27-legenda li[class*="tipo-"] i { background: var(--t); } .c27-doze .c27-datas strong { font-size: 17px; min-width: 104px; }
+.c27 .tipo-0 { --t: #D9481A; } .c27 .tipo-1 { --t: #61002D; } .c27 .tipo-2 { --t: #A8527B; } .c27 .tipo-3 { --t: #9BC95F; } .c27 .tipo-4 { --t: #BFA593; } .c27 .tipo--1 { --t: var(--line); }
+.c27-kit > li { border-top: 1px solid var(--line); padding: 16px 0; } .c27-kit > li > b { font-size: 20px; color: var(--ink); } .c27-kit > li > p { margin: 4px 0; } .c27-kit > li > a { color: var(--red); font-size: 15px; }
+.c27 .c27-objetivo { border-top: 1px solid var(--line); margin-top: 22px; } .c27-banco { display: grid; gap: 10px; } .c27-banco li { background: var(--soft); border-radius: 12px; padding: 13px 15px; } .c27-banco li > b { color: var(--ink); } .c27-banco p { margin: 3px 0; } .c27-banco small { color: var(--muted); }
+@media (min-width: 820px) { .c27 .c27-doze, .c27-banco { grid-template-columns: 1fr 1fr; } }

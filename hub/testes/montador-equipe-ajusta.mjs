@@ -106,10 +106,10 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   ok(t.modelos_carrossel[0].textos.a1?.t1 === "Só no carrossel" && !D("a1").ajustes.t1, "a tela muda só dentro do carrossel");
   // Salvar uma tela não pode derrubar as outras (27/12/2026: as telas 2 a 5 não abriam mais).
   for (const n of ["2", "3"]) {
-    await page.locator("#carrossel-editor").getByRole("tab", { name: n, exact: true }).click();
-    ok(await page.frameLocator("#carrossel-editor iframe").first().locator("[data-campo]").first().waitFor({ timeout: 8000 }).then(() => true, () => false) && !/Não consegui abrir/.test(await page.locator("#carrossel-editor").innerText()), `depois de salvar, a tela ${n} abre`);
+    await page.getByRole("button", { name: `Editar o slide ${n}` }).click();
+    ok(await page.frameLocator(`[data-editor-do-slide="${n}"] iframe`).first().locator("[data-campo]").first().waitFor({ timeout: 8000 }).then(() => true, () => false) && !/Não consegui abrir/.test(await page.locator("#carrossel-editor").innerText()), `depois de salvar, a tela ${n} abre`);
   }
-  await page.locator("#carrossel-editor").getByRole("tab", { name: "1 · Capa" }).click();
+  await page.getByRole("button", { name: "Editar o slide 1" }).click();
   await bc.getByRole("button", { name: "Tela para depois →" }).click(); await page.waitForTimeout(700);
   ok(t.modelos_carrossel[0].pecas.join() === "a2,a1,a3", "a ordem das telas muda");
   await camp.getByRole("button", { name: "Abrir o modelo Feed · Fim" }).click(); await barra.waitFor();

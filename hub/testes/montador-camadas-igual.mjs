@@ -25,7 +25,7 @@ async function fotos(porta) {
   await page.waitForTimeout(1500);
   const out = [];
   for (let n = 1; n <= TIPOS.length; n++) {
-    await page.getByRole("button", { name: `Slide ${n}`, exact: true }).click();
+    await page.getByRole("button", { name: `Abrir o slide ${n} no editor` }).click();
     await page.waitForTimeout(120);
     out.push(await page.locator('canvas[aria-label="Imagem montada"]').evaluate((c) => ({ w: c.width, h: c.height, d: Array.from(c.getContext("2d").getImageData(0, 0, c.width, c.height).data.filter((_, i) => i % 16 === 0)) })));
   }

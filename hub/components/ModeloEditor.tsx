@@ -32,13 +32,17 @@ type Props = {
   semBaixar?: boolean;
   /** A equipe ajustando o modelo: pode deixar vazio um lugar que tem foto de exemplo. */
   equipe?: boolean;
+  /** Muda quando o rascunho foi alterado fora do editor (textos e fotos na tela do carrossel): lê de novo. */
+  sinc?: number;
 };
 
-export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar, baixarTambem, semBaixar, equipe }: Props) {
+export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar no post", aoFechar, rascunho, aoMudar, baixarTambem, semBaixar, equipe, sinc }: Props) {
   const [v, setV] = useState<Valores>({ ...valoresPadrao(modelo), ...(inicial ?? {}), ...(rascunho ?? {}) });
   const tratar = useTratarFoto();
   const primeira = useRef(true);
   useEffect(() => { if (primeira.current) { primeira.current = false; return; } aoMudar?.(v); }, [v]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sincLido = useRef(sinc);
+  useEffect(() => { if (sincLido.current === sinc) return; sincLido.current = sinc; setV({ ...valoresPadrao(modelo), ...(inicial ?? {}), ...(rascunho ?? {}) }); }, [sinc]); // eslint-disable-line react-hooks/exhaustive-deps
   const [html, setHtml] = useState("");
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);

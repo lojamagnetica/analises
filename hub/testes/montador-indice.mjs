@@ -97,7 +97,7 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await indice.getByRole("button", { name: "Abrir o carrossel Carrossel aprovado" }).click();
   const unidade = page.locator("[data-carrossel-unidade]");
   await unidade.waitFor({ timeout: 20000 });
-  const telas = await unidade.getByRole("tab").allInnerTexts();
+  const telas = await unidade.locator("[data-slide] b").allInnerTexts();
   ok(telas.length === 3 && /Capa/.test(telas[0]), `o carrossel abre inteiro, com as telas em ordem (${telas.join(" · ")})`);
   ok(await unidade.getByRole("button", { name: "Baixar o carrossel (3 imagens)" }).count() === 1, "baixar o carrossel inteiro");
   await unidade.locator("input[type=date]").fill(amanha);

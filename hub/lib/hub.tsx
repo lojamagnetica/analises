@@ -199,6 +199,8 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     const { data: sessao } = await sb.auth.getSession();
     const user = sessao.session?.user;
     if (!user) {
+      // O link da aprovação vai pelo WhatsApp: quem estava sem entrar volta para ele depois da senha.
+      try { const i = window.location.pathname.indexOf("/campanha/aprovar"); if (i >= 0) localStorage.setItem("lm_depois_login", window.location.pathname.slice(i) + window.location.search); } catch { /* sem armazenamento */ }
       router.replace("/login");
       return;
     }

@@ -44,6 +44,7 @@ function tabelas() {
       car("k3", "Homenagem teste", "Dia das Mães", ["m1", "m2"], "aprovado", "data"),
       car("k4", "Carrossel da coleção", "Janeiro · Summer Collection", ["j1", "j2"]), car("k5", "Carrossel da Sale", "Janeiro · Summer Sale", ["j1", "j2"])],
     modelos_datas: [data("m1", "Capa lisa", 1), data("m2", "Notas do celular", 2), data("m3", "Oferta com botão", 3)],
+    cal_modulos: [{ id: 12, titulo: "Dezembro", capa: "capas/12-dezembro.png" }, { id: 1, titulo: "Janeiro", capa: null }],
     modelos_mes: [{ id: "mm0", mes: "2026-11", segmento: "Multimarca feminina", ordem: 1, nome: "Lote antigo", descricao: null, referencia_url: null, slides: [slide("Capa")], liberado: true }, { id: "mm1", mes: "2026-12", segmento: "Multimarca feminina", ordem: 1, nome: "Coleção nova em poucas fotos", descricao: null, referencia_url: "https://exemplo/ref", referencia_perfil: "perfil", referencia_data: null, curtidas: null, comentarios: null, slides: [slide("Capa"), slide("Look 1"), slide("Look 2")], liberado: true }],
   } };
 }
@@ -55,6 +56,16 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   const page = await browser.newPage({ viewport: { width: 1300, height: 2600 } });
   page.on("pageerror", (e) => console.log("erro na página:", e.message));
   const banco = await simular(page, { tabelas: t, rpc });
+  // As capas do Calendário vêm do bucket privado, com link que vence (argv[5] = pasta com as capas, só para o print).
+  await page.route("**/storage/v1/object/**calendario**", async (route) => {
+    const cab = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
+    const req = route.request();
+    if (req.method() === "OPTIONS") return route.fulfill({ status: 200, headers: cab });
+    if (req.method() === "POST") return route.fulfill({ status: 200, headers: cab, contentType: "application/json", body: JSON.stringify((JSON.parse(req.postData() ?? "{}").paths ?? []).map((path) => ({ path, error: null, signedURL: `/object/sign/calendario/${path}?token=x` }))) });
+    const arquivo = req.url().match(/capas\/([\w-]+\.png)/)?.[1];
+    if (process.argv[5] && arquivo) return route.fulfill({ status: 200, headers: cab, contentType: "image/png", path: `${process.argv[5]}/${arquivo}` });
+    return route.fulfill({ status: 200, headers: cab, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9"/>' });
+  });
   await page.goto(`${BASE}/conteudo/montador/`);
   const indice = page.locator("[data-indice-montador]");
   await indice.waitFor({ timeout: 20000 });
@@ -98,6 +109,12 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await indice.getByRole("tab", { name: "Campanhas do mês" }).click();
   const meses = await page.locator("[data-meses] .capa-nome").allInnerTexts();
   ok(JSON.stringify(meses) === JSON.stringify(["Dezembro", "Janeiro"]), `uma pasta por mês (${meses.join(", ")})`);
+  // A capa de cada mês é a do Calendário; mês sem capa (ou que falha) mostra a pasta e continua abrindo.
+  await page.locator("[data-meses] img[data-capa-calendario]").first().waitFor({ timeout: 10000 }).catch(() => null);
+  const capaDe = (m) => page.locator(`[data-secao="campanha:${m}"] img[data-capa-calendario]`);
+  ok(/capas\/12-dezembro/.test(await capaDe("dezembro").getAttribute("src").catch(() => "") ?? ""), "Dezembro mostra a capa de dezembro do Calendário");
+  ok(await capaDe("janeiro").count() === 0 && await page.locator('[data-secao="campanha:janeiro"] .quadrado-vazio').count() === 1, "mês sem capa cai na pasta simples");
+  if (process.argv[4]) await page.locator("[data-meses]").screenshot({ path: process.argv[4] });
   await page.getByRole("button", { name: "Abrir Dezembro" }).click();
   const dez = page.locator("[data-campanhas=dezembro]");
   if (process.argv[3]) await page.screenshot({ path: process.argv[3], clip: { x: 200, y: 0, width: 1100, height: 1000 } });

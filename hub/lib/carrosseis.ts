@@ -64,7 +64,7 @@ export async function salvarTelaNoCarrossel(c: Carrossel, d: Design, v: Valores,
   const { data, error } = await sb().from("modelos_carrossel").select("fotos").eq("id", c.id).single();
   if (error) throw new Error(error.message);
   const novo = await mudar(c.id, { textos: { ...(c.textos ?? {}), [d.id]: ajustes }, fotos: { ...(data.fotos ?? {}), [d.id]: fotos } } as Partial<Carrossel>);
-  esquecerHtml(c.id);
+  esquecerHtml(c.id, d.id); // só a tela salva: as outras continuam prontas no editor
   return novo;
 }
 

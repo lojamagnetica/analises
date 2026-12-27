@@ -1340,3 +1340,8 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 .deck-slide .btn.peq { padding: 5px 11px; min-height: 0; font-size: var(--fs-legenda); }
 .deck-slide b { white-space: nowrap; font-size: var(--fs-apoio); }
 .tela-carrossel input[type=time] { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--ink); padding: 10px 14px; border: 1px solid var(--line); }
+.capa-do-mes { position: relative; display: block; width: 100%; }
+.capa-modelo.com-cadeado .capa-do-mes > :first-child { opacity: .45; filter: grayscale(.6); }
+.capa-modelo:disabled { cursor: not-allowed; }
+.cadeado-do-mes { position: absolute; inset: 0; margin: auto; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--ink); box-shadow: var(--sombra); }
+.cadeado-do-mes svg { width: 24px; height: 24px; }

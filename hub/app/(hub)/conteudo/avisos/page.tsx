@@ -16,6 +16,9 @@ import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { buscarKit } from "@/lib/kit";
 import { buscarMural } from "@/lib/mural";
 import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
+import { buscarMesesComCadeado, mesDaData } from "@/lib/carrosseis";
+import { mesFechado } from "@/lib/meses-cadeado";
+import { hoje } from "@/lib/formato";
 import { guardarHtml, htmlDoModelo, montarNoFrame, type Valores } from "@/lib/modelos";
 import { baixarCanvas, buscarDatas, carregarFontes, desenhar, fotoDeExemplo, lerImagem, type Foto, type Identidade, type ModeloData } from "@/lib/montador";
 import { ehPack, PACK } from "@/lib/montador-pack";
@@ -133,12 +136,17 @@ export default function AvisosEDatas() {
 
   const { dados } = useDados(async () => {
     const lojaMural = (portal.lojas ?? []).length > 1 ? portal.lojas[0] : "";
-    const [kit, designs, datas, mural] = await Promise.all([
-      buscarKit(portal.id), listarDesigns(!equipe), buscarDatas(null, equipe), buscarMural(portal.id, lojaMural).catch(() => null),
+    const [kit, designs, todasDatas, mural, cadeados] = await Promise.all([
+      buscarKit(portal.id), listarDesigns(!equipe), buscarDatas(null, equipe), buscarMural(portal.id, lojaMural).catch(() => null), buscarMesesComCadeado(),
     ]);
-    const util = designs.filter((d) => d.categoria);
+    // Data de mês com cadeado no Montador também não aparece aqui para a loja (é a mesma arte).
+    const fechada = (nome: string) => !equipe && mesFechado(cadeados, mesDaData(nome), hoje());
+    const datas = todasDatas.filter((m) => !fechada(m.data_comemorativa));
+    const deCategoria = designs.filter((d) => d.categoria);
+    const util = deCategoria.filter((d) => d.categoria !== "datas" || !fechada(d.nome));
+    const comCadeado = datas.length < todasDatas.length || util.length < deCategoria.length;
     const htmls = Object.fromEntries(await Promise.all(util.map(async (d) => [d.id, await htmlDoModelo(comoModelo(d)).catch(() => "")] as const)));
-    return { kit, util, datas, mural, htmls };
+    return { kit, util, datas, mural, htmls, comCadeado };
   }, [portal.id, equipe]);
 
   const kit = dados?.kit?.identidade && (dados.kit.identidade.cores || dados.kit.identidade.logo_img) ? dados.kit.identidade : null;
@@ -203,6 +211,10 @@ export default function AvisosEDatas() {
         </div>
       )}
 
+      {cat === "datas" && dados.comCadeado && (
+        <div className="aviso mb linha" style={{ gap: 8 }} data-datas-fechadas><Icone nome="lock" /> <span>As datas dos próximos meses abrem aqui quando as campanhas de cada mês ficarem prontas.</span></div>
+      )}
+
       {cat === "datas" && nomesDatas.length > 0 && (
         nomesDatas.map((nome) => (
           <section key={nome} className="mb">
@@ -233,7 +245,7 @@ export default function AvisosEDatas() {
         </section>
       )}
 
-      {!total(cat) && <div className="card mudo">Ainda não tem modelo nesta categoria. A equipe está preparando.</div>}
+      {!total(cat) && !(cat === "datas" && dados.comCadeado) && <div className="card mudo">Ainda não tem modelo nesta categoria. A equipe está preparando.</div>}
     </>
   );
 }

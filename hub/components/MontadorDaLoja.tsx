@@ -25,7 +25,8 @@ import { vestirHtml } from "@/lib/avisos";
 import { buscarKit } from "@/lib/kit";
 import { segmentosDaLoja } from "@/lib/capa";
 import { nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, pastasDaLoja, pastasDe, PASTAS, recebeCampanhaDeModa, TODOS } from "@/lib/biblioteca";
-import { campanhaDaColecao, mesDaData, mesDoModelo, MESES_DO_ANO, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, salvarLegendaDoCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
+import { mesFechado, type MesesComCadeado } from "@/lib/meses-cadeado";
+import { buscarMesesComCadeado, mudarCadeadoDoMes, campanhaDaColecao, mesDaData, mesDoModelo, MESES_DO_ANO, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, salvarLegendaDoCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
 import { apagarModelo, guardarHtml, htmlDoModelo, lerFoto, listarModelos, subirModelo, type Modelo, type Valores } from "@/lib/modelos";
 import { formatoDaPeca, legendaInicial, legendaSugerida } from "@/lib/legenda-modelo";
 import { comoModelo, listarDesigns, salvarLegendaDoModelo, type Design } from "@/lib/modelos-design";
@@ -601,6 +602,10 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   const [campanha, setCampanha] = useState<string | null>(null);
   // Os lotes de carrosséis de todos os meses.
   const [dosMeses, setDosMeses] = useState<ModeloMes[]>([]);
+  // Os meses com cadeado para as lojas; null = ainda carregando (a loja não vê os meses antes disso).
+  const [cadeados, setCadeados] = useState<MesesComCadeado | null>(null);
+  const [mudandoMes, setMudandoMes] = useState(false);
+  useEffect(() => { buscarMesesComCadeado().then(setCadeados).catch((e) => setErro((e as Error).message)); }, []);
   const [unidadeId, setUnidadeId] = useState<string | null>(null);
   const unidade = carrosseis.find((c) => c.id === unidadeId) ?? null;
   const setUnidade = (c: Carrossel | null) => setUnidadeId(c?.id ?? null);
@@ -675,6 +680,14 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
     // Dentro do segmento: as campanhas dele e as que valem para todos.
     .filter((d) => doSegmento(d) || geral(d));
   const mesAberto = secao?.startsWith("campanha:") ? secao.slice(9) : null;
+  const fechado = (mes: string | null) => mesFechado(cadeados ?? {}, mes, hoje());
+  const trocarCadeado = async (mes: string) => {
+    const fechar = !fechado(mes);
+    if (!(await confirmar(fechar ? `Pôr cadeado em ${nomeDoMes(mes)}? As lojas deixam de abrir este mês. Nada é apagado.` : `Abrir ${nomeDoMes(mes)} para as lojas? Elas passam a ver tudo o que já está liberado neste mês.`))) return;
+    setErro(""); setMudandoMes(true);
+    try { setCadeados(await mudarCadeadoDoMes(mes, fechar, hoje())); } catch (e) { setErro((e as Error).message); }
+    setMudandoMes(false);
+  };
   const doMesAberto = servem.filter((d) => campanhaDaColecao(d.colecao)!.mes === mesAberto);
   const todosNichos = (n: string) => doMesAberto.some((d) => campanhaDaColecao(d.colecao)!.pasta === n && pastasDe(d)[0] === TODOS);
   const pastasCampanha = [...new Set(doMesAberto.map((d) => campanhaDaColecao(d.colecao)!.pasta))].sort((a, b) => Number(todosNichos(a)) - Number(todosNichos(b)) || a.localeCompare(b));
@@ -830,12 +843,18 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
         <p className="mudo mt" data-indice-fechado>{aba ? "Escolha uma pasta acima." : "Escolha o segmento acima para ver as pastas dele."}</p>
       ) : secao === "campanhas" ? (
         <div className="mt" data-meses>
-          <CartoesDosMeses atual={MESES_DO_ANO[Number(hoje().slice(5, 7)) - 1]} meses={MESES_DO_ANO.map((m) => ({ mes: m, nome: nomeDoMes(m), pastas: pastasDoMes(m) }))} abrir={(m) => abrirSecao(`campanha:${m}`)} />
+          {!cadeados ? <p className="mudo">Carregando os meses…</p> : <CartoesDosMeses equipe={equipe} atual={MESES_DO_ANO[Number(hoje().slice(5, 7)) - 1]} meses={MESES_DO_ANO.map((m) => ({ mes: m, nome: nomeDoMes(m), pastas: pastasDoMes(m), fechado: fechado(m) }))} abrir={(m) => abrirSecao(`campanha:${m}`)} />}
         </div>
       ) : mesAberto ? (
         <div className="mt" data-campanhas={mesAberto}>
           {!campanha ? (<>
             <div className="linha entre mb" style={{ gap: 8 }}><b>{nomeDoMes(mesAberto)}</b><button type="button" className="btn s peq" onClick={() => abrirSecao("campanhas")}>← Todos os meses</button></div>
+            {equipe && cadeados && (
+              <div className="aviso mb linha entre" style={{ gap: 8 }} data-cadeado-do-mes>
+                <span>{fechado(mesAberto) ? `${nomeDoMes(mesAberto)} está com cadeado para as lojas. Só a equipe entra.` : `${nomeDoMes(mesAberto)} está aberto para as lojas.`}</span>
+                {aprova && <button type="button" className="btn s peq" disabled={mudandoMes} onClick={() => trocarCadeado(mesAberto)}>{fechado(mesAberto) ? "Abrir para as lojas" : "Pôr cadeado"}</button>}
+              </div>
+            )}
             {pastasDoMes(mesAberto) === 0 && <p className="mudo" data-mes-vazio>Os modelos de {mesAberto} entram aqui assim que ficarem prontos.</p>}
             <div className="capas">
               {pastasCampanha.map((n) => { const x = naCampanha(n); const k = x.car[0] ? capaDe(x.car[0]) : x.artes[0]; const total = x.car.length + x.artes.length; return (

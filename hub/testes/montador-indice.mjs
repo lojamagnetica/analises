@@ -36,9 +36,13 @@ function tabelas() {
       design("c3", "Depoimento", "Coleção Teste", "Multimarca feminina", 3), design("c4", "Frase solta", "Coleção Teste", "Multimarca feminina", 4),
       design("c5", "Peça com preço", "Coleção Teste", "Multimarca feminina", 5), design("c6", "Peça nova", "Coleção Teste", "Multimarca feminina", 6),
       design("n1", "Feliz Natal teste", "Fim de ano", "Todos os nichos", 1),
+      design("j1", "Carrossel · 1 Capa", "Janeiro · Summer Collection", "Todos os nichos", 1), design("j2", "Carrossel · 2 Proposta", "Janeiro · Summer Collection", "Todos os nichos", 2),
+      design("j3", "Story · É amanhã", "Janeiro · Summer Collection", "Todos os nichos", 3), design("j4", "Feed · Capa", "Janeiro · Summer Sale", "Todos os nichos", 1),
+      design("j5", "Story · Campanha no ar", "Janeiro · Moda masculina", "Masculino", 1),
     ],
     modelos_carrossel: [{ ...car("k1", "Carrossel aprovado", "Coleção Teste", ["c1", "c2", "c3"]), textos: { c1: { t1: "Texto do carrossel" } } }, car("k2", "Carrossel em revisão", "Coleção Teste", ["c5", "c6"], "revisar"),
-      car("k3", "Homenagem teste", "Dia das Mães", ["m1", "m2"], "aprovado", "data")],
+      car("k3", "Homenagem teste", "Dia das Mães", ["m1", "m2"], "aprovado", "data"),
+      car("k4", "Carrossel da coleção", "Janeiro · Summer Collection", ["j1", "j2"]), car("k5", "Carrossel da Sale", "Janeiro · Summer Sale", ["j1", "j2"])],
     modelos_datas: [data("m1", "Capa lisa", 1), data("m2", "Notas do celular", 2), data("m3", "Oferta com botão", 3)],
     modelos_mes: [{ id: "mm1", mes: "2026-12", segmento: "Multimarca feminina", ordem: 1, nome: "Coleção nova em poucas fotos", descricao: null, referencia_url: "https://exemplo/ref", referencia_perfil: "perfil", referencia_data: null, curtidas: null, comentarios: null, slides: [slide("Capa"), slide("Look 1"), slide("Look 2")], liberado: true }],
   } };
@@ -71,6 +75,7 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   const unicas = await indice.locator("[data-segmento] .capa-nome").allInnerTexts();
   ok(unicas.includes("Frase solta") && !unicas.includes("Look do dia") && !unicas.includes("Capa da coleção"), `Imagem única sem as telas do carrossel aprovado (${unicas.join(", ")})`);
   ok(!/Carrossel em revisão/.test(txt), "carrossel em revisão não aparece para a loja");
+  ok(!/É amanhã|Proposta/.test(txt), "as artes da campanha do mês ficam na pasta dela, não na Imagem única");
   ok(!/Feliz Natal teste/.test(txt), "o modelo de Natal fica na pasta da data, não no segmento");
   // Coleção: capa + carrosséis dentro; o carrossel abre como unidade.
   await page.locator("[data-secao=colecoes]").click();
@@ -89,6 +94,20 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await unidade.getByText(/já está no Conteúdo da semana/).waitFor({ timeout: 30000 }).catch(() => null);
   const post = banco.tabelas.loja_posts[0];
   ok(post && post.formato === "Carrossel" && (post.imagens ?? []).length === 3 && post.status === "Programado", `com data, as 3 telas entram juntas num post Programado (${post ? `${post.formato}, ${(post.imagens ?? []).length} imagens` : "sem post"})`);
+  // Campanhas do mês: a pasta "Campanhas de janeiro" com uma pasta por campanha; dentro, carrosséis e artes por tipo.
+  await indice.getByRole("tab", { name: "Campanhas de janeiro" }).click();
+  const camp = page.locator("[data-campanhas=janeiro]");
+  const pc = await camp.locator(".capa-nome").allInnerTexts();
+  ok(JSON.stringify(pc) === JSON.stringify(["Summer Collection", "Summer Sale"]), `uma pasta por campanha, sem a masculina para loja só feminina (${pc.join(", ")})`);
+  await camp.getByRole("button", { name: "Abrir a pasta Summer Collection" }).click();
+  const ct = await camp.innerText();
+  ok(/Carrosséis/i.test(ct) && /Carrossel da coleção/.test(ct) && /Stories/i.test(ct) && /É amanhã/.test(ct) && !/Proposta/.test(ct) && !/Carrossel da Sale/.test(ct), "dentro: o carrossel inteiro e as artes por tipo, sem as telas soltas");
+  await camp.getByRole("button", { name: "Abrir o carrossel Carrossel da coleção" }).click();
+  await page.locator("[data-carrossel-unidade=k4]").waitFor({ timeout: 20000 });
+  ok(true, "o carrossel da campanha abre inteiro");
+  await camp.getByRole("button", { name: "← Campanhas de janeiro" }).click();
+  await camp.getByRole("button", { name: "Abrir a pasta Summer Sale" }).click();
+  ok(/Carrossel da Sale/.test(await camp.innerText()) && await camp.locator("[data-tipo=Feed]").count() === 1, "a Summer Sale tem o carrossel e o Feed dela");
   // Datas: uma pasta por data; a de Mães com o carrossel e as soltas.
   await indice.getByRole("tab", { name: /Datas comemorativas/ }).click();
   const pastas = await page.locator("[data-datas] .capa-nome").allInnerTexts();
@@ -125,6 +144,20 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   ok(banco.tabelas.modelos_carrossel.find((c) => c.id === "k2").situacao === "aprovado", "Aprovar libera o carrossel para as lojas");
   ok(await page.locator("[data-carrossel=k2]").count() === 0 && await page.locator("[data-carrossel-feito]").count() === 1, "aprovado sai da fila \"Para revisar\" na hora, com o aviso");
   ok(/Para revisar · 0/.test(await page.locator("[data-carrosseis-revisar]").innerText()), "o contador da fila baixa");
+  await page.close();
+}
+
+// Loja com moda masculina: a pasta masculina aparece, por último.
+{
+  const { t } = tabelas();
+  Object.assign(t.portais[0], { segmentos: ["feminino", "masculino"] });
+  const page = await browser.newPage({ viewport: { width: 390, height: 1400 } });
+  await simular(page, { tabelas: t, rpc });
+  await page.goto(`${BASE}/conteudo/montador/`);
+  await page.locator('[data-secao="campanha:janeiro"]').click({ timeout: 20000 });
+  const pc = await page.locator("[data-campanhas] .capa-nome").allInnerTexts();
+  ok(pc.at(-1) === "Moda masculina" && pc.length === 3, `loja com masculino vê a pasta Moda masculina (${pc.join(", ")})`);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no celular, sem sobra lateral");
   await page.close();
 }
 

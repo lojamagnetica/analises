@@ -68,3 +68,15 @@ export function dataDaColecao(d: Pick<Design, "colecao" | "categoria" | "nome">)
   if (d.categoria === "datas") return d.nome;
   return null;
 }
+
+const MESES_CAMPANHA = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+/** Campanhas do mês: a coleção "Janeiro · Summer Sale" vira a pasta "Summer Sale" dentro de "Campanhas de janeiro". */
+export function campanhaDaColecao(colecao: string): { mes: string; pasta: string } | null {
+  const [mes, ...resto] = colecao.split(" · ");
+  return MESES_CAMPANHA.includes(mes) && resto.length ? { mes: mes.toLowerCase(), pasta: resto.join(" · ") } : null;
+}
+/** Dentro da pasta da campanha, as artes separadas pelo tipo (o começo do nome: "Story · É amanhã"). */
+export const TIPOS_DA_CAMPANHA: { inicio: string; nome: string }[] = [
+  { inicio: "Feed", nome: "Feed" }, { inicio: "Story", nome: "Stories" }, { inicio: "Reels", nome: "Capas de Reels" }, { inicio: "Placa", nome: "Para imprimir" },
+];
+export const tipoNaCampanha = (nome: string) => nome.split(" · ")[0];

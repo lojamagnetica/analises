@@ -63,10 +63,12 @@ export function naoConferidos(bruto: string, resumo: unknown): string[] {
 /** Itens citados que não estão no resumo (nome exato, sem acento e sem diferença de maiúscula). */
 export function itensDesconhecidos(itens: string[], resumo: unknown): string[] {
   const nomes = new Set(textosDe(resumo).map(sem));
-  return [...new Set(itens.filter((i) => i.trim() && !nomes.has(sem(i))))];
+  // "Peças de 181 a 365 dias": a faixa de idade é do resumo, só vem com "peças" na frente.
+  const faixa = (i: string) => nomes.has((/^(?:pecas|itens|produtos)(?: com| de)? (.+? dias|mais de 1 ano|sem data)(?: desde a (?:ultima )?entrada)?$/.exec(sem(i))?.[1]) ?? "");
+  return [...new Set(itens.filter((i) => i.trim() && !nomes.has(sem(i)) && !faixa(i)))];
 }
 
 /** Sem histórico de vendas que feche, nenhuma frase pode dar número de "parado" ou "encalhado" (nem "dinheiro parado em..."). Devolve as frases que dão. */
 export function paradoSemBase(texto: string): string[] {
-  return texto.split(/(?<=[.!?])\s+|\n+/).filter((f) => /\b(parad[oa]s?|encalhad[oa]s?)\b/i.test(f) && /\d/.test(f.replace(/[\d.]+ itens com saldo negativo/gi, "")) && !/(^|\s)(não|sem)\s/i.test(f));
+  return texto.split(/(?<=[.!?])\s+|\n+/).filter((f) => /\b(parad[oa]s?|encalhad[oa]s?)\b/i.test(f) && /\d/.test(f.replace(/[\d.]+ itens com saldo negativo|o Hub só tem \d+ dias? de vendas/gi, "")) && !/(^|\s)(não|sem)\s/i.test(f));
 }

@@ -51,14 +51,15 @@ ok(await tamanho() === "1080x1350", "volta para 1080x1350");
 
 await page.getByRole("button", { name: "Abrir o carrossel" }).click();
 await page.waitForTimeout(300);
-ok(await page.locator("#montar canvas").count() === 7, "mostra a miniatura de cada slide");
+ok(await page.locator("#montar [data-slide] canvas").count() === 6, "mostra os 6 slides lado a lado");
 const dosSlides = new Set();
 for (const n of ["1", "2", "3", "4", "5", "6"]) {
-  await page.getByRole("button", { name: `Slide ${n}`, exact: true }).click();
+  await page.getByRole("button", { name: `Abrir o slide ${n} no editor` }).click();
   await page.waitForTimeout(250);
   dosSlides.add(await imagem());
 }
 ok(dosSlides.size === 6, "cada slide do modelo desenha uma imagem diferente");
+await page.getByRole("button", { name: "Fechar o carrossel" }).click();
 await page.getByRole("button", { name: "Look do encontro", exact: true }).click();
 await page.waitForTimeout(250);
 ok(!dosSlides.has(await imagem()), "sair do modelo para um formato muda a imagem");
@@ -88,13 +89,13 @@ await page.waitForTimeout(200);
 await page.getByRole("button", { name: "+ Próximo slide" }).click();
 await page.getByRole("button", { name: "+ Próximo slide" }).click();
 await page.waitForTimeout(300);
-ok(await page.locator("#montar canvas").count() === 4, "próximo slide monta um carrossel de 3 páginas");
+ok(await page.locator("#montar [data-slide]").count() === 3, "próximo slide monta um carrossel de 3 páginas");
 const s3 = await imagem();
-await page.getByRole("button", { name: "Slide 1", exact: true }).click(); await page.waitForTimeout(200);
+await page.getByRole("button", { name: "Abrir o slide 1 no editor" }).click(); await page.waitForTimeout(200);
 ok(await imagem() !== s3, "a ficha 1 e a ficha 3 saem numeradas diferentes");
 await page.getByRole("button", { name: "Tirar este slide" }).click();
 await page.locator(".confirmar-caixa").getByRole("button", { name: "Sim, tirar" }).click(); await page.waitForTimeout(200);
-ok(await page.locator("#montar canvas").count() === 3, "tirar um slide deixa 2 páginas");
+ok(await page.locator("#montar [data-slide]").count() === 2, "tirar um slide deixa 2 páginas");
 await page.screenshot({ path: (process.env.SHOTS ?? "/tmp") + "/montador.png", fullPage: true });
 await browser.close();
 console.log("montador ok");

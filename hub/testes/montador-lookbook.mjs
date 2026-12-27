@@ -34,10 +34,10 @@ const imagem = () => page.locator('canvas[aria-label="Imagem montada"]').evaluat
 
 const vistas = [];
 for (let i = 1; i <= 5; i++) {
-  await page.getByRole("button", { name: `Slide ${i}`, exact: true }).click();
+  await page.getByRole("button", { name: `Abrir o slide ${i} no editor` }).click();
   await page.waitForTimeout(250);
   if (FOTOS) {
-    const inputs = page.locator('#montar input[type="file"]');
+    const inputs = page.locator('#montar [data-editor-do-slide] input[type="file"]');
     if (i === 1) await inputs.nth(0).setInputFiles(`${FOTOS}/capa.jpg`);
     if (i >= 2 && i <= 4) { await inputs.nth(0).setInputFiles(`${FOTOS}/look.jpg`); await inputs.nth(1).setInputFiles(`${FOTOS}/peca.jpg`); }
     await page.waitForTimeout(500);
@@ -47,6 +47,7 @@ for (let i = 1; i <= 5; i++) {
   if (process.env.SHOTS) writeFileSync(`${process.env.SHOTS}/lookbook-${i}.png`, Buffer.from(url.split(",")[1], "base64"));
 }
 ok(new Set(vistas).size === 5, "cada slide do lookbook desenha uma imagem diferente (as fichas trazem números diferentes)");
+await page.getByRole("button", { name: "Fechar o carrossel" }).click();
 await page.getByRole("button", { name: "Ficha do look", exact: true }).click();
 await page.waitForTimeout(250);
 ok(await page.getByText("Foto 2 · a peça sozinha").count() === 1, "o formato avulso Ficha do look pede a foto da peça");

@@ -13,8 +13,8 @@ function CapaDoMes({ url }: { url?: string }) {
     : <span className="quadrado-vazio" style={estilo}><Icone nome="folder" /></span>;
 }
 
-/** Os meses de "Campanhas do mês" no Montador, com as mesmas capas do Calendário Estratégico (`cal_modulos.capa`). */
-export function CartoesDosMeses({ meses, abrir }: { meses: { mes: string; nome: string; pastas: number }[]; abrir: (mes: string) => void }) {
+/** Os meses de "Campanhas por mês" no Montador, com as mesmas capas do Calendário Estratégico (`cal_modulos.capa`). */
+export function CartoesDosMeses({ meses, atual, abrir }: { meses: { mes: string; nome: string; pastas: number }[]; atual: string; abrir: (mes: string) => void }) {
   const [capas, setCapas] = useState<Record<string, string>>({});
   const chave = meses.map((m) => m.mes).join(",");
   useEffect(() => {
@@ -29,7 +29,8 @@ export function CartoesDosMeses({ meses, abrir }: { meses: { mes: string; nome: 
       {meses.map(({ mes, nome, pastas }) => (
         <button key={mes} type="button" className="capa-modelo" style={{ justifyItems: "stretch", alignContent: "start" }} onClick={() => abrir(mes)} aria-label={`Abrir ${nome}`} data-secao={`campanha:${mes}`}>
           <CapaDoMes url={capas[mes]} />
-          <span className="capa-nome">{nome}</span><span className="capa-obj">{pastas} {pastas === 1 ? "pasta" : "pastas"}</span>
+          <span className="capa-nome">{nome}</span><span className="capa-obj">{pastas ? `${pastas} ${pastas === 1 ? "pasta" : "pastas"}` : "Modelos em breve"}</span>
+          {mes === atual && <span className="selo andamento" style={{ justifySelf: "start" }}>Este mês</span>}
         </button>
       ))}
     </div>

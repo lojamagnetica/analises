@@ -1,6 +1,6 @@
 // Teste de tela (pedido da Mila, 27/12/2026): o carrossel inteiro numa tela só. Todos os slides lado a lado, com Editar e
 // Baixar em cada um; várias fotos de uma vez, na ordem (o fundo e as peças recortadas ficam de fora); todos os textos num
-// lugar; rascunho guardado no aparelho. Vale para os carrosséis da biblioteca e para os Modelos do mês.
+// lugar; rascunho guardado no aparelho. Vale para os carrosséis da biblioteca e para os Carrosséis do mês.
 // Rode com o site servido: node testes/carrossel-tela-unica.mjs [porta] [pasta dos prints]
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
@@ -130,18 +130,20 @@ ok(await lido(page, 1, "tit") === "A capa" && await contagem(page) === "0 de 3 f
 await page.locator("#carrossel-editor").getByRole("button", { name: "Fechar", exact: true }).click();
 await page.getByRole("button", { name: "Abrir o carrossel Carrossel teste" }).click(); await page.waitForTimeout(1200);
 ok(await page.locator("[data-retomado]").count() === 0, "depois de começar de novo, não sobra rascunho");
-// Modelos do mês: a mesma tela.
-await page.locator("[data-secao=mes]").click();
+// Carrosséis do mês: a mesma tela.
+await page.locator("[data-secao=campanhas]").click();
+await page.getByRole("button", { name: "Abrir Dezembro" }).click();
+await page.getByRole("button", { name: "Abrir a pasta Carrosséis do mês" }).click();
 await page.getByRole("button", { name: "Abrir o carrossel", exact: true }).click();
 const m = page.locator("#montar"); await m.locator("[data-slide]").nth(2).waitFor(); await page.waitForTimeout(600);
-ok(await m.locator("[data-contagem]").innerText() === "0 de 3 fotos são suas", "Modelos do mês: o slide só de texto não pede foto, o de comparar pede duas");
+ok(await m.locator("[data-contagem]").innerText() === "0 de 3 fotos são suas", "Carrosséis do mês: o slide só de texto não pede foto, o de comparar pede duas");
 await m.getByLabel("Escolher várias fotos").setInputFiles(FOTOS.slice(0, 3));
 await m.getByText(/3 fotos colocadas/).waitFor({ timeout: 15000 });
 await m.locator("[data-passo=textos] textarea").nth(1).fill("Chegou o verão");
 await m.getByRole("button", { name: "Fechar o carrossel" }).click();
 await page.getByRole("button", { name: "Abrir o carrossel", exact: true }).click();
 await m.locator("[data-retomado]").waitFor({ timeout: 8000 }); await page.waitForTimeout(500);
-ok(await m.locator("[data-contagem]").innerText() === "3 de 3 fotos são suas" && await m.locator("[data-passo=textos] textarea").nth(1).inputValue() === "Chegou o verão", "Modelos do mês: o rascunho volta com fotos e textos");
+ok(await m.locator("[data-contagem]").innerText() === "3 de 3 fotos são suas" && await m.locator("[data-passo=textos] textarea").nth(1).inputValue() === "Chegou o verão", "Carrosséis do mês: o rascunho volta com fotos e textos");
 if (SHOTS) await m.screenshot({ path: `${SHOTS}/teste-mes.png` });
 await page.close();
 // Celular: um embaixo do outro, sem sobra lateral, textos recolhidos.

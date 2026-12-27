@@ -82,21 +82,25 @@ export function dataDaColecao(d: Pick<Design, "colecao" | "categoria" | "nome">)
 }
 
 const MESES_CAMPANHA = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
-/** Campanhas do mês: a coleção "Janeiro · Summer Sale" vira a pasta "Summer Sale" dentro de "Campanhas de janeiro". */
+/** Campanhas por mês: a coleção "Janeiro · Summer Sale" vira a pasta "Summer Sale" dentro de Janeiro. */
 export function campanhaDaColecao(colecao: string): { mes: string; pasta: string } | null {
   const [mes, ...resto] = colecao.split(" · ");
   return MESES_CAMPANHA.includes(mes) && resto.length ? { mes: mes.toLowerCase(), pasta: resto.join(" · ") } : null;
 }
-/** A pasta "Campanhas do mês" começa em dezembro de 2026 (pedido da Camilla, 27/12/2026). */
-const PRIMEIRO_MES = "2026-12";
-/** O mês de um modelo do mês ("dezembro"): o da data no nome ("Live 09/12") ou o do lote. Antes de dezembro de 2026, null. */
+/** Os 12 meses de "Campanhas por mês" ("janeiro"…), sempre todos, na ordem do ano (pedido da Camilla, 27/12/2026). */
+export const MESES_DO_ANO = MESES_CAMPANHA.map((m) => m.toLowerCase());
+/** O mês de um modelo do mês ("dezembro"): o da data no nome ("Live 09/12") ou o do lote. */
 export function mesDoModelo(m: { mes: string; nome: string }): string | null {
   const dia = m.nome.match(/\b\d{2}\/(0[1-9]|1[0-2])\b/);
-  const mes = dia ? `${m.mes.slice(0, 4)}-${dia[1]}` : m.mes.slice(0, 7);
-  return mes < PRIMEIRO_MES ? null : MESES_CAMPANHA[Number(mes.slice(5)) - 1]?.toLowerCase() ?? null;
+  return MESES_DO_ANO[Number(dia ? dia[1] : m.mes.slice(5, 7)) - 1] ?? null;
 }
-/** Os meses na ordem da pasta: dezembro (o primeiro que entrou), janeiro, fevereiro… */
-export const ordenarMeses = (l: string[]) => { const n = (m: string) => (MESES_CAMPANHA.findIndex((x) => x.toLowerCase() === m) + 1) % 12; return [...l].sort((a, b) => n(a) - n(b)); };
+/** O mês de cada data comemorativa: a pasta da data mora dentro dele. Páscoa cai em março em 2027 (28/03). */
+const MES_DA_DATA: [RegExp, string][] = [
+  [/carnaval/i, "fevereiro"], [/mulher|consumidor|p[áa]scoa/i, "março"], [/m[ãa]es/i, "maio"], [/namorados|s[ãa]o jo[ãa]o/i, "junho"],
+  [/\bpais\b/i, "agosto"], [/cliente/i, "setembro"], [/crian[çc]as/i, "outubro"], [/black/i, "novembro"], [/natal|ano novo/i, "dezembro"],
+];
+/** null = não é de um mês só (ex.: "Estamos contratando"). */
+export const mesDaData = (nome: string): string | null => MES_DA_DATA.find(([r]) => r.test(nome))?.[1] ?? null;
 /** Dentro da pasta da campanha, as artes separadas pelo tipo (o começo do nome: "Story · É amanhã"). */
 export const TIPOS_DA_CAMPANHA: { inicio: string; nome: string }[] = [
   { inicio: "Feed", nome: "Feed" }, { inicio: "Story", nome: "Stories" }, { inicio: "Reels", nome: "Capas de Reels" }, { inicio: "Placa", nome: "Para imprimir" },

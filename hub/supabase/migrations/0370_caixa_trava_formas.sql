@@ -55,6 +55,6 @@ begin
 end $$;
 revoke all on function public.caixa_trava_formas() from public, anon, authenticated;
 
-drop trigger if exists caixa_trava_formas on public.loja_caixa;
-create trigger caixa_trava_formas before insert or update on public.loja_caixa
+create or replace trigger caixa_trava_formas before insert or update on public.loja_caixa
   for each row execute function public.caixa_trava_formas();
+notify pgrst, 'reload schema';

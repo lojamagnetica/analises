@@ -43,7 +43,7 @@ export function CarrosselRevisao({ c, designs, datas, mudou }: { c: Carrossel; d
           <figure key={t.id} style={{ margin: 0, minWidth: 150 }} data-tela={i + 1}>
             <figcaption style={{ fontSize: "var(--fs-apoio)", fontWeight: 700 }}>{i === 0 ? "1 · Capa" : i === telas.length - 1 ? `${i + 1} · Fechamento` : `${i + 1} · Desenvolvimento`}</figcaption>
             {c.fonte === "design"
-              ? <PreviaModelo modelo={comoModelo(t as Design)} marca={MARCA_EXEMPLO} largura={150} valores={c.textos?.[t.id]} />
+              ? <PreviaModelo modelo={comoModelo(t as Design, c.id)} marca={MARCA_EXEMPLO} largura={150} valores={c.textos?.[t.id]} />
               : <div className="card" style={{ width: 150, minHeight: 150, fontSize: "var(--fs-apoio)" }}><b>{(t as ModeloData).nome}</b><p className="mudo" style={{ margin: "4px 0 0" }}>{(t as ModeloData).descricao}</p></div>}
             <small className="mudo" style={{ display: "block", maxWidth: 150 }}>{t.nome}</small>
             {editavel && (

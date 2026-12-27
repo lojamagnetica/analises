@@ -37,3 +37,6 @@ def palma(n,fs,bl,a,b,f):
     salva(n,1-s*f-(Y/H)*.12+(fbm(3)-.5)*.1,a,b,74)
 palma('sombra',[(-60,1010,-1.25,720),(-80,820,-.75,620),(120,1040,-.95,560),(780,-60,2.5,520)],9,(150,140,126),(238,233,224),.62)
 palma('palmeira',[(-40,520,-.9,560,1),(-60,640,-.35,640,1),(-20,760,.15,560,1),(780,900,-2.5,560,1),(790,1000,-2.0,600,1),(-60,430,-1.35,430,1)],1.2,(34,32,29),(176,170,160),.93)
+# As quatro claras viram relevo em cinza, com o tom mais claro no branco (a cor é da paleta de cada loja).
+for n in ('sombra','linho','areia','agua'):
+    a=np.asarray(Image.open(f'tex/{n}.jpg').convert('L'),np.float32);Image.fromarray(np.clip(a/np.percentile(a,99)*255,0,255).astype('uint8')).save(f'tex/{n}.jpg',quality=66)

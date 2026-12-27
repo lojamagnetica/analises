@@ -16,6 +16,8 @@ export type Modelo = {
   arquivo: string; campos: Campo[]; ordem: number;
   /** Logo inicial definida pela equipe na liberação ("" como no modelo, "sem", ou um canto). A loja ainda pode mudar. */
   logo_preset?: string;
+  /** O que a equipe salvou no modelo (textos, posições, tamanhos, camadas, cores): é assim que ele abre para as lojas. */
+  ajustes?: Record<string, string>;
 };
 export type Valores = Record<string, string>;
 
@@ -33,14 +35,40 @@ export async function lerModelo(id: string): Promise<Modelo | null> {
 const cacheHtml = new Map<string, string>();
 /** Guarda um HTML já pronto (ex.: o design vestido com o Kit da marca em Avisos e datas) para o editor abrir por este arquivo. */
 export const guardarHtml = (arquivo: string, html: string) => { cacheHtml.set(arquivo, html); };
+/** Esquece o HTML guardado de um modelo (depois que a equipe salva fotos nele). */
+export const esquecerHtml = (id: string) => { for (const k of [...cacheHtml.keys()]) if (k.includes(id)) cacheHtml.delete(k); };
+
+/** Fotos de exemplo salvas pela equipe no modelo: vão dentro do HTML e valem enquanto a loja não põe a dela. */
+export function comFotosDoModelo(html: string, fotos: Record<string, string>): string {
+  const cheias = Object.fromEntries(Object.entries(fotos).filter(([, f]) => !!f));
+  if (!Object.keys(cheias).length) return html;
+  const bloco = `<script type="application/json" id="fotos-modelo">${JSON.stringify(cheias).replace(/</g, "\\u003c")}</script>`;
+  return /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => `${bloco}</head>`) : html + bloco;
+}
+const lerFotos = (t: string | null | undefined): Record<string, string> => { try { return JSON.parse(t || "{}"); } catch { return {}; } };
+export const fotosDoHtml = (html: string) => lerFotos(html.match(/<script[^>]*id="fotos-modelo"[^>]*>([\s\S]*?)<\/script>/)?.[1]);
+const fotosPorDoc = new WeakMap<Document, Record<string, string>>();
+function fotosDoDoc(doc: Document) {
+  let f = fotosPorDoc.get(doc);
+  if (!f) { f = lerFotos(doc.getElementById("fotos-modelo")?.textContent); fotosPorDoc.set(doc, f); }
+  return f;
+}
+
 export async function htmlDoModelo(m: Modelo): Promise<string> {
   const c = cacheHtml.get(m.arquivo); if (c) return c;
   // Designs da biblioteca (kits do Canva): o HTML mora na linha de modelos_design.
+  // "design:<id>@<carrossel>": a tela dentro de um carrossel, com as fotos de exemplo dele por cima das da peça.
   if (m.arquivo.startsWith("design:")) {
-    const { data, error } = await sb().from("modelos_design").select("html").eq("id", m.arquivo.slice(7)).single();
+    const [id, carrossel] = m.arquivo.slice(7).split("@");
+    const [{ data, error }, car] = await Promise.all([
+      sb().from("modelos_design").select("html, fotos_modelo").eq("id", id).single(),
+      carrossel ? sb().from("modelos_carrossel").select("fotos").eq("id", carrossel).maybeSingle() : null,
+    ]);
     if (error || !data) throw new Error("Não consegui abrir o design.");
-    cacheHtml.set(m.arquivo, data.html as string);
-    return data.html as string;
+    const doCarrossel = (car?.data?.fotos ?? {}) as Record<string, Record<string, string>>;
+    const html = comFotosDoModelo(data.html as string, { ...((data.fotos_modelo ?? {}) as Record<string, string>), ...(doCarrossel[id] ?? {}) });
+    cacheHtml.set(m.arquivo, html);
+    return html;
   }
   const { data } = await sb().storage.from(BALDE).createSignedUrl(m.arquivo, 3600);
   if (!data?.signedUrl) throw new Error("Não consegui abrir o modelo.");
@@ -78,7 +106,7 @@ export async function apagarModelo(m: Modelo) {
   await sb().storage.from(BALDE).remove([m.arquivo]).catch(() => null);
 }
 
-export const valoresPadrao = (m: Modelo): Valores => ({ ...Object.fromEntries(m.campos.map((c) => [c.chave, c.valor ?? ""])), ...(m.logo_preset ? { __logo: m.logo_preset } : {}) });
+export const valoresPadrao = (m: Modelo): Valores => ({ ...Object.fromEntries(m.campos.map((c) => [c.chave, c.valor ?? ""])), ...(m.logo_preset ? { __logo: m.logo_preset } : {}), ...(m.ajustes ?? {}) });
 
 /** Põe os valores nos elementos com data-campo, dentro do documento do modelo. */
 /** Ajuste da foto (posição e zoom), guardado no valor "<campo>__ajuste" como "x,y,zoom" (x e y de 0 a 100; zoom 1 a 3). */
@@ -178,7 +206,8 @@ export function camadasDoCard(doc: Document, m: Modelo, v: Valores): Camada[] {
     vistos.add(id);
     const campo = el.dataset.campo ? m.campos.find((c) => c.chave === el.dataset.campo) : undefined;
     let nome: string;
-    if (campo) nome = campo.rotulo;
+    if (id === MARCA) nome = "Marca d'água";
+    else if (campo) nome = campo.rotulo;
     else if (logos.has(el) || el.querySelector("[data-logo]") || el.dataset.logo !== undefined) nome = "Logo";
     else if (el.tagName === "IMG" || getComputedStyle(el).backgroundImage !== "none") nome = `Imagem ${numero("img")}`;
     else if (temTexto(el)) { const t = el.textContent!.trim().replace(/\s+/g, " "); nome = `Texto “${t.length > 16 ? t.slice(0, 15) + "…" : t}”`; }
@@ -217,6 +246,24 @@ export function lerCores(v: Valores): Record<string, string> {
   try { const o = JSON.parse(v.__cores || "{}"); return o && typeof o === "object" ? o : {}; } catch { return {}; }
 }
 /** Troca as cores no HTML (hex e rgb/rgba, mantendo a transparência). As fotos e letras embutidas não mudam. */
+/** Cor salva pela equipe no modelo aponta para o papel da paleta ("@destaque"), nunca para a cor de uma loja:
+ *  aqui ela vira a cor da loja que está com a peça aberta (as variáveis do kit no HTML vestido). */
+const PAPEIS_DO_KIT = ["fundo", "apoio", "destaque", "texto"] as const;
+function coresDoKit(html: string): Record<string, string> {
+  const raiz = html.match(/<style data-kit>[\s\S]*?:root\{([^}]*)\}/)?.[1] ?? "";
+  return Object.fromEntries(PAPEIS_DO_KIT.map((p) => [`@${p}`, raiz.match(new RegExp(`--${p}:([^;}]+)`))?.[1]?.trim() ?? ""]).filter(([, c]) => c));
+}
+export function coresTrocadas(html: string, v: Valores): Record<string, string> {
+  const kit = coresDoKit(html);
+  return Object.fromEntries(Object.entries(lerCores(v)).map(([a, b]) => [a.startsWith("@") ? kit[a] : a, b.startsWith("@") ? kit[b] : b]).filter(([a, b]) => a && b));
+}
+/** O caminho de volta: a cor da paleta da loja aberta vira o papel dela, para acompanhar a paleta de cada loja. */
+export function coresPorPapel(html: string, v: Valores): string {
+  const kit = Object.entries(coresDoKit(html));
+  const papel = (c: string) => (c.startsWith("@") ? c : kit.find(([, k]) => normHex(k) === normHex(c))?.[0] ?? c);
+  const m = Object.fromEntries(Object.entries(lerCores(v)).map(([a, b]) => [papel(a), papel(b)]));
+  return Object.keys(m).length ? JSON.stringify(m) : "";
+}
 export function trocarCores(html: string, mapa: Record<string, string>): string {
   const pares = Object.entries(mapa).filter(([a, b]) => a && b && normHex(a) !== normHex(b));
   if (!pares.length) return html;
@@ -234,6 +281,8 @@ export function trocarCores(html: string, mapa: Record<string, string>): string 
 
 /** Valor que marca "não usar" (a foto ou o detalhe some do card). */
 export const SEM = "__sem__";
+/** Equipe: a foto de exemplo sai do modelo e o lugar volta a ficar vazio. */
+export const VAZIA = "__vazia__";
 /** Os traços e enfeites que acompanham um campo: data-se="campo" ou a linha fina (.ln) colada nele. */
 function acompanhantes(doc: Document, el: HTMLElement, chave: string): HTMLElement[] {
   const l = Array.from(doc.querySelectorAll<HTMLElement>(`[data-se="${chave}"]`));
@@ -252,7 +301,7 @@ export function logosDoCard(doc: Document): HTMLElement[] {
   const nivel = (el: Element) => { let n = 0; for (let x: Element | null = el; x && x !== raiz; x = x.parentElement) n++; return n; };
   // Até 2 níveis abaixo do card: a logo solta ou ao lado de um texto. Mais fundo é enfeite dentro de um quadro.
   return Array.from(doc.querySelectorAll<HTMLImageElement>("img:not([data-campo])"))
-    .filter((i) => !i.closest("[data-campo]") && (i.width || parseFloat(i.style.width)) <= 400 && nivel(i) <= 2);
+    .filter((i) => i.dataset.el !== MARCA && !i.closest("[data-campo]") && (i.width || parseFloat(i.style.width)) <= 400 && nivel(i) <= 2);
 }
 const lugarOriginal = new WeakMap<HTMLElement, { pai: Node; depois: Node | null }>();
 export const POSICOES_LOGO = [
@@ -262,7 +311,7 @@ export const POSICOES_LOGO = [
 /** Logos e símbolos do kit da loja (editor único da marca): id → imagem (data URL). A escolha de qual vai em cada
  *  peça (regra de 20/12) fica em v.__logo_id; sem escolha, vale a logo do modelo (a principal da loja). */
 const LOGOS_DA_MARCA = new Map<string, string>();
-export function registrarLogos(l: { id: string; src: string }[]) { for (const x of l) LOGOS_DA_MARCA.set(x.id, x.src); }
+export function registrarLogos(l: { id: string; src: string }[]) { LOGOS_DA_MARCA.clear(); for (const x of l) LOGOS_DA_MARCA.set(x.id, x.src); }
 function trocarImagemDaLogo(logos: HTMLElement[], v: Valores) {
   const src = v.__logo_id ? LOGOS_DA_MARCA.get(v.__logo_id) : null;
   for (const el of logos) {
@@ -304,13 +353,60 @@ function aplicarLogo(doc: Document, v: Valores) {
   if (modo.endsWith("esq")) alvo.style.left = `${m}px`; else alvo.style.right = `${m}px`;
 }
 
+/** Marca d'água: a logo da loja bem clara por cima da arte, em qualquer modelo. É um elemento do card como os outros
+ *  (arrasta, aumenta, muda de camada). v.__marca = lugar ("" = sem), v.__marca_forca (0.05 a 1), v.__marca_cor. */
+export const MARCA = "el-marca";
+export const LUGARES_DA_MARCA = [
+  { id: "", rotulo: "Sem marca d'água" }, { id: "centro", rotulo: "No centro" }, { id: "sup-esq", rotulo: "↖ Em cima, à esquerda" }, { id: "sup-dir", rotulo: "↗ Em cima, à direita" },
+  { id: "inf-esq", rotulo: "↙ Embaixo, à esquerda" }, { id: "inf-dir", rotulo: "↘ Embaixo, à direita" },
+] as const;
+export const CORES_DA_MARCA = [{ id: "", rotulo: "Cor da logo" }, { id: "branca", rotulo: "Branca" }, { id: "preta", rotulo: "Preta" }] as const;
+export const FORCA_DA_MARCA = 0.25;
+export const filtroDaMarca = (cor?: string) => (cor === "branca" ? "brightness(0) invert(1)" : cor === "preta" ? "brightness(0)" : "");
+function aplicarMarca(doc: Document, v: Valores) {
+  const raiz = doc.body.firstElementChild as HTMLElement | null;
+  let el = doc.querySelector<HTMLImageElement>(`[data-el="${MARCA}"]`);
+  const lugar = v.__marca ?? "";
+  const src = (v.__logo_id && LOGOS_DA_MARCA.get(v.__logo_id)) || doc.getElementById("logo-loja")?.textContent || LOGOS_DA_MARCA.get("principal");
+  if (!raiz || !lugar || !src) { el?.remove(); return; }
+  if (!el) {
+    el = doc.createElement("img"); el.dataset.el = MARCA; el.alt = "";
+    if (getComputedStyle(raiz).position === "static") raiz.style.position = "relative";
+    el.style.zIndex = "20"; raiz.appendChild(el);
+  }
+  if (el.getAttribute("src") !== src) el.src = src;
+  const W = raiz.clientWidth, H = raiz.clientHeight, m = "64px", centro = lugar === "centro";
+  Object.assign(el.style, {
+    position: "absolute", objectFit: "contain", display: "block", width: "auto", height: "auto",
+    maxWidth: `${Math.round(W * (centro ? 0.5 : 0.22))}px`, maxHeight: `${Math.round(H * (centro ? 0.3 : 0.1))}px`,
+    margin: centro ? "auto" : "0", top: centro ? "0" : lugar.startsWith("sup") ? m : "auto", bottom: centro ? "0" : lugar.startsWith("inf") ? m : "auto",
+    left: centro ? "0" : lugar.endsWith("esq") ? m : "auto", right: centro ? "0" : lugar.endsWith("dir") ? m : "auto",
+    opacity: String(Number(v.__marca_forca) || FORCA_DA_MARCA), filter: filtroDaMarca(v.__marca_cor),
+  });
+}
+
+/** Fundo neutro na cor da loja: o modelo com data-fundo-marca já abre com a cor da paleta (variável --tinta do kit) e a
+ *  loja escolhe outra em v.__fundo: um papel da paleta, uma cor dela ou "neutro" (a cor de origem do modelo). */
+export const temFundoDaMarca = (html: string) => /<[^>]*\sdata-fundo-marca/.test(html);
+function aplicarFundo(doc: Document, v: Valores) {
+  const el = doc.querySelector<HTMLElement>("[data-fundo-marca]");
+  if (!el) return;
+  const f = v.__fundo ?? "";
+  if (!f) el.style.removeProperty("--fundo-arte");
+  else el.style.setProperty("--fundo-arte", f === "neutro" ? el.dataset.fundoMarca || "#EFE9E0" : f.startsWith("#") ? f : `var(--${f})`);
+}
+
 export function aplicar(doc: Document, m: Modelo, v: Valores): Promise<void> {
   const esperas: Promise<void>[] = [];
+  const fotos = fotosDoDoc(doc);
   aplicarLogo(doc, v);
+  aplicarFundo(doc, v);
+  aplicarMarca(doc, v);
   for (const c of m.campos) {
     const bruto = v[c.chave] ?? c.valor ?? "";
     const sem = bruto === SEM;
-    const val = sem ? "" : bruto;
+    // Foto: a que está no card; sem ela, a de exemplo que a equipe salvou no modelo.
+    const val = sem || bruto === VAZIA ? "" : bruto || (c.tipo === "foto" ? fotos[c.chave] ?? "" : "");
     doc.querySelectorAll<HTMLElement>(`[data-campo="${c.chave}"]`).forEach((el) => {
       // Campo de texto vazio ou foto "não usar": some junto com o traço que aponta para ele.
       const some = sem || (c.tipo !== "foto" && !val.trim());
@@ -320,8 +416,9 @@ export function aplicar(doc: Document, m: Modelo, v: Valores): Promise<void> {
       if (c.tipo === "foto") {
         if (el.tagName === "IMG") { if (val) (el as HTMLImageElement).src = val; return; }
         // Sem foto (ou foto tirada): volta ao fundo do próprio modelo.
-        if (!val) { el.style.backgroundImage = ""; el.style.backgroundPosition = ""; el.style.backgroundSize = ""; return; }
+        if (!val) { el.style.backgroundImage = ""; el.style.backgroundBlendMode = ""; el.style.backgroundPosition = ""; el.style.backgroundSize = ""; return; }
         el.style.backgroundImage = `url("${val}")`;
+        el.style.backgroundBlendMode = "normal"; // a cor do fundo só tinge a textura do modelo, nunca a foto
         // Guarda como a arte posicionava a foto, antes de qualquer ajuste.
         const cs = getComputedStyle(el);
         el.dataset.pos0 ??= cs.backgroundPosition;
@@ -445,10 +542,10 @@ async function levarFontesParaPagina(doc: Document) {
 /** Lugares de peça solta (data-peca): a foto entra sem fundo, por cima das outras. */
 export const lugaresDePeca = (html: string) => Array.from(html.matchAll(/<[^>]*\sdata-peca[^>]*>/g)).map((t) => t[0].match(/data-campo="([^"]+)"/)?.[1] ?? "").filter(Boolean);
 /** Lugar de peça que a loja não preencheu sai da imagem, com o nome e o traço dele: a silhueta é só um guia na tela. */
-const semVazios = (html: string, v: Valores): Valores => ({ ...v, ...Object.fromEntries(lugaresDePeca(html).flatMap((c) => (v[c] ? [] : [[c, SEM], [`nome_${c}`, ""]]))) });
+const semVazios = (html: string, v: Valores): Valores => ({ ...v, ...Object.fromEntries(lugaresDePeca(html).flatMap((c) => ((v[c] && v[c] !== VAZIA) || (!v[c] && fotosDoHtml(html)[c]) ? [] : [[c, SEM], [`nome_${c}`, ""]]))) });
 
 export async function gerarImagem(m: Modelo, valores: Valores): Promise<Blob> {
-  const html = trocarCores(await htmlDoModelo(m), lerCores(valores)), v = semVazios(html, valores);
+  const html = await htmlDoModelo(m).then((h) => trocarCores(h, coresTrocadas(h, valores))), v = semVazios(html, valores);
   const frame = document.createElement("iframe");
   frame.style.cssText = `position:fixed;left:-${m.largura + 200}px;top:0;width:${m.largura}px;height:${m.altura}px;border:0;`;
   document.body.appendChild(frame);

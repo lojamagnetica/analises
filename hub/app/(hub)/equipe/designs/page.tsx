@@ -30,7 +30,7 @@ export default function DesignsDoCanva() {
 
   return (
     <>
-      <Titulo titulo="Biblioteca do Montador" sub="Os kits de loja do Canva recriados do jeito que estão lá, com as fotos de exemplo. A loja troca os textos e as fotos e baixa. Rascunho só a equipe vê; liberado, aparece no Montador de conteúdo das lojas do nicho." />
+      <Titulo titulo="Coleções e categorias" sub="Para ver, ajustar e aprovar as artes como a loja vê, use a aba Montador. Aqui ficam só o nicho, a categoria e a liberação por coleção. Os kits de loja do Canva recriados do jeito que estão lá, com as fotos de exemplo. A loja troca os textos e as fotos e baixa. Rascunho só a equipe vê; liberado, aparece no Montador de conteúdo das lojas do nicho." />
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
         <label className="btn p peq" style={{ cursor: "pointer" }}>
           Subir designs (.html, pode ser vários)

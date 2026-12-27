@@ -2,7 +2,7 @@
 
 // Prévia de um modelo da biblioteca, vestido com uma marca (a da loja ou a de exemplo), só para ver.
 import { useEffect, useRef, useState } from "react";
-import { guardarHtml, htmlDoModelo, montarNoFrame, valoresPadrao, type Modelo } from "@/lib/modelos";
+import { coresTrocadas, guardarHtml, htmlDoModelo, montarNoFrame, trocarCores, valoresPadrao, type Modelo } from "@/lib/modelos";
 import { vestirHtml } from "@/lib/avisos";
 import type { Identidade } from "@/lib/montador";
 
@@ -33,7 +33,8 @@ export function PreviaModelo({ modelo, marca, largura = 320, fotosDeTeste = fals
       const vestido = vestirHtml(h, marca);
       guardarHtml(`previa:${modelo.id}`, vestido);
       // Textos do carrossel (modelos_carrossel.textos) por cima dos do modelo, sem mudar a peça original.
-      return montarNoFrame(frame.current, vestido, modelo, { ...(fotosDeTeste ? comFotosDeTeste(modelo) : valoresPadrao(modelo)), ...(valores ?? {}) });
+      const v = { ...(fotosDeTeste ? comFotosDeTeste(modelo) : valoresPadrao(modelo)), ...(valores ?? {}) };
+      return montarNoFrame(frame.current, trocarCores(vestido, coresTrocadas(vestido, v)), modelo, v);
     }).catch((e) => setErro((e as Error).message));
     return () => { vivo = false; };
   }, [modelo, marca, fotosDeTeste, JSON.stringify(valores ?? {})]); // eslint-disable-line react-hooks/exhaustive-deps

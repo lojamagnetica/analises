@@ -1,7 +1,7 @@
 // Regra única de leitura de estoque: dados fictícios, no desenho dos relatórios que as lojas mandam.
 import assert from "node:assert/strict";
 import { dataDoRelatorio, estadoInicial, lerFaixaPdf, lerPlanilha, provar, somar, type LinhaPos } from "../supabase/functions/_shared/estoque-extrator.ts";
-import { emPortugues, itensDesconhecidos, naoConferidos } from "../supabase/functions/_shared/estoque-conferencia.ts";
+import { emPortugues, itensDesconhecidos, naoConferidos, paradoSemBase } from "../supabase/functions/_shared/estoque-conferencia.ts";
 import { fotoUnica, mesesUnicos, notaDosPrecos, baseDoParado, motivoSemParado, paradosUnicos, resumoUnico, type EstoqueUnico } from "./estoque-unico-calculo.ts";
 
 // ── Planilha: todas as linhas, com o total conferido ──
@@ -63,4 +63,6 @@ const acumulado = { ...base.resumo, vendas: { tem: true, base: "coluna do relat�
 assert.match(baseDoParado(acumulado), /^Período comparado: vendas acumuladas no sistema da loja até 23\/12\/2026, sem a data de início/);
 assert.match(baseDoParado(acumulado), /indício, não como certeza/);
 assert.equal(motivoSemParado(u({ ...base, resumo: { ...base.resumo, parados: undefined, vendas: { tem: false, motivo: "o cruzamento não fecha" } } })), "Não dá para afirmar o que está parado: o cruzamento não fecha.");
+assert.equal(paradoSemBase("O estoque soma R$ 10. O produto com mais dinheiro parado em estoque é TÊNIS, com 142 peças.").length, 1, "número de parado sem base é apontado");
+assert.deepEqual(paradoSemBase("Não dá para afirmar o que está parado: 2.201 itens com saldo negativo. O produto com mais dinheiro em estoque é TÊNIS, com 142 peças."), []);
 console.log("estoque-extrator: tudo certo");

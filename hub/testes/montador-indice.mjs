@@ -1,6 +1,6 @@
 // Teste de tela (plano aprovado pela Camilla em 23/12/2026): o Montador no formato Canva.
 // Loja: Campanhas por mês (os 12 meses; dentro, campanhas, datas comemorativas e carrosséis do mês), atalhos por segmento
-// e Avisos; dentro do segmento, Coleções (capa + carrosséis dentro) e Imagem única (sem as peças de carrossel aprovado). O carrossel abre
+// e Avisos; primeiro o segmento; dentro dele, só as pastas dele: Campanhas por mês, Carrosséis e Imagem única (sem as peças de carrossel aprovado). O carrossel abre
 // como unidade (telas em ordem, baixar e salvar com data juntas). Carrossel em revisão não aparece para a loja.
 // Equipe: a fila de carrosséis recompostos com a sequência e o Aprovar.
 // Rode com o site servido: node testes/montador-indice.mjs [porta]
@@ -69,12 +69,14 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await page.goto(`${BASE}/conteudo/montador/`);
   const indice = page.locator("[data-indice-montador]");
   await indice.waitFor({ timeout: 20000 });
-  await page.locator("[data-secao=colecoes]").waitFor({ timeout: 20000 });
+  await page.locator("[data-secao=unica]").waitFor({ timeout: 20000 });
   const abas = await indice.getByRole("tab").allInnerTexts();
-  ok(abas.some((a) => /Feminino/.test(a)) && /Campanhas por mês/.test(abas[0]) && !abas.some((a) => /Masculino/.test(a)), `Campanhas por mês primeiro e o segmento da loja (${abas.join(" · ")})`);
-  ok(["Coleções", "Imagem única"].every((x) => abas.some((a) => a.includes(x))) && !abas.some((a) => /Modelos do mês|Datas comemorativas|Outras datas/.test(a)), "Coleções e Imagem única são atalhos; o que é de um mês não tem outro atalho");
-  ok(await page.locator("[data-indice-fechado]").count() === 1 && await page.locator("[data-meses], [data-colecoes]").count() === 0, "nada abre sozinho: só o índice");
-  ok(await indice.getByRole("link", { name: /Avisos da loja/ }).count() === 1, "atalho Avisos da loja");
+  ok(JSON.stringify(abas.map((a) => a.trim())) === JSON.stringify(["Feminino", "Para todos os segmentos", "Campanhas por mês", "Carrosséis · 1", "Imagem única · 3"]), `primeiro o segmento da loja e, dentro dele, só as pastas dele (${abas.join(" · ")})`);
+  ok(await page.locator("[data-indice-fechado]").count() === 1 && await page.locator("[data-meses], [data-segmento]").count() === 0, "nada abre sozinho: só o índice");
+  await page.locator("[data-segmento-aba=todos]").click();
+  ok(await indice.getByRole("link", { name: /Avisos da loja/ }).count() === 1, "Avisos da loja fica em Para todos os segmentos");
+  await page.locator("[data-segmento-aba=feminino]").click();
+  ok(await indice.getByRole("link", { name: /Avisos da loja/ }).count() === 0, "dentro do segmento, só o que é dele");
   await page.locator("[data-secao=unica]").click();
   const txt = await indice.innerText();
   ok(!/Referência/.test(await page.locator("main").innerText()), "a loja não vê a referência ao post original");
@@ -84,9 +86,8 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   ok(!/Carrossel em revisão/.test(txt), "carrossel em revisão não aparece para a loja");
   ok(!/É amanhã|Proposta/.test(txt), "as artes da campanha do mês ficam na pasta dela, não na Imagem única");
   ok(!/Feliz Natal teste/.test(txt), "o modelo de Natal fica na pasta da data, não no segmento");
-  // Coleção: capa + carrosséis dentro; o carrossel abre como unidade.
-  await page.locator("[data-secao=colecoes]").click();
-  await indice.getByRole("button", { name: "Abrir a coleção Coleção Teste" }).click();
+  // O carrossel abre como unidade.
+  await page.locator("[data-secao=carrosseis]").click();
   await page.waitForTimeout(1500);
   const capaTxt = await page.frameLocator("[data-carrossel-capa=k1] iframe").locator("body").innerText().catch(() => "");
   ok(/Texto do carrossel/.test(capaTxt), "a capa do carrossel mostra o texto reescrito do carrossel (a peça não muda)");
@@ -186,17 +187,18 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await page.close();
 }
 
-// Loja com moda masculina: a pasta masculina aparece, por último.
+// Loja com moda masculina: a pasta masculina aparece dentro do segmento Masculino.
 {
   const { t } = tabelas();
   Object.assign(t.portais[0], { segmentos: ["feminino", "masculino"] });
   const page = await browser.newPage({ viewport: { width: 390, height: 1400 } });
   await simular(page, { tabelas: t, rpc });
   await page.goto(`${BASE}/conteudo/montador/`);
-  await page.locator("[data-secao=campanhas]").click({ timeout: 20000 });
+  await page.locator("[data-segmento-aba=masculino]").click({ timeout: 20000 });
+  await page.locator("[data-secao=campanhas]").click();
   await page.locator('[data-secao="campanha:janeiro"]').click();
   const pc = await page.locator("[data-campanhas] .capa-nome").allInnerTexts();
-  ok(pc.at(-1) === "Moda masculina" && pc.length === 3, `loja com masculino vê a pasta Moda masculina (${pc.join(", ")})`);
+  ok(pc[0] === "Moda masculina" && pc.length === 3, `no Masculino, a campanha dele vem primeiro e depois as de todos (${pc.join(", ")})`);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no celular, sem sobra lateral");
   await page.close();
 }

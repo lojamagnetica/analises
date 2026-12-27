@@ -91,7 +91,7 @@ export async function buscarBaseDoMes(portalId: string, mes: string, loja = "") 
     mesPassado: antes,
     venda, categorias: cats?.categorias ?? [], semCategoria: cats?.sem_categoria ?? { pecas: 0, valor: 0 }, pecasVendidas: cats?.pecas_total ?? 0,
     acoes, meta, proposta, crescimento: CRESCIMENTO_METODO, statusPlano: plano?.status ?? null,
-    estoque: estoque ? { foto: estoque.foto, parados: estoque.parados, resumo: estoque.resumo } : null,
+    estoque: estoque ? { foto: estoque.foto, parados: estoque.parados, resumo: estoque.resumo, motivoParado: "motivoParado" in estoque ? estoque.motivoParado : null } : null,
     novidades,
     campanhasDoMes: campanhasDoMes(mes, ((doMes.data ?? []) as { nome: string; inicio: string; fim: string; loja: string | null }[]).filter((c) => !loja || !c.loja || c.loja === loja)),
     semanas: ((dados as { semanas_metodo?: Record<string, import("@/lib/plano-semanas-calculo").SemanasDaLoja> } | null)?.semanas_metodo?.[loja]) ?? null,

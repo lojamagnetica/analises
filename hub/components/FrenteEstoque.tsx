@@ -12,7 +12,9 @@ import { buscarEstoqueDetalhe } from "@/lib/frentes";
 import { doisPrecos, fraseEmLeitura } from "@/lib/numeros-calculo";
 
 /** A regra escrita embaixo da análise: parcial (com o % das peças lidas) ou completa. */
-export function RegraDaLeitura({ parcial, cobertura, diasVendas }: { parcial: boolean; cobertura: number; diasVendas?: number }) {
+export function RegraDaLeitura({ parcial, cobertura, diasVendas, periodo, indicio }: { parcial: boolean; cobertura: number; diasVendas?: number; periodo?: string; indicio?: boolean }) {
+  // Fonte única: a lista inteira foi lida; o que se declara é o período das vendas.
+  if (periodo) return <p className={indicio ? "aviso" : "ajuda"} data-periodo-do-parado style={{ margin: "6px 0 0" }}><b>Período comparado:</b> {periodo}.{indicio ? " Trate como indício, não como certeza." : ""}</p>;
   const poucosDias = diasVendas != null && diasVendas < 60;
   if (!parcial && !poucosDias) return <p className="ajuda" style={{ margin: "6px 0 0" }}>Análise completa: a lista inteira do estoque foi lida{diasVendas != null ? " e as vendas por produto cobrem 60 dias" : ""}.</p>;
   const partes = [parcial ? `feita com os produtos de maior valor parado lidos do relatório, ${Math.round(cobertura * 100)}% das peças do estoque` : "",

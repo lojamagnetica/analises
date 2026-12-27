@@ -99,10 +99,10 @@ export function BlocosDoMes({ base, mes, vendido, portalId, podeMarcar, aoMudar 
                 );
               })}</tbody>
             </table></div>
-            <RegraDaLeitura parcial={p.parcial} cobertura={p.cobertura} diasVendas={p.diasVendas} />
+            <RegraDaLeitura parcial={p.parcial} cobertura={p.cobertura} diasVendas={p.diasVendas} periodo={(p as { periodo?: string }).periodo} indicio={p.parcialDias} />
           </>
         ) : <p className="mudo" style={{ margin: "4px 0 0" }}>Nenhum produto parado no que foi lido.</p>)
-          : <SemBase o="o relatório de estoque por produto e as vendas por produto do caixa" />}
+          : base.estoque?.motivoParado ? <p className="mudo" style={{ margin: "4px 0 0" }}>{base.estoque.motivoParado}</p> : <SemBase o="o relatório de estoque por produto e as vendas por produto do caixa" />}
         <div className="mt"><b>O que chegou</b> <small className="mudo">(novidade é isca: traz a cliente e empurra o antigo)</small></div>
         {base.novidades.length ? (
           <ul className="lista-curta">{base.novidades.slice(0, 6).map((n, i) => <li key={i} style={NUM}>{n.categoria} — {n.pecas.toLocaleString("pt-BR")} peças{n.valor ? ` · ${moeda(n.valor)}` : ""} <small className="mudo">· {n.fonte}</small></li>)}</ul>

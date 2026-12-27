@@ -25,12 +25,19 @@ async function abrir(unico, extra = {}) {
   return page;
 }
 const texto = async (page, caminho, espera) => { await page.goto(`${BASE}${caminho}`); await page.locator(espera).first().waitFor({ timeout: 20000 }); return (await page.locator("main").innerText()).replace(/\u00a0/g, " "); };
-const [completa, misturada, sembase, loja, inicio] = await Promise.all([
+const quebrado = extracao({ resumo: { ...extracao().resumo, parados: undefined, parados_lista: undefined, repor: undefined, vendas: { tem: false, motivo: "o cruzamento das vendas com o estoque não fecha" } } });
+const acumulado = extracao({ resumo: { ...extracao().resumo, vendas: { tem: true, base: "coluna do relatório", ate: "2026-12-23", dias: null, janela_curta: true, sem_inicio: true } } });
+const inicioDe = async (p) => { await p.goto(`${BASE}/inicio/`); await p.getByText(/95\.266/).first().waitFor({ timeout: 20000 }); return (await p.locator("main").innerText()).replace(/\u00a0/g, " "); };
+const [completa, misturada, sembase, loja, inicio, semCruzar, inicioSemCruzar, acum, inicioAcum] = await Promise.all([
   abrir({ vigentes: [extracao({ analise, analise_status: "com_aviso" })], outras: [{ nome: "novo.pdf", loja: "", data: "2026-12-20", status: "parcial", motivo: "faltam 3 de 40 páginas", unidade_leitura: "páginas", unidades_total: 40, unidades_lidas: 37 }] }).then((p) => texto(p, "/estoque/", "[data-estoque-conferido]")),
   abrir({ vigentes: [extracao({ pecas: null, venda: null, unidades: [{ unidade: "MT", quantidade: 251.5, produtos: 12, custo: 90000, venda: null }, { unidade: "KG", quantidade: 44.7, produtos: 3, custo: 5266.49, venda: null }] })], outras: [] }).then((p) => texto(p, "/estoque/", "[data-unidades]")),
   abrir({ vigentes: [], outras: [] }).then((p) => texto(p, "/estoque/", "[data-estoque-conferido]")),
   abrir(null).then((p) => texto(p, "/estoque/", ".frente-pagina")),
   abrir({ vigentes: [extracao()], outras: [] }).then(async (p) => { await p.goto(`${BASE}/inicio/`); await p.getByText(/95\.266/).first().waitFor({ timeout: 20000 }); return (await p.locator("main").innerText()).replace(/\u00a0/g, " "); }),
+  abrir({ vigentes: [quebrado], outras: [] }).then((p) => texto(p, "/estoque/", "[data-estoque-conferido]")),
+  abrir({ vigentes: [quebrado], outras: [] }).then(inicioDe),
+  abrir({ vigentes: [acumulado], outras: [] }).then((p) => texto(p, "/estoque/", "[data-estoque-conferido]")),
+  abrir({ vigentes: [acumulado], outras: [] }).then(inicioDe),
 ]);
 ok(/R\$ 95\.266,49/.test(completa) && /R\$ 234\.127,83/.test(completa) && /5\.844 peças/.test(completa), "completa: os dois preços com centavos e as peças");
 ok(/162 de 162 páginas/.test(completa), "completa: a prova da leitura");
@@ -43,5 +50,8 @@ ok(/sem base/i.test(sembase) && !/11\.111/.test(sembase), "sem extração: sem b
 ok(/11\.111/.test(loja) && !/Só a equipe vê/.test(loja), "a loja continua com a tela de hoje");
 ok(!/Análise parcial: o Hub leu/.test(inicio), "Início: o total provado não cai na suspeita de leitura parcial");
 ok(!/siga comprando/.test(inicio) && /Gire os 700 produtos parados/.test(inicio), "Início: com muito valor parado, não manda seguir comprando");
+ok(/Não dá para afirmar o que está parado: o cruzamento das vendas com o estoque não fecha/.test(semCruzar) && !/70\.000/.test(semCruzar) && !/produtos parados/.test(inicioSemCruzar), "cruzamento que não fecha: nenhum número de parado, só o motivo");
+ok(/Período comparado: vendas de 01\/12\/2026 a 14\/12\/2026/.test(completa) && /vendas de 01\/12\/2026 a 14\/12\/2026/.test(inicio), "o período das vendas aparece no Estoque e no Início");
+ok(/acumuladas no sistema da loja até 23\/12\/2026, sem a data de início/.test(acum) && /indício/.test(acum) && /sem a data de início/.test(inicioAcum), "vendas sem data de início: diz isso e trata como indício");
 await browser.close();
 console.log("estoque-unico: tudo certo");

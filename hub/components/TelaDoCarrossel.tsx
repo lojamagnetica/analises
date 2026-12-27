@@ -87,8 +87,8 @@ export function TelaDoCarrossel({ slides, porFoto, mudarTexto, rascunho, editand
               <input type="file" accept="image/*" multiple hidden disabled={subindo} aria-label="Escolher várias fotos" onChange={(e) => { const l = Array.from(e.target.files ?? []); e.target.value = ""; varias(l); }} />
             </label>
             <small className="mudo" data-contagem>{suas} de {todos.length} {todos.length === 1 ? "foto é sua" : "fotos são suas"}</small>
-          </> : <p className="mudo">Este carrossel não precisa de fotos.</p>}
-          {pecas && <small className="mudo">As peças recortadas (bolsa, calçado, joia) você escolhe uma a uma, embaixo do slide.</small>}
+          </> : <p className="mudo">{pecas ? "As fotos deste carrossel são das suas peças: escolha cada uma no botão embaixo do slide." : "Este carrossel não precisa de fotos."}</p>}
+          {pecas && todos.length > 0 && <small className="mudo">As peças recortadas (bolsa, calçado, joia) você escolhe uma a uma, embaixo do slide.</small>}
           {msg && <div className="aviso" role="status">{msg}</div>}
         </section>
         <details className="card" data-passo="textos" open={typeof window !== "undefined" && window.matchMedia("(min-width: 901px)").matches}>

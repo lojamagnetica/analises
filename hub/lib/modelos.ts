@@ -36,7 +36,7 @@ const cacheHtml = new Map<string, string>();
 /** Guarda um HTML já pronto (ex.: o design vestido com o Kit da marca em Avisos e datas) para o editor abrir por este arquivo. */
 export const guardarHtml = (arquivo: string, html: string) => { cacheHtml.set(arquivo, html); };
 /** Esquece o HTML guardado de um modelo (depois que a equipe salva fotos nele). */
-export const esquecerHtml = (id: string) => { for (const k of [...cacheHtml.keys()]) if (k.includes(id)) cacheHtml.delete(k); };
+export const esquecerHtml = (...ids: string[]) => { for (const k of [...cacheHtml.keys()]) if (ids.every((id) => k.includes(id))) cacheHtml.delete(k); };
 
 /** Fotos de exemplo salvas pela equipe no modelo: vão dentro do HTML e valem enquanto a loja não põe a dela. */
 export function comFotosDoModelo(html: string, fotos: Record<string, string>): string {

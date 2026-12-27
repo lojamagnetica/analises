@@ -4,6 +4,7 @@
 // 2) Compradora do Calendário: sem o menu da loja, vê o mapa inteiro do Club e só o 04.2 abre; link de outra área volta para o mapa.
 // 3) Sem compra: só a página do programa, sem conteúdo.
 // 4) Programa em rascunho e Club fechado: a loja vê o aviso, sem mapa.
+// 6) Rascunho (migração 0373): a loja continua com o que está no ar; quem o banco deixa ver o rascunho recebe as aulas novas, com ação da semana e anexos.
 // Rode com o site servido: node testes/calendario-2027.mjs [porta]
 import { createRequire } from "node:module";
 import { lojaBase, simular } from "./simulado.mjs";
@@ -64,6 +65,25 @@ async function mentorado() {
   ok(banco.tabelas.cal_respostas.some((r) => r.valor === "50.000"), "mentorado: a resposta foi guardada sozinha");
   await page.close();
 }
+// 6) Rascunho ao lado do publicado
+async function rascunhoAoLado() {
+  const { page, banco } = await abrir("mentorado");
+  banco.tabelas.cal_aulas.push({ id: "velha", modulo_id: 0, ordem: 1, titulo: "Aula no ar", ativa: true, video_url: null, dados: {} }, { id: "guardada", modulo_id: 0, ordem: 2, titulo: "Aula guardada", ativa: false, video_url: null, dados: {} });
+  banco.tabelas.cal_rascunho = [];
+  await page.goto(`${BASE}/cursos/calendario/modulo/?n=0`);
+  await page.locator(".c27-aula-topo").first().waitFor({ timeout: 20000 });
+  const antes = await page.locator(".c27").innerText();
+  ok(antes.includes("Aula no ar") && !antes.includes("Aula guardada"), "sem rascunho liberado, a loja vê a versão no ar e nunca a aula guardada");
+  banco.tabelas.cal_anexos = [{ id: "a1", nome: "Material um", modulo_id: 0, arquivo: null }, { id: "a2", nome: "Material dois", modulo_id: 0, arquivo: "modulos/00/x.pdf" }];
+  banco.tabelas.cal_rascunho = [{ modulo_id: 0, liberado_em: null, dados: { modulo: { titulo: "Comece" }, conteudo: {}, aulas: [{ id: "0.0", ordem: 0, titulo: "Aula nova", video_url: null, dados: { ref: "0.0", descricao: "d", acao: "Faça a conta", anexos: ["a1", "a2"], metodo: { pilar: "Pilar um", texto: "Conversa com outra aula." } } }] } }];
+  await page.reload();
+  await page.locator(".c27-acao").first().waitFor({ timeout: 20000 });
+  const depois = await page.locator(".c27").innerText();
+  ok(depois.includes("Aula nova") && !depois.includes("Aula no ar") && depois.includes("Faça a conta") && depois.includes("Ligação com o Método"), "no rascunho: aula nova com ação da semana e ligação com o Método");
+  ok(depois.includes("PDF em breve") && await page.locator(".c27-anexo button").count() === 1, "anexo sem PDF mostra o espaço; com PDF, baixa; a loja não sobe nada");
+  ok(await page.getByText("Liberar", { exact: false }).count() === 0, "a loja não vê a barra do rascunho");
+  await page.close();
+}
 // 5) Campanha contada da abertura: sem data, o exemplo; com a data da loja, a preparação e os dias acompanham. Três opções.
 async function contadaDaAbertura() {
   const { page, banco } = await abrir("mentorado");
@@ -122,7 +142,7 @@ async function rascunho() {
   ok(await page.getByText("O curso abre em breve").count() === 1 && await page.locator(".mapa-club").count() === 0, "rascunho: a loja vê o aviso, sem mapa");
   await page.close();
 }
-await Promise.all([mentorado(), contadaDaAbertura(), comprador(), semCompra(), rascunho()]);
+await Promise.all([mentorado(), contadaDaAbertura(), rascunhoAoLado(), comprador(), semCompra(), rascunho()]);
 await browser.close();
 if (falhas.length) { console.log(`\n${falhas.length} falha(s)`); process.exit(1); }
 console.log("\nTudo certo.");

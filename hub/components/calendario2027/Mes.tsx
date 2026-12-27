@@ -5,7 +5,9 @@ import type { PropsModulo } from "@/app/(hub)/cursos/calendario/modulo/page";
 import { formatoBR } from "@/lib/numero-br";
 import { ETAPAS_DO_MES, salvarVideo, somarDias, totalDeEtapas, vendasNecessarias, type Dia, type Fase, type Opcao } from "@/lib/calendario2027";
 import { hoje } from "@/lib/formato";
-import { Barra, BotaoPdf, Campo, Rico, Tarefa, Video } from "./Partes";
+import { Acao, Anexos, LigacaoComMetodo } from "./Anexos";
+import { ListaDeDatas } from "./Material";
+import { Barra, BotaoPdf, Campo, Capa, Rico, Tarefa, Video } from "./Partes";
 
 const FASES: Record<Exclude<Fase, "fim">, string> = { curiosidade: "Curiosidade", data: "Data marcada", pronta: "Pronta para comprar", no_ar: "Campanha no ar" };
 const SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -78,7 +80,28 @@ function DiaADia({ o, respostas, salvar }: ComAbertura) {
   );
 }
 
-export function Mes({ d, respostas, feitas, equipe, salvar, marcar, recarregar }: PropsModulo) {
+/** Mês ainda sem a aula completa: as opções, para quem é cada uma e as datas. */
+function MesEmMontagem({ d, equipe, recarregar }: PropsModulo) {
+  const m = d.modulo!, x = d.conteudo!.dados;
+  return (
+    <>
+      <header className="c27-mes-topo"><small>Módulo {m.id}</small><h1>{m.titulo}</h1></header>
+      <Capa url={d.capa} titulo={`${m.titulo}: ${m.resumo ?? ""}`} />
+      <p className="c27-aviso">A aula completa deste mês entra em breve. Por enquanto, veja as opções e as datas.</p>
+      <h2>As opções <em>do mês</em></h2>
+      <div className={`c27-lado${d.opcoes.length > 2 ? " tres" : ""}`}>{d.opcoes.map((o) => (
+        <article key={o.letra} className={`c27-escolha op-${o.letra}`}><header><span className="c27-letra">{o.letra}</span><b>{o.nome}</b></header><p>{o.dados.para_quem}</p></article>))}</div>
+      <div className="c27-cartao"><h2>As datas <em>do mês</em></h2><ListaDeDatas datas={x.datas ?? []} /></div>
+      <Anexos ids={x.anexos} d={d} equipe={equipe} recarregar={recarregar} />
+    </>
+  );
+}
+
+export function Mes(p: PropsModulo) {
+  return p.d.conteudo!.dados.base ? <MesEmMontagem {...p} /> : <MesCompleto {...p} />;
+}
+
+function MesCompleto({ d, respostas, feitas, equipe, salvar, marcar, recarregar }: PropsModulo) {
   const m = d.modulo!, c = d.conteudo!, x = c.dados, ex = x.exemplos ?? {};
   const [etapa, setEtapa] = useState(1);
   const [verOutra, setVerOutra] = useState<string | null>(null);
@@ -112,6 +135,8 @@ export function Mes({ d, respostas, feitas, equipe, salvar, marcar, recarregar }
         {c.pdf_branco && <BotaoPdf caminho={c.pdf_branco} nome={`${m.titulo.toLowerCase()}-guia.pdf`}>Baixar o guia do mês</BotaoPdf>}
         {c.pdf_exemplo && <BotaoPdf fino caminho={c.pdf_exemplo} nome={`${m.titulo.toLowerCase()}-exemplo.pdf`}>Ver exemplo preenchido</BotaoPdf>}
       </div>
+      <Anexos ids={x.anexos} d={d} equipe={equipe} recarregar={recarregar} />
+      {x.acao && <Acao texto={x.acao} />}
       <Barra feitas={feitas.length} total={totalDeEtapas(m.id)} />
       {!salvar && <p className="c27-aviso">Você está vendo como equipe. Abra o portal de uma loja para preencher.</p>}
 
@@ -126,7 +151,7 @@ export function Mes({ d, respostas, feitas, equipe, salvar, marcar, recarregar }
             <h2>{m.titulo}: <em>objetivo e datas</em></h2>
             <p className="c27-grande">Objetivo: {x.objetivo}</p>
             <h3>As datas do mês</h3>
-            <ul className="c27-datas">{(x.datas ?? []).map(([dia, nome, tipo]) => <li key={dia + nome}><strong>{dia}</strong><div><b>{nome}</b><small>{tipo}</small></div></li>)}</ul>
+            <ListaDeDatas datas={x.datas ?? []} />
           </div>
           {tarefa(1, x.tarefas?.["1"])}
         </>}
@@ -141,6 +166,7 @@ export function Mes({ d, respostas, feitas, equipe, salvar, marcar, recarregar }
           <div className={`c27-lado${d.opcoes.length > 2 ? " tres" : ""}`}>{d.opcoes.map((o) => (
             <article key={o.letra} className={`c27-escolha op-${o.letra}${escolhida?.letra === o.letra ? " marcada" : ""}`}>
               <header><span className="c27-letra">{o.letra}</span><b>{o.nome}</b></header>
+              {o.dados.para_quem && <p>{o.dados.para_quem}</p>}
               <p>É pra sua loja se:</p>
               <ul>{o.dados.para.map((t) => <li key={t}>{t}</li>)}</ul>
               <button type="button" className="c27-btn" disabled={!salvar} aria-pressed={escolhida?.letra === o.letra} onClick={() => escolher(o.letra)}>{escolhida?.letra === o.letra ? "✓ Minha opção" : `Escolher a opção ${o.letra}`}</button>
@@ -151,6 +177,7 @@ export function Mes({ d, respostas, feitas, equipe, salvar, marcar, recarregar }
           <h2>Comece pela data de abrir e volte <em>de trás pra frente</em></h2>
           {trocaDeOpcao}
           {naTela.map((o) => <Preparacao key={o.letra} o={o} respostas={respostas} salvar={salvar} />)}
+          {x.comecou_agora && <div className="c27-cartao"><h3>Começou <em>agora?</em></h3><p>Ainda dá. Faça nesta ordem.</p><ol className="c27-prep">{x.comecou_agora.map(([dia, t]) => <li key={dia}><strong>{dia}</strong><p>{t}</p></li>)}</ol></div>}
           {tarefa(4, x.tarefas?.["4"])}
         </>}
         {etapa === 5 && <>
@@ -205,6 +232,7 @@ export function Mes({ d, respostas, feitas, equipe, salvar, marcar, recarregar }
           {tarefa(7, x.tarefas?.["7"])}
         </>}
       </section>
+      {x.metodo && <LigacaoComMetodo m={x.metodo} />}
       <div className="c27-linha entre">
         {etapa > 1 ? <button type="button" className="c27-btn fino" onClick={() => ir(etapa - 1)}>← {ETAPAS_DO_MES[etapa - 2]}</button> : <span />}
         {etapa < 7 && <button type="button" className="c27-btn" onClick={() => ir(etapa + 1)}>{ETAPAS_DO_MES[etapa]} →</button>}

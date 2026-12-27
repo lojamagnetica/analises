@@ -8,6 +8,7 @@ import { Icone } from "@/components/Icone";
 import { Introducao } from "@/components/calendario2027/Introducao";
 import { Material } from "@/components/calendario2027/Material";
 import { Mes } from "@/components/calendario2027/Mes";
+import { BarraDoRascunho, useVerRascunho } from "@/components/calendario2027/Rascunho";
 import { Pagina, SemAcesso } from "@/components/calendario2027/Pagina";
 import { ROTA, buscarModulo, marcarEtapa, quandoAbre, salvarResposta, type DadosDoModulo } from "@/lib/calendario2027";
 import { hoje } from "@/lib/formato";
@@ -40,11 +41,14 @@ function Conteudo({ d, recarregar }: { d: DadosDoModulo; recarregar: () => void 
 function Modulo() {
   const n = Number(useSearchParams().get("n") ?? 0);
   const hub = useHub();
-  const { dados: d, recarregar } = useDados(() => buscarModulo(Number.isInteger(n) ? n : 0, hub.portal?.id ?? null), [n, hub.portal?.id]);
+  const ver = useVerRascunho();
+  const { dados: d, recarregar } = useDados(() => buscarModulo(Number.isInteger(n) ? n : 0, hub.portal?.id ?? null, ver.rascunho), [n, hub.portal?.id, ver.rascunho]);
   if (!d) return <Carregando />;
   if (d.acesso === "nenhum") return <SemAcesso e={d} />;
+  const barra = d.temRascunho && <BarraDoRascunho ver={ver} modulos={[n]} recarregar={recarregar} />;
   if (!d.modulo || !d.conteudo) return (
     <Pagina voltar>
+      {barra}
       <section className="c27-cartao c27-fechado">
         <Icone nome="lock" tamanho={34} />
         <h1>{d.modulo?.titulo ?? "Este módulo"}</h1>
@@ -53,7 +57,7 @@ function Modulo() {
       </section>
     </Pagina>
   );
-  return <Pagina voltar><Conteudo key={`${n}-${d.participante}`} d={d} recarregar={recarregar} /></Pagina>;
+  return <Pagina voltar>{barra}<Conteudo key={`${n}-${d.participante}-${d.rascunho}`} d={d} recarregar={recarregar} /></Pagina>;
 }
 
 export default function PaginaModulo() {

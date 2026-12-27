@@ -68,5 +68,5 @@ export function itensDesconhecidos(itens: string[], resumo: unknown): string[] {
 
 /** Sem histórico de vendas que feche, nenhuma frase pode dar número de "parado" ou "encalhado" (nem "dinheiro parado em..."). Devolve as frases que dão. */
 export function paradoSemBase(texto: string): string[] {
-  return texto.split(/(?<=[.!?])\s+|\n+/).filter((f) => /\b(parad[oa]s?|encalhad[oa]s?)\b/i.test(f) && /\d/.test(f) && !/(^|\s)(não|sem)\s/i.test(f));
+  return texto.split(/(?<=[.!?])\s+|\n+/).filter((f) => /\b(parad[oa]s?|encalhad[oa]s?)\b/i.test(f) && /\d/.test(f.replace(/[\d.]+ itens com saldo negativo/gi, "")) && !/(^|\s)(não|sem)\s/i.test(f));
 }

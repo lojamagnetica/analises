@@ -83,4 +83,6 @@ assert.match(baseDoParado(acumulado), /indício, não como certeza/);
 assert.equal(motivoSemParado(u({ ...base, resumo: { ...base.resumo, parados: undefined, vendas: { tem: false, motivo: "o cruzamento não fecha" } } })), "Não dá para afirmar o que está parado: o cruzamento não fecha.");
 assert.equal(paradoSemBase("O estoque soma R$ 10. O produto com mais dinheiro parado em estoque é TÊNIS, com 142 peças.").length, 1, "número de parado sem base é apontado");
 assert.deepEqual(paradoSemBase("Não dá para afirmar o que está parado: 2.201 itens com saldo negativo. O sistema tem 2.201 itens com saldo negativo, a acertar antes de medir o que está parado. O produto com mais dinheiro em estoque é TÊNIS, com 142 peças."), []);
+assert.deepEqual(itensDesconhecidos(["Peças com 181 a 365 dias desde a entrada", "peças de 181 a 365 dias", "peças de 10 a 20 dias"], { idade: [{ faixa: "181 a 365 dias" }] }), ["peças de 10 a 20 dias"]);
+assert.deepEqual(paradoSemBase("Motivo: o Hub só tem 1 dia de vendas por produto desta loja, pouco demais para dizer o que está parado."), []);
 console.log("estoque-extrator: tudo certo");

@@ -157,6 +157,9 @@ function CartaoPost({ p, m, aoMudar, camp }: { p: Post; m: MetodoConteudo; aoMud
       {(p.imagens?.length ?? 0) > 0 && (faltaNoPost(p)
         ? <div className="mt"><span className="selo andamento" style={{ fontSize: "var(--fs-legenda)" }}>Falta: {faltaNoPost(p)}</span></div>
         : <div className="mt"><span className="selo feito" style={{ fontSize: "var(--fs-legenda)" }}>Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
+      {(p.imagens?.length ?? 0) > 0 && p.legenda?.trim() && p.status !== "Publicado" && (
+        <div className="mt legenda-no-cartao" data-legenda-no-cartao><small className="mudo">{p.formato === "Stories" ? "Texto do story" : "Legenda"}</small><p>{p.legenda.trim()}</p><Copiar leve texto={p.legenda.trim()} rotulo="Copiar legenda" /></div>
+      )}
       {temPassoDaLoja(p) && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: "var(--fs-legenda)" }}>Tem um passo para você</span></div>}
       <div className="linha mt" style={{ gap: 6 }}>
         <Link className="btn p peq" href={`/conteudo/post?id=${p.id}`}>Abrir</Link>

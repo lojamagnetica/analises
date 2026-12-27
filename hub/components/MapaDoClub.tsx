@@ -23,7 +23,7 @@ export function MapaDoClub({ mapa, compradora }: { mapa: ModuloDoMapa[]; comprad
     <div className="mapa-club">
       <section className="mb-hero mb-vitrine">
         <div className="mb-hero-txt">
-          <span className="mb-olho">Método Loja Magnética</span>
+          <span className="mb-olho">Método Lojas Magnéticas</span>
           <h1>Club<br /><b>Lojas Magnéticas</b></h1>
           <p>16 fundamentos para a sua loja sair do improviso e funcionar com processo, com ou sem você na loja.</p>
           <Link href={ROTA} className="mb-segue">

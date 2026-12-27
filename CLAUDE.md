@@ -42,7 +42,7 @@ senhas, chaves ou tokens. Dados de clientes ficam só no Supabase.
 - Função grande (ex.: `leitura-rascunho`): publicar com um `index.ts` de uma linha que importa o arquivo do repositório pelo commit já no `main` (`https://raw.githubusercontent.com/lojamagnetica/analises/<sha>/hub/supabase/functions/<nome>/index.ts`), nunca copiando o texto à mão. O código continua no repositório; a versão publicada é o commit.
 
 ## Regras da marca e do negócio
-- Nome: Loja Magnética / magnética.hub. Nunca "LDS", "Loja de Sucesso" ou "PORTAL DA MENTORIA". Sem "(a)" genérico, sem 🥂.
+- Nome: Lojas Magnéticas (o nome registrado, Camilla, 27/12/2026) / magnética.hub. Texto novo usa "Lojas Magnéticas"; no Club já está trocado, no resto do Hub ainda há "Loja Magnética" a trocar com o ok dela. Nunca "LDS", "Loja de Sucesso" ou "PORTAL DA MENTORIA". Sem "(a)" genérico, sem 🥂.
 - Nunca usar o termo "balcão" (remete a loja popular). Usar "loja", "atendimento", "salão" ou "dia a dia da loja".
 - Textos em português do Brasil, simples e diretos (a usuária principal não é técnica).
 - Tudo o que a loja cadastra no Hub (pessoas, clientes, lançamentos, notas, arquivos) precisa ter **editar e excluir/remover**:
@@ -155,6 +155,7 @@ Valem para toda campanha nova, de qualquer loja. As ferramentas abaixo já exist
 
 ## Calendário Estratégico 2027 = fundamento 04.2 do Club (`/cursos/calendario`)
 - Decisão da Camilla (27/12/2026): o programa mora DENTRO do Club Lojas Magnéticas (`/cursos`, era "Curso/Método"), no fundamento 04.2 do Módulo 04. Nunca ter entrada própria no menu nem segunda casa; `/calendario-2027` só leva ao endereço novo. Tabelas próprias `cal_*` (migrações 0371 e 0372, `lib/calendario2027.ts`). Visual do Club (tokens do Hub); cor própria só nas opções (A vinho, B verde-limão, C verde-claro) e nas capas prontas. Nas telas de quem compra é "programa", nunca "curso".
+- Capas do Club (`CapaCurso`): o desenho das capas do calendário (Gilda, Jost), todas na cor de outubro a dezembro (`#2A0715`) com o símbolo em neon (`#D2FC9A`); o banner usa a mesma cor. Exceção à trava de cor só nas capas e no banner.
 - O 04.2 abre mesmo com o curso fechado (`hub_config.curso`) e sem esperar a prova anterior; os outros fundamentos seguem o cadeado e a trilha de sempre. Com o curso fechado, a loja vê o mapa (`MapaDoClub`) com o resto "Abre em breve".
 - Perfil "Compradora do Calendário" (papel `comprador` + compra ativa em `cal_compras`): vê o mapa inteiro do Club, só o 04.2 é link, o resto é vitrine "Parte do Club Lojas Magnéticas". O mapa vem de `club_mapa()`, que só devolve nomes e descrições: aula, vídeo, missão, prova e ferramenta nunca saem por ali. Áreas da mentoria não aparecem. Reembolso ou contestação (`situacao`) corta.
 - Cadência (`cal_modulo_aberto`, uma regra só no banco): para quem comprou, "Comece aqui", Calendário de datas e Kit sempre abertos e cada mês abre em `cal_modulos.prepara_em` (a data de começar a preparar do próprio material); para mentorados vale o cadeado da Camilla (`situacao`). Mês novo precisa estar montado antes do `prepara_em` dele.

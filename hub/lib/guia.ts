@@ -85,5 +85,5 @@ export const GUIA: Record<string, TextoGuia> = {
   "/conteudo/desafio": { oque: "Um desafio de conteúdo com missões diárias.", passos: ["Comece o desafio.", "Faça a missão do dia e marque como feita."] },
   // Fim do menu
   "/indique": { oque: "Indique uma loja amiga para a mentoria e acompanhe a indicação.", passos: ["Avise a pessoa antes.", "Preencha os dados dela.", "Acompanhe a situação aqui."] },
-  "/cursos": { oque: "As aulas do Método Loja Magnética, no seu ritmo.", passos: ["Comece pelo primeiro módulo.", "Marque cada aula quando assistir."] },
+  "/cursos": { oque: "As aulas do Club Lojas Magnéticas, no seu ritmo.", passos: ["Comece pelo primeiro módulo.", "Marque cada aula quando assistir."] },
 };

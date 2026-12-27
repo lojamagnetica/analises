@@ -556,30 +556,24 @@ a.mb-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix
 .mb-card-corpo .mb-estado.atual { color: var(--red); }
 .mb-card-corpo .mb-estado.ok { color: var(--ink); }
 
-.capa-curso { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--escuro-fundo); color: var(--escuro-texto); padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between; isolation: isolate; }
-.capa-curso::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at 85% 20%, color-mix(in srgb, var(--acento) 42%, transparent), transparent 55%); }
-.capa-curso.p02::before { background: radial-gradient(circle at 15% 85%, color-mix(in srgb, var(--acento) 45%, transparent), transparent 55%); }
-.capa-curso.p03 { background: var(--escuro-superficie); }
-.capa-curso.p03::before { background: linear-gradient(135deg, color-mix(in srgb, var(--escuro-apoio) 55%, transparent), transparent 60%); }
-.capa-curso.p04 { background: var(--escuro-texto); color: var(--escuro-fundo); }
-.capa-curso.p04::before { background: radial-gradient(circle at 85% 80%, color-mix(in srgb, var(--acento) 28%, transparent), transparent 55%); }
-.capa-curso.px::before { background: radial-gradient(circle at 50% 120%, color-mix(in srgb, var(--acento) 55%, transparent), transparent 60%); }
-.capa-topo { display: flex; justify-content: space-between; align-items: center; font-size: var(--fs-legenda); letter-spacing: .18em; text-transform: uppercase; opacity: .85; font-weight: 600; }
-.capa-ok { width: 24px; height: 24px; border-radius: 50%; background: var(--escuro-texto); color: var(--escuro-fundo); display: grid; place-items: center; font-size: var(--fs-apoio); letter-spacing: 0; opacity: 1; }
-.capa-ima { position: absolute; right: -6%; bottom: -14%; width: 52%; color: var(--escuro-grupo); opacity: .9; z-index: -1; }
-.capa-curso.p04 .capa-ima { color: var(--ink); }
+/* Capas do Club: mesmo desenho das capas do Calendário Estratégico, na cor de outubro a dezembro e o símbolo em neon.
+   Exceção pedida pela Camilla (27/12/2026) à trava de cor: estes tons valem só nas capas e no banner do Club. */
+@font-face { font-family: "Capa Gilda"; src: url("/analises/portal/fontes/gilda-400.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Capa Jost"; src: url("/analises/portal/fontes/jost-variavel.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+.capa-curso, .mb-hero { --capa-fundo: #2A0715; --capa-neon: #D2FC9A; --capa-texto: #F7F6F2; }
+.capa-curso { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--capa-fundo); color: var(--capa-texto); }
+.capa-topo { position: absolute; top: 8%; left: 6%; right: 6%; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: "Capa Jost", var(--font); font-size: max(11px, 4.4cqw); line-height: 1.2; }
+.capa-topo b { color: var(--capa-neon); font-weight: 500; margin-right: .35em; }
+.capa-ok { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--capa-neon); color: var(--capa-fundo); display: grid; place-items: center; font-size: 12px; }
+.capa-cadeado { flex: none; display: grid; opacity: .8; } .capa-cadeado svg { width: 16px; height: 16px; }
+.capa-ima { position: absolute; right: 8%; top: 50%; width: 19%; transform: translateY(-50%); color: var(--capa-neon); filter: drop-shadow(0 0 3cqw color-mix(in srgb, var(--capa-neon) 55%, transparent)); }
 .capa-ima svg { width: 100%; height: auto; display: block; }
-.capa-base { display: flex; flex-direction: column; gap: 2px; max-width: 70%; }
-.capa-num { font-family: var(--font-marca); font-weight: 500; font-size: var(--fs-numero-g); line-height: 1; letter-spacing: -.03em; }
-.capa-tit { font-size: var(--fs-apoio); font-weight: 700; line-height: 1.2; }
-.capa-curso.grande { padding: 22px 24px; }
-.capa-curso.grande .capa-num { font-size: var(--fs-numero-g); }
-.capa-curso.grande .capa-tit { font-size: var(--fs-secao); }
-.capa-curso.grande .capa-topo { font-size: var(--fs-apoio); }
-.capa-curso.bloq > :not(.capa-cadeado) { filter: grayscale(1) brightness(.55); }
-.capa-curso.p04.bloq > :not(.capa-cadeado) { filter: grayscale(1) brightness(.85); }
-.capa-cadeado { position: absolute; inset: 0; display: grid; place-items: center; font-size: var(--fs-numero); }
-.capa-prog { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--escuro-grupo); }
+.capa-tit { position: absolute; left: 6%; bottom: 9%; max-width: 62%; font-family: "Capa Gilda", Georgia, serif; font-size: max(17px, 8.6cqw); line-height: 1.08; }
+.capa-curso.grande .capa-topo { font-size: max(12px, 2.4cqw); } .capa-curso.grande .capa-tit { font-size: max(20px, 6cqw); }
+.capa-prog { position: absolute; left: 0; bottom: 0; height: 4px; background: var(--capa-neon); }
+/* O banner do Club na mesma cor das capas */
+.mb-vitrine { background: var(--capa-fundo); border-color: var(--capa-fundo); --escuro-fundo: var(--capa-fundo); --acento: var(--capa-fundo); --escuro-apoio: #E9D3DC; }
+.mb-vitrine .mb-olho, .mb-vitrine .mb-segue small, .mb-vitrine .mb-segue-play { color: var(--capa-neon); }
 
 /* Página da aula */
 .mb-aula { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
@@ -631,7 +625,7 @@ a.mb-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix
   .mb-hero h1 { font-size: calc(26 * var(--k)); }
   .mb-placar { grid-template-columns: 1fr; justify-items: center; }
   .mb-linha { grid-auto-columns: 78%; }
-  .mb-player .capa-base { display: none; }
+  .mb-player .capa-tit { display: none; }
 }
 .mb-hero-foto { position: relative; min-height: 400px; }
 @media (min-width: 781px) { .mb-hero:has(.mb-hero-foto) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); } }

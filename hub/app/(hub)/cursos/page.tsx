@@ -51,13 +51,13 @@ export default function Curso() {
 
   return (
     <>
-      <Titulo titulo="" aba="Método Loja Magnética" />
+      <Titulo titulo="" aba="Club Lojas Magnéticas" />
       {!portal && <div className="aviso mt" style={{ marginBottom: 16 }}>Prévia da equipe: você vê o curso como a loja vê, com tudo liberado. O progresso só conta dentro do portal de cada loja.</div>}
 
       <section className="mb-hero mb-vitrine">
         <div className="mb-hero-txt">
-          <span className="mb-olho">Club Lojas Magnéticas</span>
-          <h1>Método<br /><b>Loja Magnética</b></h1>
+          <span className="mb-olho">Método Lojas Magnéticas</span>
+          <h1>Club<br /><b>Lojas Magnéticas</b></h1>
           <p>16 fundamentos para a sua loja sair do improviso e funcionar com processo, com ou sem você na loja.</p>
           <div className="mb-hero-meta"><span>{c.modulos.length} módulos</span><span>{c.fundamentos.length} fundamentos</span><span>{totalAulas} aulas de até 15 min</span></div>
           <Link href={segue.href} className="mb-segue">
@@ -74,7 +74,7 @@ export default function Curso() {
         <div className="mb-hero-foto">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`${BASE}/curso/camilla-banner.jpg`} alt="Camilla Ribeiro" />
-          <span className="mb-hero-assina"><b>Camilla Ribeiro</b>Método Loja Magnética</span>
+          <span className="mb-hero-assina"><b>Camilla Ribeiro</b>Club Lojas Magnéticas</span>
         </div>
       </section>
 
@@ -165,7 +165,7 @@ export default function Curso() {
                   <div className="mb-card-corpo">
                     <small>{t.placar}/16 provas</small>
                     <b>Manual da sua Loja Magnética</b>
-                    <span className="mb-estado">Foto do Dia 90 x Dia Zero e o Selo Loja Magnética</span>
+                    <span className="mb-estado">Foto do Dia 90 x Dia Zero e o Selo Lojas Magnéticas</span>
                   </div>
                 </Link>
               )}

@@ -1,24 +1,23 @@
-import { Simbolo } from "@/components/Simbolo";
-
 import { Icone } from "@/components/Icone";
-// Capa das aulas na área de membros: black com o laranja da marca, o código grande e o símbolo de ímã.
-// Cada pilar muda só a luz da capa (o 04 é a capa clara), para as fileiras não ficarem iguais.
+import { Simbolo } from "@/components/Simbolo";
+import { PILARES } from "@/lib/curso";
+
+// Capa do Club: o desenho das capas do Calendário Estratégico, na cor do ciclo de outubro a dezembro, com o símbolo em neon.
+// Uma cor só para todos os módulos (escolha da Camilla, 27/12/2026).
 export function CapaCurso({ codigo, titulo, topo, pilar, progresso, bloqueado, feito, grande }: {
   codigo: string; titulo?: string; topo?: string; pilar?: string | null;
   progresso?: number; bloqueado?: boolean; feito?: boolean; grande?: boolean;
 }) {
+  const area = pilar ? PILARES[pilar] : topo;
   return (
-    <div className={`capa-curso p${pilar ?? "x"}${bloqueado ? " bloq" : ""}${grande ? " grande" : ""}`}>
+    <div className={`capa-curso${grande ? " grande" : ""}`}>
       <div className="capa-topo">
-        {topo && <span>{topo}</span>}
+        <span><b>{codigo}</b>{area && area !== codigo && <> {area}</>}</span>
         {feito && <span className="capa-ok">✓</span>}
+        {bloqueado && <span className="capa-cadeado" role="img" aria-label="bloqueado"><Icone nome="lock" /></span>}
       </div>
       <div className="capa-ima"><Simbolo /></div>
-      <div className="capa-base">
-        <b className="capa-num">{codigo}</b>
-        {titulo && <span className="capa-tit">{titulo}</span>}
-      </div>
-      {bloqueado && <div className="capa-cadeado" aria-label="bloqueado"><Icone nome="lock" className="tranca" /></div>}
+      <span className="capa-tit">{titulo ?? topo}</span>
       {progresso != null && progresso > 0 && <i className="capa-prog" style={{ width: `${Math.min(progresso, 1) * 100}%` }} />}
     </div>
   );

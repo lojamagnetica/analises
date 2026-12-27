@@ -14,9 +14,11 @@ export type Carrossel = {
   situacao: SituacaoCarrossel; motivo: string | null; ordem: number; revisado_por: string | null; revisado_em: string | null;
   /** Texto reescrito para o storytelling do carrossel: {id da peça: {campo: texto}}. A peça original não muda. */
   textos?: Record<string, Record<string, string>>;
+  /** Legenda sugerida do carrossel (migração 0378). */
+  legenda?: string;
 };
 const sb = () => supabaseBrowser();
-const COLUNAS = "id, nome, colecao, fonte, pecas, situacao, motivo, ordem, revisado_por, revisado_em, textos";
+const COLUNAS = "id, nome, colecao, fonte, pecas, situacao, motivo, ordem, revisado_por, revisado_em, textos, legenda";
 
 /** A loja recebe só os aprovados (a RLS também garante); a equipe recebe todos. */
 export async function listarCarrosseis(equipe: boolean): Promise<Carrossel[]> {
@@ -56,6 +58,9 @@ export async function mudarTextoDaTela(c: Carrossel, pecaId: string, valores: Re
   if (Object.keys(limpos).length) textos[pecaId] = limpos; else delete textos[pecaId];
   return mudar(c.id, { textos });
 }
+
+/** Equipe: a legenda sugerida que a loja recebe com o carrossel. */
+export const salvarLegendaDoCarrossel = (id: string, legenda: string) => mudar(id, { legenda });
 
 /** Equipe, na tela da loja: salva a tela só dentro deste carrossel (textos, posições, cores e fotos). A peça não muda. */
 export async function salvarTelaNoCarrossel(c: Carrossel, d: Design, v: Valores, html: string) {

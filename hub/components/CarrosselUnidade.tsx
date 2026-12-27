@@ -4,12 +4,14 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
+import { LegendaDoPost } from "@/components/LegendaDoPost";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { baixarImagens, TelaDoCarrossel, type SlideDaTela } from "@/components/TelaDoCarrossel";
 import type { Carrossel } from "@/lib/carrosseis";
 import { comDiferenca, diferenca, repeteACapa, type EstadoDaFoto, type LugarDeFoto } from "@/lib/carrossel-lote";
 import { soltarPeca } from "@/lib/foto-peca";
 import type { Objetivo } from "@/lib/instagram";
+import { legendaInicial, legendaSugerida } from "@/lib/legenda-modelo";
 import { useMarcaParaPecas } from "@/lib/marca-pecas";
 import { aplicar, chaveAjuste, coresTrocadas, fotosDoHtml, gerarImagem, htmlDoModelo, lerFoto, lugaresDePeca, montarNoFrame, SEM, trocarCores, valoresPadrao, VAZIA, type Modelo, type Valores } from "@/lib/modelos";
 import { comoModelo, type Design } from "@/lib/modelos-design";
@@ -43,12 +45,16 @@ function SlideVivo({ modelo, html, v, marca }: { modelo: Modelo; html: string; v
 
 export type TelaMudada = { tela: Design; indice: number; valores: Valores };
 type Dif = Record<string, Record<string, string | null>>;
+/** No rascunho, a legenda mora ao lado das telas. */
+const LEGENDA = "__legenda";
 
-export function CarrosselUnidade({ c, telas, chave, portalId, loja, post, fechar, versao, barra, semData }: {
+export function CarrosselUnidade({ c, telas, chave, portalId, loja, post, fechar, versao, barra, semData, salvarLegenda }: {
   semData: boolean; versao: number; c: Carrossel; telas: Design[]; chave: string; portalId: string; loja: string;
   /** Só a equipe: a barra de salvar e aprovar recebe as telas mudadas; `limpar` tira as que já foram gravadas. */
   barra?: (tela: Design, indice: number, mudadas: TelaMudada[], mostrar: (i: number) => void, limpar: (ids: string[]) => void) => React.ReactNode;
-  post: { id: string; data: string; hora: string | null; objetivo: Objetivo } | null; fechar: () => void;
+  /** Só a equipe: guarda a legenda sugerida do carrossel. */
+  salvarLegenda?: (t: string) => Promise<void>;
+  post: { id: string; data: string; hora: string | null; objetivo: Objetivo; legenda?: string | null } | null; fechar: () => void;
 }) {
   const marca = useMarcaParaPecas();
   const [atual, setAtual] = useState(0);
@@ -58,6 +64,10 @@ export function CarrosselUnidade({ c, telas, chave, portalId, loja, post, fechar
   const [sinc, setSinc] = useState(0);
   const [htmls, setHtmls] = useState<Record<string, string>>({});
   const [agenda, setAgenda] = useState({ data: post?.data ?? "", hora: post?.hora ?? "" });
+  const sugestao = legendaSugerida({ legenda: c.legenda, objetivo: telas[0]?.objetivo }), inicial = legendaInicial(post?.legenda, sugestao);
+  // null = a loja não mexeu: vale a legenda com que o carrossel abriu.
+  const [escrita, setEscrita] = useState<string | null>(null);
+  const legenda = escrita ?? inicial;
   const [msg, setMsg] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [feito, setFeito] = useState<{ id: string; data: string } | null>(null);
@@ -81,19 +91,23 @@ export function CarrosselUnidade({ c, telas, chave, portalId, loja, post, fechar
   const difs = useMemo(() => {
     const d: Dif = {};
     for (const [id, v] of Object.entries(valores)) { if (!bases[id]) continue; const x = diferenca(bases[id], v); if (Object.keys(x).length) d[id] = x; }
+    if (escrita !== null && escrita !== inicial) d[LEGENDA] = { texto: escrita };
     return Object.keys(d).length ? d : null;
-  }, [valores, bases]);
+  }, [valores, bases, escrita, inicial]);
   useEffect(() => {
     lerRascunho<Dif>(chaveRascunho).then((g) => {
       if (!g) return;
       const l = Object.entries(g.dados).filter(([id]) => bases[id]);
-      if (l.length) { setValores(Object.fromEntries(l.map(([id, d]) => [id, comDiferenca(bases[id], d)]))); setRetomado(g.em); setSinc((n) => n + 1); }
+      // Post que já tem legenda própria manda na do rascunho (que pode ser de outro dia).
+      const texto = post?.legenda?.trim() ? null : g.dados[LEGENDA]?.texto;
+      if (typeof texto === "string") setEscrita(texto);
+      if (l.length || typeof texto === "string") { setValores(Object.fromEntries(l.map(([id, d]) => [id, comDiferenca(bases[id], d)]))); setRetomado(g.em); setSinc((n) => n + 1); }
     }).catch(() => null).finally(() => setLido(true));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // Já está no Conteúdo da semana e nada mudou depois: o rascunho cumpriu o papel dele.
   const [programado, setProgramado] = useState<Dif | null>(null);
   const estado = useRascunho<Dif>(chaveRascunho, difs === programado ? null : difs, lido);
-  const recomecar = () => { setValores({}); setRetomado(null); setSinc((n) => n + 1); apagarRascunho(chaveRascunho).catch(() => null); };
+  const recomecar = () => { setValores({}); setEscrita(null); setRetomado(null); setSinc((n) => n + 1); apagarRascunho(chaveRascunho).catch(() => null); };
 
   const slides: SlideDaTela[] = telas.map((d) => {
     const v = de(d.id), m = modelos[d.id], html = htmls[d.id] ?? "", exemplos = fotosDoHtml(html), pecas = lugaresDePeca(html);
@@ -141,7 +155,7 @@ export function CarrosselUnidade({ c, telas, chave, portalId, loja, post, fechar
     let postId = post?.id ?? null;
     for (let i = 0; i < l.length; i++) {
       setMsg(`Salvando a imagem ${i + 1} de ${l.length}…`);
-      postId = await agendarPeca({ portalId, loja, postId, data: agenda.data, hora: agenda.hora, objetivo, nomeModelo: `${c.nome} ${i + 1}`, modeloId: telas[i].id, formato: "Carrossel", png: l[i], valores: valores[telas[i].id] ?? {} });
+      postId = await agendarPeca({ portalId, loja, postId, data: agenda.data, hora: agenda.hora, objetivo, nomeModelo: `${c.nome} ${i + 1}`, modeloId: telas[i].id, formato: "Carrossel", png: l[i], legenda, valores: valores[telas[i].id] ?? {} });
     }
     setFeito({ id: postId!, data: agenda.data }); setProgramado(difs); setRetomado(null);
     return "";
@@ -163,7 +177,8 @@ export function CarrosselUnidade({ c, telas, chave, portalId, loja, post, fechar
       <TelaDoCarrossel slides={slides} porFoto={porFoto} mudarTexto={(i, k, t) => mudar(telas[i].id, (v) => ({ ...v, [k]: t }))}
         rascunho={{ estado, retomado, recomecar }} editando={aberto ? indice : null} editar={editar} baixarUm={(i) => baixar([i])} ocupado={ocupado} avisarExemplo={!barra && !semData}
         editor={<ModeloEditor key={`${d.id}:${chave}:${versao}`} equipe={!!barra} modelo={modelos[d.id]} inicial={c.textos?.[d.id]} rascunho={valores[d.id]} sinc={sinc} aoMudar={(v) => setValores((x) => ({ ...x, [d.id]: v }))} semBaixar />}>
-        {!semData && <p className="mudo" style={{ margin: "2px 0 8px" }}>Com a data, as {telas.length} telas entram juntas no Conteúdo da semana como <b>Programado</b>. Sem data, baixe as imagens na ordem.</p>}
+        {!semData && <p className="mudo" style={{ margin: "2px 0 8px" }}>Com a data, as {telas.length} telas entram juntas no Conteúdo da semana como <b>Programado</b>, com a legenda. Sem data, baixe as imagens na ordem.</p>}
+        <LegendaDoPost valor={legenda} mudar={setEscrita} sugestao={sugestao} semData={semData} salvarSugestao={salvarLegenda} noAr={c.situacao === "aprovado"} />
         <div className="linha agenda-peca" style={{ gap: 8, flexWrap: "wrap", alignItems: "end", marginBottom: 8 }}>
           {!semData && <>
             <label className="campo-mini">Data da postagem<input type="date" value={agenda.data} onChange={(e) => setAgenda({ ...agenda, data: e.target.value })} /></label>

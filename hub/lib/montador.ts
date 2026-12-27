@@ -171,6 +171,15 @@ export async function buscarModelos(segmento: string | null, equipe: boolean, pa
   return lista.filter((m) => m.mes === mes);
 }
 
+/** Todos os modelos do mês, de todos os meses e segmentos (a loja, só os liberados): a pasta "Campanhas do mês". */
+export async function buscarModelosDosMeses(equipe: boolean): Promise<ModeloMes[]> {
+  let q = supabaseBrowser().from("modelos_mes").select("*").order("mes").order("segmento").order("ordem");
+  if (!equipe) q = q.eq("liberado", true);
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  return (data ?? []) as ModeloMes[];
+}
+
 /** Letras de apoio que a loja pode escolher no Kit da marca. */
 export const LETRAS_APOIO = { montserrat: { nome: "Montserrat", familia: "MontMS" }, prompt: { nome: "Prompt", familia: "MontPR" }, poppins: { nome: "Poppins", familia: "MontPP" } } as const;
 export type LetraApoio = keyof typeof LETRAS_APOIO;

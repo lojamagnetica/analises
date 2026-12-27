@@ -36,7 +36,8 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
 const { P, t } = base();
 const abrirPasta = async (page) => {
   await page.goto(`${BASE}/conteudo/montador/`);
-  await page.locator('[data-secao="campanha:janeiro"]').click({ timeout: 30000 });
+  await page.locator("[data-secao=campanhas]").click({ timeout: 30000 });
+  await page.locator('[data-secao="campanha:janeiro"]').click();
   await page.getByRole("button", { name: "Abrir a pasta Summer Sale" }).click();
 };
 const card = (page, raiz) => page.frameLocator(`${raiz} iframe[title^="Prévia"]`);
@@ -48,7 +49,7 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   await page.goto(`${BASE}/conteudo/montador/`);
   await page.locator("[data-indice-montador]").waitFor({ timeout: 30000 });
   await page.waitForTimeout(800);
-  ok(await page.locator('[data-secao="campanha:janeiro"]').count() === 0, "tudo em rascunho: a loja não vê a pasta da campanha");
+  ok(await page.locator("[data-secao=campanhas]").count() === 0, "tudo em rascunho: a loja não vê a pasta da campanha");
   await page.close();
 }
 {
@@ -63,7 +64,8 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   ok(/Montador de conteúdo/.test(await page.locator("h1").first().innerText()) && await page.getByRole("tab", { name: /Imagem única/ }).count() === 1 && await page.getByRole("tab", { name: /Datas comemorativas/ }).count() === 1, "o Montador da equipe é a mesma tela da loja");
   await page.locator(".cabecalho-marca select").selectOption(P);
   await page.waitForTimeout(800);
-  await page.locator('[data-secao="campanha:janeiro"]').click({ timeout: 30000 });
+  await page.locator("[data-secao=campanhas]").click({ timeout: 30000 });
+  await page.locator('[data-secao="campanha:janeiro"]').click();
   await page.getByRole("button", { name: "Abrir a pasta Summer Sale" }).click();
   const camp = page.locator("[data-campanhas=janeiro]");
   ok(/4 artes e 1 carrossel em rascunho/.test(await camp.innerText()), "a equipe vê a campanha em rascunho, no mesmo lugar da loja");

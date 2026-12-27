@@ -44,7 +44,7 @@ function tabelas() {
       car("k3", "Homenagem teste", "Dia das Mães", ["m1", "m2"], "aprovado", "data"),
       car("k4", "Carrossel da coleção", "Janeiro · Summer Collection", ["j1", "j2"]), car("k5", "Carrossel da Sale", "Janeiro · Summer Sale", ["j1", "j2"])],
     modelos_datas: [data("m1", "Capa lisa", 1), data("m2", "Notas do celular", 2), data("m3", "Oferta com botão", 3)],
-    modelos_mes: [{ id: "mm1", mes: "2026-12", segmento: "Multimarca feminina", ordem: 1, nome: "Coleção nova em poucas fotos", descricao: null, referencia_url: "https://exemplo/ref", referencia_perfil: "perfil", referencia_data: null, curtidas: null, comentarios: null, slides: [slide("Capa"), slide("Look 1"), slide("Look 2")], liberado: true }],
+    modelos_mes: [{ id: "mm0", mes: "2026-11", segmento: "Multimarca feminina", ordem: 1, nome: "Lote antigo", descricao: null, referencia_url: null, slides: [slide("Capa")], liberado: true }, { id: "mm1", mes: "2026-12", segmento: "Multimarca feminina", ordem: 1, nome: "Coleção nova em poucas fotos", descricao: null, referencia_url: "https://exemplo/ref", referencia_perfil: "perfil", referencia_data: null, curtidas: null, comentarios: null, slides: [slide("Capa"), slide("Look 1"), slide("Look 2")], liberado: true }],
   } };
 }
 const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
@@ -94,8 +94,22 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await unidade.getByText(/já está no Conteúdo da semana/).waitFor({ timeout: 30000 }).catch(() => null);
   const post = banco.tabelas.loja_posts[0];
   ok(post && post.formato === "Carrossel" && (post.imagens ?? []).length === 3 && post.status === "Programado", `com data, as 3 telas entram juntas num post Programado (${post ? `${post.formato}, ${(post.imagens ?? []).length} imagens` : "sem post"})`);
-  // Campanhas do mês: a pasta "Campanhas de janeiro" com uma pasta por campanha; dentro, carrosséis e artes por tipo.
-  await indice.getByRole("tab", { name: "Campanhas de janeiro" }).click();
+  // Campanhas do mês: uma pasta por mês e, dentro, uma por campanha; dentro, carrosséis e artes por tipo.
+  await indice.getByRole("tab", { name: "Campanhas do mês" }).click();
+  const meses = await page.locator("[data-meses] .capa-nome").allInnerTexts();
+  ok(JSON.stringify(meses) === JSON.stringify(["Dezembro", "Janeiro"]), `uma pasta por mês (${meses.join(", ")})`);
+  await page.getByRole("button", { name: "Abrir Dezembro" }).click();
+  const dez = page.locator("[data-campanhas=dezembro]");
+  if (process.argv[3]) await page.screenshot({ path: process.argv[3], clip: { x: 200, y: 0, width: 1100, height: 1000 } });
+  ok(JSON.stringify(await dez.locator(".capa-nome").allInnerTexts()) === JSON.stringify(["Natal e Ano Novo", "Carrosséis do mês"]), "Dezembro tem o Natal e os carrosséis do mês");
+  await dez.getByRole("button", { name: "Abrir a pasta Natal e Ano Novo" }).click();
+  ok(/Feliz Natal teste/.test(await dez.innerText()), "o Natal traz as artes de fim de ano");
+  await dez.getByRole("button", { name: "← Dezembro" }).click();
+  await dez.getByRole("button", { name: "Abrir a pasta Carrosséis do mês" }).click();
+  ok(/Coleção nova em poucas fotos/.test(await dez.innerText()) && !/Lote antigo/.test(await dez.innerText()), "os carrosséis de dezembro, sem os de novembro");
+  await dez.getByRole("button", { name: "← Dezembro" }).click();
+  await dez.getByRole("button", { name: "← Todos os meses" }).click();
+  await page.getByRole("button", { name: "Abrir Janeiro" }).click();
   const camp = page.locator("[data-campanhas=janeiro]");
   const pc = await camp.locator(".capa-nome").allInnerTexts();
   ok(JSON.stringify(pc) === JSON.stringify(["Summer Collection", "Summer Sale"]), `uma pasta por campanha, sem a masculina para loja só feminina (${pc.join(", ")})`);
@@ -105,7 +119,7 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await camp.getByRole("button", { name: "Abrir o carrossel Carrossel da coleção" }).click();
   await page.locator("[data-carrossel-unidade=k4]").waitFor({ timeout: 20000 });
   ok(true, "o carrossel da campanha abre inteiro");
-  await camp.getByRole("button", { name: "← Campanhas de janeiro" }).click();
+  await camp.getByRole("button", { name: "← Janeiro" }).click();
   await camp.getByRole("button", { name: "Abrir a pasta Summer Sale" }).click();
   ok(/Carrossel da Sale/.test(await camp.innerText()) && await camp.locator("[data-tipo=Feed]").count() === 1, "a Summer Sale tem o carrossel e o Feed dela");
   // Datas: uma pasta por data; a de Mães com o carrossel e as soltas.
@@ -154,7 +168,8 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   const page = await browser.newPage({ viewport: { width: 390, height: 1400 } });
   await simular(page, { tabelas: t, rpc });
   await page.goto(`${BASE}/conteudo/montador/`);
-  await page.locator('[data-secao="campanha:janeiro"]').click({ timeout: 20000 });
+  await page.locator("[data-secao=campanhas]").click({ timeout: 20000 });
+  await page.locator('[data-secao="campanha:janeiro"]').click();
   const pc = await page.locator("[data-campanhas] .capa-nome").allInnerTexts();
   ok(pc.at(-1) === "Moda masculina" && pc.length === 3, `loja com masculino vê a pasta Moda masculina (${pc.join(", ")})`);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no celular, sem sobra lateral");

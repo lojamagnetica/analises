@@ -48,6 +48,10 @@ const per = lerFaixaPdf([L(1, 700, [20, "Código:"], [70, "Mercadoria:"], [290, 
   L(1, 680, [20, "16049"], [70, "Bag"], [300, "1"], [420, "0"], [465, "3"], [510, "34,95"], [570, "69,90"], [625, "104,85"], [685, "209,70"])], e3);
 assert.deepEqual([per[0].quantidade, per[0].custo, per[0].venda, per[0].custo_total, per[0].venda_total], [3, 34.95, 69.9, 104.85, 209.7]);
 
+// Planilha com "Qtd Disponível" ao lado de "Qtd Original": vale a disponível.
+const disp = lerPlanilha("Estoque Atual", [["Estoque Atual por Produto"], ["Ref.", "Produto", "Fornecedor", "Qtd Disponível", "Qtd Original", "Custo Unitário (R$)", "Preço de Venda (R$)", "Valor Total Custo (R$)", "Valor Total Venda (R$)", "Data de Entrada"], ["R1", "Bata Sol", "Marca Um", 2, 5, 100, 250, 200, 500, "06/10/2026"]])!;
+assert.deepEqual(disp.registros.map((g) => [g.quantidade, g.custo, g.venda, g.custo_total, g.venda_total, g.ultima_entrada]), [[2, 100, 250, 200, 500, "2026-10-06"]]);
+
 // ── Conferência do texto da IA ──
 const resumo = { valor: 13050.4, pct: 37.7, pecas: 1240, nome: "Vestido Lua" };
 assert.deepEqual(naoConferidos("São R$ 13.050 (37,7%) em 1.240 peças, R$ 13 mil.", resumo), []);

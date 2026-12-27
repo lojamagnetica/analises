@@ -45,7 +45,7 @@ export function requisito(caminho: string): Requisito | null {
 }
 
 /** Onboarding: enquanto o Diagnóstico não sai, a loja vê só a boas-vindas e as áreas onde manda arquivos e informações. */
-const ABERTAS_NO_ONBOARDING = [...LOJA_NA_MAO, "/envios", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/assistente", "/duvidas", "/personalizacao", "/pessoas/teste", "/calendario-2027"];
+const ABERTAS_NO_ONBOARDING = [...LOJA_NA_MAO, "/envios", "/inicio", "/comece", "/guia", "/conta", "/sem-portal", "/assistente", "/duvidas", "/personalizacao", "/pessoas/teste", "/calendario-2027", "/cursos/calendario"];
 /** Só loja nova na fase de entrada: a loja atual (entrada concluída pela equipe ou liberada) nunca está em onboarding,
  *  com ou sem Diagnóstico liberado (decisão da Camilla, 23/12/2026). */
 export const emOnboarding = (e: Entrada | null | undefined) => !!e && !e.livre && !e.concluida && !e.diagnostico;

@@ -12,6 +12,8 @@ import {
   PILARES, buscarCurso, embedVideo, marcarAula, marcarProva, nomeAula, pilarDe, trilha,
   type Aula, type Ferramenta,
 } from "@/lib/curso";
+import { ROTA } from "@/lib/calendario2027";
+import { FUNDAMENTO_DO_CALENDARIO } from "@/lib/club";
 import { dataCurta } from "@/lib/formato";
 
 /** Player da aula: vídeo quando existe; senão, a capa com o aviso. */
@@ -68,7 +70,7 @@ function Fundamento() {
     setErro("");
     try { await acao(); recarregar(); } catch (e) { setErro((e as Error).message); }
   };
-  const voltar = { href: "/cursos", rotulo: "Curso" };
+  const voltar = { href: "/cursos", rotulo: "Club" };
 
   // Aula 0, bônus e encerramento não têm prova própria; os fundamentos têm missão e prova.
   const especial = c === "aula-0" || c === "bonus" || c === "fim";
@@ -108,9 +110,10 @@ function Fundamento() {
 
   return (
     <>
-      <Link className="voltar" href="/cursos"><Icone nome="back" tamanho={16} /> Curso{f ? ` · Pilar ${pilar} · ${PILARES[pilar!]}` : ""}</Link>
+      <Link className="voltar" href="/cursos"><Icone nome="back" tamanho={16} /> Club{f ? ` · Pilar ${pilar} · ${PILARES[pilar!]}` : ""}</Link>
       {f && estado === "ja-funciona" && !entregue && <div className="aviso ok mt">No seu Raio-X este fundamento já funciona. Pode pular as aulas e ir direto para a prova.</div>}
       {erro && <div className="aviso mt">{erro}</div>}
+      {f?.codigo === FUNDAMENTO_DO_CALENDARIO && <Link className="btn p mt" href={ROTA}>Abrir o Calendário Estratégico 2027</Link>}
 
       <div className="mb-aula mt">
         <div>

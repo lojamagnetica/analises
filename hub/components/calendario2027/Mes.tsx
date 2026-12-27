@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import type { PropsModulo } from "@/app/(hub)/calendario-2027/modulo/page";
+import type { PropsModulo } from "@/app/(hub)/cursos/calendario/modulo/page";
 import { formatoBR } from "@/lib/numero-br";
 import { ETAPAS_DO_MES, salvarVideo, somarDias, totalDeEtapas, vendasNecessarias, type Dia, type Fase, type Opcao } from "@/lib/calendario2027";
 import { hoje } from "@/lib/formato";

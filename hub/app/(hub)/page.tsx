@@ -8,7 +8,7 @@ export default function Raiz() {
   const hub = useHub();
   const router = useRouter();
   useEffect(() => {
-    router.replace(hub.comprador ? "/calendario-2027" : hub.equipe && !hub.portal ? "/empresa" : hub.portal ? "/inicio" : "/sem-portal");
+    router.replace(hub.comprador ? "/cursos" : hub.equipe && !hub.portal ? "/empresa" : hub.portal ? "/inicio" : "/sem-portal");
   }, [hub, router]);
   return <Carregando />;
 }

@@ -15,7 +15,7 @@ const browser = await chromium.launch();
 
 const ORDEM = ["Caixa", "Conteúdo da semana", "Montador de conteúdo", "Campanha do mês", "Plano do mês", "Calendário anual de Ações estratégicas",
   "Placar dos 90 dias", "Leitura da semana", "Estoque e Compras", "Clientes", "Área da equipe", "Reuniões e combinados", "Mural da loja",
-  "Fale com a Camilla", "Curso/Método", "Configurações do portal"];
+  "Fale com a Camilla", "Club Lojas Magnéticas", "Configurações do portal"];
 const ATALHOS = ["Caixa", "Conteúdo da semana", "Montador de conteúdo", "Campanha do mês", "Clientes", "Leitura da semana", "Plano do mês",
   "Placar dos 90 dias", "Calendário anual de Ações estratégicas", "Reuniões e combinados", "Mural da loja", "Fale com a Camilla"];
 const FORA = ["Guia das marcas", "Envios da loja", "Calendário de postagens", "Planejador de campanha", "Calendário magnético", "PLANEJE AQUI", "Ações do Mês"];

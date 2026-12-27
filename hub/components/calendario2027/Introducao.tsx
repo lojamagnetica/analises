@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import type { PropsModulo } from "@/app/(hub)/calendario-2027/modulo/page";
+import type { PropsModulo } from "@/app/(hub)/cursos/calendario/modulo/page";
 import { CICLOS, ROTA, mesAtual, salvarVideo, totalDeEtapas, type Bloco } from "@/lib/calendario2027";
 import { hoje } from "@/lib/formato";
 import { Barra, BotaoPdf, Campo, Capa, Rico, Tarefa, Video } from "./Partes";
 
 const MESES = ["", "janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-function BlocoDaAula({ b }: { b: Bloco }) {
+export function BlocoDaAula({ b }: { b: Bloco }) {
   switch (b.tipo) {
     case "titulo": return <h3 className="c27-h"><Rico t={b.texto} /></h3>;
     case "frase": return <blockquote className="c27-frase"><Rico t={b.texto} /></blockquote>;

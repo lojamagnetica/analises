@@ -2,30 +2,53 @@
 
 import { confirmar } from "@/components/Confirmar";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { MapaDoClub } from "@/components/MapaDoClub";
 import { Titulo } from "@/components/Titulo";
-import { Carregando, usePortal } from "@/lib/hub";
+import { SemAcesso } from "@/components/calendario2027/Pagina";
+import { entrar } from "@/lib/calendario2027";
+import { buscarMapa } from "@/lib/club";
+import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { buscarCursoAberto, salvarCursoAberto } from "@/lib/curso";
 
 import { Icone } from "@/components/Icone";
-/** O curso com cadeado: a loja vê o aviso até a Camilla liberar; a equipe vê o curso e o botão de liberar. */
+/** Quem ainda não abre os outros fundamentos vê o mapa do Club, com o 04.2 aberto. Sem acesso ao programa: a loja vê o aviso
+ *  de sempre e quem não tem compra ativa vê a página do programa. */
+function Vitrine({ compradora }: { compradora: boolean }) {
+  const { dados } = useDados(async () => {
+    const mapa = await buscarMapa();
+    return { mapa, entrada: mapa || !compradora ? null : await entrar(null) };
+  }, [compradora]);
+  if (!dados) return <Carregando />;
+  if (dados.mapa) return <MapaDoClub mapa={dados.mapa} compradora={compradora} />;
+  if (dados.entrada) return <SemAcesso e={dados.entrada} />;
+  return (
+    <>
+      <Titulo titulo="Club Lojas Magnéticas" />
+      <div className="card" style={{ textAlign: "center", padding: 40 }}>
+        <div><Icone nome="lock" className="tranca-grande" /></div>
+        <h2 style={{ margin: "8px 0" }}>O curso abre em breve</h2>
+        <p className="mudo" style={{ margin: 0 }}>A Camilla libera as aulas na próxima semana.</p>
+      </div>
+    </>
+  );
+}
+
+/** O curso com cadeado: a loja vê o mapa até a Camilla liberar; a equipe vê o curso e o botão de liberar. */
 export default function LayoutCurso({ children }: { children: React.ReactNode }) {
-  const { portal, equipe } = usePortal();
+  const caminho = usePathname() ?? "";
+  // O 04.2 (programa Calendário Estratégico) não segue o cadeado do curso: quem abre é o banco (cal_acesso).
+  return /^\/cursos\/calendario(\/|$)/.test(caminho) ? <>{children}</> : <Curso>{children}</Curso>;
+}
+
+function Curso({ children }: { children: React.ReactNode }) {
+  const { portal, equipe, comprador } = usePortal();
   const [aberto, setAberto] = useState<boolean | null>(null);
-  useEffect(() => { buscarCursoAberto().then(setAberto); }, []);
+  useEffect(() => { if (!comprador) buscarCursoAberto().then(setAberto); }, [comprador]);
+  if (comprador) return <Vitrine compradora />;
   if (aberto === null) return <Carregando />;
   const trancado = !aberto && !equipe && portal?.tipo !== "Curso";
-  if (trancado) {
-    return (
-      <>
-        <Titulo titulo="Curso · Método Loja Magnética" />
-        <div className="card" style={{ textAlign: "center", padding: 40 }}>
-          <div><Icone nome="lock" className="tranca-grande" /></div>
-          <h2 style={{ margin: "8px 0" }}>O curso abre em breve</h2>
-          <p className="mudo" style={{ margin: 0 }}>A Camilla libera as aulas na próxima semana.</p>
-        </div>
-      </>
-    );
-  }
+  if (trancado) return <Vitrine compradora={false} />;
   return (
     <>
       {equipe && !aberto && (

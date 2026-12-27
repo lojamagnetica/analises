@@ -9,7 +9,7 @@ import { Texto } from "@/components/Texto";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dataCurta } from "@/lib/formato";
-import { PROJETOS_BASE, STATUS_ESTUDIO, TIPOS_ESTUDIO, apagarDoc, classeStatus, lerDoc, salvarDoc, type DocEstudio } from "@/lib/estudio";
+import { PROJETOS_BASE, PROJETO_CURSO, STATUS_ESTUDIO, TIPOS_ESTUDIO, apagarDoc, classeStatus, lerDoc, salvarDoc, type DocEstudio } from "@/lib/estudio";
 
 /** Só as falas (linhas com "> "), para ler na gravação. */
 const falas = (md: string) => md.replace(/\r/g, "").split("\n").filter((l) => l.startsWith(">")).map((l) => l.replace(/^>\s?/, "")).join("\n");
@@ -134,7 +134,9 @@ function Doc() {
 
   return (
     <>
-      <Link className="voltar" href="/empresa/estudio">← Meu conteúdo e marca · Estúdio · {d.projeto}</Link>
+      {d.projeto === PROJETO_CURSO
+        ? <Link className="voltar" href="/empresa/estudio/curso">← Meu conteúdo e marca · Roteiros do curso</Link>
+        : <Link className="voltar" href="/empresa/estudio">← Meu conteúdo e marca · Estúdio · {d.projeto}</Link>}
       <Titulo titulo={`${d.ref ? `${d.ref} · ` : ""}${d.titulo}`} sub={`${d.tipo} · atualizado em ${dataCurta(d.atualizado_em)}`} />
 
       <div className="card mb">

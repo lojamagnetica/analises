@@ -15,7 +15,9 @@ export type DocEstudio = {
 
 export const STATUS_ESTUDIO = ["Rascunho", "Revisar", "Pronto para gravar", "Gravado"];
 export const TIPOS_ESTUDIO = ["Roteiro de aula", "Produto", "Material", "Ideia"];
-export const PROJETOS_BASE = ["Método Loja Magnética", "Método Carteira Ativa", "Geral"];
+// O projeto dos roteiros do curso (Club). O nome é a chave dos documentos no banco.
+export const PROJETO_CURSO = "Método Loja Magnética";
+export const PROJETOS_BASE = [PROJETO_CURSO, "Método Carteira Ativa", "Geral"];
 
 export const classeStatus = (s: string) =>
   s === "Gravado" ? "feito" : s === "Pronto para gravar" ? "andamento" : s === "Revisar" ? "alerta" : "espera";

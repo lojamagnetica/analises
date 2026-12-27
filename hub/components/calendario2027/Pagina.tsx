@@ -2,18 +2,23 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { Icone } from "@/components/Icone";
 import { Simbolo } from "@/components/Simbolo";
 import { ROTA, type Entrada } from "@/lib/calendario2027";
+import { useHub } from "@/lib/hub";
 import "./calendario2027.css";
 
-/** A moldura do programa: a paleta e as letras valem só aqui dentro. */
+/** A moldura do 04.2: a mesma das páginas de fundamento do Club. */
 export function Pagina({ children, voltar }: { children: React.ReactNode; voltar?: boolean }) {
-  useEffect(() => { document.title = "Calendário Estratégico 2027"; }, []);
+  const hub = useHub();
+  // O gerente abre o 04.2 direto pelo acesso dele; o mapa do Club é da dona, da equipe e de quem comprou.
+  const mapa = hub.comprador || hub.equipe || (!!hub.portal && !hub.gerente);
+  useEffect(() => { document.title = "04.2 · Calendário estratégico"; }, []);
   return (
     <div className="c27">
       <div className="c27-topo">
-        <Link href={ROTA} className="c27-marca"><Simbolo tamanho={26} /><span>Calendário <em>Estratégico</em> 2027</span></Link>
-        {voltar && <Link href={ROTA} className="c27-voltar">Todos os módulos</Link>}
+        {voltar ? <Link href={ROTA} className="voltar"><Icone nome="back" tamanho={16} /> 04.2 · Calendário estratégico</Link>
+          : mapa && <Link href="/cursos" className="voltar"><Icone nome="back" tamanho={16} /> Club · Pilar 04 · Marketing e Conteúdo</Link>}
       </div>
       {children}
     </div>

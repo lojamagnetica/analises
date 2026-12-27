@@ -1,9 +1,9 @@
-// Teste de tela: PROGRAMA CALENDÁRIO ESTRATÉGICO 2027 (/calendario-2027). O conteúdo daqui é inventado: o real mora só no banco.
-// O bloqueio de verdade é do banco (migração 0371); aqui se confere o que a tela faz com cada resposta dele.
-// 1) Mentorado: item no menu só quando o banco deixa; mês com cadeado não abre; mês liberado abre e guarda a resposta.
-// 2) Comprador: sem o menu da loja, e link de outra área volta para o programa.
+// Teste de tela: CALENDÁRIO ESTRATÉGICO 2027, o fundamento 04.2 do Club (/cursos/calendario). O conteúdo daqui é inventado: o real mora só no banco.
+// O bloqueio de verdade é do banco (migrações 0371 e 0372); aqui se confere o que a tela faz com cada resposta dele.
+// 1) Mentorado: entra pelo Club (sem item próprio no menu), com o curso fechado ou não; mês com cadeado não abre; mês liberado abre e guarda a resposta.
+// 2) Compradora do Calendário: sem o menu da loja, vê o mapa inteiro do Club e só o 04.2 abre; link de outra área volta para o mapa.
 // 3) Sem compra: só a página do programa, sem conteúdo.
-// 4) Programa em rascunho: não aparece no menu da loja.
+// 4) Programa em rascunho e Club fechado: a loja vê o aviso, sem mapa.
 // Rode com o site servido: node testes/calendario-2027.mjs [porta]
 import { createRequire } from "node:module";
 import { lojaBase, simular } from "./simulado.mjs";
@@ -13,6 +13,10 @@ const falhas = [];
 const ok = (c, msg) => { if (!c) { falhas.push(msg); console.log("✗", msg); } else console.log("✓", msg); };
 const browser = await chromium.launch();
 
+const MAPA = [
+  { id: "m01", titulo: "Módulo 01 · Teste um", promessa: "p", bonus: [], fundamentos: [{ codigo: "01.1", titulo: "Fechado um", promessa: "descrição" }] },
+  { id: "m04", titulo: "Módulo 04 · Teste quatro", promessa: "p", bonus: [], fundamentos: [{ codigo: "04.1", titulo: "Fechado dois", promessa: null }, { codigo: "04.2", titulo: "Calendário estratégico", promessa: "p" }] },
+];
 const opcao = (letra, nome) => ({ modulo_id: 1, letra, nome, dados: { titulo: `Título ${letra}`, problema: "p", saida: "s", tarefa_estrategia: "t", para: ["x"], preparacao: [["01/12", "antes", `prepara ${letra}`]], dias: [{ data: "2027-01-02", canal: "Stories", fase: "no_ar", texto: `dia ${letra}` }], tarefa_dias: "t", erro: ["e", "e"] } });
 async function abrir(acesso, { comprador = false } = {}) {
   const l = lojaBase();
@@ -23,9 +27,10 @@ async function abrir(acesso, { comprador = false } = {}) {
   const banco = await simular(page, {
     tabelas: { ...l.tabelas,
       cal_modulos: [{ id: 0, ciclo: null, titulo: "Introdução", situacao: "liberado" }, { id: 1, ciclo: 1, titulo: "Janeiro", situacao: "liberado" }, { id: 2, ciclo: 1, titulo: "Fevereiro", situacao: "cadeado", abre_em: "Abre em janeiro" }],
-      cal_conteudo: [{ modulo_id: 1, dados: { exemplos: {}, tarefas: {}, datas: [], medir: [], escolha: { titulo: "Escolha", texto: "t" } } }],
+      cal_conteudo: [{ modulo_id: 0, dados: {} }, { modulo_id: 1, dados: { exemplos: {}, tarefas: {}, datas: [], medir: [], escolha: { titulo: "Escolha", texto: "t" } } }],
+      hub_config: [{ chave: "curso", valor: { aberto: false } }],
       cal_opcoes: [opcao("A", "Primeira"), opcao("B", "Segunda")], cal_aulas: [], cal_respostas: [], cal_progresso: [] },
-    rpc: { cal_acesso: () => acesso, cal_entrar: () => ({ acesso, participante: acesso === "nenhum" ? null : "c1", programa }) },
+    rpc: { cal_acesso: () => acesso, cal_abertos: () => (acesso === "comprador" ? [0, 1, 2] : [0, 1]), club_mapa: () => (acesso === "nenhum" ? null : MAPA), cal_entrar: () => ({ acesso, participante: acesso === "nenhum" ? null : "c1", programa }) },
   });
   return { page, banco };
 }
@@ -34,12 +39,18 @@ const caminho = (page) => new URL(page.url()).pathname;
 async function mentorado() {
   const { page, banco } = await abrir("mentorado");
   await page.goto(`${BASE}/inicio/`);
-  await page.locator('aside.side a[href*="calendario-2027"]').first().waitFor({ timeout: 20000 }).catch(() => null);
-  ok(await page.locator('aside.side a[href*="calendario-2027"]').count() > 0, "mentorado: o programa aparece no menu");
-  await page.goto(`${BASE}/calendario-2027/`);
+  await page.locator('aside.side a[href*="/cursos"]').first().waitFor({ timeout: 20000 });
+  ok(await page.locator('aside.side a[href*="calendario-2027"], aside.side a[href*="/cursos/calendario"]').count() === 0, "mentorado: sem entrada separada no menu, só o Club");
+  await page.goto(`${BASE}/cursos/`);
+  await page.locator(".mapa-club .mb-card").first().waitFor({ timeout: 20000 });
+  ok(await page.locator(".mapa-club a.mb-card").count() === 1, "mentorado: com o curso fechado, o mapa abre só o 04.2");
+  await page.goto(`${BASE}/calendario-2027/modulo/?n=1`);
+  await page.waitForURL(/cursos\/calendario\/modulo\/?\?n=1/, { timeout: 15000 }).catch(() => null);
+  ok(page.url().includes("/cursos/calendario/modulo") && page.url().includes("n=1"), "endereço antigo abre o mesmo mês dentro do 04.2");
+  await page.goto(`${BASE}/cursos/calendario/`);
   await page.locator(".c27-modulo").first().waitFor({ timeout: 20000 });
   ok(await page.locator(".c27-modulo.fechado").count() === 1, "mentorado: o mês com cadeado não abre");
-  await page.goto(`${BASE}/calendario-2027/modulo/?n=1`);
+  await page.goto(`${BASE}/cursos/calendario/modulo/?n=1`);
   await page.locator(".c27-etapas button").nth(2).click();
   await page.locator(".c27-escolha.op-B button").click();
   await page.locator(".c27-etapas button").nth(3).click();
@@ -64,7 +75,7 @@ async function contadaDaAbertura() {
       dias: [{ quando: "Véspera", salto: -1, canal: "Stories", fase: "pronta", texto: "amanhã" }, { quando: "Dia 9", canal: "Stories", fase: "fim", texto: "obrigada" }] });
     banco.tabelas.cal_opcoes.push(o);
   }
-  await page.goto(`${BASE}/calendario-2027/modulo/?n=2`);
+  await page.goto(`${BASE}/cursos/calendario/modulo/?n=2`);
   await page.locator(".c27-etapas button").nth(2).click();
   ok(await page.locator(".c27-escolha").count() === 3, "abertura: as três opções aparecem");
   await page.locator(".c27-escolha.op-C button").click();
@@ -80,18 +91,22 @@ async function contadaDaAbertura() {
 }
 async function comprador() {
   const { page } = await abrir("comprador", { comprador: true });
-  for (const r of ["inicio", "clientes", "equipe/lojas"]) {
+  for (const r of ["inicio", "clientes", "equipe/lojas", "cursos/fundamento", "cursos/raio-x"]) {
     await page.goto(`${BASE}/${r}/`);
-    await page.waitForURL(/calendario-2027/, { timeout: 15000 }).catch(() => null);
-    ok(caminho(page).includes("/calendario-2027"), `comprador: /${r} volta para o programa`);
+    await page.waitForURL(/\/cursos\/$/, { timeout: 15000 }).catch(() => null);
+    ok(/\/cursos\/$/.test(caminho(page)), `compradora: /${r} volta para o mapa`);
   }
+  await page.locator(".mapa-club .mb-card").first().waitFor({ timeout: 20000 });
+  ok(await page.locator(".mapa-club .mb-card").count() === 3 && await page.locator(".mapa-club a.mb-card").count() === 1, "compradora: vê todos os fundamentos e só o 04.2 é link");
+  ok(await page.locator(".mapa-club [data-vitrine]", { hasText: "Parte do Club Lojas Magnéticas" }).count() === 2, "compradora: o resto marcado como parte do Club");
+  await page.locator(".mapa-club a.mb-card").click();
   await page.locator(".c27-modulo").first().waitFor({ timeout: 20000 });
-  ok(await page.locator("aside.side").count() === 0, "comprador: sem o menu da loja");
+  ok(await page.locator("aside.side").count() === 0, "compradora: sem o menu da loja");
   await page.close();
 }
 async function semCompra() {
   const { page } = await abrir("nenhum", { comprador: true });
-  await page.goto(`${BASE}/calendario-2027/modulo/?n=1`);
+  await page.goto(`${BASE}/cursos/calendario/modulo/?n=1`);
   await page.locator(".c27").waitFor({ timeout: 20000 });
   const t = await page.locator(".c27").innerText();
   ok(!t.includes("Preparação") && t.includes("As vendas abrem em breve"), "sem compra: só a página do programa");
@@ -102,7 +117,9 @@ async function rascunho() {
   await page.goto(`${BASE}/inicio/`);
   await page.locator("aside.side .nav-area").first().waitFor({ timeout: 20000 });
   await page.waitForTimeout(2000);
-  ok(await page.locator('aside.side a[href*="calendario-2027"]').count() === 0, "rascunho: a loja não vê o programa no menu");
+  await page.goto(`${BASE}/cursos/`);
+  await page.getByText("O curso abre em breve").waitFor({ timeout: 20000 }).catch(() => null);
+  ok(await page.getByText("O curso abre em breve").count() === 1 && await page.locator(".mapa-club").count() === 0, "rascunho: a loja vê o aviso, sem mapa");
   await page.close();
 }
 await Promise.all([mentorado(), contadaDaAbertura(), comprador(), semCompra(), rascunho()]);

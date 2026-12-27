@@ -5,14 +5,15 @@
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { numeroBR } from "@/lib/numero-br";
 
-export const ROTA = "/calendario-2027";
+/** O programa mora dentro do Club: é o fundamento 04.2 do Módulo 04 (Marketing e Conteúdo). */
+export const ROTA = "/cursos/calendario";
 export const CICLOS: Record<number, string> = { 1: "Caixa e base", 2: "Inverno e presente", 3: "Girar e fidelizar", 4: "Preparar e vender muito" };
 export const ETAPAS_DO_MES = ["Abertura", "Estratégia", "Escolha", "Preparação", "Calendário", "Erro e métricas", "Aplicar na loja"];
 
 export type Acesso = "equipe" | "mentorado" | "comprador" | "nenhum";
 export type Vitrine = { nome: string | null; preco_centavos: number | null; link_compra: string | null; publicado_mentorados: boolean; publicado_venda: boolean };
 export type Entrada = { acesso: Acesso; participante: string | null; programa: Vitrine };
-export type Modulo = { id: number; ciclo: number | null; titulo: string; resumo: string | null; capa: string | null; situacao: "cadeado" | "liberado"; abre_em: string | null };
+export type Modulo = { id: number; ciclo: number | null; titulo: string; resumo: string | null; capa: string | null; situacao: "cadeado" | "liberado"; abre_em: string | null; prepara_em?: string | null };
 export type Bloco =
   | { tipo: "texto" | "titulo" | "frase" | "aviso"; texto: string }
   | { tipo: "numeros"; itens: [string, string, string, string][] }
@@ -38,7 +39,7 @@ export type Opcao = {
 export type Conteudo = {
   modulo_id: number; video_url: string | null; pdf_branco: string | null; pdf_exemplo: string | null;
   dados: {
-    materiais?: [string, string][]; objetivo?: string; datas?: [string, string, string][]; tarefas?: Record<string, string>;
+    blocos?: Bloco[]; materiais?: [string, string][]; objetivo?: string; datas?: [string, string, string][]; tarefas?: Record<string, string>;
     escolha?: { titulo: string; texto: string }; medir?: [string, string][]; medir_nota?: string; exemplos?: Record<string, string>;
   };
 };
@@ -69,17 +70,18 @@ export async function linksDasCapas(caminhos: string[]): Promise<Record<string, 
 
 export async function buscarInicio(portalId: string | null) {
   const e = await entrar(portalId);
-  if (e.acesso === "nenhum") return { ...e, modulos: [] as Modulo[], capas: {} as Record<string, string>, progresso: {} as Record<number, string[]>, prontos: [] as number[] };
-  const [m, p, c] = await Promise.all([
+  if (e.acesso === "nenhum") return { ...e, modulos: [] as Modulo[], capas: {} as Record<string, string>, progresso: {} as Record<number, string[]>, prontos: [] as number[], abertos: [] as number[] };
+  const [m, p, c, ab] = await Promise.all([
     sb().from("cal_modulos").select("*").order("id"),
     e.participante ? sb().from("cal_progresso").select("modulo_id, etapa").eq("participante_id", e.participante) : Promise.resolve({ data: [], error: null }),
     sb().from("cal_conteudo").select("modulo_id"),
+    sb().rpc("cal_abertos"),
   ]);
   const modulos = certo(m) as Modulo[];
   const progresso: Record<number, string[]> = {};
   for (const l of (certo(p) ?? []) as { modulo_id: number; etapa: string }[]) (progresso[l.modulo_id] ??= []).push(l.etapa);
   const capas = await linksDasCapas(modulos.map((x) => x.capa).filter((x): x is string => !!x));
-  return { ...e, modulos, capas, progresso, prontos: ((certo(c) ?? []) as { modulo_id: number }[]).map((x) => x.modulo_id) };
+  return { ...e, modulos, capas, progresso, prontos: ((certo(c) ?? []) as { modulo_id: number }[]).map((x) => x.modulo_id), abertos: (certo(ab) ?? []) as number[] };
 }
 
 export async function buscarModulo(id: number, portalId: string | null) {
@@ -157,8 +159,14 @@ export function somarDias(iso: string, dias: number) {
   return d.toISOString().slice(0, 10);
 }
 
+/** Quando o módulo fechado abre. Quem comprou segue a data de começar a preparar cada mês; mentorados, o cadeado da Camilla. */
+export function quandoAbre(m: Pick<Modulo, "abre_em" | "prepara_em"> | null, acesso: Acesso, hoje: string) {
+  if (acesso !== "comprador") return m?.abre_em ?? "Em breve";
+  return m?.prepara_em && m.prepara_em > hoje ? `Abre em ${m.prepara_em.slice(8)}/${m.prepara_em.slice(5, 7)}` : "Em breve";
+}
+
 /** Quantas etapas o módulo tem para a barra de progresso (a Introdução: 5 aulas e a tarefa). */
-export const totalDeEtapas = (modulo: number) => (modulo === 0 ? 6 : 7);
+export const totalDeEtapas = (modulo: number) => (modulo === 0 ? 6 : modulo > 12 ? 0 : 7);
 
 /** O mês para abrir agora: antes de 2027 é janeiro; depois de 2027, dezembro. `hoje` em AAAA-MM-DD. */
 export function mesAtual(hoje: string) {

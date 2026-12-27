@@ -101,8 +101,6 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
         // A gaveta: nada some do sistema, só sai do caminho do dia a dia.
         { href: "/equipe/em-atualizacao", rotulo: "Selos de atualização", icone: "check" },
         { href: "/equipe/programa", rotulo: "Programa Brasil", icone: "gift" },
-        // Com um portal aberto, o programa já está no menu da loja.
-        ...(temPortal ? [] : [{ href: "/calendario-2027", rotulo: "Calendário Estratégico 2027", icone: "cal" }]),
         { href: "/equipe/gincanas", rotulo: "Gincanas", icone: "gift", soMentora: true },
         { href: "/equipe/acoes", rotulo: "Ações do Mês", icone: "bolt", soMentora: true },
         { href: "/equipe/biblioteca", rotulo: "Biblioteca", icone: "book" },
@@ -229,9 +227,10 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
     A("mural", "target", [it("/mural", "Mural da loja", "target", "loja")]),
     A("fale", "chat", [it("/assistente", "Fale com a Camilla", "chat", "fale")]),
     ...(desafio ? [A("desafio", "spark", [it("/conteudo/desafio", "Desafio Loja Viral", "spark", "conteudo")])] : []),
-    // Programa Calendário Estratégico 2027: só para quem o banco deixa entrar (cal_acesso).
-    ...(programa ? [A("programa", "cal", [it("/calendario-2027", "Calendário Estratégico 2027", "cal", "programa")])] : []),
-    A("curso", "play", [it("/cursos", "Curso/Método", "play", consultoria ? "consultoria" : "jornada")]),
+    // O Calendário Estratégico 2027 é o fundamento 04.2, dentro do Club. No onboarding, só ele abre.
+    // Com o programa liberado, o Club tem área própria: o estado da Jornada não esconde nem tranca o 04.2.
+    ...(onboarding && programa ? [A("curso", "play", [it("/cursos/calendario", "Calendário estratégico", "cal", "curso")])]
+      : [A("curso", "play", [it("/cursos", "Club Lojas Magnéticas", "play", programa ? "curso" : consultoria ? "consultoria" : "jornada")])]),
     ...(consultoria ? [A("consultoria", "target", [
       it("/consultoria", "Painel da consultoria", "chart", "consultoria"),
       it("/consultoria/materiais", "Materiais", "folder", "consultoria"),
@@ -327,7 +326,7 @@ export function listaDoMenu(props: PropsMenu, leadsNovos = 0) {
     .map((g) => (props.semEquipe ? { ...g, itens: g.itens.filter((i) => !DE_TIME.test(i.href)) } : g))
     .map((g) => (g.id === "conteudo-frente" && props.apoioConteudo ? { ...g, rotulo: `Conteúdo · ${props.apoioConteudo}` } : g))
     // Onboarding: só onde a loja manda os arquivos e as informações.
-    .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || i.href === "/envios" || i.href === "/assistente" || i.href === "/calendario-2027" || LOJA_NA_MAO.includes(i.href)) } : g))
+    .map((g) => (props.soEnvio ? { ...g, itens: g.itens.filter((i) => i.href.startsWith("/personalizacao") || i.href === "/envios" || i.href === "/assistente" || i.href === "/cursos/calendario" || LOJA_NA_MAO.includes(i.href)) } : g))
     .filter((g) => g.itens.length > 0);
 }
 
@@ -348,7 +347,7 @@ export function Menu(props: PropsMenu) {
   }, [props.equipe]);
   const lista = listaDoMenu(props, leadsNovos);
   // Cadeado: a área do item (ou do grupo) trancada nesta loja, a etapa da jornada ou o curso fechado.
-  const itemTrancado = (i: Item, g: Grupo) => !!props.trancados?.includes(i.area ?? g.id) || !!props.trancados?.includes(i.href.split(/[?#]/)[0]) || !!props.trava?.(i.href.split(/[?#]/)[0]) || (i.href === "/cursos" && !!props.cursoFechado);
+  const itemTrancado = (i: Item, g: Grupo) => !!props.trancados?.includes(i.area ?? g.id) || !!props.trancados?.includes(i.href.split(/[?#]/)[0]) || !!props.trava?.(i.href.split(/[?#]/)[0]) || (i.href === "/cursos" && !!props.cursoFechado && !props.programa);
   // Dentro de cada parte do grupo (antes e depois de um separador), o que tem cadeado vai para o fim da parte.
   const emOrdem = (g: Grupo) => {
     const partes: Item[][] = [];
@@ -502,7 +501,7 @@ export function Menu(props: PropsMenu) {
 
           {(!props.temPortal || props.soCurso) && (props.temPortal || props.equipe) && !props.soEnvio && (
             <Link href="/cursos" className={`nav-item ${ativo("/cursos") ? "ativo" : ""}`}>
-              <Icone nome="play" /> CURSO{props.cursoFechado ? <Icone nome="lock" className="tranca" /> : null}
+              <Icone nome="play" /> CLUB LOJAS MAGNÉTICAS{props.cursoFechado ? <Icone nome="lock" className="tranca" /> : null}
             </Link>
           )}
 

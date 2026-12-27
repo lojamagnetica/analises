@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,1863,e=>{"use strict";var t=e.i(43476),o=e.i(18566),i=e.i(71645),r=e.i(13871),u=e.i(61175);e.s(["default",0,function(){let e=(0,o.useRouter)();return(0,i.useEffect)(()=>{e.replace(`${r.ROTA}/modulo${location.search}`)},[e]),(0,t.jsx)(u.Carregando,{})}])}]);

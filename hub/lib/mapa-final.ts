@@ -64,12 +64,12 @@ export function desafioAtivo(o: { ligado: boolean; inicio?: string | null; hoje:
 /** Ordem do menu lateral da loja (id do grupo). Início, Comece aqui e Indique ficam fora: são fixos da barra. */
 export const ORDEM_DO_MENU = [
   "caixa", "conteudo-semana", "montador", "campanha", "plano", "calendario", "placar", "leitura", "estoque", "clientes",
-  "pessoas", "reunioes", "mural", "fale", "desafio", "programa", "curso", "consultoria", "config",
+  "pessoas", "reunioes", "mural", "fale", "desafio", "curso", "consultoria", "config",
 ] as const;
 export const NOME_DO_GRUPO: Record<(typeof ORDEM_DO_MENU)[number], string> = {
   caixa: "Caixa", "conteudo-semana": "Conteúdo da semana", montador: "Montador de conteúdo", campanha: "Campanha do mês",
   plano: "Plano do mês", calendario: "Calendário anual de Ações estratégicas", placar: "Placar dos 90 dias",
   leitura: "Leitura da semana", estoque: "Estoque e Compras", clientes: "Clientes", pessoas: "Área da equipe",
   reunioes: "Reuniões e combinados", mural: "Mural da loja", fale: "Fale com a Camilla", desafio: "Desafio Loja Viral",
-  programa: "Calendário Estratégico 2027", curso: "Curso/Método", consultoria: "Minha consultoria", config: "Configurações do portal",
+  curso: "Club Lojas Magnéticas", consultoria: "Minha consultoria", config: "Configurações do portal",
 };

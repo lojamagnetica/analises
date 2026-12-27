@@ -7,6 +7,8 @@ import { Titulo } from "@/components/Titulo";
 import { BASE } from "@/lib/config";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { ROTA, programaVisivel } from "@/lib/calendario2027";
+import { FUNDAMENTO_DO_CALENDARIO } from "@/lib/club";
 import { PILARES, buscarCurso, pilarDe, trilha, type Aula } from "@/lib/curso";
 import { dataCurta } from "@/lib/formato";
 
@@ -15,16 +17,17 @@ const minutos = (aulas: Aula[]) => aulas.reduce((s, a) => s + (a.duracao ?? 15),
 export default function Curso() {
   const { portal, equipe } = usePortal();
   const { dados } = useDados(async () => {
-    const [curso, { data: gravacoes }] = await Promise.all([
+    const [curso, { data: gravacoes }, programa] = await Promise.all([
       buscarCurso(portal?.id ?? null),
       portal
         ? supabaseBrowser().from("reunioes").select("id, titulo, data, gravacao_url").eq("portal_id", portal.id).not("gravacao_url", "is", null).order("data", { ascending: false })
         : Promise.resolve({ data: [] as { id: string; titulo: string; data: string; gravacao_url: string | null }[] }),
+      programaVisivel(),
     ]);
-    return { curso, gravacoes: gravacoes ?? [] };
+    return { curso, gravacoes: gravacoes ?? [], programa };
   }, [portal?.id]);
   if (!dados) return <Carregando />;
-  const c = dados.curso;
+  const c = dados.curso, programa = dados.programa;
   const t = trilha(c, equipe);
   const aulasDe = (codigo: string) => c.aulas.filter((a) => a.fundamento === codigo);
   const vistas = (aulas: Aula[]) => aulas.filter((a) => c.assistidas.has(a.codigo)).length;
@@ -53,7 +56,7 @@ export default function Curso() {
 
       <section className="mb-hero mb-vitrine">
         <div className="mb-hero-txt">
-          <span className="mb-olho">Curso · um método magnética</span>
+          <span className="mb-olho">Club Lojas Magnéticas</span>
           <h1>Método<br /><b>Loja Magnética</b></h1>
           <p>16 fundamentos para a sua loja sair do improviso e funcionar com processo, com ou sem você na loja.</p>
           <div className="mb-hero-meta"><span>{c.modulos.length} módulos</span><span>{c.fundamentos.length} fundamentos</span><span>{totalAulas} aulas de até 15 min</span></div>
@@ -134,6 +137,13 @@ export default function Curso() {
                       </span>
                     </div>
                   </>
+                );
+                // O 04.2 é o programa Calendário Estratégico 2027: abre sempre, sem esperar a prova anterior.
+                if (f.codigo === FUNDAMENTO_DO_CALENDARIO && programa) return (
+                  <Link key={f.codigo} href={ROTA} className={`mb-card${e === "atual" ? " atual" : ""}`}>
+                    <CapaCurso codigo={f.codigo} titulo={f.titulo} topo={`Pilar ${pilarDe(f.codigo)}`} pilar={pilarDe(f.codigo)} feito={e === "entregue" || e === "ja-funciona"} />
+                    <div className="mb-card-corpo"><small>Programa Lojas de Moda 2027</small><b>{f.titulo}</b><span className="mb-estado atual">Aberto: entrar no programa</span></div>
+                  </Link>
                 );
                 return e === "bloqueado"
                   ? <div key={f.codigo} className="mb-card">{conteudo}</div>

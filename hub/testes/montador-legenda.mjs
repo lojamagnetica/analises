@@ -32,10 +32,7 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
 const campo = (page) => page.locator("[data-legenda-do-post] textarea");
 const abrirCarrossel = async (page, busca = "") => {
   await page.goto(`${BASE}/conteudo/montador/${busca}`);
-  await page.locator("[data-secao=colecoes]").click({ timeout: 30000 });
-  const pasta = page.getByRole("button", { name: /Abrir a coleção Teste/ });
-  await page.locator("[data-carrossel-capa=k1]").or(pasta).first().waitFor();
-  if (await pasta.count()) await pasta.first().click();
+  await page.locator("[data-secao=carrosseis]").click({ timeout: 30000 });
   await page.locator("[data-carrossel-capa=k1]").click();
   await campo(page).waitFor();
   await page.waitForTimeout(700);
@@ -122,6 +119,7 @@ async function equipe() {
   await simular(page, { tabelas: t, rpc, usuario: { id: "u-eq", email: "e@e.com" } });
   await aceitarNaTela(page);
   await page.goto(`${BASE}/equipe/montador/`);
+  await page.locator("[data-segmento-aba=feminino]").click({ timeout: 30000 });
   await page.locator("[data-secao=unica]").click({ timeout: 30000 });
   await page.getByRole("button", { name: "Abrir o modelo Look do dia" }).click();
   await campo(page).fill("Sugestão nova.");

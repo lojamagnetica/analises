@@ -4,7 +4,7 @@
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { registrarCusto } from "../_shared/custo.ts";
-import { emPortugues, itensDesconhecidos, naoConferidos, textosDe } from "../_shared/estoque-conferencia.ts";
+import { emPortugues, itensDesconhecidos, naoConferidos, paradoSemBase, textosDe } from "../_shared/estoque-conferencia.ts";
 
 const URL_SB = Deno.env.get("SUPABASE_URL")!, SERVICO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const MODELO = "claude-opus-5-5";
@@ -45,7 +45,7 @@ CUIDADOS
 - "vendas.janela_curta" verdadeiro: o parado foi medido em poucos dias. Diga o período e trate como indício, nunca como certeza; não chame de crítico só por isso.
 - "vendas.base" = "coluna do relatório": a venda é o acumulado do sistema da loja até a data do relatório, sem a data de início ("sem_inicio"). Diga isso sempre que falar de parado e trate como indício, nunca como certeza.
 - Todo texto que cita parado diz o período das vendas comparadas.
-- "vendas.tem" falso: escreva o motivo que está em "vendas.motivo" e não cite nenhum número de parado, encalhado ou reposição.
+- "vendas.tem" falso: escreva o motivo que está em "vendas.motivo" e não cite nenhum número de parado, encalhado ou reposição. Nesse caso, para dizer onde o dinheiro está, use "o produto com mais dinheiro em estoque", nunca "dinheiro parado".
 - Categoria "Sem nome no relatório": são peças sem categoria no cadastro. Diga que o cadastro precisa ser completado; não adivinhe o que são.
 - "unidades" preenchido: a loja mistura metro, quilo e peça. Nunca fale em total de peças; fale de cada unidade.
 - Português do Brasil, simples e direto, frases curtas, palavras do dia a dia. Nunca use "balcão", "composição", "refino", "sobras" nem travessão. Fale das peças e do estoque, nunca acuse a dona ou o time.`;
@@ -65,8 +65,10 @@ function conferir(bruta: any, x: Extracao, dados: unknown) {
   // Trava em código: sem coluna de marca, nenhuma marca aparece, mesmo que a IA escreva.
   const tem = (x.resumo.tem ?? {}) as Record<string, boolean>;
   if (!tem.marca) a.marca.itens = [];
+  const semVendas = !(x.resumo.vendas as { tem?: boolean } | undefined)?.tem;
+  if (semVendas) { a.parado.onde = []; a.repor.itens = []; if (!tem.entrada) a.encalhadas = []; }
   const itens = [...a.parado.onde, ...a.encalhadas, ...a.marca.itens, ...a.repor.itens].map((i: { nome: string }) => i.nome).concat(a.acoes.flatMap((i: { itens: string[] }) => i.itens));
-  const avisos = [...naoConferidos(textosDe(a).join("\n"), dados).map((n) => `número que não está no resumo: ${n}`), ...itensDesconhecidos(itens, dados).map((n) => `item que não está no resumo: ${n}`)];
+  const avisos = [...naoConferidos(textosDe(a).join("\n"), dados).map((n) => `número que não está no resumo: ${n}`), ...itensDesconhecidos(itens, dados).map((n) => `item que não está no resumo: ${n}`), ...(semVendas && !tem.entrada ? paradoSemBase(textosDe(a).join("\n")).map((f) => `fala em parado sem histórico de vendas que feche: ${f}`) : [])];
   return { analise: { ...a, avisos }, analise_status: avisos.length ? "com_aviso" : "conferida", analise_motivo: null };
 }
 

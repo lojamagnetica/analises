@@ -24,13 +24,8 @@ import { apagarRascunho, lerRascunho, useRascunho } from "@/lib/rascunho-carross
 import { vestirHtml } from "@/lib/avisos";
 import { buscarKit } from "@/lib/kit";
 import { segmentosDaLoja } from "@/lib/capa";
-<<<<<<< HEAD
 import { nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, pastasDaLoja, pastasDe, PASTAS, recebeCampanhaDeModa, TODOS } from "@/lib/biblioteca";
-import { campanhaDaColecao, mesDaData, mesDoModelo, MESES_DO_ANO, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
-=======
-import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, pastasDaLoja, pastasDe, PASTAS, recebeCampanhaDeModa, TODOS } from "@/lib/biblioteca";
 import { campanhaDaColecao, mesDaData, mesDoModelo, MESES_DO_ANO, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, salvarLegendaDoCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
->>>>>>> origin/main
 import { apagarModelo, guardarHtml, htmlDoModelo, lerFoto, listarModelos, subirModelo, type Modelo, type Valores } from "@/lib/modelos";
 import { formatoDaPeca, legendaInicial, legendaSugerida } from "@/lib/legenda-modelo";
 import { comoModelo, listarDesigns, salvarLegendaDoModelo, type Design } from "@/lib/modelos-design";
@@ -597,18 +592,11 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
 }) {
   const [lista, setLista] = useState<Design[] | null>(null);
   const [carrosseis, setCarrosseis] = useState<Carrossel[]>([]);
-<<<<<<< HEAD
+  const { aprova } = useHub();
   // Primeiro nível: o segmento. Loja de um segmento só já abre nele; um post abre no segmento principal da loja.
   const [aba, setAba] = useState<string | null>(post || (!equipe && pastasLoja.length === 1) ? pastasLoja[0] ?? "feminino" : null);
   // Segundo nível: as pastas de dentro do segmento, só com o que é dele (pedido da Camilla, 27/12/2026).
   const [secao, setSecao] = useState<null | "carrosseis" | "looks" | "unica" | "outras-datas" | "campanhas" | `campanha:${string}`>(post ? "unica" : null);
-=======
-  const { aprova } = useHub();
-  const [aba, setAba] = useState(pastasLoja[0] ?? "feminino");
-  // O índice só lista os atalhos: nada abre sozinho. Abre só a seção escolhida (aberto de um post: a Imagem única).
-  const [secao, setSecao] = useState<null | "colecoes" | "looks" | "unica" | "outras-datas" | "campanhas" | `campanha:${string}`>(post ? "unica" : null);
-  const [colecao, setColecao] = useState<string | null>(null);
->>>>>>> origin/main
   const [dataAberta, setDataAberta] = useState<string | null>(null);
   const [campanha, setCampanha] = useState<string | null>(null);
   // Os lotes de carrosséis de todos os meses.
@@ -698,16 +686,11 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   };
   const barra = { designs: lista, carrosseis, mudouDesigns: (ids: string[], n: Partial<Design>) => setLista((l) => (l ?? []).map((d) => (ids.includes(d.id) ? { ...d, ...n } : d))), mudouCarrossel: (c: Carrossel) => setCarrosseis((l) => l.map((x) => (x.id === c.id ? c : x))) };
   const regravou = async (d: Design) => { await preparar(d); setEditado(null); setVersao((x) => x + 1); };
-<<<<<<< HEAD
-  // Escolhendo para um post, entram também as que valem para todos.
-  const unicas = daBiblioteca.filter((d) => (naPasta(d) || (!!post && doPost && geral(d) && !deData(d))) && !ehLook(d) && !usados.has(d.id));
-=======
   // A legenda sugerida segue a regra das barras: no que já está no ar, só quem aprova mexe.
   const podeSugerir = (situacao?: string) => equipe && (aprova || (situacao ?? "aprovado") !== "aprovado");
   const sugerirDaArte = async (x: string) => { await salvarLegendaDoModelo(aberto!.id, x); barra.mudouDesigns([aberto!.id], { legenda: x }); };
-  const colecoes = [...new Set(carDaPasta.map((c) => c.colecao))];
-  const unicas = daBiblioteca.filter((d) => naPasta(d) && !ehLook(d) && !usados.has(d.id));
->>>>>>> origin/main
+  // Escolhendo para um post, entram também as que valem para todos.
+  const unicas = daBiblioteca.filter((d) => (naPasta(d) || (!!post && doPost && geral(d) && !deData(d))) && !ehLook(d) && !usados.has(d.id));
   const filtrada = unicas.filter((d) => (doPost && post ? modeloServeAoPost(post.objetivo, d.objetivo) : !objetivo || d.objetivo === objetivo));
   // Datas comemorativas: uma pasta por data (a de Natal junta Natal e Ano Novo), dentro do mês dela.
   const pastaDaData = new Map<string, { designs: Design[]; car: Carrossel[]; modelos: ModeloData[] }>();

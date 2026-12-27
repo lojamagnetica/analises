@@ -36,7 +36,13 @@ assert.equal(d3.pecas, 4);
 assert.deepEqual(d3.vendedoras.map((v) => [v.nome, v.faturamento]), [["ANA SOUZA", 300], ["BIA LIMA", 1200.5]]);
 assert.equal(d3.pagamentos.credito, 300);
 assert.equal(d3.pagamentos.pix, 1000);
-assert.equal(d3.vale, 200.5, "devolução fica fora das formas de pagamento");
+assert.equal(d3.vale, 200.5, "devolução vai no campo do vale");
+assert.equal(d3.pagamentos.credito! + d3.pagamentos.pix! + d3.vale, d3.faturamento, "formas + vale fecham com o faturamento da Lista de Vendas");
+const vale = lerListaDeVendas(texto.replace("Devolução 1x R$ 200,50", "VALE 1x R$ 100,50   Link de pagamento 1x R$ 50,00   Cheque 1x R$ 30,00   Permuta 1x R$ 20,00"))[0];
+assert.equal(vale.vale, 100.5, "VALE da Lista de Vendas");
+assert.equal(vale.pagamentos.credito, 350, "link de pagamento é crédito");
+assert.equal(vale.pagamentos.cheque, 30, "cheque não vira vale");
+assert.deepEqual(vale.desconhecidas, [{ rotulo: "Permuta", valor: 20 }], "forma desconhecida não vira vale");
 assert.equal(dias[1].pagamentos.crediario, 100);
 assert.equal(dias[1].itens.length, 1);
 

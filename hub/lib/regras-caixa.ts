@@ -27,7 +27,7 @@ export const PADRAO: ItemRegra[] = [
   item("vale_presente_resgate", "Vale-presente: a pessoa usa o vale para levar as peças"),
   item("vale_credito", "Crédito que a cliente já tinha na loja (vale-crédito)"),
   item("troco_credito", "Troco que a cliente deixa como crédito"),
-  item("voucher", "Voucher, vale-troca ou saldo de troca"),
+  item("voucher", "Voucher, vale-troca ou saldo de troca", "Padrão da Camilla: soma no faturamento, pela Lista de Vendas; só não é dinheiro em caixa."),
   item("crediario_venda", "Venda no crediário (fiado, título, promissória)"),
   item("crediario_recebe", "Recebimento de parcela do crediário de uma venda antiga"),
   item("troca_sem", "Troca sem diferença"),

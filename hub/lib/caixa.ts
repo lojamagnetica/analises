@@ -7,6 +7,7 @@ import { supabaseBrowser } from "@/lib/supabase/client";
 import { hoje, moeda } from "@/lib/formato";
 import { MESES, type Respostas } from "@/lib/conteudo";
 import { numeroBR } from "@/lib/numero-br";
+import { reais, valeDe } from "@/lib/caixa-trava";
 import { comTotalDoRelatorio, estoqueVigente, type EstoqueEmLeitura, type FotoComPartes } from "@/lib/numeros-calculo";
 import { buscarEstoqueUnico } from "@/lib/estoque-unico";
 import { fotoUnica } from "@/lib/estoque-unico-calculo";
@@ -51,8 +52,10 @@ export type Caixa = {
   origem?: string | null;
   /** O motivo que a loja escreveu para fechar o dia com algo faltando ou que não bate. */
   justificativa?: string | null;
+  /** A equipe salvou com as formas diferentes do faturamento: o motivo e quem forçou (o banco carimba quem e quando). */
+  forcado_motivo?: string | null; forcado_por?: string | null; forcado_em?: string | null;
 };
-export type NovoCaixa = Omit<Caixa, "id" | "cadastros" | "origem"> & { id?: string; cadastros?: number | null };
+export type NovoCaixa = Omit<Caixa, "id" | "cadastros" | "origem" | "forcado_por" | "forcado_em"> & { id?: string; cadastros?: number | null };
 
 /** Peças por atendimento ideal do método. */
 export const PA_IDEAL = 2.5;
@@ -84,7 +87,7 @@ export const diaDaSemana = (d: string) =>
 const sb = () => supabaseBrowser();
 
 export async function buscarCaixa(portalId: string, mes: string) {
-  const { data } = await sb().from("loja_caixa").select("id, loja, dia, faturamento, vendas, pecas, obs, pagamentos, vendedoras, malinha, cadastros, origem, justificativa")
+  const { data } = await sb().from("loja_caixa").select("id, loja, dia, faturamento, vendas, pecas, obs, pagamentos, vendedoras, malinha, cadastros, origem, justificativa, forcado_motivo, forcado_por, forcado_em")
     .eq("portal_id", portalId).gte("dia", `${mes}-01`).lte("dia", fimDoMes(mes))
     .order("dia", { ascending: false }).order("loja");
   return (data ?? []).map((l) => ({ ...l, faturamento: Number(l.faturamento), vendas: Number(l.vendas), pecas: Number(l.pecas) })) as Caixa[];
@@ -99,6 +102,8 @@ export async function salvarCaixa(portalId: string, c: NovoCaixa) {
     vendedoras: c.vendedoras?.length ? c.vendedoras : null,
     malinha: c.malinha && (c.malinha.faturamento || c.malinha.vendas || c.malinha.pecas || c.malinha.saidas) ? c.malinha : null,
     cadastros: c.cadastros ?? null,
+    // Só a equipe força, e quem confere é o banco (gatilho caixa_trava_formas): sem motivo, dia divergente é recusado.
+    forcado_motivo: c.forcado_motivo?.trim().slice(0, 500) || null,
     // Só mexe no motivo quando o lançamento manda (o relatório do sistema não manda).
     ...(c.justificativa !== undefined ? { justificativa: c.justificativa?.trim().slice(0, 500) || null } : {}),
   };
@@ -127,6 +132,13 @@ export function numeroDe(v: unknown) {
 
 /** Soma das formas de pagamento (0 se nenhuma foi informada). */
 export const somaPagamentos = (p: Pagamentos | null | undefined) => FORMAS.reduce((s, f) => s + (p?.[f.chave] ?? 0), 0);
+
+/** "Pix R$ 800 · Vale-troca R$ 898 (entra no faturamento; não é dinheiro em caixa)": as formas do dia, uma redação só em todas as telas. */
+export function textoFormas(p: Pagamentos | null | undefined, comNota = true) {
+  const vale = valeDe(p);
+  return [...FORMAS.filter((x) => p?.[x.chave]).map((x) => `${x.nome} ${moeda(p![x.chave]!)}`),
+    ...(vale ? [`Vale-troca ${Number.isInteger(vale) ? moeda(vale) : reais(vale)}${comNota ? " (entra no faturamento; não é dinheiro em caixa)" : ""}`] : [])].join(" · ");
+}
 
 /** O que está faltando ou não bate num dia de caixa, em frases curtas para a loja.
  * comEquipe: a loja tem time cadastrado no Hub (aí a venda por vendedora é obrigatória). */
@@ -228,7 +240,7 @@ export function mensagemCaixa(c: Omit<Caixa, "id" | "cadastros"> & { cadastros?:
   }
   if (c.cadastros != null) linhas.push("", `🪪 Clientes novas cadastradas: ${c.cadastros}`);
   if (c.pagamentos && Object.keys(c.pagamentos).length) {
-    linhas.push("", "💳 *Formas de pagamento*", FORMAS.filter((x) => c.pagamentos?.[x.chave]).map((x) => `${x.nome} ${moeda(c.pagamentos![x.chave]!)}`).join(" · "));
+    linhas.push("", "💳 *Formas de pagamento*", textoFormas(c.pagamentos));
   }
   linhas.push("", `📅 *No mês:* ${moeda(mes.faturamento)} em ${mes.dias} ${mes.dias === 1 ? "dia" : "dias"}`);
   if (mes.meta) linhas.push(`🎯 Meta ${moeda(mes.meta)} · ${Math.round((mes.faturamento / mes.meta) * 100)}% · ${mes.faturamento >= mes.meta ? "meta batida! 🎉" : `faltam ${moeda(mes.meta - mes.faturamento)}`}`);

@@ -1,15 +1,17 @@
 // Lê o texto do relatório "Lista de Vendas" do sistema da loja (ERP Objetivo): uma venda por bloco, com os itens e as formas de pagamento.
 // Só contas: sem banco, com teste (lista-vendas.test.ts). O texto vem de lib/pdf-linhas.ts (colunas separadas por 2+ espaços).
 
-export type FormaLida = "pix" | "credito" | "debito" | "dinheiro" | "crediario" | "vale";
+export type FormaLida = "pix" | "credito" | "debito" | "dinheiro" | "cheque" | "crediario" | "vale" | "outra";
 export type ItemLido = { codigo: string; produto: string; qtd: number; total: number };
-export type VendaLida = { id: string; dia: string; vendedora: string; cliente: string; valor: number; pecas: number; pagamentos: { forma: FormaLida; valor: number }[]; itens: ItemLido[] };
+export type VendaLida = { id: string; dia: string; vendedora: string; cliente: string; valor: number; pecas: number; pagamentos: { forma: FormaLida; valor: number; rotulo: string }[]; itens: ItemLido[] };
 export type DiaLido = {
   dia: string; faturamento: number; vendas: number; pecas: number;
   vendedoras: { nome: string; faturamento: number; vendas: number; pecas: number }[];
-  pagamentos: Partial<Record<Exclude<FormaLida, "vale">, number>>;
-  /** Parte paga com vale-troca ou devolução (fica fora das formas de pagamento). */
+  pagamentos: Partial<Record<Exclude<FormaLida, "vale" | "outra">, number>>;
+  /** Parte paga com vale-troca ou devolução: soma no faturamento e vai no campo do vale (não é dinheiro em caixa). */
   vale: number;
+  /** Formas que o Hub não conhece: ficam de fora da soma, e a trava do caixa mostra em vez de virar vale. */
+  desconhecidas: { rotulo: string; valor: number }[];
   itens: { venda: string; vendedora: string; codigo: string; produto: string; qtd: number; total: number }[];
 };
 
@@ -23,7 +25,10 @@ function formaDe(rotulo: string): FormaLida {
   if (/^Transfer/i.test(rotulo) || /^pix$/i.test(rotulo)) return "pix";
   if (/^Promiss/i.test(rotulo)) return "crediario";
   if (/^Dinheiro$/i.test(rotulo)) return "dinheiro";
-  return "vale"; // Devolução, vale-troca...
+  if (/^cheque/i.test(rotulo)) return "cheque";
+  if (/link/i.test(rotulo)) return "credito"; // Link de pagamento
+  if (/vale|devolu|troca/i.test(rotulo)) return "vale";
+  return "outra";
 }
 
 /** Lê as vendas do relatório. Linhas que não são de venda são ignoradas. */
@@ -57,7 +62,7 @@ export function lerVendas(texto: string): VendaLida[] {
     for (const p of linha.matchAll(/(?:^|\s{2,})(.+?)\s+(\d+)x R\$ ([\d.]*,\d\d)/g)) {
       const rotulo = p[1].replace(/^.*Cartao:\s*/i, (x) => x).trim();
       const forma = /Cartao:\s*Credito/i.test(rotulo) ? "credito" : /Cartao:\s*Debito/i.test(rotulo) ? "debito" : formaDe(rotulo.replace(/\s+Promissoria.*$/i, "").trim());
-      cur.pagamentos.push({ forma: /^Promissoria/i.test(rotulo) ? "crediario" : forma, valor: num(p[3]) });
+      cur.pagamentos.push({ forma: /^Promissoria/i.test(rotulo) ? "crediario" : forma, valor: num(p[3]), rotulo });
     }
   }
   return vendas;
@@ -71,13 +76,14 @@ export function lerListaDeVendas(texto: string): DiaLido[] {
     const chave = `${v.id}|${v.dia}|${v.valor}`;
     if (vistas.has(chave)) continue;
     vistas.add(chave);
-    const d = dias.get(v.dia) ?? { dia: v.dia, faturamento: 0, vendas: 0, pecas: 0, vendedoras: [], pagamentos: {}, vale: 0, itens: [] };
+    const d = dias.get(v.dia) ?? { dia: v.dia, faturamento: 0, vendas: 0, pecas: 0, vendedoras: [], pagamentos: {}, vale: 0, desconhecidas: [], itens: [] };
     dias.set(v.dia, d);
     d.faturamento += v.valor; d.vendas += 1; d.pecas += v.pecas;
     const quem = d.vendedoras.find((x) => x.nome === v.vendedora) ?? (d.vendedoras.push({ nome: v.vendedora, faturamento: 0, vendas: 0, pecas: 0 }), d.vendedoras[d.vendedoras.length - 1]);
     quem.faturamento += v.valor; quem.vendas += 1; quem.pecas += v.pecas;
     for (const p of v.pagamentos) {
       if (p.forma === "vale") d.vale += p.valor;
+      else if (p.forma === "outra") d.desconhecidas.push({ rotulo: p.rotulo, valor: p.valor });
       else d.pagamentos[p.forma] = (d.pagamentos[p.forma] ?? 0) + p.valor;
     }
     for (const i of v.itens) d.itens.push({ venda: v.id, vendedora: v.vendedora, codigo: i.codigo, produto: i.produto, qtd: i.qtd, total: i.total });

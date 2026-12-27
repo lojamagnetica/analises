@@ -37,7 +37,7 @@ const ESQUEMA = {
   properties: {
     achou: { type: "boolean" },
     faturamento: { type: ["number", "null"] }, vendas: { type: ["integer", "null"] }, pecas: { type: ["integer", "null"] },
-    pagamentos: { anyOf: [{ type: "null" }, { type: "object", additionalProperties: false, required: [...FORMAS], properties: Object.fromEntries(FORMAS.map((f) => [f, { type: "number" }])) }] },
+    pagamentos: { anyOf: [{ type: "null" }, { type: "object", additionalProperties: false, required: [...FORMAS, "vale_troca"], properties: Object.fromEntries([...FORMAS, "vale_troca"].map((f) => [f, { type: "number" }])) }] },
     vendedoras: { anyOf: [{ type: "null" }, { type: "array", items: { type: "object", additionalProperties: false, required: ["nome", "faturamento", "vendas", "pecas"],
       properties: { nome: { type: "string" }, faturamento: { type: "number" }, vendas: { type: "integer" }, pecas: { type: "integer" } } } }] },
     observacao: { type: "string" },
@@ -47,11 +47,14 @@ const INSTRUCOES = `Você lê os arquivos do fechamento de caixa de UM dia de um
 Tire só o que está escrito, sem estimar: faturamento do dia (R$), número de vendas (cupons/atendimentos), peças vendidas,
 quanto entrou em cada forma de pagamento (pix, credito, debito, dinheiro, cheque, crediario; crediário inclui promissória/fiado; 0 quando não houver)
 e, se o arquivo mostrar, a venda de cada vendedora (nome, faturamento, vendas, peças).
-Regra geral (quando a loja não tiver regra própria para o item): voucher, vale-troca, saldo de troca e crédito de devolução NÃO são recebimento: não entram em nenhuma forma de pagamento
-e saem do faturamento (se o relatório só mostrar o total com o voucher dentro, desconte o voucher e diga isso em observacao).
+Regra geral (quando a loja não tiver regra própria para o item): voucher, vale-troca, saldo de troca e devolução usada como pagamento SOMAM no faturamento
+e vão em vale_troca (não são dinheiro em caixa: nunca em pix, credito, debito, dinheiro, cheque ou crediario). Nunca desconte o vale do faturamento.
+No ERP Objetivo, o total é o da "Lista de Vendas" (bruto, com linhas como "VALE 1x R$ 100,00" ou "Devolução 1x R$ 50,00" dentro de cada venda: some todas em vale_troca).
+O "Fechamento de Caixa" do ERP tira vale e devolução do total ("não recebimento"): se só houver ele, some de volta o vale e a devolução que ele mostra e diga isso em observacao.
+Confira: pix + credito + debito + dinheiro + cheque + crediario + vale_troca = faturamento. Se não fechar, não ajuste nenhum número: diga a diferença em observacao.
 Planilha de vendas peça por peça (ex.: "vendas com repasse" do TicTag, uma linha por peça com o número da venda):
-vendas = quantos números de venda diferentes, peças = quantas linhas, faturamento = soma dos valores menos o que foi pago com voucher
-(numa venda paga com voucher e outra forma, o relatório de formas de pagamento mostra quanto foi voucher; sem ele, use null nas formas e explique).
+vendas = quantos números de venda diferentes, peças = quantas linhas, faturamento = soma dos valores, com o que foi pago com voucher dentro
+(o relatório de formas de pagamento mostra quanto foi voucher, que vai em vale_troca; sem ele, use null nas formas e explique).
 Nessas planilhas a data pode vir com dia e mês trocados (10/11 aparece como 11/10): se só bater trocando, é deste dia.
 Use null no que o arquivo não mostra. Se o arquivo não for do fechamento deste dia, responda achou=false.
 Em observacao, uma frase curta em português dizendo de onde tirou os números ou o que não deu para ler.`;
@@ -153,6 +156,12 @@ function completar(atual: Record<string, unknown> | null, lido: Lido, equipe: Pe
   const fat = n(atual?.faturamento) || n(lido.faturamento);
   const pagAtual = (atual?.pagamentos ?? null) as Record<string, number> | null;
   const pagLido = lido.pagamentos ? Object.fromEntries(Object.entries(lido.pagamentos).filter(([, v]) => n(v) > 0)) : null;
+  // As formas já lançadas não mudam; só entra o vale-troca esquecido, quando ele cobre exatamente o que falta para o faturamento.
+  const temAtual = !!pagAtual && Object.keys(pagAtual).length > 0;
+  const somaAtual = Object.values(pagAtual ?? {}).reduce((t, v) => t + n(v), 0);
+  const valeLido = n(pagLido?.vale_troca);
+  const comVale = temAtual && !n(pagAtual!.vale_troca) && valeLido > 0 && Math.round((fat - somaAtual) * 100) === Math.round(valeLido * 100)
+    ? { ...pagAtual!, vale_troca: valeLido } : pagAtual;
   const vendAtual = (atual?.vendedoras ?? null) as unknown[] | null;
   const vendLido = lido.vendedoras?.length ? lido.vendedoras.map((v) => {
     const p = acharPessoa(equipe, v.nome);
@@ -162,7 +171,7 @@ function completar(atual: Record<string, unknown> | null, lido: Lido, equipe: Pe
     faturamento: fat,
     vendas: n(atual?.vendas) || n(lido.vendas),
     pecas: n(atual?.pecas) || n(lido.pecas),
-    pagamentos: pagAtual && Object.keys(pagAtual).length ? pagAtual : (pagLido && Object.keys(pagLido).length ? pagLido : null),
+    pagamentos: temAtual ? comVale : (pagLido && Object.keys(pagLido).length ? pagLido : null),
     vendedoras: vendAtual?.length ? vendAtual : vendLido,
   };
 }
@@ -240,8 +249,9 @@ async function conferirDia(admin: SupabaseClient, run: string, portalId: string,
   if (!lido?.achou) { situacao = "sem_arquivo"; texto = nome; }
   else {
     const fatHub = Number(hub?.faturamento ?? 0), fatLido = Number(lido.faturamento ?? 0);
-    const recHub = Object.values((hub?.pagamentos ?? {}) as Record<string, number>).reduce((t, v) => t + (Number(v) || 0), 0);
-    const recLido = Object.values(lido.pagamentos ?? {}).reduce((t, v) => t + (Number(v) || 0), 0);
+    // Recebido = as formas sem o vale-troca (que soma no faturamento, mas não é dinheiro em caixa).
+    const recebido = (p: Record<string, number> | null | undefined) => Object.entries(p ?? {}).reduce((t, [k, v]) => t + (k === "vale_troca" ? 0 : Number(v) || 0), 0);
+    const recHub = recebido(hub?.pagamentos as Record<string, number> | null), recLido = recebido(lido.pagamentos);
     const dif: string[] = [];
     if (!hub) dif.push(`não está lançado no Hub; pelos arquivos e as regras: ${reais(fatLido)}, ${lido.vendas ?? "?"} vendas, ${lido.pecas ?? "?"} peças`);
     else {

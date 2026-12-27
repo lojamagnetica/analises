@@ -54,19 +54,20 @@ await page.locator("#cx-pix").fill("1.739,00");
 await page.locator("#cx-credito").fill("2.802,90");
 await page.locator("#cx-crediario").fill("399,00");
 t = await main();
-ok(/diferente do faturamento/.test(t), "sem o cheque, as formas não batem e a tela avisa");
-ok(await page.getByRole("button", { name: "Salvar o dia" }).isDisabled(), "o Salvar o dia fica bloqueado com faturamento diferente da soma das formas");
+ok(/faltam R\$\s2\.907,60/.test(t), "sem o cheque, as formas não batem e a tela avisa");
+await page.getByRole("button", { name: "Salvar o dia" }).click();
+await page.waitForTimeout(800);
+ok(!banco.tabelas.loja_caixa.some((c) => c.dia === hoje && c.loja === "Morena"), "o Salvar o dia não grava com faturamento diferente da soma das formas");
 await page.locator("#cx-cheque").fill("2.907,60");
 await page.waitForTimeout(200);
 t = await main();
 ok(/bate com o faturamento/.test(t), "com o cheque, a soma bate com o faturamento");
 ok(!(await page.getByRole("button", { name: "Salvar o dia" }).isDisabled()), "batendo, o Salvar o dia libera");
-// Divergência com motivo: salva com o motivo gravado.
-await page.locator("#cx-cheque").fill("2.000,00");
-await page.locator("#cx-just").fill("O motivo foi: cheque pré-datado, entra na semana que vem");
+// Divergência não salva mais nem com motivo (trava de 26/12/2026; ver caixa-vale-troca.mjs). Batendo, salva.
+ok(await page.locator("#cx-just").count() === 0, "a loja não tem campo de motivo para a divergência");
 await page.getByRole("button", { name: "Salvar o dia" }).click();
 await page.waitForTimeout(800);
 const salvo = banco.tabelas.loja_caixa.find((c) => c.dia === hoje && c.loja === "Morena");
-ok(salvo && salvo.pagamentos.cheque === 2000 && /cheque pré-datado/.test(salvo.justificativa ?? ""), "divergente só salva com o motivo, e o motivo fica gravado");
+ok(salvo && salvo.pagamentos.cheque === 2907.6, "batendo, salva com o cheque");
 await browser.close();
 console.log("caixa-uma-loja: tudo certo");

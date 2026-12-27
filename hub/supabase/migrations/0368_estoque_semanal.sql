@@ -20,12 +20,10 @@ create table if not exists public.estoque_rodada_itens (
 create unique index if not exists estoque_rodada_itens_um on public.estoque_rodada_itens (rodada, etapa, coalesce(arquivo, extracao_id::text));
 alter table public.estoque_rodadas enable row level security;
 alter table public.estoque_rodada_itens enable row level security;
-drop policy if exists estoque_rodadas_equipe on public.estoque_rodadas;
-create policy estoque_rodadas_equipe on public.estoque_rodadas for select to authenticated using (public.is_equipe());
-drop policy if exists estoque_rodada_itens_equipe on public.estoque_rodada_itens;
-create policy estoque_rodada_itens_equipe on public.estoque_rodada_itens for select to authenticated using (public.is_equipe());
-revoke all on public.estoque_rodadas, public.estoque_rodada_itens from anon;
-revoke insert, update, delete, truncate on public.estoque_rodadas, public.estoque_rodada_itens from authenticated;
+do $$ begin create policy estoque_rodadas_equipe on public.estoque_rodadas for select to authenticated using (public.is_equipe()); exception when duplicate_object then null; end $$;
+do $$ begin create policy estoque_rodada_itens_equipe on public.estoque_rodada_itens for select to authenticated using (public.is_equipe()); exception when duplicate_object then null; end $$;
+revoke all on public.estoque_rodadas, public.estoque_rodada_itens from anon, authenticated;
+grant select on public.estoque_rodadas, public.estoque_rodada_itens to authenticated;
 
 -- PDF cortado em partes é um relatório só: a extração fica no nome sem "_parteNN.pdf".
 create or replace function public.estoque_arquivo_base(p text) returns text

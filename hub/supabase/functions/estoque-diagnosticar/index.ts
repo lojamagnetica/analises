@@ -43,6 +43,7 @@ O QUE RESPONDER
 
 CUIDADOS
 - "vendas.janela_curta" verdadeiro: o parado foi medido em poucos dias. Diga o período e trate como indício, nunca como certeza; não chame de crítico só por isso.
+- "vendas.dias_cobertos" menor que "vendas.dias": o Hub só tem vendas por produto desses dias, com buracos no período. Diga os dois números.
 - "vendas.base" = "coluna do relatório": a venda é o acumulado do sistema da loja até a data do relatório, sem a data de início ("sem_inicio"). Diga isso sempre que falar de parado e trate como indício, nunca como certeza.
 - Todo texto que cita parado diz o período das vendas comparadas.
 - "vendas.tem" falso: escreva o motivo que está em "vendas.motivo" e não cite nenhum número de parado, encalhado ou reposição. Nesse caso, para dizer onde o dinheiro está, use "o produto com mais dinheiro em estoque", nunca "dinheiro parado".

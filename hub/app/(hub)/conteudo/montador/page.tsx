@@ -16,8 +16,8 @@ import { Icone } from "@/components/Icone";
 import { vestirHtml } from "@/lib/avisos";
 import { buscarKit } from "@/lib/kit";
 import { segmentosDaLoja } from "@/lib/capa";
-import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, pastasDaLoja, pastasDe, PASTAS } from "@/lib/biblioteca";
-import { dataDaColecao, listarCarrosseis, pecasEmCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
+import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, pastasDaLoja, pastasDe, PASTAS, TODOS } from "@/lib/biblioteca";
+import { campanhaDaColecao, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
 import { gerarImagem, valoresPadrao, type Valores } from "@/lib/modelos";
 import { apagarModelo, guardarHtml, htmlDoModelo, listarModelos, subirModelo, type Modelo } from "@/lib/modelos";
 import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
@@ -503,9 +503,10 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
   const [carrosseis, setCarrosseis] = useState<Carrossel[]>([]);
   const [aba, setAba] = useState(pastasLoja[0] ?? "feminino");
   // O índice só lista os atalhos: nada abre sozinho. Abre só a seção escolhida (aberto de um post: a Imagem única).
-  const [secao, setSecao] = useState<null | "mes" | "colecoes" | "looks" | "unica" | typeof DATAS>(post ? "unica" : null);
+  const [secao, setSecao] = useState<null | "mes" | "colecoes" | "looks" | "unica" | typeof DATAS | `campanha:${string}`>(post ? "unica" : null);
   const [colecao, setColecao] = useState<string | null>(null);
   const [dataAberta, setDataAberta] = useState<string | null>(null);
+  const [campanha, setCampanha] = useState<string | null>(null);
   const [unidade, setUnidade] = useState<Carrossel | null>(null);
   const [objetivo, setObjetivo] = useState("");
   const [aberto, setAberto] = useState<Design | null>(null);
@@ -549,18 +550,32 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
   if (!lista) return <div className="card mb mudo">Carregando a biblioteca de modelos…</div>;
   const usados = pecasEmCarrossel(carrosseis);
   const daBiblioteca = lista.filter((d) => !d.categoria);
-  const deData = (d: Design) => !!dataDaColecao(d);
+  const deData = (d: Design) => !!dataDaColecao(d) || !!campanhaDaColecao(d.colecao);
   // Looks com várias peças: abrem direto como carrossel, então têm atalho próprio e ficam fora da Imagem única.
   const ehLook = (d: Design) => d.grupo === CARROSSEL_DE_LOOKS;
   const looks = daPasta(daBiblioteca.filter(ehLook), aba);
   const carDesign = carrosseis.filter((c) => c.fonte === "design");
   const capaDe = (c: Carrossel) => telasDoCarrossel(c, lista)[0];
   // Atalhos: os segmentos da loja primeiro (mesmo vazios); a equipe vê também os outros que têm conteúdo.
-  const outras = equipe ? PASTAS.filter((p) => !pastasLoja.includes(p.id) && (daBiblioteca.some((d) => pastasDe(d).includes(p.id)) || modelosMes.some((m) => pastaDe(m.segmento) === p.id))).map((p) => p.id) : [];
+  const outras = equipe ? PASTAS.filter((p) => !pastasLoja.includes(p.id) && (daBiblioteca.some((d) => !campanhaDaColecao(d.colecao) && pastasDe(d).includes(p.id)) || modelosMes.some((m) => pastaDe(m.segmento) === p.id))).map((p) => p.id) : [];
   const atalhos = [...pastasLoja, ...outras];
   const naPasta = (d: Design) => daPasta([d], aba).length > 0 && !deData(d);
   const mesDaPasta = modelosMes.filter((m) => pastaDe(m.segmento) === aba);
   const carDaPasta = carDesign.filter((c) => { const k = capaDe(c); return !!k && naPasta(k); });
+  // Campanhas do mês: uma pasta por mês ("Campanhas de janeiro") e, dentro, uma por campanha. A de um segmento só
+  // (moda masculina) aparece para quem tem esse segmento, por último.
+  const servem = daBiblioteca.filter((d) => campanhaDaColecao(d.colecao) && (equipe || pastasDe(d)[0] === TODOS || pastasDe(d).some((p) => atalhos.includes(p))));
+  const mesesCampanha = [...new Set(servem.map((d) => campanhaDaColecao(d.colecao)!.mes))];
+  const mesAberto = secao?.startsWith("campanha:") ? secao.slice(9) : null;
+  const doMesAberto = servem.filter((d) => campanhaDaColecao(d.colecao)!.mes === mesAberto);
+  const todosNichos = (n: string) => doMesAberto.some((d) => campanhaDaColecao(d.colecao)!.pasta === n && pastasDe(d)[0] === TODOS);
+  const pastasCampanha = [...new Set(doMesAberto.map((d) => campanhaDaColecao(d.colecao)!.pasta))].sort((a, b) => Number(todosNichos(b)) - Number(todosNichos(a)) || a.localeCompare(b));
+  const naCampanha = (n: string) => {
+    const car = carDesign.filter((c) => { const x = campanhaDaColecao(c.colecao); return x?.mes === mesAberto && x.pasta === n && !!capaDe(c); });
+    // As telas feitas só para o carrossel ("Carrossel · …") não aparecem soltas.
+    const artes = doMesAberto.filter((d) => campanhaDaColecao(d.colecao)!.pasta === n && tipoNaCampanha(d.nome) !== "Carrossel");
+    return { car, artes };
+  };
   const colecoes = [...new Set(carDaPasta.map((c) => c.colecao))];
   const unicas = daBiblioteca.filter((d) => naPasta(d) && !ehLook(d) && !usados.has(d.id));
   const filtrada = unicas.filter((d) => (doPost && post ? modeloServeAoPost(post.objetivo, d.objetivo) : !objetivo || d.objetivo === objetivo));
@@ -588,8 +603,8 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
     setFeito({ id, data: agenda.data });
   };
   const objetivoDaPeca = (agenda.objetivo || postDoModelo(aberto?.objetivo)) as ObjetivoPost;
-  const limpar = () => { setColecao(null); setDataAberta(null); setUnidade(null); setAberto(null); };
-  const irPara = (n: string) => { setAba(n); if (secao === DATAS) setSecao(null); limpar(); };
+  const limpar = () => { setColecao(null); setDataAberta(null); setCampanha(null); setUnidade(null); setAberto(null); };
+  const irPara = (n: string) => { setAba(n); if (secao === DATAS || secao?.startsWith("campanha:")) setSecao(null); limpar(); };
   const abrirSecao = (x: typeof secao) => { setSecao(secao === x ? null : x); limpar(); };
   const rascunho = (c: Carrossel) => c.situacao !== "aprovado" ? <span className="selo espera">Para revisar · só a equipe vê</span> : null;
   const CapaCarrossel = ({ c }: { c: Carrossel }) => {
@@ -608,7 +623,8 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
       <div><h2 style={{ margin: 0 }}>Biblioteca de modelos</h2>
         <p className="mudo" style={{ margin: "4px 0 0" }}>Escolha o segmento ou a data. Cada carrossel abre inteiro, com as telas em ordem e a sua marca.</p></div>
       <div className="pastas mt" role="tablist" aria-label="Atalhos do Montador">
-        {atalhos.map((p) => <button key={p} type="button" role="tab" aria-selected={aba === p && secao !== DATAS} className={`pasta${aba === p && secao !== DATAS ? " ativa" : ""}`} onClick={() => irPara(p)}><Icone nome="folder" /> {nomePasta(p)}</button>)}
+        {atalhos.map((p) => <button key={p} type="button" role="tab" aria-selected={aba === p && secao !== DATAS && !mesAberto} className={`pasta${aba === p && secao !== DATAS && !mesAberto ? " ativa" : ""}`} onClick={() => irPara(p)}><Icone nome="folder" /> {nomePasta(p)}</button>)}
+        {mesesCampanha.map((m) => <button key={m} type="button" role="tab" aria-selected={mesAberto === m} className={`pasta${mesAberto === m ? " ativa" : ""}`} onClick={() => abrirSecao(`campanha:${m}`)} data-secao={`campanha:${m}`}><Icone nome="folder" /> Campanhas de {m}</button>)}
         {mesDaPasta.length > 0 && <button type="button" role="tab" aria-selected={secao === "mes"} className={`pasta${secao === "mes" ? " ativa" : ""}`} onClick={() => abrirSecao("mes")} data-secao="mes"><Icone nome="folder" /> Modelos do mês · {nomeMesIso(mesDaPasta[0].mes).split(" ")[0]}</button>}
         {colecoes.length > 0 && <button type="button" role="tab" aria-selected={secao === "colecoes"} className={`pasta${secao === "colecoes" ? " ativa" : ""}`} onClick={() => abrirSecao("colecoes")} data-secao="colecoes"><Icone nome="folder" /> Coleções</button>}
         {looks.length > 0 && <button type="button" role="tab" aria-selected={secao === "looks"} className={`pasta${secao === "looks" ? " ativa" : ""}`} onClick={() => abrirSecao("looks")} data-secao="looks"><Icone nome="folder" /> Looks com várias peças</button>}
@@ -620,6 +636,41 @@ function Biblioteca({ pastasLoja, equipe, kit, idMontador, portalId, loja, post,
 
       {!secao ? (
         <p className="mudo mt" data-indice-fechado>Escolha um atalho acima: abre só a seção escolhida.</p>
+      ) : mesAberto ? (
+        <div className="mt" data-campanhas={mesAberto}>
+          {!campanha ? (
+            <div className="capas">
+              {pastasCampanha.map((n) => { const x = naCampanha(n); const k = x.car[0] ? capaDe(x.car[0]) : x.artes[0]; const total = x.car.length + x.artes.length; return (
+                <button key={n} type="button" className="capa-modelo" onClick={() => setCampanha(n)} aria-label={`Abrir a pasta ${n}`}>
+                  {k && <QuandoVisivel altura={Math.round((180 * k.altura) / k.largura)}><PreviaModelo modelo={comoModelo(k)} marca={kit} largura={180} valores={x.car[0]?.textos?.[k.id]} /></QuandoVisivel>}
+                  <span className="capa-nome">{n}</span><span className="capa-obj">{total} {total === 1 ? "modelo" : "modelos"}</span>
+                </button>
+              ); })}
+            </div>
+          ) : (() => {
+            const x = naCampanha(campanha);
+            return (
+              <>
+                <div className="linha entre" style={{ gap: 8 }}><b>{campanha}</b><button type="button" className="btn s peq" onClick={limpar}>← Campanhas de {mesAberto}</button></div>
+                {x.car.length > 0 && <><div className="secao">Carrosséis</div><div className="capas">{x.car.map((c) => <CapaCarrossel key={c.id} c={c} />)}</div></>}
+                {TIPOS_DA_CAMPANHA.map((t) => { const l = x.artes.filter((d) => tipoNaCampanha(d.nome) === t.inicio); return l.length > 0 && (
+                  <div key={t.inicio} data-tipo={t.nome}>
+                    <div className="secao">{t.nome}</div>
+                    <div className="capas">
+                      {l.map((d) => (
+                        <button key={d.id} type="button" className={`capa-modelo${aberto?.id === d.id ? " aberta" : ""}`} onClick={() => abrir(d)} aria-label={`Abrir o modelo ${d.nome}`}>
+                          <QuandoVisivel altura={Math.round((180 * d.altura) / d.largura)}><PreviaModelo modelo={comoModelo(d)} marca={kit} largura={180} /></QuandoVisivel>
+                          <span className="capa-nome">{d.nome.split(" · ").slice(1).join(" · ") || d.nome}</span>
+                          {!d.liberado && <span className="capa-obj">rascunho</span>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ); })}
+              </>
+            );
+          })()}
+        </div>
       ) : secao === DATAS ? (
         <div className="mt" data-datas>
           {!dataAberta ? (

@@ -188,6 +188,37 @@ def hs(cod,nome,obj,tit,extra):
     if extra: m.e('vb','- - - 560').t('sub','Linha de baixo',extra,'p br c','90 1500 900 -|font-size:34px').arroba()
 hs('H5','Story · Campanha no ar','vender','Summer Sale\nsemana 1','me chama que eu separo o seu')
 hs('H6','Reels · Capa','desejo','3 looks\ndo verão',None)
+# — mais modelos do masculino (27/12): três carrosséis, feed, stories e capas, sempre letra de forma pequena
+CAIXA='text-transform:uppercase|letter-spacing:.08em'
+def look(cod,nome,mom,pecas,ex): return a('H',cod,'Carrossel · '+nome,'f','desejo').foto('foto','Foto do look, do jeito que ela é','0 0 1080 1440',ex).e('vb','- - - 520').t('mom','Momento',mom,'f br','90 1150 860 -|font-size:38px|'+CAIXA).e('li br','90 1218 90 -').t('pecas','Peças do look',pecas,'p br','90 1236 860 -|font-size:31px').arroba()
+m=a('H','H7','Carrossel · Capa 3 looks','f','desejo').e('bf','0 0 1080 1440')
+for i,ex in enumerate(['g_rua','h_corpo','g_noite']): m.foto(f'f{i+1}',f'Foto do look {i+1}',f'{i*364} 0 352 1080','rec/'+ex+'.jpg')
+m.t('tit','Título','3 looks para o verão','f','90 1146 900 -|font-size:44px|'+CAIXA).t('sub','Linha de baixo','do dia na rua ao jantar','p','90 1216 860 -|font-size:32px').t('arroba','O @ da sua loja','@nomedaloja','p','90 1340 600 -|font-size:27px')
+look('H8','Look do dia a dia','Para o dia','Camisa de linho e calça de sarja','rec/g_rua.jpg')
+look('H9','Look do fim de semana','Para o fim de semana','Bata leve e bermuda estampada','rec/h_manga.jpg')
+look('H10','Look da noite','Para a noite','Polo de tricô e calça clara','rec/g_noite.jpg')
+m=a('H','H11','Carrossel · Capa como escolher','f','desejo').foto('foto','Foto do detalhe da camisa','0 0 1080 1440','rec/g_punho.jpg').e('vn','- - - -|opacity:.55').e('vb','- - - 620').t('tit','Título','Como reconhecer\numa boa camisa','f br','90 1080 900 -|font-size:46px|line-height:1.3|'+CAIXA).t('sub','Linha de baixo','3 detalhes para olhar antes de levar','p br','90 1222 860 -|font-size:32px').arroba()
+def det(cod,n,nome,tit,ben,ex):
+    a('H',cod,'Carrossel · '+nome,'f','desejo').e('bf','0 0 1080 1440').foto('foto','Foto do detalhe bem de perto','90 90 900 940',ex).t('num','Número',n,'f dq','90 1080 100 -|font-size:40px').t('tit','O detalhe',tit,'f','190 1080 800 -|font-size:40px|'+CAIXA).t('ben','Por que importa',ben,'p','190 1150 780 -|font-size:32px').t('arroba','O @ da sua loja','@nomedaloja','p','190 1340 600 -|font-size:27px')
+det('H12','1','Detalhe 1, gola','A gola','fica no lugar,\nmesmo sem gravata','rec/h_gola.jpg')
+det('H13','2','Detalhe 2, punho','O punho','termina no osso do pulso\ne deixa o relógio aparecer','rec/g_punho.jpg')
+det('H14','3','Detalhe 3, tecido','O tecido','respira no calor\ne fica melhor a cada uso','rec/h_tecido.jpg')
+m=a('H','H15','Feed · Look montado','f','desejo').foto('foto','Foto do look montado, visto de cima','0 0 1080 1440','rec/g_flat.jpg')
+for i,(x,y,w,v) in enumerate([(760,250,270,'camisa'),(790,850,240,'calça'),(720,1200,270,'mocassim')]): m.e('',f'{x} {y} {w} 66|background:#fffdfa|box-shadow:0 8px 24px rgba(20,13,9,.16)').t(f'p{i+1}',f'Nome da peça {i+1}',v,'p c',f'{x} {y+13} {w} -|font-size:27px|color:#2A1D16|'+CAIXA)
+m.t('tit','Título','look\npronto','f','60 90 230 -|font-size:32px|line-height:1.4|color:#2A1D16|'+CAIXA)
+m=a('H','H16','Feed · Dia ou noite?','f','desejo').foto('f1','Foto do look 1','0 0 1080 716','rec/h_manga.jpg').foto('f2','Foto do look 2','0 724 1080 716','rec/g_noite.jpg').e('vn','- - - -|opacity:.4').t('n1','Opção 1','1 · dia','f br','70 610 500 -|font-size:34px|'+CAIXA).t('n2','Opção 2','2 · noite','f br','70 1330 500 -|font-size:34px|'+CAIXA).e('','330 672 420 96|background:#fffdfa').t('tit','Pergunta','qual é o seu?','f c','330 697 420 -|font-size:32px|color:#2A1D16|'+CAIXA).t('arroba','O @ da sua loja','@nomedaloja','p r br','610 1338 400 -|font-size:27px')
+m=a('H','H17','Feed · Vai comprar para ele?','f','vender').foto('foto','Foto das peças dobradas ou da loja','0 0 1080 1440','rec/g_pilha.jpg').e('vb','- - - 480|opacity:.8').t('tit','Título','Vai comprar para ele?','f c','90 170 900 -|font-size:44px|color:#2A1D16|'+CAIXA).t('sub','Linha de baixo','me conta como ele se veste\nque eu separo as opções','p c','140 246 800 -|font-size:34px|color:#2A1D16').arroba()
+def capa(cod,camp,sub,ex,obj): mold(a('H',cod,f'Feed · Capa {camp}','f',obj).foto('foto','Foto do look no corpo','0 0 1080 1440',ex).e('vn','- - - -|opacity:.5').e('vb','- - - 700'),90,830,360,'det','Foto do tecido ou do detalhe','rec/h_tecido.jpg','tit','Nome da campanha',camp.replace(' ','\n',1),30).t('sub','Linha de baixo',sub,'p br','500 1180 520 -|font-size:32px').arroba(y=1345)
+capa('H18','Summer Sale','3 semanas,\nabre 01/01','rec/g_rua.jpg','vender')
+capa('H19','Summer Collection','a coleção de verão\nabre 01/01','rec/h_corpo.jpg','novidade')
+m=a('H','H20','Story · Enquete de dois looks','s','desejo').e('bf','0 0 1080 1920').t('tit','Pergunta','Qual combina mais com você?','f c','90 400 900 -|font-size:38px|'+CAIXA)
+for i,ex in enumerate(['h_corpo','g_rua']): mold(m,70+i*480,540,460,f'foto{i+1}',f'Foto do look {i+1}','rec/'+ex+'.jpg',f'n{i+1}',f'Nome do look {i+1}',['estampada','lisa'][i],32)
+m.t('sub','Linha de baixo','vota aqui embaixo','p c','140 1250 800 -|font-size:32px|opacity:.75').arroba('')
+def sc(cod,nome,obj,rot,ex,tit,sub,y=1470): return a('H',cod,'Story · '+nome,'s',obj).foto('foto',rot,'0 0 1080 1920',ex).e('vb','- - - 900').t('tit','Título',tit,'f br',f'90 {y} 860 -|font-size:44px|'+CAIXA).e('li br',f'90 {y+74} 90 -').t('sub','Linha de baixo',sub,'p br',f'90 {y+96} 860 -|font-size:34px').arroba()
+sc('H21','Look do dia','desejo','Foto do look','rec/g_rua.jpg','Look do dia','camisa de linho e calça de sarja')
+sc('H22','Chegou na loja','novidade','Foto da arara','rec/camisas.jpg','Chegou na loja','três cores, para usar o verão inteiro')
+sc('H23','Últimas peças','vender','Foto das peças','rec/g_pilha.jpg','Últimas peças','me chama que eu separo a sua',400).e('vn','- - - -|opacity:.8')
+m=a('H','H24','Reels · Capa do dia ao jantar','s','desejo').foto('f1','Foto do look 1','0 0 1080 956','rec/g_rua.jpg').foto('f2','Foto do look 2','0 964 1080 956','rec/g_noite.jpg').e('','240 880 600 160|background:#fffdfa').t('tit','Título do vídeo','do dia\nao jantar','f c','240 906 600 -|font-size:40px|line-height:1.35|color:#2A1D16|'+CAIXA)
 def fundo_marca(m):
     # Fundo que a loja pode trocar pela paleta: as artes sem foto na tela toda e sem textura escura.
     cheia=any('data-campo="foto"' in x and f'width:1080px;height:{m.h}px' in x for x in m.b) or 'class="vn"' in ''.join(m.b[:2]) and not m.tex

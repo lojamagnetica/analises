@@ -31,7 +31,7 @@ export const PASTAS: { id: string; nome: string; casa: (seg: string) => boolean 
   { id: "fitness", nome: "Moda fitness", casa: (s) => /fitness/.test(s) },
   { id: "brecho", nome: "Brechó", casa: (s) => /brecho/.test(s) },
   { id: "tecidos", nome: "Tecidos", casa: (s) => /tecido/.test(s) },
-  { id: "utilidades", nome: "Utilidades e papelaria", casa: (s) => /utilidade|papelaria|miudeza/.test(s) },
+  { id: "utilidades", nome: "Utilidades e papelaria", casa: (s) => /utilidade|papelaria|livraria|miudeza/.test(s) },
 ];
 export const TODOS = "todos";
 /** A pasta de um segmento (ou "todos" para "Todos os nichos" e o que não casar com nenhuma). */
@@ -61,6 +61,10 @@ export function pastasDaLoja(segmentos: string[], nichos: (string | null | undef
   const ps = [...segmentos.map((s) => porPortal[s]).filter(Boolean), ...dosNichos];
   return ps.length ? [...new Set(ps)] : ["feminino"];
 }
+
+/** Loja só de utilidades e livraria/papelaria: não recebe as campanhas do mês de moda ("Todos os nichos"), só a que for do
+ *  segmento dela (pedido da Camilla, 27/12/2026). */
+export const recebeCampanhaDeModa = (pastas: string[]) => !pastas.length || pastas.some((p) => p !== "utilidades");
 
 /** As pastas de um modelo: a do segmento dele e as que a equipe marcou a mais (segmentos_extra). */
 export const pastasDe = (d: Pick<Design, "segmento" | "segmentos_extra">) => [pastaDe(d.segmento), ...(d.segmentos_extra ?? []).map(pastaDe)];

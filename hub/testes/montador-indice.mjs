@@ -193,6 +193,20 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await page.close();
 }
 
+// Loja só de utilidades e livraria: a campanha de moda de janeiro não aparece.
+{
+  const { P, t } = tabelas();
+  Object.assign(t.portais[0], { segmentos: ["feminino"], segmento_capa: null, segmento: null });
+  t.personalizacao = [...(t.personalizacao ?? []).filter((x) => x.etapa !== 1), { portal_id: P, etapa: 1, respostas: { segmento: "Utilidades e papelaria" }, concluida: true }];
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1200 } });
+  await simular(page, { tabelas: t, rpc });
+  await page.goto(`${BASE}/conteudo/montador/`);
+  await page.locator("[data-secao=campanhas]").click({ timeout: 20000 });
+  await page.locator('[data-secao="campanha:dezembro"]').waitFor({ timeout: 20000 });
+  ok(await page.locator('[data-secao="campanha:janeiro"]').count() === 0, "loja de utilidades e livraria não recebe a campanha de moda de janeiro");
+  await page.close();
+}
+
 await browser.close();
 if (falhas.length) { console.log(`\n${falhas.length} falha(s)`); process.exit(1); }
 console.log("montador-indice: tudo certo");

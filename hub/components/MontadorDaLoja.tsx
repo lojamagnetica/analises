@@ -19,7 +19,7 @@ import { Icone } from "@/components/Icone";
 import { vestirHtml } from "@/lib/avisos";
 import { buscarKit } from "@/lib/kit";
 import { segmentosDaLoja } from "@/lib/capa";
-import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, pastasDaLoja, pastasDe, PASTAS, TODOS } from "@/lib/biblioteca";
+import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, pastasDaLoja, pastasDe, PASTAS, recebeCampanhaDeModa, TODOS } from "@/lib/biblioteca";
 import { campanhaDaColecao, mesDoModelo, ordenarMeses, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
 import { gerarImagem, valoresPadrao, type Valores } from "@/lib/modelos";
 import { apagarModelo, guardarHtml, htmlDoModelo, listarModelos, subirModelo, type Modelo } from "@/lib/modelos";
@@ -585,8 +585,8 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   const mesDaPasta = modelosMes.filter((m) => pastaDe(m.segmento) === aba);
   const carDaPasta = carDesign.filter((c) => { const k = capaDe(c); return !!k && naPasta(k); });
   // Campanhas do mês: uma pasta só, com um mês em cada subpasta ("Janeiro") e, dentro, uma por campanha. A de um segmento só
-  // (moda masculina) aparece para quem tem esse segmento, por último.
-  const servem = daBiblioteca.filter((d) => campanhaDaColecao(d.colecao) && (equipe || pastasDe(d)[0] === TODOS || pastasDe(d).some((p) => atalhos.includes(p))));
+  // (moda masculina) aparece para quem tem esse segmento, por último; loja só de utilidades e livraria não recebe as de moda.
+  const servem = daBiblioteca.filter((d) => campanhaDaColecao(d.colecao) && (equipe || (pastasDe(d)[0] === TODOS && recebeCampanhaDeModa(pastasLoja)) || pastasDe(d).some((p) => atalhos.includes(p))));
   const mesAberto = secao?.startsWith("campanha:") ? secao.slice(9) : null;
   const doMesAberto = servem.filter((d) => campanhaDaColecao(d.colecao)!.mes === mesAberto);
   const todosNichos = (n: string) => doMesAberto.some((d) => campanhaDaColecao(d.colecao)!.pasta === n && pastasDe(d)[0] === TODOS);

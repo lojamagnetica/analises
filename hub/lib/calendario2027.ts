@@ -77,6 +77,17 @@ export async function linksDasCapas(caminhos: string[]): Promise<Record<string, 
   return Object.fromEntries(caminhos.map((c) => [c, capasGuardadas.get(c)?.url ?? ""]));
 }
 
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+/** A capa de cada mês do calendário (só a imagem; o conteúdo do mês segue o cadeado dele). */
+export async function capasDosMeses(meses: string[]): Promise<Record<string, string>> {
+  const ids = meses.map((m) => MESES.indexOf(m) + 1).filter((n) => n > 0);
+  if (!ids.length) return {};
+  const linhas = certo(await sb().from("cal_modulos").select("id, capa").in("id", ids)) as { id: number; capa: string | null }[];
+  const com = (linhas ?? []).filter((l): l is { id: number; capa: string } => !!l.capa);
+  const links = com.length ? await linksDasCapas(com.map((l) => l.capa)) : {};
+  return Object.fromEntries(com.filter((l) => links[l.capa]).map((l) => [MESES[l.id - 1], links[l.capa]]));
+}
+
 type Rascunho = { modulo_id: number; dados: { modulo?: { titulo?: string; resumo?: string }; conteudo?: Conteudo["dados"]; pdf_branco?: string | null; pdf_exemplo?: string | null; aulas?: AulaIntro[]; opcoes?: Opcao[] } };
 
 /** O rascunho ainda não liberado. Para a loja o banco devolve vazio; só a equipe (e os acessos de teste) recebe. */

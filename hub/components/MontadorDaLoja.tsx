@@ -10,6 +10,7 @@ import { ModeloEditor } from "@/components/ModeloEditor";
 import { MarcaDagua, SEM_MARCA } from "@/components/MarcaDagua";
 import { BarraDaArte, BarraDaCampanha, BarraDoCarrossel } from "@/components/BarraDaEquipe";
 import { MinhasPecas, useTratarFoto } from "@/components/FotoDaPeca";
+import { CartoesDosMeses } from "@/components/CapaDoMes";
 import { CamadasCanvas } from "@/components/CamadasCanvas";
 import type { Edicao, ElementoCanvas } from "@/lib/camadas-canvas";
 import { MinhaMarca } from "@/components/MinhaMarca";
@@ -709,14 +710,7 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
         <p className="mudo mt" data-indice-fechado>Escolha um atalho acima: abre só a seção escolhida.</p>
       ) : secao === "campanhas" ? (
         <div className="mt" data-meses>
-          <div className="capas">
-            {mesesCampanha.map((m) => { const n = pastasDoMes(m); return (
-              <button key={m} type="button" className="capa-modelo" onClick={() => abrirSecao(`campanha:${m}`)} aria-label={`Abrir ${nomeDoMes(m)}`} data-secao={`campanha:${m}`}>
-                <span className="quadrado-vazio" style={{ width: 120, height: 120 }}><Icone nome="folder" /></span>
-                <span className="capa-nome">{nomeDoMes(m)}</span><span className="capa-obj">{n} {n === 1 ? "pasta" : "pastas"}</span>
-              </button>
-            ); })}
-          </div>
+          <CartoesDosMeses meses={mesesCampanha.map((m) => ({ mes: m, nome: nomeDoMes(m), pastas: pastasDoMes(m) }))} abrir={(m) => abrirSecao(`campanha:${m}`)} />
         </div>
       ) : mesAberto ? (
         <div className="mt" data-campanhas={mesAberto}>

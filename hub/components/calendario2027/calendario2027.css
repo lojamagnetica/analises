@@ -76,3 +76,11 @@
   .c27-tarefa { flex-direction: row; align-items: center; justify-content: space-between; } .c27-tarefa .c27-btn { flex: none; } .c27-dias { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); } .c27-campos { grid-template-columns: 1fr 1fr; } .c27-campos .inteiro { grid-column: 1 / -1; } .c27-prep { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 14px; } .c27-prep strong { display: block; } .c27-prep .abre { padding: 12px; } .c27-video-bloco { max-width: 900px; }
 }
 .c27-cartao > .c27-tarefa:first-child { margin-top: 0; }
+.c27 .fase-fim { background: #FFFEFB; color: var(--tinta); border: 1px solid var(--vinho); }
+.c27-abertura { display: grid; gap: 10px; margin: 0 0 16px; max-width: 420px; } .c27-abertura .c27-aviso { margin: 0; }
+.c27-prep.exemplo li:not(.abre) strong { opacity: .55; } .c27-dias li > div { flex-wrap: wrap; }
+.c27-outra { justify-content: flex-start; } .c27-outra > span { margin-right: auto; }
+@media (min-width: 1000px) {
+  .c27-lado.tres { grid-template-columns: repeat(3, 1fr); } .c27-lado.tres .c27-cartao { padding: 22px; }
+  .c27-lado.tres .c27-escada { grid-template-columns: 1fr; } .c27-lado.tres .c27-escada li { padding-bottom: 14px; }
+}

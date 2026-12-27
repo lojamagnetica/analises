@@ -53,6 +53,31 @@ async function mentorado() {
   ok(banco.tabelas.cal_respostas.some((r) => r.valor === "50.000"), "mentorado: a resposta foi guardada sozinha");
   await page.close();
 }
+// 5) Campanha contada da abertura: sem data, o exemplo; com a data da loja, a preparação e os dias acompanham. Três opções.
+async function contadaDaAbertura() {
+  const { page, banco } = await abrir("mentorado");
+  Object.assign(banco.tabelas.cal_modulos[2], { situacao: "liberado" });
+  banco.tabelas.cal_conteudo.push({ modulo_id: 2, dados: { exemplos: {}, tarefas: {}, datas: [], medir: [], escolha: { titulo: "Escolha", texto: "t" } } });
+  for (const letra of ["A", "B", "C"]) {
+    const o = opcao(letra, `Opção ${letra}`);
+    Object.assign(o, { modulo_id: 2 }); Object.assign(o.dados, { abertura: "2027-02-18", preparacao: [["04/02", "2 semanas antes", "prepara"], ["18/02", "abre", "abriu"]], preparacao_dias: [-14, 0],
+      dias: [{ quando: "Véspera", salto: -1, canal: "Stories", fase: "pronta", texto: "amanhã" }, { quando: "Dia 9", canal: "Stories", fase: "fim", texto: "obrigada" }] });
+    banco.tabelas.cal_opcoes.push(o);
+  }
+  await page.goto(`${BASE}/calendario-2027/modulo/?n=2`);
+  await page.locator(".c27-etapas button").nth(2).click();
+  ok(await page.locator(".c27-escolha").count() === 3, "abertura: as três opções aparecem");
+  await page.locator(".c27-escolha.op-C button").click();
+  await page.locator(".c27-etapas button").nth(3).click();
+  ok((await page.locator(".c27-prep").innerText()).includes("04/02") && (await page.locator(".c27-abertura").innerText()).includes("Exemplo de datas"), "abertura: sem a data da loja, mostra o exemplo avisando que é exemplo");
+  await page.locator(".c27-abertura input").fill("2027-03-01");
+  await page.waitForTimeout(1500);
+  ok((await page.locator(".c27-prep").innerText()).includes("15/02"), "abertura: a preparação anda com a data da loja");
+  await page.locator(".c27-etapas button").nth(4).click();
+  const t = await page.locator(".c27-dias").innerText();
+  ok(t.includes("28/02, dom") && t.includes("Dia 9"), "abertura: o calendário mostra a data de cada dia, e o dia sem conta fica só com o nome");
+  await page.close();
+}
 async function comprador() {
   const { page } = await abrir("comprador", { comprador: true });
   for (const r of ["inicio", "clientes", "equipe/lojas"]) {
@@ -80,7 +105,7 @@ async function rascunho() {
   ok(await page.locator('aside.side a[href*="calendario-2027"]').count() === 0, "rascunho: a loja não vê o programa no menu");
   await page.close();
 }
-await Promise.all([mentorado(), comprador(), semCompra(), rascunho()]);
+await Promise.all([mentorado(), contadaDaAbertura(), comprador(), semCompra(), rascunho()]);
 await browser.close();
 if (falhas.length) { console.log(`\n${falhas.length} falha(s)`); process.exit(1); }
 console.log("\nTudo certo.");

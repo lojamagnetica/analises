@@ -7,6 +7,7 @@ import { Titulo } from "@/components/Titulo";
 // Só aparece para quem aprova (a Camilla); o banco já guarda tudo só para ela.
 const ABAS = [
   { id: "conteudo", rotulo: "Meu conteúdo", href: "/empresa/conteudo?perfil=camilla" },
+  { id: "curso", rotulo: "Roteiros do curso", href: "/empresa/estudio/curso" },
   { id: "marca", rotulo: "Minha marca", href: "/empresa/conteudo?perfil=camilla&aba=marca" },
   { id: "capas", rotulo: "Capas de reel", href: "/empresa/estudio/capas" },
   { id: "estudio", rotulo: "Estúdio", href: "/empresa/estudio" },

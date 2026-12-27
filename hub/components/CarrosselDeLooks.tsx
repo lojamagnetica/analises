@@ -5,7 +5,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
+import { LegendaDoPost } from "@/components/LegendaDoPost";
 import { ModeloEditor } from "@/components/ModeloEditor";
+import { legendaInicial, legendaSugerida } from "@/lib/legenda-modelo";
 import { gerarImagem, lugaresDePeca, htmlDoModelo, SEM, type Modelo, type Valores } from "@/lib/modelos";
 import type { Design } from "@/lib/modelos-design";
 import { agendarPeca } from "@/lib/montador-post";
@@ -17,16 +19,20 @@ export const CARROSSEL_DE_LOOKS = "Carrossel de looks";
 const MAXIMO = 20; // limite do Instagram
 type Slide = { id: number; modelo: Modelo; v: Valores };
 
-export function CarrosselDeLooks({ inicial, opcoes, preparar, portalId, loja, post, aoFechar, semData }: {
+export function CarrosselDeLooks({ inicial, opcoes, preparar, portalId, loja, post, aoFechar, semData, salvarLegenda }: {
   /** Montador da equipe: sem loja, só baixar. */
   semData?: boolean;
+  /** Só a equipe: guarda a legenda sugerida do modelo. */
+  salvarLegenda?: (t: string) => Promise<void>;
   inicial: Design; opcoes: Design[]; preparar: (d: Design) => Promise<Modelo>; portalId: string; loja: string;
   /** Aberto de um post do Conteúdo da semana: o carrossel entra nele. */
-  post: { id: string; data: string; hora: string | null; objetivo: Objetivo } | null; aoFechar: () => void;
+  post: { id: string; data: string; hora: string | null; objetivo: Objetivo; legenda?: string | null } | null; aoFechar: () => void;
 }) {
   const [slides, setSlides] = useState<Slide[]>([]);
   const [atual, setAtual] = useState(0);
   const [escolhe, setEscolhe] = useState(false);
+  const sugestao = legendaSugerida(inicial);
+  const [legenda, setLegenda] = useState(legendaInicial(post?.legenda, sugestao));
   const [msg, setMsg] = useState("");
   const [baixando, setBaixando] = useState(false);
   const [agenda, setAgenda] = useState({ data: post?.data ?? "", hora: post?.hora ?? "" });
@@ -74,7 +80,7 @@ export function CarrosselDeLooks({ inicial, opcoes, preparar, portalId, loja, po
       for (const [i, png] of arquivos.entries()) {
         setMsg(`Salvando o slide ${i + 1} de ${arquivos.length}…`);
         // Sem modelo_id nem valores: as peças soltas são imagens pesadas demais para guardar na linha do post.
-        postId = await agendarPeca({ portalId, loja, postId, data: agenda.data, hora: agenda.hora, objetivo, nomeModelo: `Looks ${i + 1}`, formato: "Carrossel", png });
+        postId = await agendarPeca({ portalId, loja, postId, data: agenda.data, hora: agenda.hora, objetivo, nomeModelo: `Looks ${i + 1}`, formato: "Carrossel", png, legenda });
       }
       setFeito({ id: postId!, data: agenda.data }); setMsg("");
     } catch (e) { setMsg((e as Error).message); }
@@ -117,6 +123,7 @@ export function CarrosselDeLooks({ inicial, opcoes, preparar, portalId, loja, po
       )}
       <ModeloEditor key={s.id} modelo={s.modelo} rascunho={s.v} aoMudar={(v) => setSlides((l) => l.map((x) => (x.id === s.id ? { ...x, v } : x)))} semBaixar />
       {msg && <div className="aviso mt" role="status">{msg}</div>}
+      <div className="card mt" style={{ padding: 12 }}><LegendaDoPost valor={legenda} mudar={setLegenda} sugestao={sugestao} semData={semData} salvarSugestao={salvarLegenda} noAr={inicial.situacao === "aprovado"} /></div>
       {!semData && <div className="card mt agenda-peca" style={{ padding: 12 }}>
         <b>Quando vai postar?</b>
         <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "2px 0 8px" }}>Com a data, os slides entram juntos no Conteúdo da semana como <b>Programado</b>. Sem data, baixe as imagens na ordem.</p>
@@ -137,7 +144,7 @@ export function CarrosselDeLooks({ inicial, opcoes, preparar, portalId, loja, po
         {atual > 0 && <button type="button" className="btn s" disabled={baixando} onClick={() => mover(-1)}>Mover para antes</button>}
         {atual < slides.length - 1 && <button type="button" className="btn s" disabled={baixando} onClick={() => mover(1)}>Mover para depois</button>}
         {slides.length > 1 && <button type="button" className="btn s" disabled={baixando} onClick={tirar}>Tirar este slide</button>}
-        <button type="button" className="btn s" disabled={baixando} onClick={async () => { if (!slides.some((x) => Object.keys(x.v).length) || (await confirmar("Fechar o carrossel? O que você montou e não baixou se perde."))) aoFechar(); }}>Fechar</button>
+        <button type="button" className="btn s" disabled={baixando} onClick={async () => { if (!(slides.some((x) => Object.keys(x.v).length) || legenda !== legendaInicial(post?.legenda, sugestao)) || (await confirmar("Fechar o carrossel? O que você montou e não baixou se perde."))) aoFechar(); }}>Fechar</button>
       </div>
     </div>
   );

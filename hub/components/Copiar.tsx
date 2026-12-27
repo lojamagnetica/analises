@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { Icone } from "@/components/Icone";
 
-export function Copiar({ texto, rotulo = "Copiar" }: { texto: string; rotulo?: string }) {
+export function Copiar({ texto, rotulo = "Copiar", leve }: { texto: string; rotulo?: string; /** Botão secundário, quando a tela já tem outro em destaque. */ leve?: boolean }) {
   const [ok, setOk] = useState(false);
   return (
     <button
-      className="btn p peq"
+      type="button"
+      className={`btn ${leve ? "s" : "p"} peq`}
       onClick={async () => {
         try { await navigator.clipboard.writeText(texto); setOk(true); setTimeout(() => setOk(false), 1600); } catch { /* sem permissão */ }
       }}

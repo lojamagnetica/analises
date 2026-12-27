@@ -1320,6 +1320,11 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 .tela-carrossel-lado legend { float: left; width: 100%; padding: 0; font-weight: 600; font-size: var(--fs-apoio); }
 .texto-do-slide { display: grid; gap: 4px; width: 100%; font-size: var(--fs-legenda); color: var(--muted); }
 .texto-do-slide textarea, .texto-do-slide input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--ink); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); resize: vertical; min-height: 0; }
+/* Legenda da peça no Montador e o começo dela no cartão do Conteúdo da semana. */
+.legenda-do-post { display: grid; gap: 8px; margin-bottom: 12px; justify-items: start; }
+.legenda-do-post .texto-do-slide b { font-size: var(--fs-texto-p); color: var(--ink); }
+.legenda-do-post textarea { line-height: 1.5; field-sizing: content; max-height: 70vh; }
+.legenda-no-cartao p { margin: 2px 0 6px; font-size: var(--fs-apoio); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); grid-auto-flow: dense; gap: 18px 14px; align-items: start; }
 .deck-slide { display: grid; gap: 8px; min-width: 0; }
 .deck-previa { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: none; cursor: pointer; box-shadow: var(--sombra); }

@@ -7,6 +7,7 @@ import { useSearchParams } from "next/navigation";
 import { Copiar } from "@/components/Copiar";
 import { CarrosselUnidade } from "@/components/CarrosselUnidade";
 import { CARROSSEL_DE_LOOKS, CarrosselDeLooks } from "@/components/CarrosselDeLooks";
+import { LegendaDoPost } from "@/components/LegendaDoPost";
 import { ModeloEditor } from "@/components/ModeloEditor";
 import { MarcaDagua, SEM_MARCA } from "@/components/MarcaDagua";
 import { BarraDaArte, BarraDaCampanha, BarraDoCarrossel } from "@/components/BarraDaEquipe";
@@ -24,12 +25,13 @@ import { vestirHtml } from "@/lib/avisos";
 import { buscarKit } from "@/lib/kit";
 import { segmentosDaLoja } from "@/lib/capa";
 import { daPasta, nomeObjetivo, nomePasta, OBJETIVOS, pastaDe, pastasDaLoja, pastasDe, PASTAS, recebeCampanhaDeModa, TODOS } from "@/lib/biblioteca";
-import { campanhaDaColecao, mesDaData, mesDoModelo, MESES_DO_ANO, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
+import { campanhaDaColecao, mesDaData, mesDoModelo, MESES_DO_ANO, TIPOS_DA_CAMPANHA, tipoNaCampanha, dataDaColecao, listarCarrosseis, pecasEmCarrossel, salvarLegendaDoCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
 import { apagarModelo, guardarHtml, htmlDoModelo, lerFoto, listarModelos, subirModelo, type Modelo, type Valores } from "@/lib/modelos";
-import { comoModelo, listarDesigns, type Design } from "@/lib/modelos-design";
+import { formatoDaPeca, legendaInicial, legendaSugerida } from "@/lib/legenda-modelo";
+import { comoModelo, listarDesigns, salvarLegendaDoModelo, type Design } from "@/lib/modelos-design";
 import { Titulo } from "@/components/Titulo";
 import { ehPack, PACK } from "@/lib/montador-pack";
-import { Carregando, useDados, useLojaFoco, usePortal, type Portal } from "@/lib/hub";
+import { Carregando, useDados, useHub, useLojaFoco, usePortal, type Portal } from "@/lib/hub";
 import { agendarPeca, postDoMontador } from "@/lib/montador-post";
 import { MODELOS_DO_POST, diaCurto, modeloServeAoPost, postDoModelo } from "@/lib/montador-post-calculo";
 import { OBJETIVOS as OBJETIVOS_POST, type Objetivo as ObjetivoPost } from "@/lib/instagram";
@@ -591,6 +593,7 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
 }) {
   const [lista, setLista] = useState<Design[] | null>(null);
   const [carrosseis, setCarrosseis] = useState<Carrossel[]>([]);
+  const { aprova } = useHub();
   const [aba, setAba] = useState(pastasLoja[0] ?? "feminino");
   // O índice só lista os atalhos: nada abre sozinho. Abre só a seção escolhida (aberto de um post: a Imagem única).
   const [secao, setSecao] = useState<null | "colecoes" | "looks" | "unica" | "outras-datas" | "campanhas" | `campanha:${string}`>(post ? "unica" : null);
@@ -617,6 +620,8 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   // Data = agendamento: com a data, a peça entra no Conteúdo da semana como Programado.
   const [agenda, setAgenda] = useState({ data: post?.data ?? "", hora: post?.hora ?? "", objetivo: (post?.objetivo ?? "") as ObjetivoPost | "" });
   const [feito, setFeito] = useState<{ id: string; data: string } | null>(null);
+  // A legenda da imagem única aberta (o carrossel guarda a dele).
+  const [legenda, setLegenda] = useState("");
   useEffect(() => {
     Promise.all([listarDesigns(!equipe), listarCarrosseis(equipe)])
       // Modelo exclusivo de outra loja não aparece (nem para a equipe vendo esta loja).
@@ -635,7 +640,7 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
     setErro(""); setUnidade(null);
     try {
       await preparar(d);
-      setAberto(d);
+      setAberto(d); setLegenda(legendaInicial(post?.legenda, legendaSugerida(d))); setFeito(null);
       setTimeout(() => document.getElementById("biblioteca-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch (e) { setErro((e as Error).message); }
   };
@@ -678,6 +683,9 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
   };
   const barra = { designs: lista, carrosseis, mudouDesigns: (ids: string[], n: Partial<Design>) => setLista((l) => (l ?? []).map((d) => (ids.includes(d.id) ? { ...d, ...n } : d))), mudouCarrossel: (c: Carrossel) => setCarrosseis((l) => l.map((x) => (x.id === c.id ? c : x))) };
   const regravou = async (d: Design) => { await preparar(d); setEditado(null); setVersao((x) => x + 1); };
+  // A legenda sugerida segue a regra das barras: no que já está no ar, só quem aprova mexe.
+  const podeSugerir = (situacao?: string) => equipe && (aprova || (situacao ?? "aprovado") !== "aprovado");
+  const sugerirDaArte = async (x: string) => { await salvarLegendaDoModelo(aberto!.id, x); barra.mudouDesigns([aberto!.id], { legenda: x }); };
   const colecoes = [...new Set(carDaPasta.map((c) => c.colecao))];
   const unicas = daBiblioteca.filter((d) => naPasta(d) && !ehLook(d) && !usados.has(d.id));
   const filtrada = unicas.filter((d) => (doPost && post ? modeloServeAoPost(post.objetivo, d.objetivo) : !objetivo || d.objetivo === objetivo));
@@ -700,7 +708,9 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
     const objetivoDaPeca = (agenda.objetivo || postDoModelo(aberto.objetivo)) as ObjetivoPost;
     const id = await agendarPeca({
       portalId, loja, postId: post?.id ?? null, data: agenda.data, hora: agenda.hora, objetivo: post?.objetivo ?? objetivoDaPeca,
-      nomeModelo: aberto.nome, modeloId: aberto.id, formato: aberto.altura > aberto.largura * 1.5 ? "Stories" : "Post", png, valores,
+      nomeModelo: aberto.nome, modeloId: aberto.id, formato: formatoDaPeca(aberto), png, valores,
+      // Story não leva legenda: a do post, se houver, fica como está.
+      ...(formatoDaPeca(aberto) === "Stories" ? {} : { legenda }),
     });
     setFeito({ id, data: agenda.data });
   };
@@ -925,13 +935,13 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
         </div>
       )}
       {unidade && (
-        <CarrosselUnidade semData={gestao} key={`${unidade.id}:${chave}`} versao={versao} barra={equipe ? (d, i, mudadas, mostrar, limpar) => <BarraDoCarrossel {...barra} c={unidade} tela={d} indice={i} mudadas={mudadas} html={(x) => preparar(x, unidade.id).then(htmlDoModelo)} regravou={async (l) => { for (const x of l) await preparar(x, unidade.id); limpar(l.map((x) => x.id)); setVersao((x) => x + 1); }} mostrar={mostrar} saiu={() => setUnidade(null)} /> : undefined} c={unidade} telas={telasDoCarrossel(unidade, lista)} chave={chave} portalId={portalId} loja={loja} post={post} fechar={() => setUnidade(null)} />
+        <CarrosselUnidade salvarLegenda={podeSugerir(unidade.situacao) ? async (x) => barra.mudouCarrossel(await salvarLegendaDoCarrossel(unidade.id, x)) : undefined} semData={gestao} key={`${unidade.id}:${chave}`} versao={versao} barra={equipe ? (d, i, mudadas, mostrar, limpar) => <BarraDoCarrossel {...barra} c={unidade} tela={d} indice={i} mudadas={mudadas} html={(x) => preparar(x, unidade.id).then(htmlDoModelo)} regravou={async (l) => { for (const x of l) await preparar(x, unidade.id); limpar(l.map((x) => x.id)); setVersao((x) => x + 1); }} mostrar={mostrar} saiu={() => setUnidade(null)} /> : undefined} c={unidade} telas={telasDoCarrossel(unidade, lista)} chave={chave} portalId={portalId} loja={loja} post={post} fechar={() => setUnidade(null)} />
       )}
       {aberto && (
         <div id="biblioteca-editor" className="mt">
           <div className="secao">{aberto.nome}</div>
           {aberto.grupo === CARROSSEL_DE_LOOKS ? (
-            <CarrosselDeLooks semData={gestao} key={`${aberto.id}:${chave}`} inicial={aberto} opcoes={looks} preparar={preparar} portalId={portalId} loja={loja} post={post} aoFechar={() => setAberto(null)} />
+            <CarrosselDeLooks salvarLegenda={podeSugerir(aberto.situacao) ? sugerirDaArte : undefined} semData={gestao} key={`${aberto.id}:${chave}`} inicial={aberto} opcoes={looks} preparar={preparar} portalId={portalId} loja={loja} post={post} aoFechar={() => setAberto(null)} />
           ) : <>
           {!gestao && <div className="card mb agenda-peca" style={{ padding: 12 }}>
             <b>Quando vai postar?</b>
@@ -957,6 +967,7 @@ function Biblioteca({ gestao, pastasLoja, equipe, kit, idMontador, portalId, loj
               </div>
             )}
           </div>}
+          {formatoDaPeca(aberto) !== "Stories" && <div className="card mb" style={{ padding: 12 }}><LegendaDoPost valor={legenda} mudar={setLegenda} sugestao={legendaSugerida(aberto)} semData={gestao} salvarSugestao={podeSugerir(aberto.situacao) ? sugerirDaArte : undefined} noAr={aberto.situacao === "aprovado"} /></div>}
           {equipe && <BarraDaArte key={aberto.id} {...barra} d={aberto} valores={editado} html={() => preparar(aberto).then(htmlDoModelo)} regravou={regravou} saiu={() => setAberto(null)} />}
           <ModeloEditor key={`${aberto.id}:${chave}:${versao}`} equipe={equipe} aoMudar={equipe ? setEditado : undefined} modelo={modeloAberto!} aoSalvar={gestao ? undefined : salvarComData} rotuloSalvar="Salvar com data" baixarTambem aoFechar={() => setAberto(null)} />
           </>}

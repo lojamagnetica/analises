@@ -6,6 +6,7 @@
 // Peça de carrossel aprovado sai da "Imagem única" da loja. Tabela modelos_carrossel (migração 0343).
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { comoModelo, separarAjustes, type Design } from "@/lib/modelos-design";
+import { CHAVE_MESES, comCadeado, type MesesComCadeado } from "@/lib/meses-cadeado";
 import { esquecerHtml, valoresPadrao, type Valores } from "@/lib/modelos";
 
 export type SituacaoCarrossel = "revisar" | "aprovado" | "devolvido" | "desfeito";
@@ -104,6 +105,20 @@ const MES_DA_DATA: [RegExp, string][] = [
   [/carnaval/i, "fevereiro"], [/mulher|consumidor|p[áa]scoa/i, "março"], [/m[ãa]es/i, "maio"], [/namorados|s[ãa]o jo[ãa]o/i, "junho"],
   [/\bpais\b/i, "agosto"], [/cliente/i, "setembro"], [/crian[çc]as/i, "outubro"], [/black/i, "novembro"], [/natal|ano novo/i, "dezembro"],
 ];
+/** Os meses com cadeado para as lojas (regra em lib/meses-cadeado.ts). */
+export async function buscarMesesComCadeado(): Promise<MesesComCadeado> {
+  const { data, error } = await sb().from("hub_config").select("valor").eq("chave", CHAVE_MESES).maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data?.valor ?? {}) as MesesComCadeado;
+}
+/** Equipe: abre ou fecha um mês. Lê de novo antes de gravar, para não desfazer o que mudou em outra tela. */
+export async function mudarCadeadoDoMes(mes: string, fechar: boolean, hoje: string): Promise<MesesComCadeado> {
+  const valor = comCadeado(await buscarMesesComCadeado(), mes, fechar, hoje);
+  const { data, error } = await sb().from("hub_config").upsert({ chave: CHAVE_MESES, valor, updated_at: new Date().toISOString() }, { onConflict: "chave" }).select("chave");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("Não salvou: nada mudou no banco.");
+  return valor;
+}
 /** null = não é de um mês só (ex.: "Estamos contratando"). */
 export const mesDaData = (nome: string): string | null => MES_DA_DATA.find(([r]) => r.test(nome))?.[1] ?? null;
 /** Dentro da pasta da campanha, as artes separadas pelo tipo (o começo do nome: "Story · É amanhã"). */

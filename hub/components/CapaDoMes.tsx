@@ -14,7 +14,7 @@ function CapaDoMes({ url }: { url?: string }) {
 }
 
 /** Os meses de "Campanhas por mês" no Montador, com as mesmas capas do Calendário Estratégico (`cal_modulos.capa`). */
-export function CartoesDosMeses({ meses, atual, abrir }: { meses: { mes: string; nome: string; pastas: number }[]; atual: string; abrir: (mes: string) => void }) {
+export function CartoesDosMeses({ meses, atual, equipe, abrir }: { meses: { mes: string; nome: string; pastas: number; fechado: boolean }[]; atual: string; equipe: boolean; abrir: (mes: string) => void }) {
   const [capas, setCapas] = useState<Record<string, string>>({});
   const chave = meses.map((m) => m.mes).join(",");
   useEffect(() => {
@@ -26,11 +26,13 @@ export function CartoesDosMeses({ meses, atual, abrir }: { meses: { mes: string;
   }, [chave]);
   return (
     <div className="capas" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(260px, 100%), 1fr))" }}>
-      {meses.map(({ mes, nome, pastas }) => (
-        <button key={mes} type="button" className="capa-modelo" style={{ justifyItems: "stretch", alignContent: "start" }} onClick={() => abrir(mes)} aria-label={`Abrir ${nome}`} data-secao={`campanha:${mes}`}>
-          <CapaDoMes url={capas[mes]} />
-          <span className="capa-nome">{nome}</span><span className="capa-obj">{pastas ? `${pastas} ${pastas === 1 ? "pasta" : "pastas"}` : "Modelos em breve"}</span>
-          {mes === atual && <span className="selo andamento" style={{ justifySelf: "start" }}>Este mês</span>}
+      {meses.map(({ mes, nome, pastas, fechado }) => (
+        <button key={mes} type="button" className={`capa-modelo${fechado ? " com-cadeado" : ""}`} style={{ justifyItems: "stretch", alignContent: "start" }} onClick={() => abrir(mes)} disabled={fechado && !equipe}
+          aria-label={fechado && !equipe ? `${nome}, com cadeado` : `Abrir ${nome}`} data-secao={`campanha:${mes}`} data-fechado={fechado || undefined}>
+          <span className="capa-do-mes"><CapaDoMes url={capas[mes]} />{fechado && <span className="cadeado-do-mes"><Icone nome="lock" /></span>}</span>
+          <span className="capa-nome">{nome}</span><span className="capa-obj">{fechado && !equipe ? "Abre quando as campanhas do mês ficarem prontas" : pastas ? `${pastas} ${pastas === 1 ? "pasta" : "pastas"}` : "Modelos em breve"}</span>
+          {fechado && equipe && <span className="selo espera" style={{ justifySelf: "start" }}>Com cadeado para as lojas</span>}
+          {mes === atual && !(fechado && !equipe) && <span className="selo andamento" style={{ justifySelf: "start" }}>Este mês</span>}
         </button>
       ))}
     </div>

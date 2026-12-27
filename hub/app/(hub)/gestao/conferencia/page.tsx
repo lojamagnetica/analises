@@ -9,7 +9,7 @@ import { Titulo } from "@/components/Titulo";
 import { CaixaAbas } from "@/components/CaixaAbas";
 import { Carregando, useDados, usePortal } from "@/lib/hub";
 import { dataHora, dia, hoje, moeda } from "@/lib/formato";
-import { FORMAS, diaDaSemana, fimDoMes, mesDeHoje, nomeMes, problemasDoCaixa, somarMes, type Caixa } from "@/lib/caixa";
+import { textoFormas, diaDaSemana, fimDoMes, mesDeHoje, nomeMes, problemasDoCaixa, somarMes, type Caixa } from "@/lib/caixa";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { diaDeLoja, feriadoNacional } from "@/lib/feriados";
 import { exibirLoja } from "@/lib/nome-loja";
@@ -81,7 +81,7 @@ export default function ConferenciaDoCaixa() {
   const { dados, recarregar } = useDados(async () => {
     const sb = supabaseBrowser();
     const [{ data: caixa }, { data: link }, { data: time }] = await Promise.all([
-      sb.from("loja_caixa").select("id, loja, dia, faturamento, vendas, pecas, obs, pagamentos, vendedoras, malinha, cadastros, origem, justificativa, lancado_por, corrigido_por, created_at, atualizado_em")
+      sb.from("loja_caixa").select("id, loja, dia, faturamento, vendas, pecas, obs, pagamentos, vendedoras, malinha, cadastros, origem, justificativa, forcado_motivo, forcado_por, forcado_em, lancado_por, corrigido_por, created_at, atualizado_em")
         .eq("portal_id", portal.id).gte("dia", `${mes}-01`).lte("dia", fimDoMes(mes)).order("dia", { ascending: false }),
       sb.from("loja_canais_registro").select("id, dia, canal, valor, pecas, quem, created_at")
         .eq("portal_id", portal.id).eq("tipo", "venda").gte("dia", `${mes}-01`).lte("dia", fimDoMes(mes)).order("created_at"),
@@ -118,7 +118,7 @@ export default function ConferenciaDoCaixa() {
       </div>
       {portal.regras_caixa
         ? <p className="ajuda">O que conta como venda do dia e o que entra no recebido segue as <Link href="/gestao/caixa?regras=1">Regras do caixa da sua loja</Link> (vale-presente, consórcio, crédito da cliente, troca…). Confira se estão certas.</p>
-        : <p className="ajuda">Voucher, vale-troca e saldo de troca não entram no caixa do Hub. Para conferir com o sistema, tire o voucher do total do sistema.</p>}
+        : <p className="ajuda">Vale-troca soma no faturamento (não é dinheiro em caixa). Para conferir com o sistema, use o total da Lista de Vendas; o Fechamento de Caixa do sistema tira o vale e a devolução do total.</p>}
 
       {dias.map((d) => {
         const doDia = dados.lancados.filter((c) => c.dia === d);
@@ -133,7 +133,7 @@ export default function ConferenciaDoCaixa() {
         );
         return doDia.map((c) => {
           const problemas = problemasDoCaixa(c, dados.comTime, !!portal.regras_caixa);
-          const formas = FORMAS.filter((x) => c.pagamentos?.[x.chave]).map((x) => `${x.nome} ${moeda(c.pagamentos![x.chave]!)}`);
+          const formas = textoFormas(c.pagamentos);
           return (
             <div key={c.id} className="card card-borda mb" style={{ ["--c" as string]: problemas.length ? "var(--orange)" : "var(--feito)" }}>
               <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -141,7 +141,7 @@ export default function ConferenciaDoCaixa() {
                 <b style={NUM}>{moeda(c.faturamento)}</b>
               </div>
               <div className="mudo" style={NUM}>{c.vendas} {c.vendas === 1 ? "venda" : "vendas"} · {c.pecas} {c.pecas === 1 ? "peça" : "peças"}</div>
-              {formas.length > 0 && <div style={{ marginTop: 4 }}>{formas.join(" · ")}</div>}
+              {formas && <div style={{ marginTop: 4 }}>{formas}</div>}
               {(c.vendedoras ?? []).length > 0 && <div style={{ marginTop: 4 }}>{(c.vendedoras ?? []).map((v) => `${v.nome} ${moeda(v.faturamento)}`).join(" · ")}</div>}
               <div className="ajuda" style={{ marginTop: 6 }}>
                 Lançado por <b>{c.lancado_por ?? "não registrado"}</b> em {dataHora(c.created_at)}
@@ -149,6 +149,7 @@ export default function ConferenciaDoCaixa() {
               </div>
               {c.obs && <div className="ajuda">Observação: {c.obs}</div>}
               {c.justificativa && <div className="ajuda">Motivo escrito: {c.justificativa}</div>}
+              {c.forcado_por && c.forcado_em && <div className="ajuda" data-forcado>Salvo com diferença nas formas por <b>{c.forcado_por}</b> em {dataHora(c.forcado_em)}</div>}
               {problemas.length > 0 && <div className="aviso mt" style={{ marginBottom: 0 }}>Para conferir: {problemas.join("; ")}</div>}
               <SemVendedora c={c} time={dados.time} link={vendasLink} recarregar={recarregar} />
               <div className="linha mt" style={{ gap: 8 }}>

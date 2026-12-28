@@ -43,16 +43,25 @@ export async function buscarPendencias(portalId?: string): Promise<PortalPend[]>
     const { data } = await q;
     return { data: (data ?? []) as unknown as Reg[] };
   };
+  // Só importa se a loja tem alguma linha: uma por loja, junto do portal. Ler a tabela inteira parava em 1.000 linhas
+  // (o limite do banco por consulta) e lojas com clientes apareciam devendo a lista.
+  const quemTem = async (tabela: "loja_clientes" | "loja_caixa") => {
+    let q = sb().from("portais").select(`id, ${tabela}(portal_id)`).eq("ativo", true).limit(1, { referencedTable: tabela });
+    if (portalId) q = q.eq("id", portalId);
+    const { data, error } = await q;
+    if (error) throw new Error(error.message);
+    return new Set(((data ?? []) as unknown as ({ id: string } & Record<string, unknown[] | undefined>)[]).filter((p) => p[tabela]?.length).map((p) => p.id));
+  };
   let qp = sb().from("portais").select("id, loja, responsavel, tipo").eq("ativo", true).order("loja");
   // A lista geral só tem as lojas que já estão no acompanhamento da CS; a ficha de uma loja específica abre sempre.
   if (!portalId) qp = qp.eq("cs_acompanha", true);
   if (portalId) qp = qp.eq("id", portalId);
-  const [{ data: portais }, { data: pers }, { data: equipe }, { data: caixa }, { data: clientes }, { data: reunioes }, { data: insta }, { data: diag }, { data: acessos }, { data: salvas }] = await Promise.all([
+  const [{ data: portais }, { data: pers }, { data: equipe }, comCaixa, comClientes, { data: reunioes }, { data: insta }, { data: diag }, { data: acessos }, { data: salvas }] = await Promise.all([
     qp,
     de("personalizacao", "portal_id, etapa, respostas, concluida", 5000),
     de("loja_equipe", "portal_id, perfil, ativo", 5000),
-    de("loja_caixa", "portal_id", 5000),
-    de("loja_clientes", "portal_id", 20000),
+    quemTem("loja_caixa"),
+    quemTem("loja_clientes"),
     de("reunioes", "portal_id"),
     de("loja_analise_perfil", "portal_id"),
     de("loja_diagnostico", "portal_id"),
@@ -80,7 +89,7 @@ export async function buscarPendencias(portalId?: string): Promise<PortalPend[]>
     const antigos = nomes.some((n) => !RELATORIOS.some((r) => n.startsWith(r.chave + "__")) && !n.startsWith("outros__")) || count > 0;
     return [p.id, { tipos, antigos }] as const;
   }));
-  const nCaixa = conta(caixa), nClientes = conta(clientes), nReun = conta(reunioes), nInsta = conta(insta), nDiag = conta(diag), nAcesso = conta(acessos);
+  const nReun = conta(reunioes), nInsta = conta(insta), nDiag = conta(diag), nAcesso = conta(acessos);
 
   return lista.map((p) => {
     const auto: Omit<Pendencia, "status" | "obs" | "por_nome" | "updated_at">[] = [];
@@ -105,8 +114,8 @@ export async function buscarPendencias(portalId?: string): Promise<PortalPend[]>
         add(`rel_${r.chave}`, `Relatório do sistema: ${r.titulo}`, "Loja", r.oque, portaDoRelatorio(r.chave));
       }
     }
-    if (!nClientes.get(p.id)) add("clientes", "Lista de clientes (nome, WhatsApp e data da última compra)", "Loja", undefined, "/clientes/");
-    if (!nCaixa.get(p.id)) add("caixa", "Começar o fechamento de caixa diário no Hub", "Loja", undefined, "/gestao/caixa/");
+    if (!comClientes.has(p.id)) add("clientes", "Lista de clientes (nome, WhatsApp e data da última compra)", "Loja", undefined, "/clientes/");
+    if (!comCaixa.has(p.id)) add("caixa", "Começar o fechamento de caixa diário no Hub", "Loja", undefined, "/gestao/caixa/");
     if (!nAcesso.get(p.id)) add("acesso", "Criar o acesso da loja e mandar o link de entrada", "Equipe");
     if (!nReun.get(p.id)) add("reunioes", "Registrar as reuniões e gravações no portal", "Equipe");
     if (!nInsta.get(p.id)) add("instagram", "Análise do perfil do Instagram", "Equipe");

@@ -198,6 +198,7 @@ Detalhes em `.claude/skills/metodo-loja-magnetica/SKILL.md`. Valem para toda res
 - Páginas client (`"use client"`), dados com `useDados` de `lib/hub.tsx`, `usePortal()` no portal e `useEquipe()` na equipe.
 - Classes prontas em `globals.css`: `card`, `card-borda` (com `--c`), `selo feito|andamento|espera|alerta|erro`,
   `btn p|s peq`, `chips/chip`, `aviso ok`, `ajuda`, `mudo`, `linha entre`, `secao`, `grade g3|g4`.
+- Velocidade das telas: consultas que não dependem uma da outra saem juntas (`Promise.all`), nunca uma esperando a outra; quem está logado vem de `usuarioDaSessao()`, não de `auth.getUser()`. Em Meu dia e Lojas as leituras juntas viram um pedido só (`lib/supabase/lote.ts`, função `leituras`), com volta automática ao caminho direto. Regra de acesso nova no banco usa `(select is_equipe()) or portal_id = (select meu_portal_ver())`, nunca `pode_ver(portal_id)` por linha. Função do banco que só lê e entra nessas telas vai em `RPC_DE_LEITURA`.
 - Comentários curtos em português, nomes em português.
 - Confirmação sempre na própria tela (aviso com "Sim, …" e "Cancelar"), nunca a janela do navegador (`confirm()`/`alert()`/`prompt()`): ela pode vir bloqueada e o botão parece não fazer nada. Usar `confirmar()`, `avisar()` e `perguntar()` de `components/Confirmar.tsx` (ex.: `if (!(await confirmar("Excluir…?"))) return;`). Nos testes de tela, `aceitarNaTela(page)` de `testes/simulado.mjs`.
 - Recolher, despublicar ou tirar da loja nunca apaga texto: guardar antes no rascunho.

@@ -1,6 +1,6 @@
 // Aviso de lead novo (dentro do Hub): a tarefa de contato que chega do Respondi nasce como "lead novo"
 // (equipe_lembretes.tipo = 'lead_novo') e fica em destaque no Meu dia da responsável até o primeiro contato.
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser, usuarioDaSessao } from "@/lib/supabase/client";
 import { hoje } from "@/lib/formato";
 
 export type LeadNovo = {
@@ -22,10 +22,10 @@ export async function buscarLeadsNovos(responsavel: string | null) {
 
 /** O contador do menu: quantos leads novos esperam o primeiro contato de quem está logada. */
 export async function contarMeusLeadsNovos() {
-  const { data: u } = await sb().auth.getUser();
-  if (!u.user) return 0;
+  const eu = await usuarioDaSessao();
+  if (!eu) return 0;
   // A mesma lista do Meu dia (com a data já chegada), para o contador bater.
-  return (await buscarLeadsNovos(u.user.id)).length;
+  return (await buscarLeadsNovos(eu.id)).length;
 }
 
 /** Primeiro contato feito: o lead sai de Novo para Conversando (o banco fecha o aviso de todas) e o aviso fica feito. */

@@ -16,7 +16,7 @@ export type RascunhoDaTela = { estado: "" | "guardado" | "falhou"; retomado: num
 /** Textos iguais em todos os slides (o @ da loja) são escritos uma vez só. */
 const EM_TODOS = "arroba";
 
-export function TelaDoCarrossel({ slides, porFoto, mudarTexto, rascunho, editando, editar, editor, baixarUm, ocupado, avisarExemplo, children }: {
+export function TelaDoCarrossel({ slides, porFoto, mudarTexto, rascunho, editando, editar, editor, baixarUm, ocupado, avisarExemplo, tirar, children }: {
   slides: SlideDaTela[];
   /** Põe a foto no lugar. Devolve o motivo quando a foto não serve. */
   porFoto: (slide: number, chave: string, f: File) => Promise<string | null>;
@@ -28,6 +28,8 @@ export function TelaDoCarrossel({ slides, porFoto, mudarTexto, rascunho, editand
   editor?: React.ReactNode;
   baixarUm: (i: number) => void; ocupado: boolean;
   avisarExemplo: boolean;
+  /** Montador com IA: o slide pode sair do carrossel. */
+  tirar?: (i: number) => void;
   /** Baixar tudo, data da postagem. */
   children: React.ReactNode;
 }) {
@@ -147,6 +149,7 @@ export function TelaDoCarrossel({ slides, porFoto, mudarTexto, rascunho, editand
                       ))}
                     </div>
                   )}
+                  {tirar && slides.length > 1 && <button type="button" className="livre-volta" style={{ justifySelf: "start" }} aria-label={`Tirar o slide ${i + 1}`} disabled={ocupado} onClick={() => tirar(i)}>Tirar este slide</button>}
                 </article>
                 {editando === i && editor && <div className="deck-editor card" data-editor-do-slide={i + 1}>
                   <div className="linha entre mb" style={{ gap: 8 }}><b>Editando: {nomeDoSlide(i)}</b><button type="button" className="btn s peq" onClick={() => editar(null)}>Pronto</button></div>

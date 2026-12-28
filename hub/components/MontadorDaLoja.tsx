@@ -16,6 +16,7 @@ import { CartoesDosMeses } from "@/components/CapaDoMes";
 import { CamadasCanvas } from "@/components/CamadasCanvas";
 import type { Edicao, ElementoCanvas } from "@/lib/camadas-canvas";
 import { MinhaMarca } from "@/components/MinhaMarca";
+import { MontadorIA } from "@/components/MontadorIA";
 import { MARCA_EXEMPLO, PreviaModelo } from "@/components/PreviaModelo";
 import { Icone } from "@/components/Icone";
 import { baixarImagens, TelaDoCarrossel, type SlideDaTela } from "@/components/TelaDoCarrossel";
@@ -1060,6 +1061,7 @@ export function TelaDoMontador({ portal, loja, equipe, doCadastro, postId, gesta
       <Titulo titulo={mont && mont.colecao !== "Kit da marca" ? `Montador de conteúdo · ${mont.colecao}` : "Montador de conteúdo"}
         sub={mont && mont.colecao !== "Kit da marca" ? "Suba a foto que você fez com IA e baixe a imagem pronta, com as letras e as cores da sua campanha." : "Escolha um carrossel pronto, suba as suas fotos e baixe as imagens com as cores e a logo da sua loja."} />
       <CabecalhoMarca kit={kit?.identidade ?? null} abrir={gestao ? undefined : () => setPainel(true)} lado={escolherMarca} />
+      {gestao && <MontadorIA portalId={portal.id} />}
       {postId && !post && <div className="aviso mb">Não encontrei o post que abriu o Montador. Monte a peça e coloque a data: ela entra no Conteúdo da semana.</div>}
       {post && (
         <div className="aviso ok mb linha entre" style={{ gap: 8, flexWrap: "wrap" }}>

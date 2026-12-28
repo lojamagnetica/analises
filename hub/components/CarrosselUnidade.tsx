@@ -20,7 +20,7 @@ import { diaCurto, postDoModelo } from "@/lib/montador-post-calculo";
 import { apagarRascunho, lerRascunho, useRascunho } from "@/lib/rascunho-carrossel";
 
 /** Um slide ao vivo: a cada letra ou foto, só aplica os valores, sem remontar. */
-function SlideVivo({ modelo, html, v, marca }: { modelo: Modelo; html: string; v: Valores; marca: unknown }) {
+export function SlideVivo({ modelo, html, v, marca }: { modelo: Modelo; html: string; v: Valores; marca: unknown }) {
   const caixa = useRef<HTMLDivElement>(null), frame = useRef<HTMLIFrameElement>(null);
   const [escala, setEscala] = useState(0.2);
   const montado = useRef(false), agora = useRef(v); agora.current = v;

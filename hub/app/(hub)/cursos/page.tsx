@@ -5,9 +5,10 @@ import { CapaCurso } from "@/components/CapaCurso";
 import { Icone } from "@/components/Icone";
 import { Titulo } from "@/components/Titulo";
 import { BASE } from "@/lib/config";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useHub, usePortal } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { ROTA, programaVisivel } from "@/lib/calendario2027";
+import { ProgramaNoClub } from "@/components/calendario2027/Vitrine";
+import { ROTA, buscarInicio, programaVisivel } from "@/lib/calendario2027";
 import { FUNDAMENTO_DO_CALENDARIO } from "@/lib/club";
 import { PILARES, buscarCurso, pilarDe, trilha, type Aula } from "@/lib/curso";
 import { dataCurta } from "@/lib/formato";
@@ -16,6 +17,7 @@ const minutos = (aulas: Aula[]) => aulas.reduce((s, a) => s + (a.duracao ?? 15),
 
 export default function Curso() {
   const { portal, equipe } = usePortal();
+  const hub = useHub();
   const { dados } = useDados(async () => {
     const [curso, { data: gravacoes }, programa] = await Promise.all([
       buscarCurso(portal?.id ?? null),
@@ -24,7 +26,7 @@ export default function Curso() {
         : Promise.resolve({ data: [] as { id: string; titulo: string; data: string; gravacao_url: string | null }[] }),
       programaVisivel(),
     ]);
-    return { curso, gravacoes: gravacoes ?? [], programa };
+    return { curso, gravacoes: gravacoes ?? [], programa, inicio: programa ? await buscarInicio(portal?.id ?? null, false) : null };
   }, [portal?.id]);
   if (!dados) return <Carregando />;
   const c = dados.curso, programa = dados.programa;
@@ -96,6 +98,8 @@ export default function Curso() {
           </div>
         </div>
       </div>
+
+      {dados.inicio && dados.inicio.modulos.length > 0 && <ProgramaNoClub d={dados.inicio} hub={hub} />}
 
       {c.modulos.map((m) => {
         const fundamentos = c.fundamentos.filter((f) => f.modulo_id === m.id);

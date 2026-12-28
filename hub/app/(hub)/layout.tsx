@@ -145,15 +145,15 @@ function Casca({ children }: { children: React.ReactNode }) {
     return (
       <div className="main" style={{ maxWidth: 1140, margin: "0 auto", padding: "12px 14px 60px" }}>
         <div className="linha entre mb" style={{ flexWrap: "wrap", gap: 8 }}>
-          <Link href="/cursos" className="linha" style={{ gap: 8, textDecoration: "none", color: "inherit" }}><Simbolo tamanho={22} /><b>Club Lojas Magnéticas</b></Link>
+          <Link href="/cursos" className="linha" style={{ gap: 8, textDecoration: "none", color: "inherit" }}><Simbolo tamanho={22} /><b>Calendário Estratégico 2027</b></Link>
           <span className="linha" style={{ gap: 8 }}>
-            {caminho.startsWith("/conta") ? <Link className="btn s peq" href="/cursos">Voltar ao mapa</Link> : <Link className="btn s peq" href="/conta">Meus dados</Link>}
+            {caminho.startsWith("/conta") ? <Link className="btn s peq" href="/cursos">Voltar ao início</Link> : <Link className="btn s peq" href="/conta">Meus dados</Link>}
             {!hub.equipe && <button type="button" className="btn s peq" onClick={() => supabaseBrowser().auth.signOut().then(() => router.replace("/login"))}>Sair</button>}
           </span>
         </div>
         {hub.equipe && !hub.apresentacao && (
           <div className="faixa equipe">
-            Você está vendo exatamente o que uma Compradora do Calendário vê: só o Club, com o 04.2 aberto.
+            Você está vendo exatamente o que uma Compradora do Calendário vê: o programa aberto e o Club com cadeado.
             <button type="button" onClick={() => hub.verComoLoja(false)}>Voltar para a visão da equipe</button>
           </div>
         )}

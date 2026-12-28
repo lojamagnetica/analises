@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { avisar, confirmar } from "@/components/Confirmar";
-import { Icone } from "@/components/Icone";
 import { Pagina, SemAcesso } from "@/components/calendario2027/Pagina";
-import { Capa } from "@/components/calendario2027/Partes";
+import { CartaoDoModulo, visaoDoPrograma } from "@/components/calendario2027/Vitrine";
 import { BarraDoRascunho, useVerRascunho } from "@/components/calendario2027/Rascunho";
-import { CICLOS, ROTA, abertoNaVisao, buscarInicio, mesAtual, mudarCadeado, publicarParaMentorados, quandoAbre, totalDeEtapas, type Modulo } from "@/lib/calendario2027";
+import { CICLOS, ROTA, buscarInicio, mesAtual, mudarCadeado, publicarParaMentorados, totalDeEtapas, type Modulo } from "@/lib/calendario2027";
 import { buscarCursoAberto } from "@/lib/curso";
 import { hoje } from "@/lib/formato";
 import { Carregando, useDados, useHub } from "@/lib/hub";
@@ -23,9 +22,8 @@ export default function Inicio() {
   if (!d) return <Carregando />;
   if (d.acesso === "nenhum") return <SemAcesso e={d} />;
   // Publicar e tirar o cadeado é só de quem aprova (a Camilla), fora do "ver como a loja".
-  const comoLoja = hub.equipe && hub.comoLoja, visto = comoLoja ? (hub.comprador ? "comprador" : "mentorado") : d.acesso;
   const comanda = hub.aprova && !hub.comoLoja;
-  const abre = (m: Modulo) => d.prontos.includes(m.id) && (hub.equipe && hub.comoLoja ? abertoNaVisao(m, hub.comprador, hoje()) : d.abertos.includes(m.id));
+  const { abre } = visaoDoPrograma(d, hub);
   const agora = d.modulos.find((m) => m.id === mesAtual(hoje()));
   const meses = d.modulos.filter((m) => m.id >= 1 && m.id <= 12);
   const mesesFeitos = meses.filter((m) => (d.progresso[m.id]?.length ?? 0) >= totalDeEtapas(m.id)).length;
@@ -36,30 +34,16 @@ export default function Inicio() {
     setMexendo(false);
   }
 
-  const cartao = (m: Modulo) => {
-    const feitas = d.progresso[m.id]?.length ?? 0, total = m.id === 0 ? d.totalIntro : totalDeEtapas(m.id);
-    const corpo = (
-      <>
-        <Capa url={m.capa ? d.capas[m.capa] : ""} titulo={[m.titulo, m.resumo].filter(Boolean).join(": ")} />
-        <div className="c27-pe">
-          <b>{m.titulo}</b>
-          {!abre(m) || (visto === "equipe" && m.situacao === "cadeado") ? <span className="c27-cadeado"><Icone nome="lock" tamanho={15} /> {quandoAbre(m, visto, hoje())}</span>
-            : !total ? <span>Abrir</span> : feitas >= total ? <span>✓ Concluído</span> : feitas ? <span>{feitas} de {total}</span> : <span>Abrir</span>}
-        </div>
-      </>
-    );
-    return (
-      <div key={m.id} className={`c27-modulo${abre(m) ? "" : " fechado"}`}>
-        {abre(m) ? <Link href={`${ROTA}/modulo?n=${m.id}`}>{corpo}</Link> : <div aria-disabled="true">{corpo}</div>}
-        {comanda && m.id > 0 && (d.prontos.includes(m.id)
-          ? <button type="button" className="c27-equipe-link" disabled={mexendo} onClick={async () => {
-              const liberar = m.situacao === "cadeado";
-              if (await confirmar(liberar ? `Liberar ${m.titulo} para os mentorados?` : `Colocar cadeado em ${m.titulo}?`)) mudar(() => mudarCadeado(m.id, liberar));
-            }}>{m.situacao === "cadeado" ? "Tirar o cadeado" : "Colocar cadeado"}</button>
-          : <small className="c27-equipe-nota">conteúdo ainda não montado</small>)}
-      </div>
-    );
-  };
+  const cartao = (m: Modulo) => (
+    <CartaoDoModulo key={m.id} m={m} d={d} hub={hub}>
+      {comanda && m.id > 0 && (d.prontos.includes(m.id)
+        ? <button type="button" className="c27-equipe-link" disabled={mexendo} onClick={async () => {
+            const liberar = m.situacao === "cadeado";
+            if (await confirmar(liberar ? `Liberar ${m.titulo} para os mentorados?` : `Colocar cadeado em ${m.titulo}?`)) mudar(() => mudarCadeado(m.id, liberar));
+          }}>{m.situacao === "cadeado" ? "Tirar o cadeado" : "Colocar cadeado"}</button>
+        : <small className="c27-equipe-nota">conteúdo ainda não montado</small>)}
+    </CartaoDoModulo>
+  );
 
   return (
     <Pagina>
@@ -89,11 +73,11 @@ export default function Inicio() {
           </Link>
         )}
       </section>
-      <section><h2>Comece <em>por aqui</em></h2><div className="c27-grade">{d.modulos.filter((m) => m.id === 0).map(cartao)}</div></section>
+      <section><h2>Comece <em>por aqui</em></h2><div className="cv-grade">{d.modulos.filter((m) => m.id === 0).map(cartao)}</div></section>
       {[1, 2, 3, 4].map((c) => (
-        <section key={c}><h2><small>Ciclo {c}</small>{CICLOS[c]}</h2><div className="c27-grade">{meses.filter((m) => m.ciclo === c).map(cartao)}</div></section>
+        <section key={c}><h2><small>Ciclo {c}</small>{CICLOS[c]}</h2><div className="cv-grade">{meses.filter((m) => m.ciclo === c).map(cartao)}</div></section>
       ))}
-      <section><h2>Para usar <em>o ano inteiro</em></h2><div className="c27-grade">{d.modulos.filter((m) => m.id > 12).map(cartao)}</div></section>
+      <section><h2>Para usar <em>o ano inteiro</em></h2><div className="cv-grade">{d.modulos.filter((m) => m.id > 12).map(cartao)}</div></section>
       {curso && <p className="mt"><Link href="/cursos/fundamento?c=04.2">Aula, missão e prova deste fundamento</Link></p>}
     </Pagina>
   );

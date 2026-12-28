@@ -21,6 +21,7 @@ export type Campanha = {
   visual?: Visual; foto?: string | null;
   materiais?: MaterialCampanha[];
   loja?: string | null; // portal com mais de uma loja: a campanha de uma loja (vazio = das lojas juntas)
+  cenario?: string | null; // campanha-modelo com cenário (calendário dia a dia próprio)
 };
 export type Cores = { fundo?: string; texto?: string; cor?: string };
 export type Visual = Cores & { fases?: (Cores & { desde: string })[] };

@@ -4,8 +4,9 @@
 // A equipe monta a partir dos relatórios do sistema; a loja só vê depois de liberada.
 import { supabaseBrowser } from "@/lib/supabase/client";
 import type { Indicador, Nivel } from "@/lib/diagnostico";
+import { lerComoLoja } from "@/lib/hub";
 
-export type Area = "estoque" | "compras" | "linhas" | "fornecedores";
+export type Area = "estoque" | "compras" | "linhas" | "fornecedores" | "marcas";
 export type Tabela = { colunas: string[]; linhas: string[][]; destaque?: number };
 export type Bloco = { titulo: string; texto: string; tabela?: Tabela; nivel?: Nivel };
 export type AcaoGestao = { texto: string; prazo: string; quem: string };
@@ -27,7 +28,8 @@ const sb = () => supabaseBrowser();
 
 export async function buscarGestao(portalId: string, area: Area) {
   const { data } = await sb().from("loja_gestao").select("*").eq("portal_id", portalId).eq("area", area).order("ordem").order("loja");
-  return (data ?? []) as LinhaGestao[];
+  // Em "ver como a loja", o rascunho não aparece: é o que a loja de fato recebe do banco.
+  return ((data ?? []) as LinhaGestao[]).filter((l) => l.status === "liberada" || !lerComoLoja());
 }
 
 export async function salvarGestao(portalId: string, area: Area, loja: string, dados: AnaliseGestao) {

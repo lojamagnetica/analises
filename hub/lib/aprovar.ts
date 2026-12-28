@@ -18,7 +18,7 @@ import { exibirLoja } from "@/lib/nome-loja";
 import { idade } from "@/lib/diagnostico-preparo";
 import { idadeUtil, naturezaDe, type Natureza } from "@/lib/liberacoes";
 
-const AREAS: Record<string, string> = { estoque: "Estoque", compras: "Compras", linhas: "Linhas", fornecedores: "Fornecedores" };
+const AREAS: Record<string, string> = { estoque: "Estoque", compras: "Compras", linhas: "Linhas", fornecedores: "Fornecedores", marcas: "Marcas e categorias" };
 
 /** Paradas da preparação do Diagnóstico que são montagem (regra aprovada: só fica na assinatura o que é autoria ou
  *  estratégia da Camilla). Guia da reunião, pesquisa de mercado e nova versão do Diagnóstico no Hub vão para a fila da

@@ -165,7 +165,8 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
     A("conteudo-semana", "cal", [
       it("/conteudo/semana", "Conteúdo da semana", "cal", "conteudo"),
       it("/conteudo", "Análise do Instagram", "insta", "conteudo"),
-      it("/conteudo/pautas", "Pautas quentes", "spark", "conteudo"),
+      // Pautas quentes saiu do menu das lojas (pedido da Camilla, 28/12/2026): nunca teve pauta liberada. A equipe continua vendo.
+      ...(equipe ? [it("/conteudo/pautas", "Pautas quentes", "spark", "conteudo")] : []),
       it("/conteudo/bio", "Link da Bio", "link", "conteudo"),
     ]),
     A("montador", "pencil", [it("/conteudo/montador", "Montador de conteúdo", "pencil", "conteudo")]),

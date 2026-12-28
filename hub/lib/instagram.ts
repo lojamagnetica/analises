@@ -174,6 +174,15 @@ export const conteudoSalvar = (c: LojaConteudo) =>
 
 type PostNovo = Omit<Post, "id" | "created_at" | "views" | "comentarios" | "mensagens" | "vendas" | "com_rosto" | "alcance" | "envios" | "salvamentos" | "modelo"> & { com_rosto?: boolean | null; modelo?: string | null };
 export const postsCriar = (posts: PostNovo[]) => ok(sb().from("loja_posts").insert(posts));
+/** Uma ideia da Análise do Instagram vira post na programação. O id nasce aqui para a tela já abrir o post criado. */
+export async function postDaIdeia(i: Ideia, portalId: string, data: string, hora: string, loja: string | null) {
+  const id = crypto.randomUUID();
+  await ok(sb().from("loja_posts").insert({
+    id, portal_id: portalId, data, hora, formato: i.formato, objetivo: i.objetivo ?? "Atrair", tema: i.titulo, gancho: "", roteiro: i.texto, legenda: "", cta: "",
+    origem: "ideia", status: "Ideia", loja,
+  }));
+  return id;
+}
 export const postSalvar = (id: string, campos: Partial<Post>) => ok(sb().from("loja_posts").update(campos).eq("id", id));
 export const postApagar = (id: string) => ok(sb().from("loja_posts").delete().eq("id", id));
 

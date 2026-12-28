@@ -9,6 +9,7 @@ import { Bloqueado } from "@/components/Bloqueado";
 import { Menu, areaDaPagina, grupos, listaDoMenu, type PropsMenu } from "@/components/Menu";
 import { AbasDaArea } from "@/components/AbasDaArea";
 import { Ferramentas } from "@/components/Ferramentas";
+import { GuiaDaTela } from "@/components/GuiaDaTela";
 import { NovaVersao } from "@/components/NovaVersao";
 import { Carregando, HubProvider, desvio, emDemonstracao, useHub } from "@/lib/hub";
 import { ETAPAS } from "@/lib/conteudo";
@@ -230,7 +231,8 @@ function Casca({ children }: { children: React.ReactNode }) {
               : <>Próximo passo: cadastrar a sua equipe<Link href="/personalizacao/etapa?n=5">Cadastrar →</Link></>}
           </div>
         ) : null}
-        <Ferramentas temPortal={!!hub.portal} equipe={equipe} conversas={hub.conversas && !hub.comoLoja} />
+        <Ferramentas temPortal={!!hub.portal} equipe={equipe} conversas={hub.conversas && !hub.comoLoja}
+          guia={hub.portal && !equipe && caminho !== "/guia" ? <GuiaDaTela caminho={caminho} entrada={ent} persFaltam={hub.persFaltam} /> : null} />
         {hub.conversas && !hub.apresentacao && !hub.comoLoja && !caminho.startsWith("/equipe/conversas") && <ConversaAberta />}
         <main className="conteudo">
           {/* Portal com mais de uma loja: a loja escolhida aqui vale para o portal inteiro (planner, foco, caixa, clientes…). */}

@@ -12,6 +12,7 @@ import { KitCamillaRibeiro } from "@/components/KitCamillaRibeiro";
 import { BASE } from "@/lib/config";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dia, hoje } from "@/lib/formato";
+import { useMarcarMinhaArea } from "@/lib/minha-area";
 import { somarDias } from "@/lib/acoes-mes";
 import { DIAS_SEMANA, diaDaSemana, segundaDe } from "@/lib/instagram";
 import {
@@ -81,6 +82,7 @@ function Conteudo() {
   const daCasa = hub.aprova ? visiveis.filter((p) => p !== "camilla") : visiveis;
   const perfil: Perfil = pedido && visiveis.includes(pedido) ? pedido : daCasa[0] ?? visiveis[0] ?? "camilla";
   const minhaArea = hub.aprova && perfil === "camilla";
+  useMarcarMinhaArea(minhaArea && hub.estudio);
   const soMeu = visiveis.length === 1;
   const aba = (ABAS.find((a) => a.id === params.get("aba"))?.id ?? "semana") as Aba;
   const ir = (p: Perfil, a: Aba) => router.replace(`/empresa/conteudo?perfil=${p}&aba=${a}`);

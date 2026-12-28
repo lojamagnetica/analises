@@ -12,6 +12,7 @@ import { LOJA_NA_MAO } from "@/lib/entrada";
 import { contarMeusLeadsNovos } from "@/lib/leads-novos";
 import { NOME_DO_GRUPO, ORDEM_DO_MENU } from "@/lib/mapa-final";
 import { hoje } from "@/lib/formato";
+import { useCaminhoDoMenu } from "@/lib/minha-area";
 
 /** O mês que vem (AAAA-MM), no fuso de Recife: o "Planejar o próximo mês" abre nele. */
 const mesSeguinte = () => { const [a, m] = hoje().slice(0, 7).split("-").map(Number); return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, "0")}`; };
@@ -334,7 +335,7 @@ export function listaDoMenu(props: PropsMenu, leadsNovos = 0) {
 }
 
 export function Menu(props: PropsMenu) {
-  const caminho = usePathname().replace(/(.)\/$/, "$1");
+  const caminho = useCaminhoDoMenu(usePathname().replace(/(.)\/$/, "$1"));
   const [aberta, setAberta] = useState(false);
   const [busca, setBusca] = useState<string | null>(null);
   const oculto = (i: Item, g: Grupo) => estacionado(i, g) || !!props.ocultos?.some((o) => o === g.id || o === i.area || o === i.href || o === i.href.split(/[?#]/)[0]);

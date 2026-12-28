@@ -12,6 +12,7 @@ import { Texto } from "@/components/Texto";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, useDados, useEquipe } from "@/lib/hub";
 import { dia } from "@/lib/formato";
+import { useMarcarMinhaArea } from "@/lib/minha-area";
 import { DIAS_SEMANA, diaDaSemana } from "@/lib/instagram";
 import {
   FORMATOS_CASA, FUNCOES, HORARIOS, PERFIS, STATUS_CASA, apagarPost, ehCarrossel, lerPost, lerSlides, salvarPost, subirMidias, taxaEnvio,
@@ -203,6 +204,8 @@ function Post() {
   const id = params.get("id") ?? "";
   const { dados, recarregar } = useDados(async () => ({ post: id ? await lerPost(id) : null }), [id]);
   const p = dados?.post;
+  // Vale também para link sem o perfil no endereço: quem manda é o perfil do post.
+  useMarcarMinhaArea(hub.aprova && hub.estudio && (p?.perfil ?? params.get("perfil")) === "camilla");
   useEffect(() => { if (p) document.title = `${p.titulo || "Post"} · magnética.hub`; }, [p]);
   if (!dados) return <Carregando />;
   if (!p) return <p className="mudo">Post não encontrado. <Link href="/empresa/conteudo">Voltar</Link></p>;

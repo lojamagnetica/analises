@@ -49,8 +49,8 @@ async function mentorado() {
   await page.locator('aside.side a[href*="/cursos"]').first().waitFor({ timeout: 20000 });
   ok(await page.locator('aside.side a[href*="calendario-2027"], aside.side a[href*="/cursos/calendario"]').count() === 0, "mentorado: sem entrada separada no menu, só o Club");
   await page.goto(`${BASE}/cursos/`);
-  await page.locator(".mapa-club .mb-card").first().waitFor({ timeout: 20000 });
-  ok(await page.locator(".mapa-club a.mb-card").count() === 1, "mentorado: com o curso fechado, o mapa abre só o 04.2");
+  await page.locator(".mapa-club [data-vitrine]").first().waitFor({ timeout: 20000 });
+  ok(await page.locator(".mapa-club a[data-aberto]").count() === 1 && await page.locator(".cv-complemento .c27-modulo").count() === 3 && await page.getByText("Abre com o Club").count() === 0 && await page.getByText("Conhecer o Club").count() === 0, "mentorado: com o curso fechado, o Club abre só o 04.2, com o programa como complemento e sem oferta");
   await page.goto(`${BASE}/calendario-2027/modulo/?n=1`);
   await page.waitForURL(/cursos\/calendario\/modulo\/?\?n=1/, { timeout: 15000 }).catch(() => null);
   ok(page.url().includes("/cursos/calendario/modulo") && page.url().includes("n=1"), "endereço antigo abre o mesmo mês dentro do 04.2");
@@ -122,10 +122,13 @@ async function comprador() {
     await page.waitForURL(/\/cursos\/$/, { timeout: 15000 }).catch(() => null);
     ok(/\/cursos\/$/.test(caminho(page)), `compradora: /${r} volta para o mapa`);
   }
-  await page.locator(".mapa-club .mb-card").first().waitFor({ timeout: 20000 });
-  ok(await page.locator(".mapa-club .mb-card").count() === 3 && await page.locator(".mapa-club a.mb-card").count() === 1, "compradora: vê todos os fundamentos e só o 04.2 é link");
-  ok(await page.locator(".mapa-club [data-vitrine]", { hasText: "Parte do Club Lojas Magnéticas" }).count() === 2, "compradora: o resto marcado como parte do Club");
-  await page.locator(".mapa-club a.mb-card").click();
+  await page.locator(".mapa-club [data-vitrine]").first().waitFor({ timeout: 20000 });
+  ok(await page.locator(".mapa-club [data-vitrine]").count() === 2 && await page.locator(".mapa-club a[data-aberto]").count() === 1, "compradora: vê todos os fundamentos e só o 04.2 é link");
+  ok(await page.locator(".mapa-club [data-vitrine]", { hasText: "Abre com o Club" }).count() === 2, "compradora: o resto marcado com o cadeado do Club");
+  ok((await page.locator(".cv-heroi h1").innerText()).includes("Calendário Estratégico") && await page.locator(".cv-inicio .c27-modulo a").count() === 1, "compradora: o programa vem primeiro, aberto");
+  await page.locator(".mapa-club [data-vitrine]").first().click();
+  ok((await page.locator(".cv-detalhe").innerText()).includes("Parte do Club Lojas Magnéticas") && /\/cursos\/$/.test(caminho(page)), "compradora: tocar na área fechada explica o que ela é, sem sair da tela");
+  await page.locator(".mapa-club a[data-aberto]").click();
   await page.locator(".c27-modulo").first().waitFor({ timeout: 20000 });
   ok(await page.locator("aside.side").count() === 0, "compradora: sem o menu da loja");
   await page.close();
@@ -137,9 +140,9 @@ async function contaDeTeste() {
     await page.waitForURL(/\/cursos\/$/, { timeout: 15000 }).catch(() => null);
     ok(/\/cursos\/$/.test(caminho(page)), `conta de teste, como a loja: /${r} volta para o mapa`);
   }
-  await page.locator(".mapa-club .mb-card").first().waitFor({ timeout: 20000 });
-  ok(await page.locator("aside.side").count() === 0 && await page.locator(".mapa-club a.mb-card").count() === 1, "conta de teste: sem menu da mentoria e só o 04.2 abre");
-  ok(await page.locator(".mapa-club [data-vitrine]", { hasText: "Parte do Club Lojas Magnéticas" }).count() === 2 && await page.getByText("Abre em breve").count() === 0, "conta de teste: módulos fechados com o selo, sem promessa de abertura");
+  await page.locator(".mapa-club [data-vitrine]").first().waitFor({ timeout: 20000 });
+  ok(await page.locator("aside.side").count() === 0 && await page.locator(".mapa-club a[data-aberto]").count() === 1, "conta de teste: sem menu da mentoria e só o 04.2 abre");
+  ok(await page.locator(".mapa-club [data-vitrine]", { hasText: "Abre com o Club" }).count() === 2 && await page.getByText("Abre em breve").count() === 0, "conta de teste: módulos fechados com o selo, sem promessa de abertura");
   await page.goto(`${BASE}/cursos/calendario/`);
   await page.locator(".c27-modulo").first().waitFor({ timeout: 20000 });
   ok(await page.locator(".c27-equipe, .c27-equipe-link").count() === 0, "conta de teste: sem os botões da equipe");
@@ -147,6 +150,19 @@ async function contaDeTeste() {
   await page.waitForURL(/equipe\/portal/, { timeout: 15000 }).catch(() => null);
   ok(/equipe\/portal/.test(caminho(page)), "conta de teste: a equipe volta para a visão dela");
   await page.close();
+}
+// 8) Data de abrir igual para todo mundo (abre_dia, migração 0383): antes dela, fechado com a data; a mentorada e a compradora veem o mesmo.
+async function dataIgualParaTodos() {
+  for (const quem of ["mentorado", "comprador"]) {
+    const { page, banco } = await abrir(quem, { comprador: quem === "comprador" });
+    Object.assign(banco.tabelas.cal_modulos[2], { abre_dia: "2099-01-10", prepara_em: "2026-01-01" });
+    banco.tabelas.cal_conteudo.push({ modulo_id: 2, dados: {} });
+    await page.route("**/rpc/cal_abertos*", (r) => r.fulfill({ json: [0, 1] }));
+    await page.goto(`${BASE}/cursos/calendario/`);
+    await page.locator(".c27-modulo.fechado").first().waitFor({ timeout: 20000 });
+    ok((await page.locator(".c27-modulo.fechado").innerText()).includes("Abre em 10/01"), `${quem}: o mês com data marcada mostra a mesma data`);
+    await page.close();
+  }
 }
 async function semCompra() {
   const { page } = await abrir("nenhum", { comprador: true });
@@ -166,7 +182,7 @@ async function rascunho() {
   ok(await page.getByText("O curso abre em breve").count() === 1 && await page.locator(".mapa-club").count() === 0, "rascunho: a loja vê o aviso, sem mapa");
   await page.close();
 }
-await Promise.all([mentorado(), contadaDaAbertura(), rascunhoAoLado(), comprador(), contaDeTeste(), semCompra(), rascunho()]);
+await Promise.all([mentorado(), contadaDaAbertura(), rascunhoAoLado(), comprador(), contaDeTeste(), dataIgualParaTodos(), semCompra(), rascunho()]);
 await browser.close();
 if (falhas.length) { console.log(`\n${falhas.length} falha(s)`); process.exit(1); }
 console.log("\nTudo certo.");

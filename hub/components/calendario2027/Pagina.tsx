@@ -18,7 +18,7 @@ export function Pagina({ children, voltar }: { children: React.ReactNode; voltar
     <div className="c27">
       <div className="c27-topo">
         {voltar ? <Link href={ROTA} className="voltar"><Icone nome="back" tamanho={16} /> 04.2 · Calendário estratégico</Link>
-          : mapa && <Link href="/cursos" className="voltar"><Icone nome="back" tamanho={16} /> Club · Pilar 04 · Marketing e Conteúdo</Link>}
+          : mapa && <Link href="/cursos" className="voltar"><Icone nome="back" tamanho={16} /> {hub.comprador ? "Voltar para o início" : "Club · Pilar 04 · Marketing e Conteúdo"}</Link>}
       </div>
       {children}
     </div>

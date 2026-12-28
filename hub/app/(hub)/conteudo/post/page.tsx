@@ -117,6 +117,19 @@ function juntarRoteiro(roteiro: string, msg: string) {
   return msg.trim() ? `${roteiro.trim()}\nMENSAGEM DA LISTA DE TRANSMISSÃO:\n${msg.trim()}` : roteiro.trim();
 }
 
+/** Os textos que o roteiro já escreveu para um modelo: Rótulo do campo "valor", na linha que cita o modelo. */
+function textosDoRoteiro(linha: string, m: Modelo): Valores {
+  const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const resto = linha.slice(linha.indexOf(m.nome) + m.nome.length);
+  const v: Valores = {};
+  for (const c of m.campos) {
+    if (c.tipo === "foto") continue;
+    const x = resto.match(new RegExp(`${esc(c.rotulo)}\\s*[:=]?\\s*“?"([^"]*)"`, "i")) ?? resto.match(new RegExp(`${esc(c.rotulo)}\\s*[:=]?\\s*“([^”]*)”`, "i"));
+    if (x) v[c.chave] = x[1].replace(/\s+\/\s+/g, "\n");
+  }
+  return v;
+}
+
 /** Arquivos prontos (imagens e vídeos). A loja também sobe o que aprovou por fora. */
 function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
   const itens = p.imagens ?? [];
@@ -144,21 +157,16 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
   const resto = modelos.filter((m) => !sugeridos.includes(m));
   // Carrossel montado slide a slide: o roteiro diz "SLIDE 1 · <modelo>:" ou "SLIDES 2 a 4 · <modelo>:".
   // Cada slide já vem com o texto do roteiro: Rótulo do campo "valor" (ex.: Estilo "A vaidosa"). O campo "numero" sai sozinho (1, 2, 3…).
+  // Post de uma arte só: a linha "ARTE · <modelo>: …" do roteiro já traz o texto do card.
+  const textoDaArte = (m: Modelo) => { const l = (p.roteiro ?? "").split("\n").find((x) => /^\s*ARTE\s*·/i.test(x) && x.includes(m.nome)); return l ? textosDoRoteiro(l, m) : undefined; };
   const plano: { n: number; modelo: Modelo; valores: Valores }[] = [];
   if (p.formato === "Carrossel") {
-    const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     const contagem: Record<string, number> = {};
     for (const linha of (p.roteiro ?? "").split("\n")) {
       const r = linha.match(/^\s*SLIDES?\s+(\d+)(?:\s*(?:a|-|até)\s*(\d+))?\s*·/i);
       const m = r && modelos.find((x) => linha.includes(x.nome));
       if (!r || !m) continue;
-      const resto = linha.slice(linha.indexOf(m.nome) + m.nome.length);
-      const base: Valores = {};
-      for (const c of m.campos) {
-        if (c.tipo === "foto") continue;
-        const v = resto.match(new RegExp(`${esc(c.rotulo)}\\s*[:=]?\\s*“?"([^"]*)"`, "i")) ?? resto.match(new RegExp(`${esc(c.rotulo)}\\s*[:=]?\\s*“([^”]*)”`, "i"));
-        if (v) base[c.chave] = v[1].replace(/\s+\/\s+/g, "\n");
-      }
+      const base = textosDoRoteiro(linha, m);
       for (let n = Number(r[1]); n <= Number(r[2] ?? r[1]); n++) {
         contagem[m.id] = (contagem[m.id] ?? 0) + 1;
         const valores = { ...base };
@@ -366,7 +374,7 @@ function Arquivos({ p, aoMudar }: { p: Post; aoMudar: () => void }) {
             <div className="card mt" style={{ borderColor: "var(--acento)" }}>
               <b>{criando.nome}</b>
               {rascunhos[criando.id] && <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "4px 0 0" }}>Voltou de onde você parou. Toque em “Salvar no post” para o card entrar em “Pronto para postar”.</p>}
-              <ModeloEditor key={criando.id} modelo={criando} rascunho={rascunhos[criando.id]} aoMudar={(val) => guardarRascunho(criando.id, val)} aoSalvar={criarCard} aoFechar={() => setCriando(null)} />
+              <ModeloEditor key={criando.id} modelo={criando} inicial={textoDaArte(criando)} rascunho={rascunhos[criando.id]} aoMudar={(val) => guardarRascunho(criando.id, val)} aoSalvar={criarCard} aoFechar={() => setCriando(null)} />
             </div>
           )}
         </div>

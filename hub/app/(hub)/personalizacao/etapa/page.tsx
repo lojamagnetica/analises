@@ -2,13 +2,14 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CampoEtapa } from "@/components/CampoEtapa";
+import { PerguntasDaEtapa } from "@/components/PerguntasDaEtapa";
 import { EquipeDaEtapa } from "@/components/EquipeDaEtapa";
 import { KitNosDados } from "@/components/KitNosDados";
 import { Titulo } from "@/components/Titulo";
 import { Carregando, emDemonstracao, primeiroNome, useDados, usePortal } from "@/lib/hub";
 import { ETAPAS } from "@/lib/conteudo";
 import { salvarEtapa } from "@/lib/acoes";
+import { chaveDoRascunho, limparRascunho } from "@/lib/rascunho-etapa";
 import { dataCurta } from "@/lib/formato";
 import { ARQUIVOS_ETAPA, RELATORIOS_BASE, abrirRelatorio, excluirRelatorio, listarRelatorios, subirRelatorio, tamanhoLegivel } from "@/lib/relatorios";
 import { RelatoriosRecebidos } from "@/components/RelatoriosRecebidos";
@@ -116,27 +117,21 @@ function Etapa() {
       {/* Porta única: relatório só sobe nos Envios da loja; aqui é a leitura do que já entrou. */}
       {etapa.numero === 8 && <RelatoriosRecebidos portalId={portal.id} lojas={portal.lojas ?? []} aoMudar={setArquivos} />}
       {etapa.numero === 1 && <RelatoriosRecebidos portalId={portal.id} lojas={portal.lojas ?? []} tipos={["faturamento"]} />}
-      <form
-        className="card"
-        style={{ maxWidth: 720 }}
-        action={async (form) => {
+      <PerguntasDaEtapa key={etapa.numero} etapa={etapa} respostas={r} padraoLoja={portal.loja} salvando={salvando} erro={erro}
+        chaveRascunho={demo || equipe ? null : chaveDoRascunho(portal.id, etapa.numero)}
+        umaPorVez={!pers.get(etapa.numero)?.concluida}
+        salvar={async (form) => {
           if (demo) { setErro("Aqui é só uma demonstração: no seu Hub, este botão salva a etapa e abre a próxima."); return; }
           setErro(""); setSalvando(true);
           try {
             await salvarEtapa(portal.id, etapa.numero, form, { semRelatorio: arquivos === 0 });
+            limparRascunho(chaveDoRascunho(portal.id, etapa.numero));
             await recarregar();
             // Na trilha, segue direto para a próxima etapa; no fim, volta para o resumo.
             router.push(naTrilha && seguinte ? `/personalizacao/etapa?n=${seguinte.numero}&feita=${posicao}` : `/personalizacao?salvo=${posicao}`);
+            setSalvando(false);
           } catch (e) { setErro((e as Error).message); setSalvando(false); }
-        }}
-      >
-        {etapa.campos.some((c) => c.dado) && (
-          <p className="ajuda" style={{ marginTop: 0 }}>Nos números, marque se é um dado que você tem, uma estimativa ou se ainda não tem. Nada trava: o que faltar vira tarefa no seu Plano.</p>
-        )}
-        {etapa.campos.map((c) => <CampoEtapa key={c.id} c={c} r={r} padrao={c.id === "loja" ? portal.loja : ""} />)}
-        {erro && <div className="aviso mt">{erro}</div>}
-        <div className="linha mt"><button className="btn p" type="submit" disabled={salvando}>{salvando ? "Salvando…" : "Salvar etapa"}</button></div>
-      </form>
+        }} />
     </>
   );
 }

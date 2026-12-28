@@ -29,7 +29,7 @@ function useCaixa(ligado: boolean) {
 }
 
 /** Botões redondos do topo: atualizar, largura, letra, modo escuro, notas e assistente. Para a equipe, a Caixa do Fale com a Camilla. */
-export function Ferramentas({ temPortal, equipe = false, conversas = false }: { temPortal: boolean; equipe?: boolean; conversas?: boolean }) {
+export function Ferramentas({ temPortal, equipe = false, conversas = false, guia }: { temPortal: boolean; equipe?: boolean; conversas?: boolean; guia?: React.ReactNode }) {
   const router = useRouter();
   const esperando = useCaixa(equipe);
 
@@ -83,6 +83,7 @@ export function Ferramentas({ temPortal, equipe = false, conversas = false }: { 
             <Icone nome="relacionamento" /><span>Conversas</span>{novasConversa > 0 && <b>{novasConversa}</b>}
           </button>
         )}
+        {guia}
         <button className="redondo" title="Atualizar" onClick={() => router.refresh()}><Icone nome="refresh" /></button>
         <button className="redondo esconde-mobile" title="Largura da tela" onClick={alternarLargura}><Icone nome="width" /></button>
         <button className="redondo" title="Aumentar letra" onClick={aumentarLetra}><Icone nome="font" /></button>

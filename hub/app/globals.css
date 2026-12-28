@@ -1345,3 +1345,20 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 .capa-modelo:disabled { cursor: not-allowed; }
 .cadeado-do-mes { position: absolute; inset: 0; margin: auto; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--ink); box-shadow: var(--sombra); }
 .cadeado-do-mes svg { width: 24px; height: 24px; }
+
+/* Guia desta tela: painel ao lado no computador, folha de baixo para cima no celular. */
+.guia-fundo { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--escuro-fundo) 40%, transparent); display: flex; justify-content: flex-end; }
+.guia-tela { width: min(380px, 100%); height: 100%; overflow-y: auto; background: var(--fundo); color: var(--text); padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+.guia-tela p, .guia-tela li { font-size: var(--fs-texto-p); }
+.guia-tela ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+@media (max-width: 780px) {
+  .guia-fundo { align-items: flex-end; }
+  .guia-tela { width: 100%; height: auto; max-height: 85dvh; border-radius: 20px 20px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+}
+/* Com o guia, os botões do topo continuam numa linha só no celular. */
+@media (max-width: 780px) { .ferramentas { gap: 5px; } .topo .ferramentas .redondo:not(.hamb) { width: 36px; height: 36px; } }
+/* Dados da loja, uma pergunta por vez. */
+.pergunta-unica .rotulo { font-size: var(--fs-cartao); line-height: 1.35; }
+.pergunta-unica textarea { min-height: 150px; }
+.falar { margin-top: 8px; }
+.btn.falar.gravando, .btn.falar.gravando:hover { background: var(--red); color: var(--sobre-red); border-color: var(--red); }

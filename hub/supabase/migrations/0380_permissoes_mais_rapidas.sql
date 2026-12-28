@@ -11,8 +11,12 @@ create or replace function public.meu_portal_caixa() returns uuid language sql s
 as $$ select p from (select public.meu_portal() p) x where public.pode_caixa(p) $$;
 create or replace function public.meu_portal_conteudo() returns uuid language sql stable security definer set search_path to 'public'
 as $$ select p from (select public.meu_portal() p) x where public.pode_conteudo(p) $$;
+-- Quem não entrou não pode chamar is_equipe(), mas podia passar por pode_caixa e pode_conteudo e receber vazio.
+-- Esta porta mantém isso igual (para quem não entrou, responde sempre "não").
+create or replace function public.sou_equipe() returns boolean language sql stable security definer set search_path to 'public'
+as $$ select public.is_equipe() $$;
 -- As regras valem para o papel "public": quem não entrou (anon) também passa por elas e recebe vazio.
-grant execute on function public.meu_portal_ver(), public.meu_portal_caixa(), public.meu_portal_conteudo() to anon, authenticated, service_role;
+grant execute on function public.sou_equipe(), public.meu_portal_ver(), public.meu_portal_caixa(), public.meu_portal_conteudo() to anon, authenticated, service_role;
 
 create schema if not exists manutencao;
 revoke all on schema manutencao from public, anon, authenticated;
@@ -22,8 +26,11 @@ create table if not exists manutencao.politicas_0380 (
 
 create or replace function manutencao.regra_rapida(t text) returns text language sql immutable as $$
   select regexp_replace(
-           regexp_replace(t, '(?<![a-z_])pode_(ver|caixa|conteudo)\(([a-z_.]+(\(name\))?)\)',
-                          '((select is_equipe()) or \2 = (select meu_portal_\1()))', 'g'),
+           regexp_replace(
+             regexp_replace(t, '(?<![a-z_])pode_ver\(([a-z_.]+(\(name\))?)\)',
+                            '((select is_equipe()) or \1 = (select meu_portal_ver()))', 'g'),
+             '(?<![a-z_])pode_(caixa|conteudo)\(([a-z_.]+(\(name\))?)\)',
+             '((select sou_equipe()) or \2 = (select meu_portal_\1()))', 'g'),
            '(?<!select )(?<!SELECT )(?<![a-z_.])(is_equipe|pode_montar|pode_aprovar|pode_conversas|eu_aprovo|meu_portal|auth\.uid)\(\)',
            '(select \1())', 'g')
 $$;

@@ -26,6 +26,7 @@ import { Simbolo } from "@/components/Simbolo";
 import { usePlanoMensal } from "@/lib/plano-mensal";
 import { desafioAtivo } from "@/lib/mapa-final";
 import { hoje as hojeRecife } from "@/lib/formato";
+import { useCaminhoDoMenu } from "@/lib/minha-area";
 import { buscarEstadosDaLoja, fechadaPorEstado, paginaDoPasso, PASSO_DA_AREA, type AreaEstado } from "@/lib/liberacoes";
 
 /** Páginas que abrem mesmo antes do vídeo de boas-vindas. */
@@ -55,6 +56,7 @@ function Casca({ children }: { children: React.ReactNode }) {
   }, [hub.portal?.id]);
   const router = useRouter();
   const caminho = usePathname().replace(/(.)\/$/, "$1");
+  const caminhoDasAbas = useCaminhoDoMenu(caminho);
   // Equipe que abre uma página da empresa sai sozinha do "Ver como a loja" e do modo apresentação.
   const areaEquipe = caminho.startsWith("/empresa") || caminho.startsWith("/equipe");
   const equipe = hub.equipe && (!hub.comoLoja || areaEquipe);
@@ -247,7 +249,7 @@ function Casca({ children }: { children: React.ReactNode }) {
             </div>
           )}
           {/* Abas da área (mapa final): as páginas da mesma área, lidas da mesma lista do menu. */}
-          {abasEquipe.length > 0 && <AbasDaArea lista={abasEquipe} caminho={caminho} trancado={() => false} />}
+          {abasEquipe.length > 0 && <AbasDaArea lista={abasEquipe} caminho={caminhoDasAbas} trancado={() => false} />}
           {listaMenu.length > 0 && <AbasDaArea lista={listaMenu} caminho={caminho}
             trancado={(h, a) => !!hub.portal?.menu_trancado?.includes(a ?? "") || !!hub.portal?.menu_trancado?.includes(h) || !!trava?.(h)} />}
           {destino || semVideo || fechadaAqui === "some" ? <Carregando /> : fechadaAqui === "loja" && estadoAqui ? (

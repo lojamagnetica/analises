@@ -20,7 +20,7 @@ export type LinhaLoja = {
 
 export async function buscarMinhasLojas(): Promise<{ lojas: LinhaLoja[]; ex: { id: string; loja: string }[] }> {
   const sb = supabaseBrowser();
-  const [jornada, { data: portais }, { data: perfis }, { data: contatos }, { data: caixa }, { data: reunioes }, { data: ex }, painel] = await Promise.all([
+  const [jornada, { data: portais }, { data: perfis }, { data: contatos }, { data: caixa }, { data: reunioes }, { data: ex }, painel, prontas] = await Promise.all([
     buscarJornada(),
     sb.from("portais").select("id, cs_acompanha, entrega").eq("ativo", true),
     sb.from("perfis").select("portal_id, ultimo_acesso").not("portal_id", "is", null),
@@ -29,8 +29,8 @@ export async function buscarMinhasLojas(): Promise<{ lojas: LinhaLoja[]; ex: { i
     sb.from("reunioes").select("portal_id, data").gte("data", new Date().toISOString()).order("data"),
     sb.from("portais").select("id, loja").eq("ativo", false).order("loja"),
     painelCs().catch(() => null),
+    buscarProntas().catch(() => new Map<string, Pronta>()),
   ]);
-  const prontas = await buscarProntas().catch(() => new Map<string, Pronta>());
   const lojas = (jornada as ClienteJornada[]).filter((c) => c.tipo !== "Curso").map((c) => {
     const p = (portais ?? []).find((x) => x.id === c.id);
     const acessos = (perfis ?? []).filter((x) => x.portal_id === c.id);

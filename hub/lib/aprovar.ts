@@ -2,7 +2,7 @@
 
 // Tudo o que espera a Camilla aprovar para as lojas verem (e as reuniões gravadas para revisar), num lugar só.
 // Usado em "Esperando a Camilla" e na Caixa do dia.
-import { supabaseBrowser } from "@/lib/supabase/client";
+import { supabaseBrowser, usuarioDaSessao } from "@/lib/supabase/client";
 import { dataCurta, hoje as hojeRecife } from "@/lib/formato";
 import { liberarDiagnostico } from "@/lib/diagnostico";
 import { liberarGestao, type Area } from "@/lib/gestao";
@@ -71,7 +71,8 @@ type LinhaPreparo = {
 
 export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativos: Map<string, string> }> {
   const sb = supabaseBrowser();
-  const [portais, diag, gestao, analise, extra, planos, acoes, pautas, historias, leituras, preparo, diagTodos, camp] = await Promise.all([
+  const [portais, diag, gestao, analise, extra, planos, acoes, pautas, historias, leituras, preparo, diagTodos, camp, fora, eu,
+    { data: gravadas }, { data: gestaoR }, { data: comb }, { count: nModelos }, { data: dems, error: eDem }] = await Promise.all([
     sb.from("portais").select("id, loja").eq("ativo", true),
     sb.from("loja_diagnostico").select("portal_id, loja, updated_at").eq("status", "rascunho"),
     sb.from("loja_gestao").select("portal_id, area, loja, updated_at").eq("status", "rascunho"),
@@ -85,14 +86,25 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
     sb.from("diagnostico_preparo").select("portal_id, agente, escolha, updated_at, fila, plano, notas_conferir, guia_frase:guia->resumo->>frase, g_observado:conferencia->guia->observado, g_bloqueios:conferencia->guia->bloqueios, g_sem:conferencia->guia->semLastro, g_decisoes:conferencia->guia->decisoes"),
     sb.from("loja_diagnostico").select("portal_id, status, updated_at, liberada_em, guia_frase:dados->guia->resumo->>frase").eq("loja", ""),
     sb.from("loja_campanhas").select("id, portal_id, nome, inicio, updated_at").eq("planejada", true).eq("status", "rascunho"),
+    chavesExcluidas(),
+    usuarioDaSessao(),
+    // Daqui para baixo: reuniões, combinados, modelos e decisões (usados mais adiante; saem juntos para não fazer fila).
+    sb.from("reunioes_gravadas").select("id, portal_id, titulo, data, criado_em").in("status", ["rascunho", "sem_loja"]),
+    sb.from("loja_reunioes").select("id, portal_id, tipo, data, dados").neq("tipo", "planejamento").gte("data", new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10)),
+    sb.from("loja_combinados").select("id, portal_id, texto, prazo, quem, status, created_at, impacta, excecao_camilla").or("status.eq.rascunho,and(status.eq.aberto,quem.eq.camilla)"),
+    sb.from("modelos_design").select("id", { count: "exact", head: true }).in("situacao", ["revisar", "nao_reproduzivel"]),
+    sb.from("demandas").select("id, portal_id, titulo, prazo, criado_em, sugestao").neq("status", "feita").eq("dono", "camilla"),
   ]);
+  if (eDem) throw new Error(eDem.message);
   // O que está no Plano Mensal veio do agente? (a mesma tarefa, em qualquer mês)
   const preparos = (preparo.data ?? []) as unknown as LinhaPreparo[];
   const comPlano = preparos.filter((x) => x.plano?.meses?.length).map((x) => x.portal_id);
-  const { data: noMensal } = comPlano.length ? await sb.from("plano_mensal_itens").select("portal_id, texto").in("portal_id", comPlano).limit(5000) : { data: [] };
+  const [{ data: noMensal }, { data: pedidos }] = await Promise.all([
+    comPlano.length ? sb.from("plano_mensal_itens").select("portal_id, texto").in("portal_id", comPlano).limit(5000) : { data: [] },
+    eu ? sb.from("equipe_lembretes").select("id, portal_id, texto, quando, criado_por, created_at").eq("responsavel", eu.id).eq("feito", false).like("texto", "Da %") : { data: [] },
+  ]);
   const mensal = new Map<string, Set<string>>();
   ((noMensal ?? []) as { portal_id: string; texto: string }[]).forEach((i) => mensal.set(i.portal_id, (mensal.get(i.portal_id) ?? new Set()).add(mesmoTexto(i.texto))));
-  const fora = await chavesExcluidas();
   // O que o agente do Diagnóstico deixou pronto e espera a decisão da Camilla (antes de virar Diagnóstico da loja).
   const diagDe = new Map((diagTodos.data ?? []).map((d) => [d.portal_id as string, d as unknown as { status: string; updated_at: string; liberada_em: string | null; guia_frase: string | null }]));
   const ETAPA: Record<string, string> = { raiox: "Raio-X pronto: escolher o gargalo e a alavanca", mercado: "Pesquisa de concorrentes e mercado pronta", perguntas: "Perguntas do gargalo prontas para revisar (feitas ao vivo na reunião)", solucao: "Solução, roteiro e PDF prontos para revisar", hub: "Nova versão do Diagnóstico pronta para comparar e aplicar", plano: "Plano de Ação pronto para revisar e aplicar", guia: "Guia da reunião pronto para revisar e liberar" };
@@ -204,13 +216,11 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
     })),
   ];
   // As reuniões que o agente do Tactiq deixou em rascunho esperam a revisão da Camilla.
-  const { data: gravadas } = await sb.from("reunioes_gravadas").select("id, portal_id, titulo, data, criado_em").in("status", ["rascunho", "sem_loja"]);
   (gravadas ?? []).forEach((g) => itens.push({
     chave: `rg${g.id}`, portal: g.portal_id && daLoja(g.portal_id as string) ? (g.portal_id as string) : null, tipo: "Reunião gravada", titulo: `${g.titulo ?? "Reunião"}${g.data ? ` (${dataCurta(g.data as string)})` : ""}`,
     quando: (g.criado_em as string) ?? null, href: "/equipe/reunioes-revisar",
   }));
   // Reuniões de gestão que esperam a validação da Camilla.
-  const { data: gestaoR } = await sb.from("loja_reunioes").select("id, portal_id, tipo, data, dados").neq("tipo", "planejamento").gte("data", new Date(Date.now() - 45 * 86_400_000).toISOString().slice(0, 10));
   ((gestaoR ?? []) as { id: string; portal_id: string; tipo: string; data: string; dados: { validado?: boolean; loja?: string; semana?: string } }[])
     .filter((r) => !r.dados?.validado && daLoja(r.portal_id) && ["analise_semana", "feedback_time", "mensal", "analise"].includes(r.tipo))
     .forEach((r) => itens.push({
@@ -220,7 +230,6 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
       liberar: async () => { const { error } = await sb.from("loja_reunioes").update({ dados: { ...r.dados, validado: true } }).eq("id", r.id); if (error) throw new Error(error.message); },
     }));
   // Combinados: os que esperam revisão (rascunho, por loja) e o que a Camilla mesma ficou de fazer.
-  const { data: comb } = await sb.from("loja_combinados").select("id, portal_id, texto, prazo, quem, status, created_at, impacta, excecao_camilla").or("status.eq.rascunho,and(status.eq.aberto,quem.eq.camilla)");
   const cs = (comb ?? []) as { id: string; portal_id: string; texto: string; prazo: string | null; quem: string; status: string; created_at: string; impacta: boolean | null; excecao_camilla: boolean }[];
   const rasc = new Map<string, typeof cs>();
   cs.filter((c) => c.status === "rascunho" && daLoja(c.portal_id)).forEach((c) => rasc.set(c.portal_id, [...(rasc.get(c.portal_id) ?? []), c]));
@@ -244,12 +253,9 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
     liberar: async () => { const { data, error } = await sb.from("loja_combinados").update({ status: "feito", feito_em: new Date().toISOString() }).eq("id", c.id).select("id"); if (error) throw new Error(error.message); if (!data?.length) throw new Error("Não salvou: nada mudou no banco."); },
   }));
   // Modelos do Montador convertidos pelo agente: esperam a revisão lado a lado (original × modelo montado).
-  const { count: nModelos } = await sb.from("modelos_design").select("id", { count: "exact", head: true }).in("situacao", ["revisar", "nao_reproduzivel"]);
   if (nModelos) itens.push({ chave: "modelos-revisar", portal: null, tipo: "Modelos para revisar", titulo: `${nModelos} ${nModelos === 1 ? "modelo do Montador" : "modelos do Montador"} para comparar com o original e aprovar`, quando: null, href: "/equipe/modelos", acao: undefined });
   // O que a CS passou para a Camilla ("Passar para a Camilla" no Meu dia).
-  const { data: eu } = await sb.auth.getUser();
-  if (eu.user) {
-    const { data: pedidos } = await sb.from("equipe_lembretes").select("id, portal_id, texto, quando, criado_por, created_at").eq("responsavel", eu.user.id).eq("feito", false).like("texto", "Da %");
+  if (eu) {
     ((pedidos ?? []) as { id: string; portal_id: string | null; texto: string; created_at: string }[]).forEach((p) => itens.push({
       chave: `pc${p.id}`, portal: p.portal_id && daLoja(p.portal_id) ? p.portal_id : null, tipo: "Pedido da CS", titulo: p.texto, quando: p.created_at,
       href: p.portal_id ? `/equipe/loja?id=${p.portal_id}&aba=conversas` : undefined, acao: "Resolvido",
@@ -259,9 +265,6 @@ export async function buscarParaAprovar(): Promise<{ itens: ItemAprovar[]; ativo
   // Decisões de verdade: as solicitações (tabela demandas) com a Camilla como dona, ainda abertas.
   // As tarefas da Claudia (informação, conteúdo, suporte, acesso) ficam nas Solicitações dela, não aqui.
   // Mesmo critério do atalho "Decisões" (dono Camilla; o lote "sugerido encerrar" não conta), para os números baterem.
-  const { data: dems, error: eDem } = await sb.from("demandas").select("id, portal_id, titulo, prazo, criado_em, sugestao")
-    .neq("status", "feita").eq("dono", "camilla");
-  if (eDem) throw new Error(eDem.message);
   ((dems ?? []) as { id: string; portal_id: string | null; titulo: string; prazo: string | null; criado_em: string; sugestao: { encerrar?: boolean } | null }[]).filter((d) => !d.sugestao?.encerrar).forEach((d) => itens.push({
     chave: `dem${d.id}`, portal: d.portal_id && daLoja(d.portal_id) ? d.portal_id : null, tipo: "Decisão",
     titulo: d.titulo, quando: d.criado_em,

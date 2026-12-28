@@ -72,13 +72,13 @@ function ListaLado({ titulo, lado }: { titulo: string; lado: Lado }) {
   );
 }
 
-export function SolicitacoesDaCs({ lojas }: { lojas: LojaCs[] }) {
+export function SolicitacoesDaCs({ lojas }: { lojas: LojaCs[] | null }) {
   const { dados } = useDados(async () => {
     const [abertas, feitas] = await Promise.all([listarDemandas({ abertas: true }), feitasRecentes(14)]);
     return { abertas, feitas };
   }, []);
   const [todas, setTodas] = useState(false);
-  if (!dados) return <div className="card mudo mb">Carregando as solicitações…</div>;
+  if (!dados || !lojas) return <div className="card mudo mb">Carregando as solicitações…</div>;
   const { abertas, feitas } = dados;
   // "Sugerido encerrar" é contado à parte: não pesa como pendência, mas nunca fica invisível.
   const sugeridas = abertas.filter(sugeridoEncerrar);

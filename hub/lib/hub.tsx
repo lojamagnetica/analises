@@ -204,7 +204,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
-    const { data: perfil, error: ePerfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, gerente").eq("id", user.id).maybeSingle();
+    const { data: perfil, error: ePerfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, gerente, perfil_conteudo").eq("id", user.id).maybeSingle();
     if (ePerfil) throw new Error(ePerfil.message);
     const equipe = perfil?.papel === "equipe";
     const portalId = equipe ? lerPortalEscolhido() : perfil?.portal_id;
@@ -226,11 +226,11 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     const comoLojaAgora = equipe && !!portal && lerComoLoja();
     // "Ver como a Claudia": só para quem aprova; vale até sair.
     const comoCsAgora = equipe && !!perfil?.aprova && lerComoCs();
-    // Calendário de conteúdos próprio (consulta à parte: se a coluna ainda não existir, nada quebra).
+    // Calendário de conteúdos próprio (vem junto com o perfil).
     // "Ver como a Claudia" usa os perfis de conteúdo dela de verdade (ex.: 'claudia,claudiamergulhao').
     const cs = comoCsAgora ? ((await sb.from("perfis").select("id, perfil_conteudo").is("portal_id", null).eq("monta", true).eq("aprova", false).limit(1).maybeSingle()).data as { id?: string; perfil_conteudo?: string | null } | null) : null;
     const perfilConteudo = !equipe ? null : comoCsAgora ? (cs?.perfil_conteudo || "claudia")
-      : ((await sb.from("perfis").select("perfil_conteudo").eq("id", user.id).maybeSingle()).data as { perfil_conteudo?: string | null } | null)?.perfil_conteudo ?? null;
+      : (perfil as { perfil_conteudo?: string | null } | null)?.perfil_conteudo ?? null;
     const csId = cs?.id;
     const comoEnviosAgora = comoLojaAgora ? lerComoEnvios() : "";
     // Quem comprou só o curso não passa pela entrada da mentoria.

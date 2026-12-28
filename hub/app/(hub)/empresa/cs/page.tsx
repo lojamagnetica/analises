@@ -196,11 +196,10 @@ export default function InicioCs() {
     return meus.filter((l) => !l.quando || l.quando <= hoje());
   }, [conversas, idDaVisao]);
   const [proximos, setProximos] = useState<Awaited<ReturnType<typeof buscarLembretes>>>([]);
-  if (!dados) return <Carregando />;
-
-  const lojas: LojaCs[] = dados.lojas;
+  // A tela abre inteira na hora, e cada bloco busca o seu ao mesmo tempo (antes, todos esperavam esta lista chegar).
+  const lojas: LojaCs[] = dados?.lojas ?? [];
   const grupos = pd?.grupos ?? [];
-  const { reunioes } = dados;
+  const reunioes = dados?.reunioes ?? [];
   const vermelhas = lojas.filter((l) => l.nivel === "vermelho");
   const amarelas = lojas.filter((l) => l.nivel === "amarelo");
   const comCaixa = lojas.filter((l) => l.caixaCompleto !== null);
@@ -232,13 +231,13 @@ export default function InicioCs() {
         </p>
       )}
       <div className="grade g4 mb">
-        <div className="kpi"><small>Com urgente hoje</small><b style={{ fontSize: "var(--fs-numero)", color: vermelhas.length ? "var(--red)" : "var(--feito)" }}>{vermelhas.length}</b><small className="mudo">de {lojas.length} lojas acompanhadas</small></div>
-        <div className="kpi" data-kpi-atencao title={REGRA_ATENCAO}><small>Precisam de atenção</small><b style={{ fontSize: "var(--fs-numero)" }}>{situacoes ? lojas.filter((l) => situacoes.get(l.id)?.precisa_atencao).length : "…"}</b><small className="mudo">mesma conta de Minhas lojas</small></div>
-        <div className="kpi"><small>Caixa da semana completo</small><b style={{ fontSize: "var(--fs-numero)" }}>{caixaOk}<span className="mudo" style={{ fontSize: "var(--fs-texto)" }}> de {comCaixa.length}</span></b></div>
-        <div className="kpi"><small>Reuniões nos próximos 7 dias</small><b style={{ fontSize: "var(--fs-numero)" }}>{reunioes.length}</b></div>
+        <div className="kpi"><small>Com urgente hoje</small><b style={{ fontSize: "var(--fs-numero)", color: !dados ? undefined : vermelhas.length ? "var(--red)" : "var(--feito)" }}>{dados ? vermelhas.length : "…"}</b><small className="mudo">{dados ? `de ${lojas.length} lojas acompanhadas` : "carregando"}</small></div>
+        <div className="kpi" data-kpi-atencao title={REGRA_ATENCAO}><small>Precisam de atenção</small><b style={{ fontSize: "var(--fs-numero)" }}>{dados && situacoes ? lojas.filter((l) => situacoes.get(l.id)?.precisa_atencao).length : "…"}</b><small className="mudo">mesma conta de Minhas lojas</small></div>
+        <div className="kpi"><small>Caixa da semana completo</small><b style={{ fontSize: "var(--fs-numero)" }}>{dados ? <>{caixaOk}<span className="mudo" style={{ fontSize: "var(--fs-texto)" }}> de {comCaixa.length}</span></> : "…"}</b></div>
+        <div className="kpi"><small>Reuniões nos próximos 7 dias</small><b style={{ fontSize: "var(--fs-numero)" }}>{dados ? reunioes.length : "…"}</b></div>
       </div>
 
-      <SolicitacoesDaCs lojas={lojas} />
+      <SolicitacoesDaCs lojas={dados ? lojas : null} />
 
       {lembretes && lembretes.length > 0 && (
         <Recolhivel id="lembretes" cor="var(--purple)" titulo={`Lembretes de hoje · ${agruparLembretes(lembretes).length}`}>
@@ -289,9 +288,9 @@ export default function InicioCs() {
       <Recolhivel id="demandas" solto titulo={aprova ? "Demandas do dia da Claudia (alertas das lojas)" : "Demandas do dia (alertas das lojas)"}>
       <div className="chips mb">
         <button type="button" className={`chip${ver === "painel" ? " escolhido" : ""}`} onClick={() => setVer("painel")}>Painel do dia</button>
-        <button type="button" className={`chip${ver === "agora" ? " escolhido" : ""}`} onClick={() => setVer("agora")}>Por loja · {vermelhas.length}</button>
-        <button type="button" className={`chip${ver === "depois" ? " escolhido" : ""}`} onClick={() => setVer("depois")}>Depois · {depois.length}</button>
-        <button type="button" className={`chip${ver === "todas" ? " escolhido" : ""}`} onClick={() => setVer("todas")}>Todas as lojas · {lojas.length}</button>
+        <button type="button" className={`chip${ver === "agora" ? " escolhido" : ""}`} onClick={() => setVer("agora")}>Por loja · {dados ? vermelhas.length : "…"}</button>
+        <button type="button" className={`chip${ver === "depois" ? " escolhido" : ""}`} onClick={() => setVer("depois")}>Depois · {dados ? depois.length : "…"}</button>
+        <button type="button" className={`chip${ver === "todas" ? " escolhido" : ""}`} onClick={() => setVer("todas")}>Todas as lojas · {dados ? lojas.length : "…"}</button>
         <button type="button" className={`chip${ver === "contatos" ? " escolhido" : ""}`} onClick={() => setVer("contatos")}>Contatos registrados hoje · {ct?.hoje.length ?? 0}{ct?.proximos.length ? ` · ${ct.proximos.length} próximos passos` : ""}</button>
         <button type="button" className="chip" onClick={() => { recarregar(); recarregarCt(); }}>Atualizar</button>
       </div>
@@ -319,19 +318,20 @@ export default function InicioCs() {
           </>
         )
       )}
-      {ver === "agora" && (
+      {!dados && (ver === "agora" || ver === "depois" || ver === "todas") && <Carregando />}
+      {dados && ver === "agora" && (
         <>
           {!vermelhas.length && <div className="card mudo">Nenhum alerta grave das lojas agora. As solicitações em aberto estão no bloco Solicitações, acima.</div>}
           {vermelhas.map((l) => <CartaoLoja key={l.id} l={l} nome={nomeCs} abrir={abrirPortal} recarregar={recarregar} />)}
         </>
       )}
-      {ver === "depois" && (
+      {dados && ver === "depois" && (
         <>
           {!depois.length && <div className="card mudo">Nada para depois.</div>}
           {depois.map((l) => <CartaoLoja key={l.id} l={l} nome={nomeCs} abrir={abrirPortal} recarregar={recarregar} />)}
         </>
       )}
-      {ver === "todas" && <Lojas lojas={lojas} abrir={abrirPortal} />}
+      {dados && ver === "todas" && <Lojas lojas={lojas} abrir={abrirPortal} />}
       {ver === "contatos" && (ct ? <ContatosDoDia dados={ct} recarregar={recarregarCt} /> : <Carregando />)}
       </Recolhivel>
 

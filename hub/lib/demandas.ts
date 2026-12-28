@@ -155,11 +155,10 @@ export async function listarDemandas(filtro: { abertas?: boolean; portalId?: str
   if (filtro.abertas !== false) q = q.neq("status", "feita");
   if (filtro.portalId) q = q.eq("portal_id", filtro.portalId);
   if (filtro.ids) q = q.in("id", filtro.ids);
-  const { data, error } = await q;
+  // O nome das lojas na mesma ida ao banco.
+  const [{ data, error }, { data: ps }] = await Promise.all([q, sb().from("portais").select("id, loja")]);
   if (error) throw new Error(error.message);
   const lista = (data ?? []) as Demanda[];
-  const ids = [...new Set(lista.map((d) => d.portal_id).filter(Boolean))] as string[];
-  const { data: ps } = ids.length ? await sb().from("portais").select("id, loja").in("id", ids) : { data: [] };
   const nome = new Map(((ps ?? []) as { id: string; loja: string }[]).map((p) => [p.id, p.loja]));
   return lista.map((d) => ({ ...d, loja: d.portal_id ? nome.get(d.portal_id) ?? null : null }));
 }

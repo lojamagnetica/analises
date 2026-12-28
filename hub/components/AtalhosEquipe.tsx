@@ -40,10 +40,9 @@ export function AtalhosEquipe({ camilla, cobrancas }: { camilla: boolean; cobran
   // Revisar (assinatura) e compromissos (tarefa dela) são dois números, nunca somados.
   const { dados: fila } = useDados(async () => {
     // A Claudia: a montagem e a preparação do Diagnóstico que é montagem (a mesma lista da página Liberar).
-    if (!camilla) return { preparos: preparosDaClaudia((await buscarParaAprovar()).itens).length + (await buscarOperacionais()).itens.length } as { preparos: number; revisar?: number; estouros?: number; compromissos?: number; atrasados?: number; liberadas?: number };
-    const { itens, outras } = await buscarRevisar({ checar: false });
+    if (!camilla) return Promise.all([buscarParaAprovar(), buscarOperacionais()]).then(([a, o]) => ({ preparos: preparosDaClaudia(a.itens).length + o.itens.length })) as Promise< { preparos: number; revisar?: number; estouros?: number; compromissos?: number; atrasados?: number; liberadas?: number }>;
+    const [{ itens, outras }, lib] = await Promise.all([buscarRevisar({ checar: false }), buscarLiberacoes(7).catch(() => [])]);
     const comp = meusCompromissos(outras);
-    const lib = await buscarLiberacoes(7).catch(() => []);
     return {
       preparos: 0, revisar: itens.length, estouros: itens.filter((i) => i.idade.estouro).length,
       compromissos: comp.length, atrasados: comp.filter((i) => i.atrasado).length, liberadas: lib.filter((l) => !l.recolhido_em).length,

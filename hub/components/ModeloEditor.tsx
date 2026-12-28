@@ -181,6 +181,8 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
     setV((x) => { const y = { ...x }; if (fora) y[chaveFora(id)] = "1"; else delete y[chaveFora(id)]; return y; });
     if (fora) setSel(null); else setSel(id);
   };
+  // Modelo travado (data-travado no HTML): a loja troca foto e texto; letra, cores e lugares são os da marca.
+  const travado = html.includes("data-travado");
   const escolhida = camadas.find((c) => c.id === sel && !c.fora);
   const editarTexto = (id: string) => {
     const t = document.getElementById(`campo-${modelo.id}-${id}`) as HTMLTextAreaElement | null;
@@ -341,7 +343,7 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
               <textarea id={`campo-${modelo.id}-${c.chave}`} value={v[c.chave] ?? ""} rows={c.tipo === "linhas" ? 4 : Math.min(4, Math.max(1, (v[c.chave] ?? "").split("\n").length))}
                 onChange={(e) => mudar(c.chave, e.target.value)} style={{ width: "100%", font: "inherit", fontSize: 15, padding: 10, borderRadius: 10, border: "1px solid var(--linha, #e5e0d8)", resize: "vertical" }} />
             )}
-            {v[c.chave] !== SEM && <Livres campo={c.chave} texto={c.tipo !== "foto"} />}
+            {!travado && v[c.chave] !== SEM && <Livres campo={c.chave} texto={c.tipo !== "foto"} />}
             {c.tipo === "linhas" && <small className="mudo">Um item por linha.</small>}
             {c.tipo === "texto" && !(v[c.chave] ?? "").trim() && <small className="mudo">Vazio: sai do card (com o traço, se tiver).</small>}
           </div>
@@ -370,10 +372,10 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
             <small className="mudo">Fundo neutro abre sozinho na cor da paleta da loja. Escolha outra cor da marca se preferir.</small>
           </div>
         )}
-        <MarcaDagua valor={{ lugar: v.__marca ?? "", forca: Number(v.__marca_forca) || FORCA_DA_MARCA, cor: v.__marca_cor ?? "" }} temLogo={!!marca?.logos.length || html.includes('id="logo-loja"')}
-          mudar={(n) => setV((x) => ({ ...x, __marca: n.lugar, __marca_forca: String(n.forca), __marca_cor: n.cor }))} />
-        {!!v.__marca && (!temLogo || v.__logo === "sem") && qualLogo && <div>{qualLogo}</div>}
-        {cores.length > 0 && (
+        {!travado && <MarcaDagua valor={{ lugar: v.__marca ?? "", forca: Number(v.__marca_forca) || FORCA_DA_MARCA, cor: v.__marca_cor ?? "" }} temLogo={!!marca?.logos.length || html.includes('id="logo-loja"')}
+          mudar={(n) => setV((x) => ({ ...x, __marca: n.lugar, __marca_forca: String(n.forca), __marca_cor: n.cor }))} />}
+        {!travado && !!v.__marca && (!temLogo || v.__logo === "sem") && qualLogo && <div>{qualLogo}</div>}
+        {!travado && cores.length > 0 && (
           <div style={{ display: "grid", gap: 4 }}>
             <span className="linha entre"><b style={{ fontSize: 13.5 }}>Cores</b>
               {Object.keys(trocadas).length > 0 && <button type="button" style={{ background: "none", border: 0, padding: 0, cursor: "pointer", fontSize: 12.5, textDecoration: "underline" }} onClick={() => mudar("__cores", "")}>Voltar às cores do modelo</button>}
@@ -401,13 +403,13 @@ export function ModeloEditor({ modelo, inicial, aoSalvar, rotuloSalvar = "Salvar
             <small className="mudo">{marca && marca.paleta.length > 0 ? "Toque numa cor da sua paleta para trocar. A paleta muda em Editar minha marca, no Montador. As fotos não mudam de cor." : "Toque numa cor e escolha a da sua marca. As fotos não mudam de cor."}</small>
           </div>
         )}
-        <small className="mudo">Toque em qualquer parte do card (texto, imagem, enfeite ou logo) para escolher: arraste para mudar de lugar, puxe a bolinha do canto para aumentar ou diminuir. Para destacar uma palavra em itálico, escreva entre asteriscos: *você*.</small>
+        {travado ? <small className="mudo">Troque as fotos e os textos à vontade. O tamanho da letra e as cores já estão no padrão da marca.</small> : <small className="mudo">Toque em qualquer parte do card (texto, imagem, enfeite ou logo) para escolher: arraste para mudar de lugar, puxe a bolinha do canto para aumentar ou diminuir. Para destacar uma palavra em itálico, escreva entre asteriscos: *você*.</small>}
       </div>
       <div ref={caixa} style={{ display: "grid", gap: 10, justifyItems: "center" }}>
         <div style={{ width: modelo.largura * escala, height: modelo.altura * escala, overflow: "hidden", borderRadius: 4, boxShadow: "0 10px 28px rgba(20,18,16,.16)", background: "#eee" }}>
-          <iframe ref={frame} title={`Prévia: ${modelo.nome}`} style={{ width: modelo.largura, height: modelo.altura, border: 0, transform: `scale(${escala})`, transformOrigin: "0 0" }} />
+          <iframe ref={frame} title={`Prévia: ${modelo.nome}`} style={{ width: modelo.largura, height: modelo.altura, border: 0, transform: `scale(${escala})`, transformOrigin: "0 0", ...(travado ? { pointerEvents: "none" } : {}) }} />
         </div>
-        {Elemento()}
+        {!travado && Elemento()}
         {msg && <div className="aviso" style={{ width: "100%" }}>{msg}</div>}
         <div className="linha" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
           {!semBaixar && <button type="button" className="btn p" disabled={ocupado || !html} onClick={salvar}>{aoSalvar ? rotuloSalvar : "Baixar imagem"}</button>}

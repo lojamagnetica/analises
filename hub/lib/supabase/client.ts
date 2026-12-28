@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_CHAVE_PUBLICA, SUPABASE_URL } from "@/lib/config";
+import { buscaSemRepetir } from "@/lib/supabase/pedidos";
 
 let cliente: SupabaseClient | null = null;
 
@@ -8,6 +9,7 @@ export function supabaseBrowser() {
   if (!cliente) {
     cliente = createClient(SUPABASE_URL, SUPABASE_CHAVE_PUBLICA, {
       auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, flowType: "pkce" },
+      global: { fetch: buscaSemRepetir((entrada, opcoes) => fetch(entrada, opcoes)) },
     });
   }
   return cliente;

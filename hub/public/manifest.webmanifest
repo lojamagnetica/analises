@@ -4,7 +4,7 @@
   "start_url": "/analises/portal/inicio/",
   "display": "standalone",
   "background_color": "#1A1A18",
-  "theme_color": "#1A1A18",
+  "theme_color": "#270707",
   "icons": [
     {
       "src": "/analises/portal/icon-192.png",

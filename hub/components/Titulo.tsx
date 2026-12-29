@@ -16,7 +16,8 @@ export function Titulo({ titulo, sub, voltar, aba }: { titulo: React.ReactNode; 
           <Icone nome="back" tamanho={16} /> {voltar.rotulo}
         </Link>
       )}
-      <h1 style={{ marginTop: voltar ? 8 : 0 }}>{titulo}</h1>
+      {/* O ponto em luz vermelha é da identidade; título que já termina em pontuação fica como está. */}
+      <h1 className={typeof titulo === "string" && /[\p{L}\d)]$/u.test(titulo.trim()) ? "com-ponto" : undefined} style={{ marginTop: voltar ? 8 : 0 }}>{titulo}</h1>
       {sub && <p>{sub}</p>}
     </div>
   );

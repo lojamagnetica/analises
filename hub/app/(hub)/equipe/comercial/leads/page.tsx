@@ -152,7 +152,7 @@ function LeadsEPipeline() {
     const zap = linkWhatsapp(l.whatsapp);
     const edicao = aberto?.id === l.id ? aberto.modo : null;
     return (
-      <div id={`lead-${l.id}`} className="card" style={{ padding: 12, marginBottom: 10, ...(destaque === l.id ? { outline: "2px solid var(--laranja, #D9481A)" } : {}) }}>
+      <div id={`lead-${l.id}`} className="card" style={{ padding: 12, marginBottom: 10, ...(destaque === l.id ? { outline: "2px solid var(--alerta)" } : {}) }}>
         <div><b>{l.nome}</b>{l.loja && <span className="mudo"> · {exibirLoja(l.loja)}</span>}</div>
         {(l.cidade || l.bairro_zona) && <div style={{ fontSize: "var(--fs-apoio)" }}>📍 {[l.bairro_zona, l.cidade].filter(Boolean).join(" · ")}</div>}
         <div className="mudo" style={{ fontSize: "var(--fs-apoio)" }}>

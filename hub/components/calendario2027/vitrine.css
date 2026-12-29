@@ -1,6 +1,6 @@
 /* Vitrine em fileiras do Calendário Estratégico e do Club. Letras e fundos pelos tokens do Hub (claro e escuro); cor própria só nas capas,
    na faixa e no banner, como nas capas do Club. */
-.mapa-club, .c27 { --cv-vinho: #61002D; --cv-limao: #D2FC9A; --cv-claro: #EAF9D6; --cv-rosa: #EBD3DE; --cv-rosa-forte: #A8527B; --cv-tinta: #2A0715; --cv-gelo: #F7F6F2; }
+.mapa-club, .c27 { --cv-vinho: #670626; --cv-limao: #C7B7A3; --cv-claro: #F1EAE6; --cv-rosa: #E6DDD3; --cv-rosa-forte: #561C24; --cv-tinta: #270707; --cv-gelo: #F7F5F2; }
 .cv-item { flex: 0 0 auto; width: clamp(156px, 17.4%, 224px); scroll-snap-align: start; }
 .cv-cartao { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; text-decoration: none; }
 a.cv-cartao, button.cv-cartao { cursor: pointer; }
@@ -17,11 +17,11 @@ a.cv-cartao, button.cv-cartao { cursor: pointer; }
 .cv-foto::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,6,10,.5) 0%, rgba(20,6,10,0) 28%, rgba(20,6,10,.14) 45%, rgba(20,6,10,.9) 88%); }
 .cv-capa.apagada .cv-img { filter: grayscale(1) contrast(1.05); }
 .cv-topo, .cv-tit, .cv-selo { position: absolute; z-index: 1; }
-.cv-topo { left: 14px; right: 54px; top: 16px; font-family: "Capa Jost", var(--font); font-size: 13px; line-height: 1.25; font-weight: 500; }
-.cv-tit { left: 14px; right: 10px; bottom: 16px; font-family: "Capa Gilda", Georgia, serif; font-size: clamp(21px, 12.4cqw, 28px); line-height: 1.08; }
+.cv-topo { left: 14px; right: 54px; top: 16px; font-family: var(--font); font-size: 13px; line-height: 1.25; font-weight: 500; }
+.cv-tit { left: 14px; right: 10px; bottom: 16px; font-family: var(--font); font-weight: 600; letter-spacing: -.03em; font-size: clamp(21px, 12.4cqw, 28px); line-height: 1.08; }
 .cv-selo { right: 12px; top: 12px; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: rgba(28,16,12,.84); color: #FBF3EA; }
 .cv-selo.lock { background: #FFFDFB; color: #1C100C; }
-.cv-prog { position: absolute; z-index: 1; left: 0; bottom: 0; height: 5px; background: var(--red); }
+.cv-prog { position: absolute; z-index: 1; left: 0; bottom: 0; height: 5px; background: var(--luz); }
 .cv-texto { font-size: var(--fs-texto-p); line-height: 1.4; color: var(--text); } .cv-estado { font-size: var(--fs-texto-p); font-weight: 600; color: var(--muted); } .cv-estado.aberto { color: var(--red); }
 a.cv-cartao .cv-capa { transition: transform .15s; } a.cv-cartao:hover .cv-capa { transform: translateY(-3px); }
 
@@ -38,20 +38,20 @@ a.cv-cartao .cv-capa { transition: transform .15s; } a.cv-cartao:hover .cv-capa 
 
 .cv-heroi { display: flex; flex-wrap: wrap; border-radius: 22px; overflow: hidden; background: var(--cv-tinta); color: var(--cv-gelo); }
 .cv-heroi-txt { flex: 1 1 340px; padding: clamp(26px, 4vw, 48px) clamp(20px, 3.6vw, 44px); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; }
-.cv-heroi small { font-size: var(--fs-texto-p); font-weight: 600; color: var(--cv-limao); } .cv-heroi h1 { margin: 0; font-family: "Capa Gilda", Georgia, serif; font-weight: 400; font-size: clamp(34px, 4.2vw, 54px); line-height: 1.05; color: var(--cv-gelo); }
-.cv-heroi p { margin: 0; max-width: 46ch; font-size: 16px; line-height: 1.55; color: #E9D3DC; }
+.cv-heroi small { font-size: var(--fs-texto-p); font-weight: 600; color: var(--cv-limao); } .cv-heroi h1 { margin: 0; font-family: var(--font); letter-spacing: -.035em; font-weight: 600; font-size: clamp(34px, 4.2vw, 54px); line-height: 1.05; color: var(--cv-gelo); }
+.cv-heroi p { margin: 0; max-width: 46ch; font-size: 16px; line-height: 1.55; color: #E9DAD6; }
 .cv-heroi > img { flex: 1.1 1 340px; min-width: 0; width: 0; min-height: clamp(250px, 30vw, 400px); height: auto; object-fit: cover; object-position: 32% 30%; align-self: stretch; }
 .cv-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 10px 22px; border-radius: 12px; background: var(--red); color: var(--sobre-red); font-size: 16px; font-weight: 600; text-decoration: none; }
 .cv-btn.neon, .cv-agora.escuro .cv-btn, .cv-faixa .cv-btn { background: var(--cv-limao); color: var(--cv-tinta); }
 
 .cv-agora { box-sizing: border-box; padding: 24px; border-radius: 18px; background: var(--soft); display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; margin: 4px 0 12px; }
-.cv-agora small { font-size: var(--fs-texto-p); font-weight: 600; color: var(--red); } .cv-agora b { font-family: "Capa Gilda", Georgia, serif; font-weight: 400; font-size: 32px; line-height: 1.1; color: var(--ink); } .cv-agora p { margin: 0; font-size: 16px; }
+.cv-agora small { font-size: var(--fs-texto-p); font-weight: 600; color: var(--red); } .cv-agora b { font-family: var(--font); letter-spacing: -.035em; font-weight: 600; font-size: 32px; line-height: 1.1; color: var(--ink); } .cv-agora p { margin: 0; font-size: 16px; }
 .cv-agora ul { list-style: none; margin: 0; padding: 0; width: 100%; border-top: 1px solid var(--line); } .cv-agora li { padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 16px; } .cv-agora strong { font-weight: 600; }
-.cv-agora.escuro { background: #461329; margin: 4px 0 0; padding: 16px 18px; } .cv-agora.escuro b { color: var(--cv-gelo); font-size: 26px; } .cv-agora.escuro small { color: var(--cv-limao); }
+.cv-agora.escuro { background: #561C24; margin: 4px 0 0; padding: 16px 18px; } .cv-agora.escuro b { color: var(--cv-gelo); font-size: 26px; } .cv-agora.escuro small { color: var(--cv-limao); }
 
 .cv-complemento { margin-top: 32px; padding: 26px clamp(16px, 2.6vw, 30px) 14px; border-radius: 22px; background: var(--soft); } .cv-complemento .cv-fileira { margin-top: 0; }
-.cv-titulao { margin-top: 48px; } .cv-titulao h2, .cv-faixa h2 { margin: 0; font-family: "Capa Gilda", Georgia, serif; font-weight: 400; font-size: clamp(29px, 3.4vw, 42px); line-height: 1.1; } .cv-titulao p { margin: 8px 0 0; font-size: 16px; color: var(--muted); }
-.cv-faixa { margin-top: 44px; padding: clamp(26px, 4vw, 50px) clamp(20px, 3.8vw, 48px); border-radius: 22px; background: #14100E; color: #FBF3EA; display: flex; flex-wrap: wrap; align-items: center; gap: 22px 44px; } .cv-faixa > div:first-child { flex: 1 1 360px; }
+.cv-titulao { margin-top: 48px; } .cv-titulao h2, .cv-faixa h2 { margin: 0; font-family: var(--font); letter-spacing: -.035em; font-weight: 600; font-size: clamp(29px, 3.4vw, 42px); line-height: 1.1; } .cv-titulao p { margin: 8px 0 0; font-size: 16px; color: var(--muted); }
+.cv-faixa { margin-top: 44px; padding: clamp(26px, 4vw, 50px) clamp(20px, 3.8vw, 48px); border-radius: 22px; background: #270707; color: #F7F5F2; display: flex; flex-wrap: wrap; align-items: center; gap: 22px 44px; } .cv-faixa > div:first-child { flex: 1 1 360px; }
 .cv-faixa h2 { color: #FBF3EA; } .cv-faixa p { margin: 14px 0 0; max-width: 56ch; font-size: 16px; line-height: 1.6; color: #EADBD3; } .cv-faixa-lado { display: flex; flex-direction: column; gap: 12px; align-items: flex-start; } .cv-faixa-lado span { display: flex; align-items: center; gap: 8px; font-size: 14.5px; color: #EADBD3; }
 .cv-detalhe { margin-top: 6px; padding: 20px 22px; border-radius: 16px; background: var(--soft); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; } .cv-detalhe > div { flex: 1 1 280px; } .cv-detalhe b { font-size: 19px; font-weight: 600; color: var(--ink); } .cv-detalhe p { margin: 4px 0; font-size: 16px; } .cv-detalhe small { font-size: 14px; color: var(--muted); }
 /* No 04.2 (página do programa), as mesmas capas em grade. */

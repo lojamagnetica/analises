@@ -195,7 +195,7 @@ const CSS = `
 .ap-botoes{display:flex;gap:8px;margin:10px 0}
 .ap-botoes button{flex:1;max-width:170px;min-height:44px;border:2px solid #020A6D;background:#fff;color:#020A6D;border-radius:12px;font:inherit;font-weight:700;cursor:pointer}
 .ap-botoes button.on{background:#020A6D;color:#fff}
-.ap-ponto.nao_da .ap-botoes button.on{background:#9A1E14;border-color:#9A1E14}
+.ap-ponto.nao_da .ap-botoes button.on{background:var(--alerta);border-color:var(--alerta)}
 .ap-obs{display:block;font-size:14px;font-weight:600}
 .ap-obs textarea{display:block;width:100%;margin-top:5px;font:inherit;font-size:16px;font-weight:400;background:#fff;color:#252421;border:1px solid #CFC7B9;border-radius:10px;padding:9px 11px}
 .ap-lido{margin-top:8px;font-weight:600;color:#020A6D;overflow-wrap:anywhere}

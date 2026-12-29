@@ -8,7 +8,7 @@ import { Copiar } from "@/components/Copiar";
 import { Excluir } from "@/components/Excluir";
 import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
-import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useEscondida, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje } from "@/lib/formato";
 import { MESES } from "@/lib/conteudo";
 import { somarDias } from "@/lib/acoes-mes";
@@ -201,6 +201,8 @@ function CartaoPost({ p, m, aoMudar, camp }: { p: Post; m: MetodoConteudo; aoMud
 
 export default function Semana() {
   const { portal, pers, comoLoja, equipe } = usePortal();
+  // Loja que recebe os posts prontos não monta a semana sozinha: o botão criaria ideias por cima da campanha.
+  const semMontar = useEscondida()("montar-semana");
   const [segunda, setSegunda] = useState(segundaDe(hoje()));
   const [ajustes, setAjustes] = useState<Ajustes | null>(null);
   const [aviso, setAviso] = useState("");
@@ -282,7 +284,7 @@ export default function Semana() {
             {segunda !== segundaDe(hoje()) && <button type="button" className="btn s peq" onClick={() => setSegunda(segundaDe(hoje()))}>Hoje</button>}
           </div>
           <div className="linha" style={{ gap: 6 }}>
-            <button type="button" className="btn p" disabled={domingo < hoje()} onClick={async () => {
+            {!semMontar && <button type="button" className="btn p" disabled={domingo < hoje()} onClick={async () => {
               const lida = acao?.item ? lerTextoDaSemana(acao.item.texto) : null;
               const novos = gerarSemana({ m, analise: a, portalId: portal.id, segunda, ajustes: aj, existentes: posts, lancamentos: dados.lancamentos, datas: dados.datas, vars, destaques,
                 acao: lida ? { ...lida, objetivos: OBJETIVOS_DA_ACAO[lida.acao] } : null });
@@ -294,7 +296,7 @@ export default function Semana() {
                 await ligarPosts(((semLigacao ?? []) as { id: string }[]).map((x) => x.id), acao.item.id).catch(() => 0);
               }
               setAviso(`${novos.length} posts na semana. Abra cada um, ajuste com as suas peças e siga o checklist antes de postar.`); recarregar();
-            }}>Montar a minha semana</button>
+            }}>Montar a minha semana</button>}
             <button type="button" className="btn s" disabled={!daSemana.length} onClick={() => baixar(`posts-${segunda}.ics`, agendaIcs(daSemana, portal.loja))}>Colocar na agenda</button>
             <button type="button" className="btn s" disabled={!reels.length} onClick={() => setGravacao(!gravacao)}>Lista de gravação</button>
           </div>
@@ -334,7 +336,7 @@ export default function Semana() {
           </div>
           <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{semanaPlano.foco}</div>
           {semanaPlano.conteudo?.trim() && <div className="mudo" style={{ whiteSpace: "pre-wrap", marginTop: 6, fontSize: "var(--fs-texto-p)" }}><b>Conteúdo planejado:</b> {semanaPlano.conteudo}</div>}
-          {destaques.length > 0 && <p className="ajuda" style={{ marginBottom: 0 }}>O &quot;Montar a minha semana&quot; já coloca os seus produtos em destaque ({destaques.join(", ")}) nos posts.</p>}
+          {destaques.length > 0 && !semMontar && <p className="ajuda" style={{ marginBottom: 0 }}>O &quot;Montar a minha semana&quot; já coloca os seus produtos em destaque ({destaques.join(", ")}) nos posts.</p>}
         </div>
       )}
 

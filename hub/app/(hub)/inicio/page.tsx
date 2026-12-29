@@ -305,7 +305,7 @@ export default function Inicio() {
       )}
 
       {!trancado("/planeje") && focoSemana && (
-        <Link href={escondido("/planeje") ? "/plano" : `/planeje/mes?m=${meses.atual}`} className="card card-borda mt" style={{ ["--c" as string]: "var(--purple)", display: "block", textDecoration: "none", color: "inherit" }}>
+        <Link href={escondido("/planeje") ? "/plano-mensal" : `/planeje/mes?m=${meses.atual}`} className="card card-borda mt" style={{ ["--c" as string]: "var(--purple)", display: "block", textDecoration: "none", color: "inherit" }}>
           <small className="mudo">Foco desta semana · do seu plano de {mesDoPlano(meses.atual).toLowerCase()}</small>
           <div style={{ whiteSpace: "pre-wrap", fontWeight: 600, marginTop: 4 }}>{focoSemana}</div>
         </Link>

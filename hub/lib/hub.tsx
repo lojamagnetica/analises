@@ -1,5 +1,6 @@
 "use client";
 
+import { ondeFicou } from "@/lib/mapa-final";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -404,13 +405,20 @@ export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente
 
 export const DE_TIME = /^\/(pessoas|mural|time|clientes\/missoes)(\/|$)/;
 
+export { JEITO_ANTIGO, ondeFicou } from "@/lib/mapa-final";
+/** A página (ou o botão) está escondida para quem está vendo? A equipe continua vendo tudo, menos em "ver como a loja". */
+export function useEscondida() {
+  const hub = useHub();
+  return (href: string) => (!hub.equipe || !!hub.comoLoja) && (hub.portal?.menu_oculto ?? []).includes(href.split(/[?#]/)[0]);
+}
+
 /** Para onde mandar quem abriu uma página que não pode ver (null = pode ver). */
 export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; vendedora?: boolean; gerente?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null; comprador?: boolean }) {
   // Quem só comprou o programa: qualquer outro endereço volta para o programa.
   if (hub.comprador) return /^\/(cursos\/?$|cursos\/calendario(\/|$)|calendario-2027(\/|$)|conta(\/|$))/.test(caminho) ? null : "/cursos";
   const livre = caminho === "/" || caminho.startsWith("/conta") || caminho.startsWith("/sem-portal");
   // Página escondida da loja (guardada pelo endereço em menu_oculto): a loja não abre nem pelo link.
-  if (!hub.equipe && hub.portal && (hub.portal.menu_oculto ?? []).includes(caminho.replace(/(.)\/$/, "$1"))) return "/inicio";
+  if (!hub.equipe && hub.portal && (hub.portal.menu_oculto ?? []).includes(caminho.replace(/(.)\/$/, "$1"))) return ondeFicou(caminho.replace(/(.)\/$/, "$1")) ?? "/inicio";
   // Páginas que só existem na loja em que a equipe ativou (Grupo VIP, Live Shop): nas outras, nem pelo link.
   if (!hub.equipe && hub.portal) {
     const extras = hub.portal.menu_extra ?? [];

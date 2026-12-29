@@ -5,7 +5,7 @@ import Link from "next/link";
 import { statusCampanha } from "@/lib/acoes-mes";
 import { useEffect } from "react";
 import { Titulo } from "@/components/Titulo";
-import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useEscondida, useLojaFoco, usePortal } from "@/lib/hub";
 import { dataCurta, hoje } from "@/lib/formato";
 import { buscarCampanhas, campanhaEmFoco, daLojaMarcada, type Campanha } from "@/lib/campanha";
 import { campanhaAtivada, campanhaNoFoco } from "@/lib/acoes-mes";
@@ -13,6 +13,7 @@ import { CampanhasMapa } from "@/components/CampanhaVitrine";
 
 export default function Campanhas() {
   const { portal, equipe } = usePortal();
+  const escondida = useEscondida();
   useEffect(() => { document.title = "Campanha do mês · magnética.hub"; }, []);
   const [lojaFoco] = useLojaFoco();
   // Trava de loja: só as campanhas da loja marcada e as das lojas juntas.
@@ -32,8 +33,8 @@ export default function Campanhas() {
         sub="Cada campanha com o passo a passo e os materiais dela: o que imprimir, o que postar e o que mandar no grupo." />
       {/* Construir a campanha (o Planejador) abre daqui e do Calendário anual; o Link da Bio, também daqui. */}
       <div className="linha mb" style={{ gap: 8, flexWrap: "wrap" }}>
-        <Link className="btn s peq" href="/campanha/calendario">Calendário anual de Ações estratégicas</Link>
-        <Link className="btn s peq" href="/campanha/planejar">Construir uma campanha</Link>
+        {!escondida("/campanha/calendario") && <Link className="btn s peq" href="/campanha/calendario">Calendário anual de Ações estratégicas</Link>}
+        {!escondida("/campanha/planejar") && <Link className="btn s peq" href="/campanha/planejar">Construir uma campanha</Link>}
         <Link className="btn s peq" href="/conteudo/bio">Link da Bio</Link>
       </div>
       {lista.length > 0 && portal.area_campanhas && <CampanhasMapa lista={lista} hoje={dia} />}

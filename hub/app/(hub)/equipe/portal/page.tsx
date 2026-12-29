@@ -18,7 +18,7 @@ import { PerfilDoLojista } from "@/components/PerfilDoLojista";
 import { RascunhoReuniao } from "@/components/RascunhoReuniao";
 import { periodoDoMes } from "@/lib/periodo-plano";
 import { Titulo } from "@/components/Titulo";
-import { CHAVE_RESULTADO, Carregando, useDados, useEquipe, type Portal } from "@/lib/hub";
+import { CHAVE_RESULTADO, Carregando, JEITO_ANTIGO, useDados, useEquipe, type Portal } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
 import { ETAPAS, tituloMes, type Respostas } from "@/lib/conteudo";
 import { TituloMesPlano } from "@/components/TituloMesPlano";
@@ -270,6 +270,21 @@ function EditarPortal() {
               </label>
             );
           })}
+          {/* Um botão só para o conjunto: Planejar o próximo mês, Calendário anual, Construir campanha e "Montar a minha semana". */}
+          {(() => {
+            const oculto = JEITO_ANTIGO.every((x) => (p.menu_oculto ?? []).includes(x));
+            return (
+              <label className="chip" style={{ cursor: "pointer", opacity: oculto ? 0.55 : 1 }}>
+                <input type="checkbox" checked={!oculto} style={{ marginRight: 6 }} onChange={async (e) => {
+                  const resto = (p.menu_oculto ?? []).filter((x) => !JEITO_ANTIGO.includes(x));
+                  const { data, error } = await supabaseBrowser().from("portais").update({ menu_oculto: e.target.checked ? resto : [...resto, ...JEITO_ANTIGO] }).eq("id", p.id).select("id");
+                  setAviso(error || !data?.length ? { erro: error?.message ?? "Nada mudou no banco." } : { ok: e.target.checked ? "O planejamento por conta própria voltou para a loja." : "O planejamento por conta própria saiu da loja: ela usa o plano, a campanha e os posts prontos." });
+                  recarregar();
+                }} />
+                Planejar por conta própria (jeito antigo)
+              </label>
+            );
+          })()}
         </div>
       </div>
 

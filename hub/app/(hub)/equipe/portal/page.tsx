@@ -537,6 +537,7 @@ const AREAS_MENU: [string, string][] = [
   ["loja", "Minha loja, diagnóstico e escala"], ["marca", "Nossa marca"], ["gestao", "Caixa, resultado, envios e lista da vez"], ["estoque", "Estoque e compras"], ["pessoas", "Pessoas"],
   ["vendas", "Campanhas, calendário e plano"], ["clientes", "Clientes"], ["conteudo", "Conteúdo"],
   // Páginas soltas que dá para esconder sem tirar a área inteira.
+  ["/conteudo/montador", "Montador de conteúdo"],
 ];
 
 /** Páginas novas que só aparecem quando ativadas loja a loja (portais.menu_extra). */

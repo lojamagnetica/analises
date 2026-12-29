@@ -8,7 +8,7 @@ const BASE = `http://localhost:${process.argv[2] ?? 3100}/analises/portal`;
 const falhas = [];
 const ok = (c, msg) => { if (!c) { falhas.push(msg); console.log("✗", msg); } else console.log("✓", msg); };
 const browser = await chromium.launch();
-const ANTIGO = ["/planeje", "/planeje/mes", "/campanha/calendario", "/campanha/planejar", "montar-semana"];
+const ANTIGO = ["/planeje", "/planeje/mes", "/campanha/calendario", "/campanha/planejar", "montar-semana", "/conteudo/montador"];
 for (const escondido of [true, false]) {
   const l = lojaBase({ tipo: "Consultoria" });
   Object.assign(l.tabelas.portais[0], { area_campanhas: true, menu_oculto: escondido ? ANTIGO : [] });
@@ -25,7 +25,8 @@ for (const escondido of [true, false]) {
   for (let n = 0; n < 30 && (await fechadas.count()); n++) await fechadas.first().click();
   const menu = await page.locator("aside.side").innerText();
   ok(menu.includes("Planejar o próximo mês") === !escondido && menu.includes("Calendário anual") === !escondido, `${quando}: menu`);
-  ok(["Conteúdo da semana", "Campanha do mês", "Plano do mês", "Montador de conteúdo"].every((x) => menu.includes(x)), `${quando}: o caminho novo continua no menu`);
+  ok(["Conteúdo da semana", "Campanha do mês", "Plano do mês"].every((x) => menu.includes(x)), `${quando}: o caminho novo continua no menu`);
+  ok(menu.includes("Montador de conteúdo") === !escondido, `${quando}: Montador no menu`);
   const atalhos = (await page.locator("a.atalho").allInnerTexts()).join(" · ");
   ok(atalhos.includes("Calendário anual") === !escondido && atalhos.includes("Plano do mês"), `${quando}: atalhos do Início`);
   await page.goto(`${BASE}/campanhas/`);
@@ -34,7 +35,7 @@ for (const escondido of [true, false]) {
   await page.goto(`${BASE}/conteudo/semana/`);
   await page.getByRole("button", { name: "Lista de gravação" }).waitFor({ timeout: 20000 });
   ok(((await page.getByRole("button", { name: "Montar a minha semana" }).count()) > 0) === !escondido, `${quando}: botão Montar a minha semana`);
-  if (escondido) for (const [de, para] of [["/planeje/mes/?m=2027-02", /\/plano-mensal/], ["/planeje/", /\/plano-mensal/], ["/campanha/calendario/", /\/campanhas/], ["/campanha/planejar/", /\/campanhas/]]) {
+  if (escondido) for (const [de, para] of [["/planeje/mes/?m=2027-02", /\/plano-mensal/], ["/planeje/", /\/plano-mensal/], ["/campanha/calendario/", /\/campanhas/], ["/campanha/planejar/", /\/campanhas/], ["/conteudo/montador/", /\/conteudo\/semana/]]) {
     await page.goto(BASE + de);
     await page.waitForURL(para, { timeout: 20000 }).catch(() => null);
     ok(para.test(page.url()), `${de} leva para onde ficou (${page.url().split("/portal")[1]})`);

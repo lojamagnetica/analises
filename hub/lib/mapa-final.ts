@@ -78,5 +78,5 @@ export const NOME_DO_GRUPO: Record<(typeof ORDEM_DO_MENU)[number], string> = {
  *  estas páginas (e o "Montar a minha semana") saem por portais.menu_oculto; nada é apagado e dá para voltar no Editar portal. */
 export const JEITO_ANTIGO = ["/planeje", "/planeje/mes", "/campanha/calendario", "/campanha/planejar", "montar-semana"];
 /** Página escondida que ganhou outro lugar: o link antigo leva para lá, nunca para uma tela sem saída. */
-const ONDE_FICOU: Record<string, string> = { "/planeje": "/plano-mensal", "/planeje/mes": "/plano-mensal", "/campanha/calendario": "/campanhas", "/campanha/planejar": "/campanhas" };
+const ONDE_FICOU: Record<string, string> = { "/planeje": "/plano-mensal", "/planeje/mes": "/plano-mensal", "/campanha/calendario": "/campanhas", "/campanha/planejar": "/campanhas", "/conteudo/montador": "/conteudo/semana" };
 export const ondeFicou = (href: string) => ONDE_FICOU[href.split(/[?#]/)[0]];

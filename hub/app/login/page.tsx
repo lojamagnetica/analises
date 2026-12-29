@@ -13,7 +13,7 @@ export default function Pagina() {
           <NomeHub tamanho={24} />
         </div>
         <div>
-          <h1>Tudo da sua loja em um lugar só.</h1>
+          <h1><span>Loja bonita atrai.</span><br /><b className="com-ponto">Loja magnética vende</b></h1>
           <p style={{ opacity: 0.8, maxWidth: 420 }}>
             Jornada, Plano de Ação, reuniões, scripts, planejamento e o Fale com a Camilla.
           </p>

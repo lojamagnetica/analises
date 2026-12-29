@@ -404,7 +404,7 @@ export function Menu(props: PropsMenu) {
           {props.temPortal && !props.soCurso && (
             <div className="nav-linha">
               <Link href="/inicio" className={`nav-item ${ativo("/inicio") ? "ativo" : ""}`}>
-                <Icone nome="home" /> INÍCIO
+                <Icone nome="home" /> Início
               </Link>
               <button className="nav-busca" aria-label="Buscar" onClick={() => setBusca(busca === null ? "" : null)}>
                 <Icone nome="search" tamanho={18} />
@@ -505,7 +505,7 @@ export function Menu(props: PropsMenu) {
 
           {(!props.temPortal || props.soCurso) && (props.temPortal || props.equipe) && !props.soEnvio && (
             <Link href="/cursos" className={`nav-item ${ativo("/cursos") ? "ativo" : ""}`}>
-              <Icone nome="play" /> CLUB LOJAS MAGNÉTICAS{props.cursoFechado ? <Icone nome="lock" className="tranca" /> : null}
+              <Icone nome="play" /> Club Lojas Magnéticas{props.cursoFechado ? <Icone nome="lock" className="tranca" /> : null}
             </Link>
           )}
 

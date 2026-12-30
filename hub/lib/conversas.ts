@@ -99,11 +99,9 @@ export async function buscarLembretes(responsavel: string | null, abertos = true
   let q = sb().from("equipe_lembretes").select("*").order("quando", { ascending: true, nullsFirst: false });
   if (abertos) q = q.eq("feito", false);
   if (responsavel) q = q.eq("responsavel", responsavel);
-  const { data } = await q;
+  // O nome da loja vai junto (na mesma ida ao banco), para o lembrete dizer de quem é.
+  const [{ data }, { data: ps }] = await Promise.all([q, sb().from("portais").select("id, loja")]);
   const lista = (data ?? []) as Lembrete[];
-  // O nome da loja vai junto, para o lembrete dizer de quem é.
-  const ids = [...new Set(lista.map((l) => l.portal_id).filter(Boolean))] as string[];
-  const { data: ps } = ids.length ? await sb().from("portais").select("id, loja").in("id", ids) : { data: [] };
   const nome = new Map(((ps ?? []) as { id: string; loja: string }[]).map((x) => [x.id, x.loja]));
   // Se o texto já diz a loja (ex.: "🧾 SCHIÊ MODA ÍNTIMA: ..."), não repete.
   return lista.map((l) => { const loja = l.portal_id ? nome.get(l.portal_id) ?? null : null; return { ...l, loja: loja && !l.texto.toLowerCase().includes(loja.toLowerCase()) ? loja : null }; });

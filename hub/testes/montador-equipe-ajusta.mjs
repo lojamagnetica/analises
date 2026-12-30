@@ -36,6 +36,8 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
 const { P, t } = base();
 const abrirPasta = async (page) => {
   await page.goto(`${BASE}/conteudo/montador/`);
+  await page.locator("[data-segmento-aba=feminino]").waitFor({ timeout: 30000 });
+  if (!(await page.locator("[data-segmento-aba=feminino][aria-selected=true]").count())) await page.locator("[data-segmento-aba=feminino]").click();
   await page.locator("[data-secao=campanhas]").click({ timeout: 30000 });
   await page.locator('[data-secao="campanha:janeiro"]').click();
   await page.getByRole("button", { name: "Abrir a pasta Summer Sale" }).click();
@@ -49,7 +51,9 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   await page.goto(`${BASE}/conteudo/montador/`);
   await page.locator("[data-indice-montador]").waitFor({ timeout: 30000 });
   await page.waitForTimeout(800);
-  ok(await page.locator("[data-secao=campanhas]").count() === 0, "tudo em rascunho: a loja não vê a pasta da campanha");
+  await page.locator("[data-secao=campanhas]").click();
+  await page.getByRole("button", { name: "Abrir Janeiro" }).click();
+  ok(await page.locator("[data-campanhas=janeiro] [data-mes-vazio]").count() === 1 && await page.locator("[data-campanhas=janeiro] .capa-modelo").count() === 0, "tudo em rascunho: a loja abre o mês e não vê a campanha");
   await page.close();
 }
 {
@@ -61,9 +65,10 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   // Menu da equipe: a mesma tela da loja, com a marca de exemplo ou a de uma loja.
   await page.goto(`${BASE}/equipe/montador/`);
   await page.locator("[data-indice-montador]").waitFor({ timeout: 40000 });
-  ok(/Montador de conteúdo/.test(await page.locator("h1").first().innerText()) && await page.getByRole("tab", { name: /Imagem única/ }).count() === 1 && await page.getByRole("tab", { name: /Datas comemorativas/ }).count() === 1, "o Montador da equipe é a mesma tela da loja");
+  ok(/Montador de conteúdo/.test(await page.locator("h1").first().innerText()) && await page.getByRole("tab", { name: /Feminino/ }).count() === 1 && await page.getByRole("tab", { name: /Infantil|Brechó|Acessórios/ }).count() === 3, "o Montador da equipe é a mesma tela da loja, com todos os segmentos");
   await page.locator(".cabecalho-marca select").selectOption(P);
   await page.waitForTimeout(800);
+  await page.locator("[data-segmento-aba=feminino]").click();
   await page.locator("[data-secao=campanhas]").click({ timeout: 30000 });
   await page.locator('[data-secao="campanha:janeiro"]').click();
   await page.getByRole("button", { name: "Abrir a pasta Summer Sale" }).click();
@@ -78,7 +83,7 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   ok(await ed.locator("input[type=date]").count() === 0, "na visão da equipe não há data de loja");
   const cor = () => card(page, "#biblioteca-editor").locator(".card").evaluate((e) => getComputedStyle(e).backgroundColor);
   ok(await cor() === "rgb(255, 185, 223)", `fundo neutro abre na cor da paleta da loja (${await cor()})`);
-  await ed.locator("textarea").first().fill("Texto da Camilla");
+  await ed.locator("textarea:not([data-legenda-do-post] textarea)").first().fill("Texto da Camilla");
   await ed.locator('input[type=file]').first().setInputFiles("/tmp/foto-teste.png");
   await ed.locator("[data-marca-dagua]").getByRole("button", { name: "No centro" }).click();
   await ed.locator("[data-cor-do-fundo]").getByRole("button", { name: "Destaque" }).click();
@@ -100,16 +105,16 @@ const D = (id) => t.modelos_design.find((d) => d.id === id);
   await camp.getByRole("button", { name: "Abrir o carrossel Abertura" }).click();
   const bc = page.locator("[data-barra-equipe=carrossel]"); await bc.waitFor();
   await page.waitForTimeout(800);
-  await page.locator("#carrossel-editor textarea").first().fill("Só no carrossel");
+  await page.locator("#carrossel-editor textarea:not([data-legenda-do-post] textarea)").first().fill("Só no carrossel");
   await bc.getByRole("button", { name: "Salvar a tela 1" }).click();
   await bc.getByText(/Tela 1 salva/).waitFor({ timeout: 10000 });
   ok(t.modelos_carrossel[0].textos.a1?.t1 === "Só no carrossel" && !D("a1").ajustes.t1, "a tela muda só dentro do carrossel");
   // Salvar uma tela não pode derrubar as outras (27/12/2026: as telas 2 a 5 não abriam mais).
   for (const n of ["2", "3"]) {
-    await page.locator("#carrossel-editor").getByRole("tab", { name: n, exact: true }).click();
-    ok(await page.frameLocator("#carrossel-editor iframe").first().locator("[data-campo]").first().waitFor({ timeout: 8000 }).then(() => true, () => false) && !/Não consegui abrir/.test(await page.locator("#carrossel-editor").innerText()), `depois de salvar, a tela ${n} abre`);
+    await page.getByRole("button", { name: `Editar o slide ${n}` }).click();
+    ok(await page.frameLocator(`[data-editor-do-slide="${n}"] iframe`).first().locator("[data-campo]").first().waitFor({ timeout: 8000 }).then(() => true, () => false) && !/Não consegui abrir/.test(await page.locator("#carrossel-editor").innerText()), `depois de salvar, a tela ${n} abre`);
   }
-  await page.locator("#carrossel-editor").getByRole("tab", { name: "1 · Capa" }).click();
+  await page.getByRole("button", { name: "Editar o slide 1" }).click();
   await bc.getByRole("button", { name: "Tela para depois →" }).click(); await page.waitForTimeout(700);
   ok(t.modelos_carrossel[0].pecas.join() === "a2,a1,a3", "a ordem das telas muda");
   await camp.getByRole("button", { name: "Abrir o modelo Feed · Fim" }).click(); await barra.waitFor();

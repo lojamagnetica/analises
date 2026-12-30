@@ -13,6 +13,8 @@ export type Design = {
   largura: number; altura: number; campos: Campo[]; liberado: boolean;
   /** Categoria de Avisos e datas (horarios, contratacao, datas, avisos). Vazio = design do Montador. */
   categoria?: string | null;
+  /** Legenda sugerida, que sobe com a peça (migração 0378). Vazia = a do objetivo. */
+  legenda?: string;
   /** Modelo exclusivo de uma loja (migração 0344): só ela vê; sem, vale a pasta do segmento. */
   portal_id?: string | null;
   /** Biblioteca: objetivo (vender, desejo, prova, novidade), capa (imagem do design original), origem (canva ou print),
@@ -25,7 +27,7 @@ export type Design = {
   /** O que a equipe ajustou e salvou no modelo (migração 0376). As fotos salvas ficam em fotos_modelo e vêm com o HTML. */
   ajustes?: Valores | null;
 };
-const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,logo_preset,segmentos_extra,portal_id,ajustes";
+const COLUNAS = "id,segmento,colecao,nome,grupo,ordem,largura,altura,campos,liberado,categoria,objetivo,capa,origem,situacao,motivo,original,logo_preset,segmentos_extra,portal_id,ajustes,legenda";
 
 export async function listarDesigns(soLiberados = false): Promise<Design[]> {
   let q = sb().from("modelos_design").select(COLUNAS).order("segmento").order("colecao").order("ordem");
@@ -147,6 +149,7 @@ export async function salvarNoModelo(d: Design, v: Valores, html: string): Promi
 /** Volta ao modelo de origem: tira os ajustes e as fotos que a equipe salvou. */
 export async function voltarAoOriginal(id: string) { await mudarDesign([id], { ajustes: {}, fotos_modelo: {} }); esquecerHtml(id); }
 export const aprovarDesigns = (ids: string[], por: string) => mudarDesign(ids, { situacao: "aprovado", liberado: true, motivo: null, revisado_por: por, revisado_em: new Date().toISOString() });
+export const salvarLegendaDoModelo = (id: string, legenda: string) => mudarDesign([id], { legenda });
 /** Sai das lojas e volta a rascunho (só a equipe vê). Também traz de volta o modelo excluído. */
 export const voltarARascunho = (ids: string[]) => mudarDesign(ids, { situacao: "revisar", liberado: false, motivo: null });
 /** Excluir pelo Montador: some da biblioteca e fica guardado, para dar para trazer de volta. */

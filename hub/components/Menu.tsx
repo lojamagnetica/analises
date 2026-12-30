@@ -12,6 +12,7 @@ import { LOJA_NA_MAO } from "@/lib/entrada";
 import { contarMeusLeadsNovos } from "@/lib/leads-novos";
 import { NOME_DO_GRUPO, ORDEM_DO_MENU } from "@/lib/mapa-final";
 import { hoje } from "@/lib/formato";
+import { useCaminhoDoMenu } from "@/lib/minha-area";
 
 /** O mês que vem (AAAA-MM), no fuso de Recife: o "Planejar o próximo mês" abre nele. */
 const mesSeguinte = () => { const [a, m] = hoje().slice(0, 7).split("-").map(Number); return m === 12 ? `${a + 1}-01` : `${a}-${String(m + 1).padStart(2, "0")}`; };
@@ -165,7 +166,8 @@ export function grupos(equipe: boolean, temPortal: boolean, persFaltam: number, 
     A("conteudo-semana", "cal", [
       it("/conteudo/semana", "Conteúdo da semana", "cal", "conteudo"),
       it("/conteudo", "Análise do Instagram", "insta", "conteudo"),
-      it("/conteudo/pautas", "Pautas quentes", "spark", "conteudo"),
+      // Pautas quentes saiu do menu das lojas (pedido da Camilla, 28/12/2026): nunca teve pauta liberada. A equipe continua vendo.
+      ...(equipe ? [it("/conteudo/pautas", "Pautas quentes", "spark", "conteudo")] : []),
       it("/conteudo/bio", "Link da Bio", "link", "conteudo"),
     ]),
     A("montador", "pencil", [it("/conteudo/montador", "Montador de conteúdo", "pencil", "conteudo")]),
@@ -333,7 +335,7 @@ export function listaDoMenu(props: PropsMenu, leadsNovos = 0) {
 }
 
 export function Menu(props: PropsMenu) {
-  const caminho = usePathname().replace(/(.)\/$/, "$1");
+  const caminho = useCaminhoDoMenu(usePathname().replace(/(.)\/$/, "$1"));
   const [aberta, setAberta] = useState(false);
   const [busca, setBusca] = useState<string | null>(null);
   const oculto = (i: Item, g: Grupo) => estacionado(i, g) || !!props.ocultos?.some((o) => o === g.id || o === i.area || o === i.href || o === i.href.split(/[?#]/)[0]);
@@ -402,7 +404,7 @@ export function Menu(props: PropsMenu) {
           {props.temPortal && !props.soCurso && (
             <div className="nav-linha">
               <Link href="/inicio" className={`nav-item ${ativo("/inicio") ? "ativo" : ""}`}>
-                <Icone nome="home" /> INÍCIO
+                <Icone nome="home" /> Início
               </Link>
               <button className="nav-busca" aria-label="Buscar" onClick={() => setBusca(busca === null ? "" : null)}>
                 <Icone nome="search" tamanho={18} />
@@ -503,7 +505,7 @@ export function Menu(props: PropsMenu) {
 
           {(!props.temPortal || props.soCurso) && (props.temPortal || props.equipe) && !props.soEnvio && (
             <Link href="/cursos" className={`nav-item ${ativo("/cursos") ? "ativo" : ""}`}>
-              <Icone nome="play" /> CLUB LOJAS MAGNÉTICAS{props.cursoFechado ? <Icone nome="lock" className="tranca" /> : null}
+              <Icone nome="play" /> Club Lojas Magnéticas{props.cursoFechado ? <Icone nome="lock" className="tranca" /> : null}
             </Link>
           )}
 

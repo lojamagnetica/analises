@@ -17,7 +17,7 @@ import { exibirLoja } from "@/lib/nome-loja";
 // Cores do tema do Hub (claro e escuro acompanham o tema). "bg" é o fundo dos blocos internos; "sobre" é o texto em cima do bordô.
 const C = { bg: "var(--soft)", sobre: "var(--sobre-red)", card: "var(--card)", line: "var(--line)", line2: "var(--line)", txt: "var(--ink)", mudo: "var(--muted)", apagado: "var(--muted)", terra: "var(--orange)", neon: "var(--red)" };
 const FONTE = "var(--font)";
-const rotulo: CSSProperties = { fontSize: "var(--fs-legenda)", letterSpacing: "0.14em", fontWeight: 700, color: C.mudo, textTransform: "uppercase" };
+const rotulo: CSSProperties = { fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, color: C.mudo, textTransform: "none" };
 const cartao: CSSProperties = { background: C.card, border: `1px solid ${C.line}`, borderRadius: "var(--radius)", padding: 20, boxShadow: "var(--sombra)" };
 const h2: CSSProperties = { margin: 0, fontSize: "var(--fs-texto)", fontWeight: 700, color: C.txt };
 const pilula = (on: boolean): CSSProperties => ({ minHeight: 36, padding: "0 14px", borderRadius: 999, fontFamily: FONTE, fontSize: "var(--fs-apoio)", fontWeight: 600, cursor: "pointer", background: on ? C.neon : C.card, color: on ? C.sobre : C.txt, border: `1px solid ${on ? C.neon : C.line}` });
@@ -178,7 +178,7 @@ export function PlannerDoDia() {
             <div key={i} style={{ background: C.card, borderRadius: 14, padding: "14px 16px", border: `1px solid ${a.nivel === "critico" ? C.neon : a.nivel === "hoje" ? C.terra : C.line2}` }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8, color: a.nivel === "info" ? C.mudo : C.neon }}>
                 <svg aria-hidden width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" /><path d="M12 9v4" /><path d="M12 17h.01" /></svg>
-                <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.12em", fontWeight: 700, textTransform: "uppercase" }}>{a.tag}</span>
+                <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, textTransform: "none" }}>{a.tag}</span>
               </div>
               <div style={{ marginTop: 8, fontSize: "var(--fs-texto-p)", fontWeight: 700, lineHeight: 1.4 }}>{a.titulo}</div>
               {a.acao && <div style={{ marginTop: 4, fontSize: "var(--fs-legenda)", color: C.mudo, lineHeight: 1.45 }}>{a.acao}</div>}
@@ -207,11 +207,11 @@ export function PlannerDoDia() {
               </button>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-                  {i.portalId ? <Link href={`/equipe/loja?id=${i.portalId}`} style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.22em", fontWeight: 700, color: C.txt, textTransform: "uppercase", textDecoration: "none" }}>{nm(i.loja)}</Link>
-                    : <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.22em", fontWeight: 700, textTransform: "uppercase" }}>{exibirLoja(i.loja)}</span>}
-                  <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, padding: "4px 8px", borderRadius: 999, textTransform: "uppercase", ...(i.atraso > 0 ? { background: C.neon, color: C.sobre } : i.atraso === 0 ? { border: `1px solid ${C.neon}`, color: C.neon } : { border: `1px solid ${C.line2}`, color: C.mudo }) }}>{prazoTexto(i)}</span>
-                  {i.nota && <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, color: C.mudo, textTransform: "uppercase" }}>{i.nota}</span>}
-                  {i.quem && <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, color: C.terra, textTransform: "uppercase" }}>{i.quem === "loja" ? "A loja" : "Claudia"}</span>}
+                  {i.portalId ? <Link href={`/equipe/loja?id=${i.portalId}`} style={{ fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, color: C.txt, textTransform: "none", textDecoration: "none" }}>{nm(i.loja)}</Link>
+                    : <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, textTransform: "none" }}>{exibirLoja(i.loja)}</span>}
+                  <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, padding: "4px 8px", borderRadius: 999, textTransform: "none", ...(i.atraso > 0 ? { background: C.neon, color: C.sobre } : i.atraso === 0 ? { border: `1px solid ${C.neon}`, color: C.neon } : { border: `1px solid ${C.line2}`, color: C.mudo }) }}>{prazoTexto(i)}</span>
+                  {i.nota && <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, color: C.mudo, textTransform: "none" }}>{i.nota}</span>}
+                  {i.quem && <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, color: C.terra, textTransform: "none" }}>{i.quem === "loja" ? "A loja" : "Claudia"}</span>}
                 </div>
                 <div style={{ marginTop: 6, fontSize: "var(--fs-texto-p)", lineHeight: 1.45, fontWeight: 600 }}>{esconder(i.texto)}</div>
                 <AcoesPendencia semFeito cobrar={i.prioridade === "cobrar"} mudou={() => recarregar()}
@@ -250,7 +250,7 @@ export function PlannerDoDia() {
                   <div style={{ padding: "10px 12px", borderRadius: 4, border: `1px solid ${on ? C.neon : C.line}`, background: on ? C.bg : "transparent" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
                       <span style={{ fontSize: "var(--fs-apoio)", fontWeight: 700 }}>{l.titulo}</span>
-                      <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, color: C.mudo, textTransform: "uppercase" }}>{l.tipo}</span>
+                      <span style={{ fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, color: C.mudo, textTransform: "none" }}>{l.tipo}</span>
                     </div>
                     {on && <div style={{ marginTop: 4, fontSize: "var(--fs-legenda)", letterSpacing: "0.3em", fontWeight: 700, color: C.neon }}>AGORA</div>}
                     {(l.link || l.portalId || l.postId) && (
@@ -300,7 +300,7 @@ export function PlannerDoDia() {
             <div key={p.id} style={{ display: "flex", gap: 12, alignItems: "center", padding: "10px 0", borderBottom: `1px solid ${C.line}` }}>
               <span style={{ flex: "0 0 38px", fontSize: "var(--fs-legenda)", fontWeight: 700 }}>{p.horario}</span>
               <Link href={`/empresa/conteudo/post?id=${p.id}`} style={{ flex: 1, minWidth: 0, fontSize: "var(--fs-legenda)", fontWeight: 600, lineHeight: 1.4, color: C.txt, textDecoration: "none" }}>{p.titulo} <span style={{ color: C.neon }}>→</span><span style={{ display: "block", ...rotulo, fontSize: "var(--fs-legenda)", marginTop: 2 }}>{p.formato}</span></Link>
-              <span style={{ flex: "none", fontSize: "var(--fs-legenda)", letterSpacing: "0.2em", fontWeight: 700, padding: "4px 8px", borderRadius: 999, textTransform: "uppercase", ...(p.status === "Postado" || p.status === "Gravado ou arte pronta" ? { background: C.txt, color: C.card } : p.status === "Roteiro pronto" ? { border: `1px solid ${C.neon}`, color: C.neon } : { border: `1px solid ${C.line2}`, color: C.mudo }) }}>{p.status === "Gravado ou arte pronta" ? "Pronto" : p.status}</span>
+              <span style={{ flex: "none", fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, padding: "4px 8px", borderRadius: 999, textTransform: "none", ...(p.status === "Postado" || p.status === "Gravado ou arte pronta" ? { background: C.txt, color: C.card } : p.status === "Roteiro pronto" ? { border: `1px solid ${C.neon}`, color: C.neon } : { border: `1px solid ${C.line2}`, color: C.mudo }) }}>{p.status === "Gravado ou arte pronta" ? "Pronto" : p.status}</span>
             </div>
           ))}
         </div>
@@ -328,7 +328,7 @@ function CartaoCliente({ c, nome, passo }: { c: ClientePlanner; nome: string; pa
     <Link href={`/equipe/loja?id=${c.id}`} style={{ display: "block", textDecoration: "none", color: C.txt, background: C.card, borderRadius: 14, padding: 16, border: `1px solid ${c.nivel === "critico" ? C.neon : C.line}` }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "flex-start" }}>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: "var(--fs-texto-p)", fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase" }}>{nome}</div>
+          <div style={{ fontSize: "var(--fs-texto-p)", fontWeight: 700, letterSpacing: "0.05em", textTransform: "none" }}>{nome}</div>
           <div style={{ ...rotulo, fontSize: "var(--fs-legenda)", marginTop: 3 }}>{c.tipo}</div>
         </div>
         <span style={{ marginTop: 3 }}><Ponto nivel={c.nivel} t={12} /></span>
@@ -338,7 +338,7 @@ function CartaoCliente({ c, nome, passo }: { c: ClientePlanner; nome: string; pa
         <div><div style={{ ...rotulo, fontSize: "var(--fs-legenda)" }}>Reunião</div><div style={{ marginTop: 4, fontSize: "var(--fs-legenda)", fontWeight: 700 }}>{c.proximaReuniao ? dt(c.proximaReuniao) : c.ultimaReuniao ? `Últ. ${dt(c.ultimaReuniao)}` : "Nenhuma"}</div></div>
         <div><div style={{ ...rotulo, fontSize: "var(--fs-legenda)" }}>Seus atrasos</div><div style={{ marginTop: 4, fontSize: "var(--fs-legenda)", fontWeight: 700, color: c.meusAtrasos ? C.neon : C.mudo }}>{c.meusAtrasos}</div></div>
       </div>
-      <div style={{ marginTop: 10, fontSize: "var(--fs-legenda)", lineHeight: 1.45 }}><span style={{ fontSize: "var(--fs-legenda)", letterSpacing: "0.22em", fontWeight: 700, color: C.neon }}>PRÓXIMO PASSO · </span>{passo}</div>
+      <div style={{ marginTop: 10, fontSize: "var(--fs-legenda)", lineHeight: 1.45 }}><span style={{ fontSize: "var(--fs-legenda)", letterSpacing: 0, fontWeight: 700, color: C.neon }}>PRÓXIMO PASSO · </span>{passo}</div>
     </Link>
   );
 }

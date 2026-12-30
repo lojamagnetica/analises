@@ -1,0 +1,1056 @@
+[
+ {
+  "cod": "P1",
+  "objetivo": "novidade",
+  "ex": {
+   "peca1": "listrado",
+   "peca2": "babados",
+   "peca3": "macaquinho",
+   "peca4": "picoles"
+  },
+  "nome": "Coleção chegou · 1 Capa",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 1,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "arr",
+    "rotulo": "Convite para arrastar",
+    "tipo": "texto",
+    "valor": "arrasta"
+   },
+   {
+    "chave": "tit",
+    "rotulo": "Título",
+    "tipo": "texto",
+    "valor": "A coleção praia\nchegou"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "Maiôs e macaquinho pra ela aproveitar o verão."
+   },
+   {
+    "chave": "peca1",
+    "rotulo": "Foto da peça 1 (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "peca2",
+    "rotulo": "Foto da peça 2 (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "peca3",
+    "rotulo": "Foto da peça 3 (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "peca4",
+    "rotulo": "Foto da peça 4 (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "P2",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "listrado"
+  },
+  "nome": "Coleção chegou · 2 Peça",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 2,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Maiô Listrado"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "azul · amarelo · rosa"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto da peça (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Um ombro só"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Alcinha fina"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Blocos de cor"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "Três cores num maiô só."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "P3",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "babados"
+  },
+  "nome": "Coleção chegou · 3 Peça",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 3,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Maiô Babados"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "arco-íris em camadas"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto da peça (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Alça com\nlacinho"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Babados em\ncamadas"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Seis camadas\nde cor"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "Um arco-íris pra vestir."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "P4",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "macaquinho"
+  },
+  "nome": "Coleção chegou · 4 Peça",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 4,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Macaquinho de Praia"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "peça única · manga longa"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto da peça (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Zíper frontal"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Manga longa\nestampada"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Estampa\nde mar"
+   },
+   {
+    "chave": "d4",
+    "rotulo": "Detalhe 4 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Peça única"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "Proteção e diversão no mesmo look."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "P5",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "picoles"
+  },
+  "nome": "Coleção chegou · 5 Peça",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 5,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Maiô Picolés"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "estampa de picolés"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto da peça (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Alça larga"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Decote\nredondo"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Estampa de\npicolés"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "Pra refrescar o verão dela."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "P6",
+  "objetivo": "vender",
+  "ex": {},
+  "nome": "Coleção chegou · 6 Convite",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 6,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Título",
+    "tipo": "texto",
+    "valor": "Bora pra praia?"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Convite",
+    "tipo": "texto",
+    "valor": "Chama no direct e garante o dela,\na coleção chegou agora."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "T1",
+  "objetivo": "novidade",
+  "ex": {
+   "peca1": "pink",
+   "peca2": "vermelho",
+   "peca3": "verde"
+  },
+  "nome": "Três cores · 1 Capa",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 7,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "arr",
+    "rotulo": "Convite para arrastar",
+    "tipo": "texto",
+    "valor": "arrasta"
+   },
+   {
+    "chave": "tit",
+    "rotulo": "Título",
+    "tipo": "texto",
+    "valor": "Um vestido,\ntrês cores"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "O vestido de corações para ela escolher a cor do dia."
+   },
+   {
+    "chave": "peca1",
+    "rotulo": "Foto da peça 1 (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "peca2",
+    "rotulo": "Foto da peça 2 (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "peca3",
+    "rotulo": "Foto da peça 3 (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "T2",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "pink"
+  },
+  "nome": "Três cores · 2 Primeira cor",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 8,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Vestido Corações"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "pink"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto da peça (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Gola redonda"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Manga com\nbabado"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Cintura\nfranzida"
+   },
+   {
+    "chave": "d4",
+    "rotulo": "Detalhe 4 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Saia rodada"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "O pink que ilumina qualquer dia."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "T3",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "vermelho"
+  },
+  "nome": "Três cores · 3 Segunda cor",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 9,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Vestido Corações"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "vermelho"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto da peça (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Gola redonda"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Manga com\nbabado"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Cintura\nfranzida"
+   },
+   {
+    "chave": "d4",
+    "rotulo": "Detalhe 4 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Saia rodada"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "Vermelho de festa, sem precisar de ocasião."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "T4",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "verde"
+  },
+  "nome": "Três cores · 4 Terceira cor",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 10,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Vestido Corações"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "verde"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto da peça (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Gola redonda"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Manga com\nbabado"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Cintura\nfranzida"
+   },
+   {
+    "chave": "d4",
+    "rotulo": "Detalhe 4 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Saia rodada"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "O verde que foge do óbvio."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "T5",
+  "objetivo": "vender",
+  "ex": {},
+  "nome": "Três cores · 5 Convite",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 11,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Título",
+    "tipo": "texto",
+    "valor": "Um de cada cor,\npor favor?"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Convite",
+    "tipo": "texto",
+    "valor": "Comenta a cor preferida dela\ne chama no direct pra garantir."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "J1",
+  "objetivo": "novidade",
+  "ex": {
+   "peca1": "manga",
+   "peca2": "alcinha"
+  },
+  "nome": "Dois jeitos · 1 Capa",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 12,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "arr",
+    "rotulo": "Convite para arrastar",
+    "tipo": "texto",
+    "valor": "arrasta"
+   },
+   {
+    "chave": "tit",
+    "rotulo": "Título",
+    "tipo": "texto",
+    "valor": "Vermelho,\nde dois jeitos"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "Manga curta ou alcinha: o mesmo charme, duas propostas."
+   },
+   {
+    "chave": "peca1",
+    "rotulo": "Foto da peça 1 (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "peca2",
+    "rotulo": "Foto da peça 2 (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "J2",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "manga"
+  },
+  "nome": "Dois jeitos · 2 Primeiro jeito",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 13,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Vestido Vermelho"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "manga curta"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto da peça (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Gola redonda"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Manguinha\ncurta"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Cintura\nmarcada"
+   },
+   {
+    "chave": "d4",
+    "rotulo": "Detalhe 4 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Saia rodada"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "O clássico pra festa e pro dia a dia."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "J3",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "alcinha"
+  },
+  "nome": "Dois jeitos · 3 Segundo jeito",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 14,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Vestido Vermelho"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "alcinha"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto da peça (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Alcinha fina"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Decote reto"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Cintura\nmarcada"
+   },
+   {
+    "chave": "d4",
+    "rotulo": "Detalhe 4 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Saia rodada"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "Fresquinho pros dias de calor."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "J4",
+  "objetivo": "vender",
+  "ex": {},
+  "nome": "Dois jeitos · 4 Convite",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 15,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Título",
+    "tipo": "texto",
+    "valor": "Qual é o seu?"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Convite",
+    "tipo": "texto",
+    "valor": "Comenta aqui: MANGA CURTA ou ALCINHA?\nE chama no direct pra garantir."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "U1",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "rosa"
+  },
+  "nome": "Conjunto com detalhes, menina",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 16,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Conjunto Rosa e Marinho"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "blusa + short"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto do conjunto (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Corações com\nlacinhos"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Manga com\nbabado"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Short de\nelástico"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "O look resolvido em 1 minuto."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "U2",
+  "objetivo": "desejo",
+  "ex": {
+   "peca": "dino"
+  },
+  "nome": "Conjunto com detalhes, menino",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 17,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "tit",
+    "rotulo": "Nome da peça",
+    "tipo": "texto",
+    "valor": "Conjunto Dino"
+   },
+   {
+    "chave": "sub",
+    "rotulo": "Linha de baixo",
+    "tipo": "texto",
+    "valor": "camiseta + bermuda"
+   },
+   {
+    "chave": "peca",
+    "rotulo": "Foto do conjunto (fundo liso)",
+    "tipo": "foto",
+    "valor": ""
+   },
+   {
+    "chave": "d1",
+    "rotulo": "Detalhe 1 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Dino de\nbloquinhos"
+   },
+   {
+    "chave": "d2",
+    "rotulo": "Detalhe 2 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Bermuda\nbege"
+   },
+   {
+    "chave": "d3",
+    "rotulo": "Detalhe 3 (apague se não usar)",
+    "tipo": "texto",
+    "valor": "Etiquetinha\nlateral"
+   },
+   {
+    "chave": "frase",
+    "rotulo": "Frase curta",
+    "tipo": "texto",
+    "valor": "O favorito de quem ama dinossauro."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ },
+ {
+  "cod": "U3",
+  "objetivo": "prova",
+  "ex": {},
+  "nome": "Dica da semana",
+  "segmento": "Infantil",
+  "colecao": "Infantil, peça por peça",
+  "grupo": "Infantil, peça por peça",
+  "ordem": 18,
+  "largura": 1080,
+  "altura": 1440,
+  "campos": [
+   {
+    "chave": "cab",
+    "rotulo": "Chamada",
+    "tipo": "texto",
+    "valor": "Dica da semana"
+   },
+   {
+    "chave": "tit",
+    "rotulo": "Título",
+    "tipo": "texto",
+    "valor": "Seu filho precisa\nmais de presença\ndo que de presentes"
+   },
+   {
+    "chave": "txt",
+    "rotulo": "Texto da dica",
+    "tipo": "texto",
+    "valor": "Na hora de escolher o look, deixe ele participar:\nofereça 2 opções e deixe a decisão com ele.\nAutonomia também se veste."
+   },
+   {
+    "chave": "arroba",
+    "rotulo": "O @ da sua loja",
+    "tipo": "texto",
+    "valor": "@nomedaloja"
+   }
+  ]
+ }
+]

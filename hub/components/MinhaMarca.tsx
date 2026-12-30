@@ -11,7 +11,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { confirmar } from "@/components/Confirmar";
 import { Arquivo } from "@/components/ArquivoDaMarca";
-import { Carregando, useDados } from "@/lib/hub";
+import { Carregando, useDados, useEscondida } from "@/lib/hub";
 import { arquivoDaLogo, buscarKitMarca, ehImagem, salvarMarca, subirArquivoMarca, TIPOS, type ArquivoMarca, type FonteMarca, type TipoArquivo } from "@/lib/marca-kit";
 import { FUNDO_PRODUTO } from "@/lib/foto-peca";
 import { buscarKit, coresDaLogo, logoEmPng, PALETAS, salvarKit } from "@/lib/kit";
@@ -47,6 +47,7 @@ async function arquivoDaImagem(src: string, nome: string) {
 }
 
 export function MinhaMarca({ portalId, loja, aoSalvar }: { portalId: string; loja: string; compacto?: boolean; aoSalvar?: (id: Identidade) => void }) {
+  const semMontador = useEscondida()("/conteudo/montador");
   const { dados: kitMontador, recarregar: recarregarId } = useDados(() => buscarKit(portalId), [portalId]);
   const { dados, recarregar } = useDados(() => buscarKitMarca(portalId), [portalId]);
   const [id, setId] = useState<Identidade | null>(null);
@@ -257,7 +258,7 @@ export function MinhaMarca({ portalId, loja, aoSalvar }: { portalId: string; loj
 
       <div className="linha mt mb" style={{ gap: 10, flexWrap: "wrap" }}>
         <button type="button" className="btn p" onClick={salvarTudo}>Salvar a marca</button>
-        <Link className="btn s" href="/conteudo/montador">Ir para o Montador</Link>
+        {!semMontador && <Link className="btn s" href="/conteudo/montador">Ir para o Montador</Link>}
         {aviso && <span className="aviso ok" role="status">{aviso}</span>}
       </div>
     </div>

@@ -3,6 +3,7 @@
 // Programa Calendário Estratégico 2027 (tabelas cal_*). O conteúdo mora só no banco: este repositório é público.
 // Quem abre o quê é decidido no banco (cal_acesso, cal_modulo_aberto); a tela só mostra o que chegou.
 import { supabaseBrowser } from "@/lib/supabase/client";
+import { hoje } from "@/lib/formato";
 import { numeroBR } from "@/lib/numero-br";
 
 /** O programa mora dentro do Club: é o fundamento 04.2 do Módulo 04 (Marketing e Conteúdo). */
@@ -13,7 +14,7 @@ export const ETAPAS_DO_MES = ["Abertura", "Estratégia", "Escolha", "Preparaçã
 export type Acesso = "equipe" | "mentorado" | "comprador" | "nenhum";
 export type Vitrine = { nome: string | null; preco_centavos: number | null; link_compra: string | null; publicado_mentorados: boolean; publicado_venda: boolean };
 export type Entrada = { acesso: Acesso; participante: string | null; programa: Vitrine };
-export type Modulo = { id: number; ciclo: number | null; titulo: string; resumo: string | null; capa: string | null; situacao: "cadeado" | "liberado"; abre_em: string | null; prepara_em?: string | null };
+export type Modulo = { id: number; ciclo: number | null; titulo: string; resumo: string | null; capa: string | null; situacao: "cadeado" | "liberado"; abre_em: string | null; prepara_em?: string | null; /** Data de abrir igual para todo mundo; sem ela, cada acesso segue a regra dele. */ abre_dia?: string | null };
 export type Bloco =
   | { tipo: "texto" | "titulo" | "frase" | "aviso"; texto: string }
   | { tipo: "numeros"; itens: [string, string, string, string][] }
@@ -106,14 +107,15 @@ export async function liberarRascunho(modulos: number[]) {
 /** `verRascunho` falso = o que está no ar, como a loja vê. */
 export async function buscarInicio(portalId: string | null, verRascunho = true) {
   const e = await entrar(portalId);
-  if (e.acesso === "nenhum") return { ...e, modulos: [] as Modulo[], capas: {} as Record<string, string>, progresso: {} as Record<number, string[]>, prontos: [] as number[], abertos: [] as number[], rascunhos: [] as number[], totalIntro: 0, nome: "" };
-  const [m, p, c, ab, au, rs] = await Promise.all([
+  if (e.acesso === "nenhum") return { ...e, modulos: [] as Modulo[], capas: {} as Record<string, string>, progresso: {} as Record<number, string[]>, prontos: [] as number[], abertos: [] as number[], rascunhos: [] as number[], totalIntro: 0, nome: "", opcoesDoMes: [] as { letra: string; nome: string }[] };
+  const [m, p, c, ab, au, rs, op] = await Promise.all([
     sb().from("cal_modulos").select("*").order("id"),
     e.participante ? sb().from("cal_progresso").select("modulo_id, etapa").eq("participante_id", e.participante) : Promise.resolve({ data: [], error: null }),
     sb().from("cal_conteudo").select("modulo_id, dados").order("modulo_id"),
     sb().rpc("cal_abertos"),
     sb().from("cal_aulas").select("id, dados").eq("modulo_id", 0).eq("ativa", true),
     buscarRascunhos(),
+    sb().from("cal_opcoes").select("letra, nome").eq("modulo_id", mesAtual(hoje())).order("letra"),
   ]);
   const usa = verRascunho ? rs : [];
   const modulos = (certo(m) as Modulo[]).map((x) => comRascunho(x, usa.find((r) => r.modulo_id === x.id)));
@@ -123,6 +125,7 @@ export async function buscarInicio(portalId: string | null, verRascunho = true) 
   for (const l of (certo(p) ?? []) as { modulo_id: number; etapa: string }[]) if (l.modulo_id !== 0 || l.etapa === "tarefa" || aulas.some((a) => a.id === l.etapa)) (progresso[l.modulo_id] ??= []).push(l.etapa);
   const capas = await linksDasCapas(modulos.map((x) => x.capa).filter((x): x is string => !!x));
   return { ...e, modulos, capas, progresso, prontos: [...new Set([...conteudos, ...usa].map((x) => x.modulo_id))], abertos: (certo(ab) ?? []) as number[],
+    opcoesDoMes: (certo(op) ?? []) as { letra: string; nome: string }[],
     rascunhos: rs.map((r) => r.modulo_id), totalIntro: totalDaIntro(aulas),
     nome: (usa.find((r) => r.modulo_id === 0)?.dados.conteudo ?? conteudos.find((x) => x.modulo_id === 0)?.dados)?.nome_programa ?? "" };
 }
@@ -153,6 +156,7 @@ export async function buscarModulo(id: number, portalId: string | null, verRascu
     feitas: ((certo(p) ?? []) as { etapa: string }[]).map((x) => x.etapa),
   };
 }
+export type DadosDoInicio = Awaited<ReturnType<typeof buscarInicio>>;
 export type DadosDoModulo = Awaited<ReturnType<typeof buscarModulo>>;
 
 export async function salvarResposta(participante: string, modulo: number, campo: string, valor: string) {
@@ -207,8 +211,9 @@ export async function salvarVideo(alvo: { modulo: number } | { aula: string }, u
   if (error || !data?.length) throw new Error(error?.message ?? "O link não foi salvo.");
 }
 
+/** Fechar tira também a data marcada; senão o mês continuaria aberto por ela. */
 export async function mudarCadeado(modulo: number, liberado: boolean) {
-  const { data, error } = await sb().from("cal_modulos").update({ situacao: liberado ? "liberado" : "cadeado" }).eq("id", modulo).select("id");
+  const { data, error } = await sb().from("cal_modulos").update({ situacao: liberado ? "liberado" : "cadeado", ...(liberado ? {} : { abre_dia: null }) }).eq("id", modulo).select("id");
   if (error || !data?.length) throw new Error(error?.message ?? "Nada mudou.");
 }
 
@@ -230,15 +235,19 @@ export function somarDias(iso: string, dias: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Quando o módulo fechado abre. Quem comprou segue a data de começar a preparar cada mês; mentorados, o cadeado da Camilla. */
-export function quandoAbre(m: Pick<Modulo, "abre_em" | "prepara_em"> | null, acesso: Acesso, hoje: string) {
+const abreEm = (iso: string) => `Abre em ${iso.slice(8)}/${iso.slice(5, 7)}`;
+/** Quando o módulo fechado abre. Com data marcada (`abre_dia`), é a mesma para todo mundo. Sem ela, quem comprou segue a data de
+ *  começar a preparar cada mês; mentorados, o cadeado da Camilla. */
+export function quandoAbre(m: Pick<Modulo, "abre_em" | "prepara_em" | "abre_dia"> | null, acesso: Acesso, hoje: string) {
+  if (m?.abre_dia && m.abre_dia > hoje) return abreEm(m.abre_dia);
   if (acesso !== "comprador") return m?.abre_em ?? "Em breve";
-  return m?.prepara_em && m.prepara_em > hoje ? `Abre em ${m.prepara_em.slice(8)}/${m.prepara_em.slice(5, 7)}` : "Em breve";
+  return m?.prepara_em && m.prepara_em > hoje ? abreEm(m.prepara_em) : "Em breve";
 }
 
 /** "Ver como a loja": a equipe lê tudo no banco, então a tela repete a regra de cal_modulo_aberto para quem está sendo visto. */
 export const abertoNaVisao = (m: Modulo, comprador: boolean, hoje: string) =>
-  m.situacao === "liberado" || (comprador && ([0, 13, 14].includes(m.id) || (!!m.prepara_em && m.prepara_em <= hoje)));
+  m.situacao === "liberado" || (!!m.abre_dia && m.abre_dia <= hoje)
+  || (comprador && ([0, 13, 14].includes(m.id) || (!m.abre_dia && !!m.prepara_em && m.prepara_em <= hoje)));
 
 /** Quantas etapas o mês tem para a barra de progresso. */
 export const totalDeEtapas = (modulo: number) => (modulo > 12 ? 0 : 7);

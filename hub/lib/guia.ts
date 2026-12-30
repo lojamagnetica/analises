@@ -4,6 +4,8 @@ export type TextoGuia = { oque: string; passos: string[]; novo?: boolean };
 
 export const GUIA: Record<string, TextoGuia> = {
   // Minha mentoria / Minha consultoria
+  "/inicio": { oque: "O resumo do dia: o que fazer agora, como está o mês e os atalhos das áreas que você mais usa.", passos: ["Comece pela ação em destaque.", "Use os atalhos para lançar o caixa ou abrir o conteúdo."] },
+  "/plano-mensal": { oque: "O plano do mês da sua loja: a meta, as tarefas e o que ficou de antes para decidir.", passos: ["Leia as tarefas do mês.", "Marque cada uma quando terminar."] },
   "/plano": { oque: "O seu Plano de ação, montado para a sua loja a partir do Diagnóstico.", passos: ["Leia as tarefas do mês.", "Marque cada uma quando terminar: a Camilla acompanha daqui."] },
   "/reunioes": { oque: "Os seus encontros com a Camilla: data, link da sala e a gravação depois.", passos: ["Veja a próxima reunião e entre pelo link na hora.", "Depois do encontro, assista à gravação quando quiser."] },
   "/notas": { oque: "O seu caderno dentro do Hub, para anotar o que quiser.", passos: ["Crie uma nota nova.", "Edite ou exclua quando precisar."] },
@@ -77,6 +79,7 @@ export const GUIA: Record<string, TextoGuia> = {
   "/clientes/campanhas": { oque: "As 10 campanhas que mais funcionam com a carteira de clientes.", passos: ["Escolha uma campanha.", "Adapte e dispare."] },
   "/clientes/experiencia": { oque: "Ideias para a cliente sair encantada da loja.", passos: ["Escolha uma ideia.", "Combine com o time."] },
   // Conteúdo
+  "/conteudo/montador": { oque: "Os modelos prontos para montar a arte do post com a foto e o texto da sua loja.", passos: ["Escolha o modelo.", "Troque a foto e o texto.", "Baixe ou salve na programação."] },
   "/conteudo/semana": { oque: "Os posts da semana (ou do mês) montados para a sua loja, do roteiro ao publicado.", passos: ["Clique em \"Montar a minha semana\".", "Abra cada post, ajuste com as suas peças e avance a etapa.", "Use a visão Mês para ver tudo de uma vez."] },
   "/conteudo/pautas": { oque: "Assuntos do momento escolhidos pela equipe, com o ângulo certo para a sua loja.", passos: ["Leia a pauta e o porquê.", "Coloque na sua semana ou crie o roteiro direto."] },
   "/conteudo/roteiro": { oque: "O gerador de roteiro e legenda a partir dos modelos do método.", passos: ["Escolha o modelo.", "Preencha com a sua peça.", "Salve na programação."] },
@@ -85,5 +88,16 @@ export const GUIA: Record<string, TextoGuia> = {
   "/conteudo/desafio": { oque: "Um desafio de conteúdo com missões diárias.", passos: ["Comece o desafio.", "Faça a missão do dia e marque como feita."] },
   // Fim do menu
   "/indique": { oque: "Indique uma loja amiga para a mentoria e acompanhe a indicação.", passos: ["Avise a pessoa antes.", "Preencha os dados dela.", "Acompanhe a situação aqui."] },
+  "/assistente": { oque: "O canal direto com a Camilla e a equipe: dúvidas, pedidos e avisos.", passos: ["Escreva ou grave a sua mensagem.", "A resposta chega aqui mesmo."] },
   "/cursos": { oque: "As aulas do Club Lojas Magnéticas, no seu ritmo.", passos: ["Comece pelo primeiro módulo.", "Marque cada aula quando assistir."] },
 };
+
+/** O texto da tela aberta. Página de dentro (ex.: um post) usa o texto da área dela. */
+export function guiaDaTela(caminho: string): TextoGuia | null {
+  const partes = caminho.replace(/(.)\/$/, "$1").split("/").filter(Boolean);
+  for (let n = partes.length; n > 0; n--) {
+    const t = GUIA["/" + partes.slice(0, n).join("/")];
+    if (t) return t;
+  }
+  return null;
+}

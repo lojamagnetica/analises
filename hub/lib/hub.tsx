@@ -1,5 +1,6 @@
 "use client";
 
+import { ondeFicou } from "@/lib/mapa-final";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { supabaseBrowser } from "@/lib/supabase/client";
@@ -204,7 +205,7 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
       router.replace("/login");
       return;
     }
-    const { data: perfil, error: ePerfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, gerente").eq("id", user.id).maybeSingle();
+    const { data: perfil, error: ePerfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, gerente, perfil_conteudo").eq("id", user.id).maybeSingle();
     if (ePerfil) throw new Error(ePerfil.message);
     const equipe = perfil?.papel === "equipe";
     const portalId = equipe ? lerPortalEscolhido() : perfil?.portal_id;
@@ -226,11 +227,11 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     const comoLojaAgora = equipe && !!portal && lerComoLoja();
     // "Ver como a Claudia": só para quem aprova; vale até sair.
     const comoCsAgora = equipe && !!perfil?.aprova && lerComoCs();
-    // Calendário de conteúdos próprio (consulta à parte: se a coluna ainda não existir, nada quebra).
+    // Calendário de conteúdos próprio (vem junto com o perfil).
     // "Ver como a Claudia" usa os perfis de conteúdo dela de verdade (ex.: 'claudia,claudiamergulhao').
     const cs = comoCsAgora ? ((await sb.from("perfis").select("id, perfil_conteudo").is("portal_id", null).eq("monta", true).eq("aprova", false).limit(1).maybeSingle()).data as { id?: string; perfil_conteudo?: string | null } | null) : null;
     const perfilConteudo = !equipe ? null : comoCsAgora ? (cs?.perfil_conteudo || "claudia")
-      : ((await sb.from("perfis").select("perfil_conteudo").eq("id", user.id).maybeSingle()).data as { perfil_conteudo?: string | null } | null)?.perfil_conteudo ?? null;
+      : (perfil as { perfil_conteudo?: string | null } | null)?.perfil_conteudo ?? null;
     const csId = cs?.id;
     const comoEnviosAgora = comoLojaAgora ? lerComoEnvios() : "";
     // Quem comprou só o curso não passa pela entrada da mentoria.
@@ -404,13 +405,20 @@ export const ACESSO_ENVIOS = ["/envios", "/gestao/caixa", "/mural", "/assistente
 
 export const DE_TIME = /^\/(pessoas|mural|time|clientes\/missoes)(\/|$)/;
 
+export { JEITO_ANTIGO, ondeFicou } from "@/lib/mapa-final";
+/** A página (ou o botão) está escondida para quem está vendo? A equipe continua vendo tudo, menos em "ver como a loja". */
+export function useEscondida() {
+  const hub = useHub();
+  return (href: string) => (!hub.equipe || !!hub.comoLoja) && (hub.portal?.menu_oculto ?? []).includes(href.split(/[?#]/)[0]);
+}
+
 /** Para onde mandar quem abriu uma página que não pode ver (null = pode ver). */
 export function desvio(caminho: string, hub: Pick<Hub, "equipe" | "portal"> & { soCaixa?: boolean; vendedora?: boolean; gerente?: boolean; veConteudo?: boolean; aprova?: boolean; monta?: boolean; conversas?: boolean; perfilConteudo?: string | null; comprador?: boolean }) {
   // Quem só comprou o programa: qualquer outro endereço volta para o programa.
   if (hub.comprador) return /^\/(cursos\/?$|cursos\/calendario(\/|$)|calendario-2027(\/|$)|conta(\/|$))/.test(caminho) ? null : "/cursos";
   const livre = caminho === "/" || caminho.startsWith("/conta") || caminho.startsWith("/sem-portal");
   // Página escondida da loja (guardada pelo endereço em menu_oculto): a loja não abre nem pelo link.
-  if (!hub.equipe && hub.portal && (hub.portal.menu_oculto ?? []).includes(caminho.replace(/(.)\/$/, "$1"))) return "/inicio";
+  if (!hub.equipe && hub.portal && (hub.portal.menu_oculto ?? []).includes(caminho.replace(/(.)\/$/, "$1"))) return ondeFicou(caminho.replace(/(.)\/$/, "$1")) ?? "/inicio";
   // Páginas que só existem na loja em que a equipe ativou (Grupo VIP, Live Shop): nas outras, nem pelo link.
   if (!hub.equipe && hub.portal) {
     const extras = hub.portal.menu_extra ?? [];

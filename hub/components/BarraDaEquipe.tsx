@@ -7,6 +7,7 @@ import { useState } from "react";
 import { AjustesDoModelo } from "@/components/AjustesDoModelo";
 import { confirmar } from "@/components/Confirmar";
 import { useHub } from "@/lib/hub";
+import type { TelaMudada } from "@/components/CarrosselUnidade";
 import type { Valores } from "@/lib/modelos";
 import { mudarTelas, revisarCarrossel, salvarTelaNoCarrossel, telasDoCarrossel, type Carrossel } from "@/lib/carrosseis";
 import { aprovarDesigns, EXCLUIDO, guardarExcluido, salvarNoModelo, voltarAoOriginal, voltarARascunho, type Design } from "@/lib/modelos-design";
@@ -84,13 +85,21 @@ export function BarraDaArte({ d, valores, html, regravou, saiu, designs, carross
   );
 }
 
-export function BarraDoCarrossel({ c, tela, indice, valores, html, regravou, mostrar, saiu, designs, mudouDesigns, mudouCarrossel }: Comum & {
-  c: Carrossel; tela: Design; indice: number; valores: Valores | null; html: () => Promise<string>; regravou: () => Promise<void>; mostrar: (i: number) => void; saiu: () => void;
+export function BarraDoCarrossel({ c, tela, indice, mudadas, html, regravou, mostrar, saiu, designs, mudouDesigns, mudouCarrossel }: Comum & {
+  c: Carrossel; tela: Design; indice: number; /** As telas mudadas e ainda não salvas. */ mudadas: TelaMudada[]; html: (d: Design) => Promise<string>; regravou: (l: Design[]) => Promise<void>; mostrar: (i: number) => void; saiu: () => void;
 }) {
   const { por, aprova, ocupado, fazer, aviso } = useAcao();
   const no = c.situacao === "aprovado";
   const telas = telasDoCarrossel(c, designs);
-  const salvar = async () => { mudouCarrossel(await salvarTelaNoCarrossel(c, tela, valores!, await html())); await regravou(); };
+  // Uma gravação por tela, cada uma em cima da anterior (senão a última apagaria o texto das outras).
+  const salvar = async () => {
+    let atual = c;
+    const salvas: Design[] = [];
+    try { for (const m of mudadas) { atual = await salvarTelaNoCarrossel(atual, m.tela, m.valores, await html(m.tela)); salvas.push(m.tela); } }
+    finally { if (salvas.length) { mudouCarrossel(atual); await regravou(salvas); } }
+  };
+  const quais = mudadas.map((m) => m.indice + 1).join(", ").replace(/, (\d+)$/, " e $1");
+  const oQue = mudadas.length > 1 ? `as telas ${quais}` : `a tela ${quais || indice + 1}`;
   const mover = (para: number) => fazer(async () => {
     const l = telas.map((t) => t.id); l.splice(indice, 1); l.splice(para, 0, tela.id);
     mudouCarrossel(await mudarTelas(c.id, l)); mostrar(para);
@@ -98,12 +107,12 @@ export function BarraDoCarrossel({ c, tela, indice, valores, html, regravou, mos
   return (
     <div className="card card-borda mb" data-barra-equipe="carrossel" style={{ ["--c" as string]: "var(--accent)", padding: 12 }}>
       <div className="linha entre" style={{ gap: 8, flexWrap: "wrap" }}><b>Ajustar e aprovar</b><Estado no={no} /></div>
-      <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "2px 0 8px" }}>Salve cada tela depois de mudar. O ajuste vale só neste carrossel; a arte solta continua como está.</p>
+      <p className="mudo" style={{ fontSize: "var(--fs-apoio)", margin: "2px 0 8px" }}>Mude as telas e salve tudo de uma vez. O ajuste vale só neste carrossel; a arte solta continua como está. Os botões de ordem mexem na tela {indice + 1}: toque em Editar para escolher outra.</p>
       {(aprova || !no) && <div className="linha" style={{ gap: 8, flexWrap: "wrap" }}>
-        <button type="button" className="btn p peq" disabled={ocupado || !valores} onClick={async () => {
+        <button type="button" className="btn p peq" disabled={ocupado || !mudadas.length} onClick={async () => {
           if (no && !(await confirmar("Este carrossel já está no ar. Salvar muda a tela para todas as lojas agora. Continuar?"))) return;
-          fazer(async () => { await salvar(); return `Tela ${indice + 1} salva${no ? ": as lojas já abrem assim." : ". As lojas só veem depois que você aprovar."}`; });
-        }}>Salvar a tela {indice + 1}</button>
+          fazer(async () => { await salvar(); return `${mudadas.length > 1 ? `Telas ${quais} salvas` : `Tela ${quais} salva`}${no ? ": as lojas já abrem assim." : ". As lojas só veem depois que você aprovar."}`; });
+        }}>Salvar {oQue}</button>
         <button type="button" className="btn s peq" disabled={ocupado || indice === 0} onClick={() => mover(indice - 1)}>← Tela para antes</button>
         <button type="button" className="btn s peq" disabled={ocupado || indice === telas.length - 1} onClick={() => mover(indice + 1)}>Tela para depois →</button>
         <button type="button" className="btn s peq" disabled={ocupado || telas.length <= 2} onClick={async () => {
@@ -115,7 +124,7 @@ export function BarraDoCarrossel({ c, tela, indice, valores, html, regravou, mos
         {!no && <button type="button" className="btn p peq" disabled={ocupado} onClick={async () => {
           if (!(await confirmar(`Aprovar o carrossel "${c.nome}" e mandar para as lojas? As ${telas.length} telas dele ficam liberadas junto.`))) return;
           fazer(async () => {
-            if (valores) await salvar();
+            if (mudadas.length) await salvar();
             const ids = telas.filter((t) => !noAr(t)).map((t) => t.id);
             await aprovarDesigns(ids, por); mudouDesigns(ids, APROVADO);
             mudouCarrossel(await revisarCarrossel(c.id, "aprovado", por));

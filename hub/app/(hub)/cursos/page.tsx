@@ -5,9 +5,10 @@ import { CapaCurso } from "@/components/CapaCurso";
 import { Icone } from "@/components/Icone";
 import { Titulo } from "@/components/Titulo";
 import { BASE } from "@/lib/config";
-import { Carregando, useDados, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useHub, usePortal } from "@/lib/hub";
 import { supabaseBrowser } from "@/lib/supabase/client";
-import { ROTA, programaVisivel } from "@/lib/calendario2027";
+import { ProgramaNoClub } from "@/components/calendario2027/Vitrine";
+import { ROTA, buscarInicio, programaVisivel } from "@/lib/calendario2027";
 import { FUNDAMENTO_DO_CALENDARIO } from "@/lib/club";
 import { PILARES, buscarCurso, pilarDe, trilha, type Aula } from "@/lib/curso";
 import { dataCurta } from "@/lib/formato";
@@ -16,6 +17,7 @@ const minutos = (aulas: Aula[]) => aulas.reduce((s, a) => s + (a.duracao ?? 15),
 
 export default function Curso() {
   const { portal, equipe } = usePortal();
+  const hub = useHub();
   const { dados } = useDados(async () => {
     const [curso, { data: gravacoes }, programa] = await Promise.all([
       buscarCurso(portal?.id ?? null),
@@ -24,7 +26,7 @@ export default function Curso() {
         : Promise.resolve({ data: [] as { id: string; titulo: string; data: string; gravacao_url: string | null }[] }),
       programaVisivel(),
     ]);
-    return { curso, gravacoes: gravacoes ?? [], programa };
+    return { curso, gravacoes: gravacoes ?? [], programa, inicio: programa ? await buscarInicio(portal?.id ?? null, false) : null };
   }, [portal?.id]);
   if (!dados) return <Carregando />;
   const c = dados.curso, programa = dados.programa;
@@ -56,8 +58,7 @@ export default function Curso() {
 
       <section className="mb-hero mb-vitrine">
         <div className="mb-hero-txt">
-          <span className="mb-olho">Método Lojas Magnéticas</span>
-          <h1>Club<br /><b>Lojas Magnéticas</b></h1>
+          <h1>Club Lojas Magnéticas<br /><b className="com-ponto">A loja que vira desejo</b></h1>
           <p>16 fundamentos para a sua loja sair do improviso e funcionar com processo, com ou sem você na loja.</p>
           <div className="mb-hero-meta"><span>{c.modulos.length} módulos</span><span>{c.fundamentos.length} fundamentos</span><span>{totalAulas} aulas de até 15 min</span></div>
           <Link href={segue.href} className="mb-segue">
@@ -73,8 +74,7 @@ export default function Curso() {
         </div>
         <div className="mb-hero-foto">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`${BASE}/curso/camilla-banner.jpg`} alt="Camilla Ribeiro" />
-          <span className="mb-hero-assina"><b>Camilla Ribeiro</b>Club Lojas Magnéticas</span>
+          <img src={`${BASE}/curso/arara-vinho.jpg`} alt="Arara com casacos em tons de vinho e areia" />
         </div>
       </section>
 
@@ -96,6 +96,8 @@ export default function Curso() {
           </div>
         </div>
       </div>
+
+      {dados.inicio && dados.inicio.modulos.length > 0 && <ProgramaNoClub d={dados.inicio} hub={hub} />}
 
       {c.modulos.map((m) => {
         const fundamentos = c.fundamentos.filter((f) => f.modulo_id === m.id);
@@ -131,7 +133,6 @@ export default function Curso() {
                       bloqueado={e === "bloqueado"} feito={e === "entregue" || e === "ja-funciona"} progresso={vistas(aulas) / Math.max(aulas.length, 1)} />
                     <div className="mb-card-corpo">
                       <small>{aulas.length} {aulas.length === 1 ? "aula" : "aulas"} · {minutos(aulas)} min</small>
-                      <b>{f.titulo}</b>
                       <span className={`mb-estado${e === "atual" ? " atual" : e === "entregue" || e === "ja-funciona" ? " ok" : ""}`}>
                         {e === "entregue" ? "✓ Prova entregue" : e === "ja-funciona" ? "✓ Já funciona na loja" : e === "atual" ? "Você está aqui" : e === "bloqueado" ? "Abre depois da prova anterior" : "Liberado"}
                       </span>
@@ -142,7 +143,7 @@ export default function Curso() {
                 if (f.codigo === FUNDAMENTO_DO_CALENDARIO && programa) return (
                   <Link key={f.codigo} href={ROTA} className={`mb-card${e === "atual" ? " atual" : ""}`}>
                     <CapaCurso codigo={f.codigo} titulo={f.titulo} topo={`Pilar ${pilarDe(f.codigo)}`} pilar={pilarDe(f.codigo)} feito={e === "entregue" || e === "ja-funciona"} />
-                    <div className="mb-card-corpo"><small>Programa Lojas de Moda 2027</small><b>{f.titulo}</b><span className="mb-estado atual">Aberto: entrar no programa</span></div>
+                    <div className="mb-card-corpo"><small>Programa Lojas de Moda 2027</small><span className="mb-estado atual">Aberto: entrar no programa</span></div>
                   </Link>
                 );
                 return e === "bloqueado"

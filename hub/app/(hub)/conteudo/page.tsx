@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Copiar } from "@/components/Copiar";
+import { IdeiaCartao } from "@/components/IdeiaCartao";
 import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
 import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
@@ -217,7 +218,7 @@ function Analise() {
       <div className="card"><ol style={{ paddingLeft: 20, margin: 0 }}>{a.ganchos.map((g) => <li key={g} style={{ marginBottom: 6 }}>{g}</li>)}</ol></div>
 
       <Cabecalho icone="spark" titulo="Banco de ideias" sub="Formatos e temas prontos para gravar na próxima semana" />
-      <div className="grade g3">{a.ideias.map((x) => <div key={x.titulo} className="card"><span className="selo espera">{x.formato}</span><b style={{ display: "block", marginTop: 6 }}>{x.titulo}</b><p style={{ margin: "4px 0 0" }}>{x.texto}</p></div>)}</div>
+      <div className="grade g3">{a.ideias.map((i) => <IdeiaCartao key={i.titulo} ideia={i} portalId={portal.id} hora={conteudo.ajustes.hora || m.textos.hora_padrao || "08:30"} loja={lojaFoco || null} />)}</div>
 
       <Cabecalho icone="chat" titulo="Guia de CTAs por situação" sub="O que falar no final de cada tipo de post" />
       <div className="grade g3">{a.ctas.map((c, i) => <div key={i} className="card"><small className="mudo">{c.situacao}</small><blockquote style={{ margin: "6px 0", fontWeight: 700 }}>“{c.fala}”</blockquote><p style={{ margin: 0, fontSize: "var(--fs-apoio)" }}>{c.porque}</p></div>)}</div>

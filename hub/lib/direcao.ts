@@ -24,7 +24,7 @@ import { buscarAtalhosVistos } from "@/lib/atalho-visto";
 import { chaveDoAtalho, maisRecente, lerVisto, temNovidade } from "@/lib/atalho-novo";
 import { ativoPara, buscarAbertosDoMes, buscarConfig, execucaoDasAcoes, itensDaSemana, planoMontado, type Execucao } from "@/lib/plano-mensal";
 import { curvaDoMes, filaDoDia, fraseDoMes, frentesDoDia, ordenarSemana, projecaoDoMes, type Pend } from "@/lib/direcao-calculo";
-import { portaPeloTexto } from "@/lib/mapa-final";
+import { ondeFicou, portaPeloTexto } from "@/lib/mapa-final";
 
 const sb = () => supabaseBrowser();
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -199,7 +199,7 @@ export async function buscarDirecao(o: OpcoesDirecao) {
   const visto = maisRecente(vistos[chaveDoAtalho("/leitura")], o.equipe ? null : lerVisto(o.portalId, "/leitura"));
   // Página escondida nesta loja (menu_oculto): o botão leva para onde ela resolve a mesma coisa.
   const escondida = (h: string) => o.ocultos.includes(h.split(/[?#]/)[0]);
-  const destino = <T extends { href: string }>(x: T): T => (escondida(x.href) ? { ...x, href: x.href.startsWith("/gestao/vez") ? "/clientes/reconquista" : "/plano" } : x);
+  const destino = <T extends { href: string }>(x: T): T => (escondida(x.href) ? { ...x, href: x.href.startsWith("/gestao/vez") ? "/clientes/reconquista" : ondeFicou(x.href) ?? "/plano" } : x);
   const filaFinal = fila.map(destino);
   return {
     hoje: hj, placar: p, acao: filaFinal[0] ?? null, fila: filaFinal,

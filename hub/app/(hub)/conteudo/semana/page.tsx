@@ -8,7 +8,7 @@ import { Copiar } from "@/components/Copiar";
 import { Excluir } from "@/components/Excluir";
 import { Titulo } from "@/components/Titulo";
 import { Trancado } from "@/components/Trancado";
-import { Carregando, useDados, useLojaFoco, usePortal } from "@/lib/hub";
+import { Carregando, useDados, useEscondida, useLojaFoco, usePortal } from "@/lib/hub";
 import { dia, hoje } from "@/lib/formato";
 import { MESES } from "@/lib/conteudo";
 import { somarDias } from "@/lib/acoes-mes";
@@ -133,6 +133,8 @@ function PostsDeHoje({ posts }: { posts: Post[] }) {
 }
 
 function CartaoPost({ p, m, aoMudar, camp }: { p: Post; m: MetodoConteudo; aoMudar: () => void; camp?: Campanha }) {
+  // Sem o Montador no menu, a arte se monta dentro do próprio post ("Abrir").
+  const semMontador = useEscondida()("/conteudo/montador");
   const [aberto, setAberto] = useState(false);
   const [f, setF] = useState(p);
   const [erro, setErro] = useState("");
@@ -157,10 +159,13 @@ function CartaoPost({ p, m, aoMudar, camp }: { p: Post; m: MetodoConteudo; aoMud
       {(p.imagens?.length ?? 0) > 0 && (faltaNoPost(p)
         ? <div className="mt"><span className="selo andamento" style={{ fontSize: "var(--fs-legenda)" }}>Falta: {faltaNoPost(p)}</span></div>
         : <div className="mt"><span className="selo feito" style={{ fontSize: "var(--fs-legenda)" }}>Pronto para postar · {p.imagens!.length} {p.imagens!.length === 1 ? "arquivo" : "arquivos"}</span></div>)}
+      {(p.imagens?.length ?? 0) > 0 && p.legenda?.trim() && p.status !== "Publicado" && (
+        <div className="mt legenda-no-cartao" data-legenda-no-cartao><small className="mudo">{p.formato === "Stories" ? "Texto do story" : "Legenda"}</small><p>{p.legenda.trim()}</p><Copiar leve texto={p.legenda.trim()} rotulo="Copiar legenda" /></div>
+      )}
       {temPassoDaLoja(p) && p.status !== "Publicado" && <div className="mt"><span className="selo alerta" style={{ fontSize: "var(--fs-legenda)" }}>Tem um passo para você</span></div>}
       <div className="linha mt" style={{ gap: 6 }}>
         <Link className="btn p peq" href={`/conteudo/post?id=${p.id}`}>Abrir</Link>
-        {p.status !== "Publicado" && p.formato !== "Reels" && <Link className="btn s peq" href={`/conteudo/montador?post=${p.id}`}>Montar no Montador</Link>}
+        {p.status !== "Publicado" && p.formato !== "Reels" && !semMontador && <Link className="btn s peq" href={`/conteudo/montador?post=${p.id}`}>Montar no Montador</Link>}
         <button type="button" className="btn s peq" onClick={() => setAberto(!aberto)}>{aberto ? "Fechar edição" : "Editar aqui"}</button>
         {p.status !== "Publicado" && (
           <button type="button" className="btn s peq" onClick={() => salvar({ status: STATUS[STATUS.indexOf(p.status) + 1] })}>→ {STATUS[STATUS.indexOf(p.status) + 1]}</button>
@@ -198,6 +203,8 @@ function CartaoPost({ p, m, aoMudar, camp }: { p: Post; m: MetodoConteudo; aoMud
 
 export default function Semana() {
   const { portal, pers, comoLoja, equipe } = usePortal();
+  // Loja que recebe os posts prontos não monta a semana sozinha: o botão criaria ideias por cima da campanha.
+  const semMontar = useEscondida()("montar-semana");
   const [segunda, setSegunda] = useState(segundaDe(hoje()));
   const [ajustes, setAjustes] = useState<Ajustes | null>(null);
   const [aviso, setAviso] = useState("");
@@ -279,7 +286,7 @@ export default function Semana() {
             {segunda !== segundaDe(hoje()) && <button type="button" className="btn s peq" onClick={() => setSegunda(segundaDe(hoje()))}>Hoje</button>}
           </div>
           <div className="linha" style={{ gap: 6 }}>
-            <button type="button" className="btn p" disabled={domingo < hoje()} onClick={async () => {
+            {!semMontar && <button type="button" className="btn p" disabled={domingo < hoje()} onClick={async () => {
               const lida = acao?.item ? lerTextoDaSemana(acao.item.texto) : null;
               const novos = gerarSemana({ m, analise: a, portalId: portal.id, segunda, ajustes: aj, existentes: posts, lancamentos: dados.lancamentos, datas: dados.datas, vars, destaques,
                 acao: lida ? { ...lida, objetivos: OBJETIVOS_DA_ACAO[lida.acao] } : null });
@@ -291,7 +298,7 @@ export default function Semana() {
                 await ligarPosts(((semLigacao ?? []) as { id: string }[]).map((x) => x.id), acao.item.id).catch(() => 0);
               }
               setAviso(`${novos.length} posts na semana. Abra cada um, ajuste com as suas peças e siga o checklist antes de postar.`); recarregar();
-            }}>Montar a minha semana</button>
+            }}>Montar a minha semana</button>}
             <button type="button" className="btn s" disabled={!daSemana.length} onClick={() => baixar(`posts-${segunda}.ics`, agendaIcs(daSemana, portal.loja))}>Colocar na agenda</button>
             <button type="button" className="btn s" disabled={!reels.length} onClick={() => setGravacao(!gravacao)}>Lista de gravação</button>
           </div>
@@ -331,7 +338,7 @@ export default function Semana() {
           </div>
           <div style={{ whiteSpace: "pre-wrap", marginTop: 4 }}>{semanaPlano.foco}</div>
           {semanaPlano.conteudo?.trim() && <div className="mudo" style={{ whiteSpace: "pre-wrap", marginTop: 6, fontSize: "var(--fs-texto-p)" }}><b>Conteúdo planejado:</b> {semanaPlano.conteudo}</div>}
-          {destaques.length > 0 && <p className="ajuda" style={{ marginBottom: 0 }}>O &quot;Montar a minha semana&quot; já coloca os seus produtos em destaque ({destaques.join(", ")}) nos posts.</p>}
+          {destaques.length > 0 && !semMontar && <p className="ajuda" style={{ marginBottom: 0 }}>O &quot;Montar a minha semana&quot; já coloca os seus produtos em destaque ({destaques.join(", ")}) nos posts.</p>}
         </div>
       )}
 

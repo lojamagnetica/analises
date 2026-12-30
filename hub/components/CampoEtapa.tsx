@@ -1,11 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Icone } from "@/components/Icone";
+import { suportaDitado, useDitado } from "@/lib/ditado";
 import { SITUACOES, chaveSituacao, type Campo, type Respostas, type Situacao } from "@/lib/conteudo";
 import { escreverBR, formatoBR, leituraProvavel } from "@/lib/numero-br";
 
 /** Um campo da etapa. Os dados (números, relatório) têm as 3 opções: tenho, estimativa, ainda não tenho. */
-export function CampoEtapa({ c, r, padrao }: { c: Campo; r: Respostas; padrao: string }) {
+export function CampoEtapa({ c, r, padrao, voz = false, visivel = true }: { c: Campo; r: Respostas; padrao: string; voz?: boolean; visivel?: boolean }) {
   const [st, setSt] = useState<Situacao>((r[chaveSituacao(c.id)] as Situacao) || "tenho");
   const valor = typeof r[c.id] === "string" ? (r[c.id] as string) : padrao;
   const lista = Array.isArray(r[c.id]) ? (r[c.id] as string[]) : [];
@@ -30,6 +32,7 @@ export function CampoEtapa({ c, r, padrao }: { c: Campo; r: Respostas; padrao: s
       ) : (
         c.tipo === "numero" ? <CampoNumero id={c.id} valor={valor} fora={fora} /> : <input id={c.id} name={c.id} type="text" defaultValue={valor} disabled={fora} />
       )}
+      {voz && !fora && (c.tipo === "textarea" || c.tipo === "texto") && <Falar id={c.id} visivel={visivel} />}
       {c.ajuda && <div className="ajuda">{c.ajuda}</div>}
       {c.dado && (
         <div className="linha" style={{ gap: 6, marginTop: 6 }} role="radiogroup" aria-label={`Situação: ${c.rotulo}`}>
@@ -47,6 +50,31 @@ export function CampoEtapa({ c, r, padrao }: { c: Campo; r: Respostas; padrao: s
   );
 }
 
+/** Responder falando: o que a pessoa diz entra no campo e ela confere antes de salvar. */
+function Falar({ id, visivel }: { id: string; visivel: boolean }) {
+  const campo = () => document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null;
+  const { gravando, erro, iniciar, parar } = useDitado((t) => {
+    const el = campo();
+    if (!el) return;
+    el.value = t;
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  const pararJa = useRef(parar);
+  useEffect(() => { pararJa.current = parar; });
+  // Passou para outra pergunta ou saiu da tela: o microfone desliga.
+  useEffect(() => { if (!visivel) pararJa.current(); }, [visivel]);
+  useEffect(() => () => pararJa.current(), []);
+  if (!suportaDitado()) return null;
+  return (
+    <>
+      <button type="button" className={`btn s peq falar${gravando ? " gravando" : ""}`} aria-pressed={gravando}
+        onClick={() => (gravando ? parar() : iniciar(campo()?.value ?? ""))}>
+        <Icone nome={gravando ? "stop" : "mic"} />{gravando ? "Ouvindo… toque para parar" : "Responder falando"}
+      </button>
+      {erro && <div className="ajuda" role="alert">{erro}</div>}
+    </>
+  );
+}
 
 /** Número no formato brasileiro (ponto no milhar, vírgula nos centavos). Fora do formato, a tela pede confirmação:
  *  o Hub não adivinha se "416.59494" é 416 mil ou 416 reais. */

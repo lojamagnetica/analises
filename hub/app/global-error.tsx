@@ -10,7 +10,7 @@ export default function ErroGeral({ error, reset }: { error: Error & { digest?: 
   useEffect(() => { let vivo = true; resolverErro(error).then((r) => { if (!r && vivo) { console.error(error); setConferindo(false); } }); return () => { vivo = false; }; }, [error]);
   return (
     <html lang="pt-BR">
-      <body style={{ fontFamily: "Poppins, Arial, sans-serif", background: "#FBF8F5", color: "#1C100C", display: "grid", placeItems: "center", minHeight: "100vh", margin: 0 }}>
+      <body style={{ fontFamily: "Poppins, Arial, sans-serif", background: "#F7F5F2", color: "#1B0B0C", display: "grid", placeItems: "center", minHeight: "100vh", margin: 0 }}>
         {conferindo ? <p>Abrindo…</p> : (
           <div style={{ maxWidth: 420, padding: 24 }}>
             <h1 style={{ fontSize: "var(--fs-numero-p)" }}>Esta página não abriu</h1>

@@ -37,9 +37,9 @@ export type DadosMural = {
 export type Conhecimento = { temas: string[]; semanas: Record<string, { tema: string; pessoa: string }> };
 
 // Cores da paleta do Hub (trava de cor, 18/12/2026), fixas porque o mural vai impresso. A legenda salva com as cores antigas troca pela da mesma posição.
-export const CORES_EVENTO = ["#D9481A", "#1C100C", "#9A1E14", "#BFA593", "#6E5A4E"];
-const CORES_EVENTO_ANTIGAS = ["#2E9D57", "#F2C230", "#D9332B", "#1F5FBF", "#8A3FA8"];
-const corNova = (c: string) => { const i = CORES_EVENTO_ANTIGAS.indexOf((c ?? "").toUpperCase()); return i >= 0 ? CORES_EVENTO[i] : c; };
+export const CORES_EVENTO = ["#C9180C", "#1B0B0C", "#670626", "#C7B7A3", "#6A5355"];
+const CORES_EVENTO_ANTIGAS = ["#2E9D57", "#F2C230", "#D9332B", "#1F5FBF", "#8A3FA8", "#D9481A", "#1C100C", "#9A1E14", "#BFA593", "#6E5A4E"];
+const corNova = (c: string) => { const i = CORES_EVENTO_ANTIGAS.indexOf((c ?? "").toUpperCase()); return i >= 0 ? CORES_EVENTO[i % 5] : c; };
 export const LEGENDA_PADRAO: CorEvento[] = ["Ação da loja", "Data comercial", "Evento externo", "Reunião do time", "Outros"].map((nome, i) => ({ cor: CORES_EVENTO[i], nome }));
 
 export const muralVazio = (): DadosMural => ({

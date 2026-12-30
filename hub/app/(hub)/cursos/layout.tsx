@@ -38,7 +38,8 @@ function Vitrine({ compradora }: { compradora: boolean }) {
 export default function LayoutCurso({ children }: { children: React.ReactNode }) {
   const caminho = usePathname() ?? "";
   // O 04.2 (programa Calendário Estratégico) não segue o cadeado do curso: quem abre é o banco (cal_acesso).
-  return /^\/cursos\/calendario(\/|$)/.test(caminho) ? <>{children}</> : <Curso>{children}</Curso>;
+  // O Club é sempre escuro (identidade de 29/12/2026): a classe liga os tokens escuros do globals.css.
+  return <div className="club-escuro">{/^\/cursos\/calendario(\/|$)/.test(caminho) ? children : <Curso>{children}</Curso>}</div>;
 }
 
 function Curso({ children }: { children: React.ReactNode }) {

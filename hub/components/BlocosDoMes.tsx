@@ -7,6 +7,7 @@ import { useState } from "react";
 import { avisar } from "@/components/Confirmar";
 import { RegraDaLeitura } from "@/components/FrenteEstoque";
 import { moeda } from "@/lib/formato";
+import { useEscondida } from "@/lib/hub";
 import { nomeMes } from "@/lib/caixa";
 import { doisPrecos } from "@/lib/numeros-calculo";
 import { marcarAcaoPassada, type BaseDoMes } from "@/lib/plano-base";
@@ -28,6 +29,7 @@ export function movimento(dias: number | null) {
 const MOV = { exposicao: "Exposição", desejo: "Desejo", oferta: "Oferta" };
 
 export function BlocosDoMes({ base, mes, vendido, portalId, podeMarcar, aoMudar }: { base: BaseDoMes; mes: string; vendido: number | null; portalId: string; podeMarcar: boolean; aoMudar: () => void }) {
+  const escondida = useEscondida();
   const mp = nomeMes(base.mesPassado).toLowerCase();
   const [marcando, setMarcando] = useState("");
   const marcar = async (titulo: string, r: Resultado) => {
@@ -76,7 +78,7 @@ export function BlocosDoMes({ base, mes, vendido, portalId, podeMarcar, aoMudar 
         {metaEditada && <p className="ajuda" style={{ margin: "4px 0 0" }}>A meta foi editada; a conta original continua acima.</p>}
         {!base.meta && <p className="ajuda" style={{ margin: "4px 0 0" }}>A meta ainda não foi definida no plano do mês.</p>}
         {vendido != null && <small className="mudo" style={NUM}>Vendido: {moeda(vendido)}{base.meta ? ` · ${Math.round((vendido / base.meta) * 100)}% da meta` : ""}</small>}
-        <div className="mt"><Link className="btn s peq" href={`/planeje/mes?m=${mes}`}>{base.meta ? "Editar a meta" : "Definir a meta"}</Link></div>
+        {!escondida("/planeje/mes") && <div className="mt"><Link className="btn s peq" href={`/planeje/mes?m=${mes}`}>{base.meta ? "Editar a meta" : "Definir a meta"}</Link></div>}
       </div>
 
     </div>

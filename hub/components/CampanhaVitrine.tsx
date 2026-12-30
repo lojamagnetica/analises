@@ -91,8 +91,11 @@ export function CampanhaVitrine({ c, numero, posts, irPara }: { c: Campanha; num
           </div>
         </div>
 
-        <p className="cv-rot">O Método 15D nesta campanha</p>
-        <div className="cv-fases">{fases.map((f) => <div key={f.t}><b>{f.t}</b>{f.d}</div>)}</div>
+        {/* Campanha com cenário (janeiro/2027) tem o calendário próprio, dia a dia: o ritmo do 15D contradiria os posts. */}
+        {!c.cenario && <>
+          <p className="cv-rot">O Método 15D nesta campanha</p>
+          <div className="cv-fases">{fases.map((f) => <div key={f.t}><b>{f.t}</b>{f.d}</div>)}</div>
+        </>}
 
         {stories.length > 0 && <>
           <p className="cv-rot">Stories do suspense (deixe prontos de manhã)</p>

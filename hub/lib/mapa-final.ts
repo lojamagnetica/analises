@@ -73,3 +73,10 @@ export const NOME_DO_GRUPO: Record<(typeof ORDEM_DO_MENU)[number], string> = {
   reunioes: "Reuniões e combinados", mural: "Mural da loja", fale: "Fale com a Camilla", desafio: "Desafio Loja Viral",
   curso: "Club Lojas Magnéticas", consultoria: "Minha consultoria", config: "Configurações do portal",
 };
+
+/** O jeito antigo de planejar por conta própria. Na loja em que a equipe já entrega o plano, a campanha e os posts prontos,
+ *  estas páginas (e o "Montar a minha semana") saem por portais.menu_oculto; nada é apagado e dá para voltar no Editar portal. */
+export const JEITO_ANTIGO = ["/planeje", "/planeje/mes", "/campanha/calendario", "/campanha/planejar", "montar-semana"];
+/** Página escondida que ganhou outro lugar: o link antigo leva para lá, nunca para uma tela sem saída. */
+const ONDE_FICOU: Record<string, string> = { "/planeje": "/plano-mensal", "/planeje/mes": "/plano-mensal", "/campanha/calendario": "/campanhas", "/campanha/planejar": "/campanhas", "/conteudo/montador": "/conteudo/semana" };
+export const ondeFicou = (href: string) => ONDE_FICOU[href.split(/[?#]/)[0]];

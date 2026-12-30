@@ -1,35 +1,41 @@
-/* magnética.hub · pele 2026 (dez/2026, aprovada pela Camilla): base clara quente, laranja neon que morre no vinho, chocolate/preto quente.
-   Letra única: Poppins em todo o Hub (18/12/2026, pedido da Mila), hierarquia só por tamanho e peso (tokens --fs-* abaixo). Paleta fechada:
-   nada de branco puro, verde ou dourado de painel; status só em tons da paleta, diferenciados por tom e rótulo. */
+/* magnética.hub · identidade Lojas Magnéticas (aprovada pela Camilla em 29/12/2026): vinho, off-white e uma luz vermelha.
+   Letra única: Poppins, hierarquia por tamanho e peso (tokens --fs-* abaixo). O desenho dos componentes está em "Identidade vinho", no fim do arquivo. */
 :root {
-  /* ═════ TRAVA DE COR DO HUB (18/12/2026, decisão da Camilla): preto + laranja é a cara oficial; a versão escura é a dos prints.
+  /* ═════ TRAVA DE COR DO HUB (29/12/2026, decisão da Camilla): a paleta é a do painel de marca.
+     Vinho Noite #270707 · Vinho Profundo #561C24 · Cereja #670626 · Preto Carbono #070707 · Off-white #F7F5F2 · Areia #C7B7A3 · Luz Vermelha #FF2A1A.
      Toda tela do Hub usa SÓ estes tokens (ou os apelidos antigos logo abaixo, que apontam para eles). Nada de HEX solto nas telas.
      Fora da trava: Montador (canvas e modelos), carrosséis, destaque, crachá, HTML anexado, mensagens de WhatsApp. ═════ */
-  --fundo: #FBF8F5;               /* fundo da página */
-  --superficie: #FFFDFB;          /* cartão */
-  --superficie-suave: #F5EEE7;    /* faixa, campo, fundo de apoio dentro do cartão */
-  --texto: #2B1B15;               /* texto corrido */
-  --texto-forte: #1C100C;         /* títulos e números */
-  --texto-apoio: #6E5A4E;         /* texto de apoio, legenda */
-  --acento: #D9481A;              /* laranja: botão, ativo, destaque, link */
-  --acento-suave: #F3EFEC;        /* fundo leve de um item em destaque */
-  --sobre-acento: #FFF8F3;        /* texto sobre o laranja e sobre o degradê */
-  --acento-degrade-de: #FF7A2A;   /* degradê: começa no laranja claro… */
-  --acento-degrade-meio: #F0461C;
-  --acento-degrade-vinho: #9A1E14;
-  --acento-degrade-ate: #5A0F0F;  /* …e morre no vinho */
-  --borda: #DCC9B8;
-  --status-urgente: #9A1E14;      /* status só na paleta: diferença por tom + rótulo escrito */
-  --status-atencao: #F0461C;
+  --fundo: #F7F5F2;               /* off-white: fundo da página */
+  --superficie: #FFFFFF;          /* cartão */
+  --superficie-suave: #F1EAE6;    /* faixa, campo, fundo de apoio dentro do cartão */
+  --texto: #2C1A1B;               /* texto corrido */
+  --texto-forte: #1B0B0C;         /* títulos e números */
+  --texto-apoio: #6A5355;         /* texto de apoio, legenda */
+  --acento: #670626;              /* cereja: item ativo, link, gráfico */
+  --acento-suave: #F4E9E6;        /* fundo leve de um item em destaque */
+  --sobre-acento: #FBF6F4;        /* texto sobre o vinho e sobre o degradê */
+  --profundo: #561C24;            /* vinho profundo: botão de apoio, selo feito, escolhido */
+  --areia: #C7B7A3;
+  --luz: #FF2A1A;                 /* luz vermelha: só em traço, ponto e brilho (texto pequeno usa --alerta) */
+  --alerta: #C9180C;              /* vermelho que passa no contraste com branco: ação da tela, urgente, novidade */
+  --acento-degrade-de: #FF2A1A;   /* brilho: começa na luz vermelha… */
+  --acento-degrade-meio: #D61A0E;
+  --acento-degrade-vinho: #670626;
+  --acento-degrade-ate: #270707;  /* …e morre no vinho noite */
+  --borda: #E4DBD6;
+  --status-urgente: #C9180C;      /* status só na paleta: diferença por tom + rótulo escrito */
+  --status-atencao: #A98F6D;
   --status-ok: var(--texto-forte);
   /* Superfície escura fixa (barra lateral, cartão Hoje, faixa do topo, biblioteca, estúdio): escura nos dois temas. */
-  --escuro-fundo: #0A0807;
-  --escuro-superficie: #1A110E;
-  --escuro-borda: #2A1A15;
-  --escuro-texto: #FBF3EA;
-  --escuro-corpo: #EADBD3;
-  --escuro-apoio: #BFA593;
-  --escuro-grupo: #D6BC9E;
+  --escuro-fundo: #270707;
+  --escuro-superficie: #3B1115;
+  --escuro-borda: #4E1D22;
+  --escuro-texto: #F6F0EE;
+  --escuro-corpo: #E9DAD6;
+  --escuro-apoio: #CDB9B6;
+  --escuro-grupo: #C7B7A3;
+  /* O bloco de destaque: vinho com a luz vermelha só no canto de baixo (o texto fica sobre vinho uniforme). */
+  --brilho: radial-gradient(46% 110% at 104% 112%, rgba(255, 42, 26, .9) 0%, rgba(214, 26, 14, .45) 34%, rgba(103, 6, 38, 0) 72%), linear-gradient(120deg, #270707, #561C24);
 
   /* Apelidos antigos: as telas que ainda usam estes nomes já leem os tokens acima. */
   --bg: var(--fundo);
@@ -48,12 +54,12 @@
   --purple-soft: var(--acento-suave);
   --green: var(--texto-apoio);
   --green-soft: var(--superficie-suave);
-  --feito: var(--acento);         /* feito: laranja com o rótulo/✓ */
+  --feito: var(--profundo);       /* feito: vinho com o rótulo/✓ */
   --feito-soft: var(--acento-suave);
   --blue: var(--texto);
   --blue-soft: var(--superficie-suave);
-  --orange: var(--acento);        /* atenção e novidade */
-  --orange-soft: var(--acento-suave);
+  --orange: var(--alerta);        /* atenção e novidade */
+  --orange-soft: #FBE9E6;
   --yellow: var(--superficie-suave);
   --side: var(--escuro-fundo);
   --side-2: var(--escuro-superficie);
@@ -61,16 +67,16 @@
   --side-text: var(--escuro-texto);
   --side-muted: var(--escuro-apoio);
   --side-grupo: var(--escuro-grupo);
-  --grad: linear-gradient(135deg, var(--acento-degrade-de) 0%, var(--acento-degrade-meio) 45%, var(--acento-degrade-vinho) 85%, var(--acento-degrade-ate) 100%); /* laranja que morre no vinho */
+  --grad: linear-gradient(120deg, #C9180C 0%, #670626 100%); /* luz vermelha que morre na cereja */
   --sombra: 0 1px 2px rgba(40, 16, 10, .06), 0 10px 26px rgba(60, 20, 12, .08);
-  --radius: 20px;
+  --radius: 18px;
   --fs: 15px;
   --font: "Poppins", "Helvetica Neue", Arial, sans-serif;
   --font-marca: var(--font);  /* antes Cormorant: agora tudo em Poppins */
   /* Escala de letra do Hub (a mesma em todas as telas; nada de tamanho solto por página).
      Tudo acompanha o botão de aumentar a letra (--fs, padrão 15px): --k vale 1px no padrão. */
   --k: calc(var(--fs) / 15);
-  --fs-tela: calc(28 * var(--k));      /* título de tela · SemiBold */
+  --fs-tela: calc(31 * var(--k));      /* título de tela · SemiBold */
   --fs-secao: calc(20 * var(--k));     /* título de seção · SemiBold */
   --fs-cartao: calc(18 * var(--k));    /* título de cartão · SemiBold */
   --fs-rotulo: calc(13 * var(--k));    /* subtítulo e rótulo de bloco · Medium, caixa alta espaçada */
@@ -88,37 +94,39 @@
     radial-gradient(45% 60% at 62% 70%, rgba(255, 190, 200, .16), transparent 60%),
     radial-gradient(70% 90% at 20% 110%, rgba(25, 0, 6, .6), transparent 60%),
     repeating-radial-gradient(140% 90% at 110% -20%, rgba(255, 255, 255, .0) 0 26px, rgba(255, 220, 225, .10) 34px, rgba(0, 0, 0, .14) 46px, rgba(255, 255, 255, 0) 58px),
-    linear-gradient(125deg, #1A0807 0%, #5A160C 36%, #B23A16 58%, #3A0A08 100%);
+    linear-gradient(125deg, #1C0505 0%, #561C24 40%, #670626 62%, #270707 100%);
   --max: 1180px;
   color-scheme: light;
 }
 
-/* Versão escura (botão da lua): preto com o laranja neon. */
-:root[data-theme="dark"] {
+/* Versão escura (botão da lua) e o Club, que é sempre escuro (.club-escuro): preto carbono com vinho. */
+:root[data-theme="dark"], :root:has(.club-escuro) {
   --fundo: #070707;
-  --superficie: #0F0D0C;
-  --superficie-suave: #181413;
-  --texto: #EADBD3;
-  --texto-forte: #FFF6F1;
-  --texto-apoio: #A8928A;
-  --acento: #FF5A1F;
-  --acento-suave: #181413;
+  --superficie: #190809;
+  --superficie-suave: #2A0F12;
+  --texto: #E9DAD6;
+  --texto-forte: #F7F5F2;
+  --texto-apoio: #BBA3A0;
+  --acento: #E8483D;
+  --acento-suave: #2A0F12;
   --sobre-acento: #FFFFFF;
-  --borda: #2A201D;
-  --status-urgente: #C23A1C;
-  --escuro-fundo: #050404;
-  --escuro-superficie: #140D0B;
-  --escuro-texto: #FFF6F1;
-  --escuro-apoio: #A8928A;
-  --escuro-grupo: #D2B5A6;
-  --sombra: 0 1px 2px rgba(0, 0, 0, .4), 0 14px 32px rgba(0, 0, 0, .5);
+  --alerta: #D8210F;
+  --borda: #3A1A1D;
+  --status-urgente: #FF4A3A;
+  --status-atencao: #C7B7A3;
+  --escuro-fundo: #1E0506;
+  --escuro-superficie: #330D11;
+  --orange: #FF6A5C;
+  --orange-soft: #2A0F12;
+  --feito: #E3C9C4;
+  --sombra: none;
   color-scheme: dark;
 }
 :root[data-largo="1"] { --max: 1600px; }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
-body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--fs); line-height: 1.5; }
+body { background: var(--bg); color: var(--texto); font-family: var(--font); font-size: var(--fs); line-height: 1.5; }
 h1, h2, h3, h4 { color: var(--ink); margin: 0 0 .35em; line-height: 1.2; font-weight: 700; }
 h1, h2, h3 { font-weight: 600; letter-spacing: -.01em; font-variant-numeric: lining-nums; }
 h1 { font-size: var(--fs-tela); line-height: 1.15; }
@@ -556,11 +564,10 @@ a.mb-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px color-mix
 .mb-card-corpo .mb-estado.atual { color: var(--red); }
 .mb-card-corpo .mb-estado.ok { color: var(--ink); }
 
-/* Capas do Club: mesmo desenho das capas do Calendário Estratégico, na cor de outubro a dezembro e o símbolo em neon.
-   Exceção pedida pela Camilla (27/12/2026) à trava de cor: estes tons valem só nas capas e no banner do Club. */
+/* Capas do Club (29/12/2026): foto em preto e branco com a faixa vinho; o desenho está em "Identidade vinho", no fim do arquivo. */
 @font-face { font-family: "Capa Gilda"; src: url("/analises/portal/fontes/gilda-400.woff2") format("woff2"); font-display: swap; }
 @font-face { font-family: "Capa Jost"; src: url("/analises/portal/fontes/jost-variavel.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
-.capa-curso, .mb-hero { --capa-fundo: #2A0715; --capa-neon: #D2FC9A; --capa-texto: #F7F6F2; }
+.capa-curso, .mb-hero { --capa-fundo: #270707; --capa-neon: #C7B7A3; --capa-texto: #F7F5F2; }
 .capa-curso { container-type: inline-size; position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: var(--capa-fundo); color: var(--capa-texto); }
 .capa-topo { position: absolute; top: 8%; left: 6%; right: 6%; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: "Capa Jost", var(--font); font-size: max(11px, 4.4cqw); line-height: 1.2; }
 .capa-topo b { color: var(--capa-neon); font-weight: 500; margin-right: .35em; }
@@ -1122,30 +1129,6 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .mural-numeros-rodape { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: var(--fs-texto-p); }
 .mural-numeros-rodape small { color: var(--red); font-weight: 600; text-transform: uppercase; letter-spacing: .08em; font-size: var(--fs-legenda); margin-right: 6px; }
 
-/* ===== Efeito neon (laranja que morre no vinho), escolhido pela Camilla em 19/12/2026 ===== */
-.btn.p { background: var(--grad) !important; color: var(--sobre-acento) !important; border: 0 !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--acento-degrade-de) 55%, transparent), 0 0 18px color-mix(in srgb, var(--acento) 50%, transparent), 0 8px 26px color-mix(in srgb, var(--acento-degrade-ate) 35%, transparent) !important; }
-.btn.s { border-color: color-mix(in srgb, var(--acento) 60%, transparent) !important; }
-.nav-item.ativo { background: linear-gradient(90deg, var(--acento-degrade-de) 0%, var(--acento-degrade-meio) 50%, var(--acento-degrade-ate) 100%) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--acento-degrade-de) 50%, transparent), 0 0 22px color-mix(in srgb, var(--acento) 55%, transparent) !important; color: var(--sobre-acento) !important; }
-.heroi { background: radial-gradient(38% 120% at 100% 100%, color-mix(in srgb, var(--acento-degrade-de) 85%, transparent) 0%, color-mix(in srgb, var(--acento-degrade-vinho) 45%, transparent) 45%, transparent 75%), radial-gradient(30% 80% at 0% 0%, color-mix(in srgb, var(--acento-degrade-vinho) 35%, transparent), transparent 70%), var(--escuro-fundo) !important; border: 1px solid color-mix(in srgb, var(--acento-degrade-de) 35%, transparent) !important; box-shadow: 0 0 36px color-mix(in srgb, var(--acento) 22%, transparent) !important; position: relative; overflow: hidden; }
-.heroi::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 0; height: 2px; background: linear-gradient(90deg, transparent, var(--acento) 30%, var(--sobre-acento) 50%, var(--acento) 70%, transparent); box-shadow: 0 0 12px var(--acento), 0 0 26px color-mix(in srgb, var(--acento) 70%, transparent); pointer-events: none; }
-.secao::before { background: var(--acento) !important; box-shadow: 0 0 8px color-mix(in srgb, var(--acento) 85%, transparent) !important; }
-.selo, .selo.andamento, .selo.feito { background: transparent !important; border: 1px solid var(--red) !important; color: var(--red) !important; }
-.atalho.novo { background: var(--card) !important; border-color: var(--acento) !important; box-shadow: 0 0 0 1px color-mix(in srgb, var(--acento) 35%, transparent), 0 0 18px color-mix(in srgb, var(--acento) 30%, transparent); }
-.atalho.novo::after { background: linear-gradient(135deg, var(--acento-degrade-de), var(--acento-degrade-meio)) !important; }
-.atalho .novidade { color: var(--red) !important; }
-.atalho .quadrado, .quadrado { background: var(--superficie-suave) !important; border: 1.5px solid color-mix(in srgb, var(--acento) 55%, transparent) !important; color: var(--acento) !important; }
-.atalho.novo .quadrado, .atalho.novo:hover .quadrado { background: linear-gradient(135deg, var(--acento-degrade-de), var(--acento-degrade-meio) 55%, var(--acento-degrade-ate)) !important; color: var(--sobre-acento) !important; border-color: transparent !important; }
-.side { background: radial-gradient(90% 40% at 0% 100%, color-mix(in srgb, var(--acento) 28%, transparent), color-mix(in srgb, var(--acento-degrade-ate) 25%, transparent) 45%, transparent 75%), var(--side) !important; border-right: 1px solid color-mix(in srgb, var(--acento-degrade-de) 20%, transparent); }
-:root[data-theme="dark"] .card, :root[data-theme="dark"] .atalho { border-color: var(--borda); background: linear-gradient(180deg, var(--superficie), color-mix(in srgb, var(--superficie) 60%, var(--fundo))); }
-:root[data-theme="dark"] .atalho.novo { background: linear-gradient(180deg, var(--escuro-superficie), var(--superficie)) !important; }
-/* Fundo das telas com degradê leve (laranja no canto de cima, vinho no de baixo) */
-html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, var(--acento-degrade-de) 10%, transparent), transparent 65%), radial-gradient(60% 50% at 0% 100%, color-mix(in srgb, var(--acento-degrade-vinho) 6%, transparent), transparent 70%), linear-gradient(180deg, var(--superficie) 0%, var(--fundo) 100%) fixed; }
-:root[data-theme="dark"], :root[data-theme="dark"] body { background: radial-gradient(65% 50% at 100% 0%, color-mix(in srgb, var(--acento) 20%, transparent), color-mix(in srgb, var(--acento-degrade-vinho) 10%, transparent) 45%, transparent 70%), radial-gradient(55% 45% at 0% 100%, color-mix(in srgb, var(--acento-degrade-ate) 22%, transparent), transparent 70%), linear-gradient(180deg, var(--fundo) 0%, var(--escuro-fundo) 100%) fixed; }
-:root[data-theme="dark"] .atalho .quadrado, :root[data-theme="dark"] .quadrado { background: radial-gradient(120% 120% at 30% 20%, var(--acento-degrade-ate) 0%, color-mix(in srgb, var(--acento-degrade-ate) 50%, var(--escuro-superficie)) 55%, var(--escuro-superficie) 100%) !important; border: 1px solid color-mix(in srgb, var(--acento-degrade-de) 45%, transparent) !important; color: var(--acento-degrade-de) !important; box-shadow: inset 0 1px 0 color-mix(in srgb, var(--acento-degrade-de) 18%, transparent), 0 0 14px color-mix(in srgb, var(--acento) 40%, transparent) !important; }
-:root[data-theme="dark"] .atalho.novo .quadrado { background: linear-gradient(135deg, var(--acento-degrade-de), var(--acento-degrade-meio) 55%, var(--acento-degrade-ate)) !important; color: var(--sobre-acento) !important; }
-.side .logo svg { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--acento) 65%, transparent)) drop-shadow(0 0 14px color-mix(in srgb, var(--acento) 35%, transparent)); }
-.side .logo svg path { stroke: url(#simbolo-neon); }
-.side .logo svg rect { fill: url(#simbolo-neon); }
 /* Cabeçalhos com arte: o texto fica sempre sobre um véu escuro uniforme; a arte (brilho e traço) só nas bordas do cartão. */
 .heroi > div:not(.campanha), .heroi-saudacao { position: relative; z-index: 1; background: color-mix(in srgb, var(--escuro-fundo) 90%, transparent); border-radius: 14px; padding: 8px 14px; }
 .heroi .meet { position: relative; z-index: 1; background: color-mix(in srgb, var(--escuro-fundo) 90%, transparent) !important; border: 1px solid color-mix(in srgb, var(--acento-degrade-de) 28%, transparent) !important; }
@@ -1274,11 +1257,11 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 @media (max-width: 700px) { .capas-editor { grid-template-columns: 1fr !important; } }
 
 /* Contador de leads novos no menu (Meu dia) */
-.contador-nav { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--grad); color: #fff; font-size: var(--fs-legenda); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(255, 90, 31, .55); }
+.contador-nav { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: var(--grad); color: #fff; font-size: var(--fs-legenda); font-weight: 700; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 0 10px rgba(255, 42, 26, .45); }
 .nav-grupo .contador-nav { margin-right: 6px; }
 
 /* Selo "⟳ Em atualização" (ligado pela equipe por superfície): preto com laranja vivo, ao lado do bloco, sem esconder o dado. */
-.selo-atualizacao{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:4px 11px;border-radius:99px;background:#0A0807;color:#FF5A1F;border:1px solid #FF5A1F;font-family:var(--font);font-size:var(--fs-legenda,12px);font-weight:600;letter-spacing:.02em;line-height:1.3;box-shadow:0 0 10px rgba(255,90,31,.35);vertical-align:middle;white-space:nowrap}
+.selo-atualizacao{display:inline-flex;align-items:center;gap:6px;width:fit-content;padding:4px 11px;border-radius:99px;background:#270707;color:#FF8A7E;border:1px solid #FF2A1A;font-family:var(--font);font-size:var(--fs-legenda,12px);font-weight:600;letter-spacing:.02em;line-height:1.3;box-shadow:0 0 10px rgba(255,42,26,.3);vertical-align:middle;white-space:nowrap}
 .selo-atualizacao-giro{display:inline-block;font-size:1.1em;animation:selo-gira 2.4s linear infinite}
 @keyframes selo-gira{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion: reduce){.selo-atualizacao-giro{animation:none}}
@@ -1289,8 +1272,7 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 .ajustar-saidas{border-top:1px solid var(--line);padding-top:10px}
 .ajustar-tempo{margin:6px 0 0;padding-left:18px;font-size:var(--fs-apoio)}
 .ajustar-tempo li{margin:3px 0}
-.ajustar-tempo li.correcao{color:#FF5A1F;font-weight:600}
-:root:not([data-theme="dark"]) .ajustar-tempo li.correcao{color:#D9481A}
+.ajustar-tempo li.correcao{color:var(--orange);font-weight:600}
 
 /* Leituras da semana: a Leitura já liberada para a loja sobe para o topo, em verde (pedido da Camilla, 20/12/2026). */
 .leitura-liberada{background:#E8F4EA !important;border:1px solid #9CCFA8 !important;border-left:4px solid #2E8B57 !important}
@@ -1299,7 +1281,7 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 :root[data-theme="dark"] .leitura-liberada .selo.feito{background:#3FB56F;color:#0F0D0C;border-color:#3FB56F}
 
 /* Leitura da semana (visão da loja): os próximos passos em destaque, no topo; o histórico recolhido embaixo. */
-.leitura-pendentes{border-left:4px solid var(--orange,#D9481A);padding:4px 0 4px 14px}
+.leitura-pendentes{border-left:4px solid var(--orange);padding:4px 0 4px 14px}
 .leitura-historico{border-top:1px solid var(--line);padding-top:10px}
 
 /* Abas da área (mapa final da loja): as páginas da mesma área, no topo da página. */
@@ -1307,3 +1289,224 @@ html, body { background: radial-gradient(70% 55% at 100% 0%, color-mix(in srgb, 
 .abas-area-nome { font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-size: var(--fs-rotulo); }
 .abas-area .chips { margin: 0; }
 .abas-area .chip { text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+
+/* Carrossel numa tela só (TelaDoCarrossel): fotos e textos de um lado, os slides lado a lado do outro. */
+.tela-carrossel { display: grid; grid-template-columns: minmax(230px, 290px) minmax(0, 1fr); gap: 18px; align-items: start; }
+.tela-carrossel-lado { display: grid; gap: 14px; min-width: 0; position: sticky; top: 14px; max-height: calc(100vh - 28px); overflow-y: auto; }
+.tela-carrossel-lado > .card { display: grid; gap: 8px; justify-items: start; padding: 14px; min-width: 0; }
+.tela-carrossel-lado > details.card:not([open]) { gap: 0; }
+.tela-carrossel-lado p { margin: 0; font-size: var(--fs-apoio); }
+.tela-carrossel-lado .aviso { margin: 0; width: 100%; box-sizing: border-box; }
+.tela-carrossel-lado summary { cursor: pointer; }
+.tela-carrossel-lado fieldset { border: 0; border-top: 1px solid var(--line); margin: 10px 0 0; padding: 10px 0 0; min-width: 0; width: 100%; display: grid; gap: 8px; }
+.tela-carrossel-lado legend { float: left; width: 100%; padding: 0; font-weight: 600; font-size: var(--fs-apoio); }
+.texto-do-slide { display: grid; gap: 4px; width: 100%; font-size: var(--fs-legenda); color: var(--muted); }
+.texto-do-slide textarea, .texto-do-slide input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--ink); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); resize: vertical; min-height: 0; }
+/* Legenda da peça no Montador e o começo dela no cartão do Conteúdo da semana. */
+.legenda-do-post { display: grid; gap: 8px; margin-bottom: 12px; justify-items: start; }
+.legenda-do-post .texto-do-slide b { font-size: var(--fs-texto-p); color: var(--ink); }
+.legenda-do-post textarea { line-height: 1.5; field-sizing: content; max-height: 70vh; }
+.legenda-no-cartao p { margin: 2px 0 6px; font-size: var(--fs-apoio); line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(185px, 1fr)); grid-auto-flow: dense; gap: 18px 14px; align-items: start; }
+.deck-slide { display: grid; gap: 8px; min-width: 0; }
+.deck-previa { display: block; width: 100%; padding: 0; border: 0; border-radius: 10px; overflow: hidden; background: none; cursor: pointer; box-shadow: var(--sombra); }
+.deck-slide.aberto .deck-previa { outline: 3px solid var(--red); outline-offset: 3px; }
+.deck-fotos { display: flex; flex-wrap: wrap; gap: 6px; }
+.deck-fotos .chip { cursor: pointer; font-size: var(--fs-legenda); padding: 5px 10px; max-width: 100%; }
+.deck-editor { grid-column: 1 / -1; min-width: 0; scroll-margin-top: 14px; }
+@media (max-width: 900px) {
+  .tela-carrossel { grid-template-columns: minmax(0, 1fr); }
+  .tela-carrossel-lado { position: static; max-height: none; overflow: visible; }
+}
+@media (max-width: 560px) { .deck { grid-template-columns: minmax(0, 1fr); } }
+.deck-slide .btn.peq { padding: 5px 11px; min-height: 0; font-size: var(--fs-legenda); }
+.deck-slide b { white-space: nowrap; font-size: var(--fs-apoio); }
+.tela-carrossel input[type=time] { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; color: var(--ink); padding: 10px 14px; border: 1px solid var(--line); }
+.capa-do-mes { position: relative; display: block; width: 100%; }
+.capa-modelo.com-cadeado .capa-do-mes > :first-child { opacity: .45; filter: grayscale(.6); }
+.capa-modelo:disabled { cursor: not-allowed; }
+.cadeado-do-mes { position: absolute; inset: 0; margin: auto; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%; background: var(--card); color: var(--ink); box-shadow: var(--sombra); }
+.cadeado-do-mes svg { width: 24px; height: 24px; }
+
+/* Guia desta tela: painel ao lado no computador, folha de baixo para cima no celular. */
+.guia-fundo { position: fixed; inset: 0; z-index: 60; background: color-mix(in srgb, var(--escuro-fundo) 40%, transparent); display: flex; justify-content: flex-end; }
+.guia-tela { width: min(380px, 100%); height: 100%; overflow-y: auto; background: var(--fundo); color: var(--text); padding: 20px; display: flex; flex-direction: column; gap: 18px; }
+.guia-tela p, .guia-tela li { font-size: var(--fs-texto-p); }
+.guia-tela ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+@media (max-width: 780px) {
+  .guia-fundo { align-items: flex-end; }
+  .guia-tela { width: 100%; height: auto; max-height: 85dvh; border-radius: 20px 20px 0 0; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+}
+/* Com o guia, os botões do topo continuam numa linha só no celular. */
+@media (max-width: 780px) { .ferramentas { gap: 5px; } .topo .ferramentas .redondo:not(.hamb) { width: 36px; height: 36px; } }
+/* Dados da loja, uma pergunta por vez. */
+.pergunta-unica .rotulo { font-size: var(--fs-cartao); line-height: 1.35; }
+.pergunta-unica textarea { min-height: 150px; }
+.falar { margin-top: 8px; }
+.btn.falar.gravando, .btn.falar.gravando:hover { background: var(--red); color: var(--sobre-red); border-color: var(--red); }
+
+/* ═════ Identidade vinho (Camilla, 29/12/2026) ═════
+   Uma ação vermelha por tela, blocos arredondados, linhas juntas, tudo à esquerda. Fica no fim do arquivo porque manda no desenho das peças comuns. */
+html, body { background: var(--fundo); }
+h1, h2, h3 { letter-spacing: -.025em; line-height: 1.1; }
+h1 { letter-spacing: -.035em; line-height: 1.05; }
+.titulo-pagina h1 { max-width: 24ch; text-wrap: balance; }
+.titulo-pagina p { max-width: 74ch; margin-top: 8px; }
+.com-ponto::after { content: "."; content: "." / ""; color: var(--luz); }
+
+/* Barra lateral */
+.side { background: radial-gradient(70% 46% at 92% 0%, rgba(150, 14, 18, .72), rgba(39, 7, 7, 0) 70%), var(--side); }
+.side .logo svg { filter: none; }
+.marca-nome { letter-spacing: -.035em; }
+.nav-item, .nav-grupo, .nav-sub a, .nav-area .nav-item, .nav-item.ia { text-transform: none; letter-spacing: 0; font-size: var(--fs-texto-p); font-weight: 400; }
+.nav-item { color: var(--side-muted); } .nav-item svg { opacity: 1; }
+.nav-grupo { color: var(--side-text); font-weight: 500; }
+.nav-sub a { color: var(--side-muted); }
+.nav-item:hover, .nav-sub a:hover, .nav-area .nav-item.dentro { color: var(--side-text); background: rgba(246, 240, 238, .08); }
+.nav-item.ativo, .nav-sub a.ativo { background: var(--acento-degrade-vinho); color: var(--side-text); font-weight: 600; box-shadow: none; }
+.nav-area .nav-item.ativo { background: radial-gradient(circle 3.5px at calc(100% - 13px) 50%, var(--luz) 96%, transparent), var(--acento-degrade-vinho); }
+.nav-item.ia { border-color: transparent; background: none; }
+.nav-item.ia.ativo { background: var(--acento-degrade-vinho); }
+.nav-separador { text-transform: none; letter-spacing: 0; font-weight: 500; }
+.side .avatar { background: var(--areia); color: #270707; }
+.side-pe { border-top-color: rgba(246, 240, 238, .14); }
+.icone-btn, .pe-botoes a, .pe-botoes button { background: rgba(246, 240, 238, .1); }
+.nav-busca { border-color: rgba(246, 240, 238, .2); }
+.online { background: var(--luz); }
+.contador-nav, .selo-novo { background: var(--alerta); box-shadow: none; }
+
+/* Botões */
+.btn { font-weight: 600; letter-spacing: 0; }
+.btn.p { background: linear-gradient(180deg, #DE1F10, #C2150A); color: #FFFFFF; box-shadow: 0 6px 18px rgba(201, 24, 12, .24); }
+.btn.p.peq { background: var(--profundo); box-shadow: none; }
+.btn.s { border: 1.5px solid var(--texto-forte); color: var(--texto-forte); }
+.btn.s:hover { border-color: var(--profundo); background: var(--profundo); color: #FBF6F4; }
+.btn.b, .card-bordo .btn.p, .mb-bloco.escuro .btn-play { background: #F7F5F2; color: #270707; box-shadow: none; }
+.btn-contorno { border: 1.5px solid var(--texto-forte); color: var(--texto-forte); font-weight: 600; }
+.redondo.ia, .caixa-topo.pendente { background: var(--alerta); border-color: var(--alerta); color: #FFFFFF; }
+.chip.escolhido, .aviso-aba.ativa { background: var(--profundo); border-color: var(--profundo); color: #FBF6F4; }
+
+/* Selos: cheios, um tom por estado, sempre com o rótulo escrito */
+.selo { background: var(--superficie-suave); color: var(--texto-forte); border: 0; letter-spacing: 0; }
+.selo.feito { background: #561C24; color: #FBF6F4; }
+.selo.andamento { background: #C7B7A3; color: #270707; }
+.selo.espera { background: transparent; color: var(--texto-apoio); box-shadow: inset 0 0 0 1px var(--borda); }
+.selo.alerta, .selo.erro { background: #C9180C; color: #FFFFFF; }
+
+/* Cartões e listas */
+.card, .dd-bloco, .mural-numeros { border-color: transparent; box-shadow: none; }
+/* A cor do estado é um traço reto por dentro do cartão, sem acompanhar a curva do canto. */
+.card-borda { border-left-width: 1px; background: linear-gradient(var(--c, var(--red)), var(--c, var(--red))) 0 50% / 4px calc(100% - 40px) no-repeat, var(--card); }
+:root[data-theme="dark"] .card, :root[data-theme="dark"] .dd-bloco, :root[data-theme="dark"] .atalho, .club-escuro .card { border-color: var(--borda); }
+.card-bordo { background: var(--brilho) !important; box-shadow: none; }
+.quadrado, .atalho .quadrado, .tudo h3 .quadrado { background: var(--acento-suave); color: var(--acento); border: 0; }
+.secao { text-transform: none; letter-spacing: -.025em; font-size: var(--fs-secao); font-weight: 600; line-height: 1.1; color: var(--texto-forte); }
+.secao::before { content: none; }
+.t-rotulo, .rotulo-pequeno, .dd-rotulo, .dd-mini-rot, .dd-frente-nome, .semaforo small, .tudo h3, .mural-numeros-rodape small { text-transform: none; letter-spacing: 0; }
+.abas-area-nome, .frente-titulo, .heroi .campanha small, .mes-cab { text-transform: none; letter-spacing: 0; }
+.abas-area-nome { font-weight: 600; font-size: var(--fs-texto-p); }
+.dd-rotulo { font-size: var(--fs-apoio); font-weight: 500; }
+.dd-frente-nome, .dd-mini-rot { font-size: var(--fs-texto); font-weight: 600; letter-spacing: -.01em; }
+.dd-cab h3 { text-transform: none; letter-spacing: -.025em; font-size: var(--fs-secao); font-weight: 600; }
+.tabela th, .plano-tabela th { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: var(--fs-apoio); }
+.barra { background: var(--superficie-suave); } .barra i { background: var(--acento-degrade-vinho); }
+:root[data-theme="dark"] .barra i, .club-escuro .barra i { background: var(--luz); }
+
+/* Atalhos: ícone e nome na mesma linha */
+.atalhos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.atalho { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; align-content: center; gap: 2px 12px; min-height: 66px; padding: 12px 34px 12px 14px; text-align: left; font-size: var(--fs-texto-p); font-weight: 500; line-height: 1.2; border-color: transparent; box-shadow: none; border-radius: 14px; position: relative; }
+.atalho .quadrado { width: 40px; height: 40px; border-radius: 12px; grid-row: 1 / span 2; } .atalho .quadrado svg { width: 20px; height: 20px; }
+.atalho:not(:has(small)) .quadrado { grid-row: 1; } .atalho small { grid-column: 2; } .atalho .tranca { position: absolute; right: 12px; top: 50%; margin-top: -8px; }
+.atalho:hover { border-color: var(--acento); }
+.atalho.novo { background: var(--card); border: 1.5px solid var(--alerta); }
+.atalho.novo .quadrado, .atalho.novo:hover .quadrado { background: var(--alerta); color: #FFFFFF; }
+.atalho .novidade { color: var(--orange); text-transform: none; letter-spacing: 0; }
+@media (max-width: 1100px) { .atalhos { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 780px) {
+  .atalhos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .atalho { min-height: 60px; padding: 9px 24px 9px 10px; gap: 2px 9px; font-size: var(--fs-apoio); overflow-wrap: anywhere; }
+  .atalho .quadrado { width: 32px; height: 32px; border-radius: 10px; } .atalho .quadrado svg { width: 17px; height: 17px; }
+  h1 { font-size: calc(27 * var(--k)); }
+}
+
+/* Topo do Início e cartão Hoje: vinho uniforme atrás da letra, luz só no canto */
+.heroi, .heroi.compacto { border: 0; border-radius: 22px; box-shadow: none; background: radial-gradient(26% 90% at 101% 108%, rgba(255, 42, 26, .85), rgba(214, 26, 14, .4) 40%, rgba(103, 6, 38, 0) 78%), linear-gradient(120deg, #270707 40%, #561C24); }
+.heroi.compacto { padding: 22px 24px; }
+/* Com a foto oficial do segmento: vinho cheio atrás da saudação, a foto aparece só na ponta direita. */
+.heroi.compacto[style*="--foto-loja"] { background: linear-gradient(90deg, #270707 46%, rgba(39, 7, 7, .72) 68%, rgba(39, 7, 7, .15)), var(--foto-loja) 50% 60% / cover; }
+.heroi > div:not(.campanha), .heroi-saudacao { background: none; padding: 0; }
+.heroi h1, .heroi.compacto h1 { font-weight: 600; letter-spacing: -.035em; line-height: 1.05; font-size: calc(31 * var(--k)); }
+.heroi .meet, .heroi .campanha:not(.com-visual) { background: rgba(28, 5, 5, .88) !important; border: 0 !important; }
+.heroi .meet .rotulo-pequeno { font-size: var(--fs-apoio) !important; }
+.dd-hoje { border: 0; border-radius: 22px; box-shadow: none; background: #270707; }
+.dd-hoje::before { content: none; }
+.dd-ritmo { padding: 26px 28px; border-right: 0; }
+.dd-acao { padding: 26px 28px; background: radial-gradient(30% 80% at 102% 110%, rgba(255, 42, 26, .9), rgba(214, 26, 14, .4) 42%, rgba(103, 6, 38, 0) 80%), linear-gradient(120deg, #3B1115, #561C24); }
+.dd-acao .dd-rotulo, .dd-acao.urgente .dd-rotulo::after { color: #F0D9D5; }
+.dd-acao h2 { font-size: calc(25 * var(--k)); line-height: 1.08; letter-spacing: -.03em; }
+.dd-acao .btn.p { background: #F7F5F2; color: #270707; box-shadow: none; }
+.dd-hoje .dd-alerta { color: #FFB4AB; }
+.dd-hoje .btn.s:hover { background: rgba(246, 240, 238, .12); }
+.dd-frente { border-color: transparent; background: var(--superficie-suave); }
+.dd-frente::before { width: 4px; }
+.semaforo.vermelho i.acesa, .semaforo.amarelo i.acesa { box-shadow: none; }
+.dd-lista li.atrasada .dd-item-texto::before { background: var(--alerta); box-shadow: none; }
+.prazo.atrasado, .lista-tarefas .atrasada { color: var(--orange); }
+.dd-barra i { background: var(--acento-degrade-vinho); }
+:root[data-theme="dark"] .dd-barra i { background: var(--luz); }
+
+/* Entrada */
+.login-arte { position: relative; overflow: hidden; background: #270707; isolation: isolate; }
+.login-arte::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, rgba(39, 7, 7, .96) 18%, rgba(39, 7, 7, .15) 62%, rgba(39, 7, 7, .7)), url("/analises/portal/curso/arara-vinho.jpg") 50% 20% / cover; }
+.login-arte h1 { font-size: calc(46 * var(--k)); font-weight: 600; line-height: 1.02; letter-spacing: -.04em; max-width: 520px; }
+.login-arte h1 span { font-weight: 400; }
+.login-arte .logo { color: #F7F5F2; }
+.login-form { background: var(--fundo); } .login-form .card { background: none; border: 0; padding: 0 8px; }
+.login-form .btn.p { width: 100%; min-height: 50px; }
+
+/* ───── Club: sempre escuro ───── */
+:root:has(.club-escuro) .main { background: var(--fundo); color: var(--texto); }
+.mb-hero, .mb-vitrine { background: #270707; border: 0; --escuro-fundo: #270707; --acento: #270707; }
+.mb-hero::before { content: none; }
+.mb-vitrine { min-height: 520px; align-items: stretch; }
+.mb-vitrine .mb-hero-txt { justify-content: flex-end; padding: 48px 44px 40px; gap: 16px; }
+.mb-hero h1 { font-weight: 400; font-size: calc(38 * var(--k)); line-height: 1.02; letter-spacing: -.04em; }
+.mb-vitrine h1 { font-size: clamp(38px, 4.6vw, 68px); } .mb-hero h1 b { font-weight: 600; }
+.mb-olho, .mb-secao h2 small, .mb-lista-cab small, .mb-bloco small, .mb-segue-txt small, .mb-pilar small { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: var(--fs-apoio); }
+.mb-hero-foto::after { content: none; }
+.mb-hero-foto img { object-position: 50% 15%; }
+.mb-hero-foto::before { background: linear-gradient(90deg, #270707 0%, rgba(39, 7, 7, .55) 28%, rgba(39, 7, 7, 0) 62%); }
+.mb-segue { grid-template-columns: auto minmax(0, 1fr); max-width: 520px; border: 0; border-radius: 20px; padding: 18px 20px; background: rgba(7, 7, 7, .62); }
+.mb-vitrine .mb-segue-play { background: #C9180C; color: #FFFFFF; } .mb-segue-barra i { background: var(--luz); }
+.mb-segue-botao { background: #F7F5F2; color: #270707; border-radius: 99px; padding: 11px 18px; grid-column: 2; justify-self: start; }
+.btn-play { background: linear-gradient(180deg, #DE1F10, #C2150A); color: #FFFFFF; font-weight: 600; } .btn-play:hover { background: #C2150A; }
+.mb-placar { background: #270707; border-color: transparent; }
+.mb-anel { background: conic-gradient(var(--luz) calc(var(--p) * 1%), #4E1D22 0); } .mb-anel div { background: #270707; }
+.mb-secao { margin: 44px 0 16px; } .mb-secao h2 { font-size: calc(29 * var(--k)); letter-spacing: -.035em; line-height: 1.04; } .mb-secao h2 small { color: var(--areia); }
+.mb-linha { grid-auto-columns: max(196px, calc((100% - 42px) / 4)); }
+.mb-card, .mb-card.atual, a.mb-card:hover { background: none; border: 0; border-radius: 20px; overflow: visible; box-shadow: none; }
+.mb-card-corpo { padding: 12px 4px 0; gap: 6px; }
+.mb-card-corpo .mb-estado { align-self: flex-start; padding: 4px 11px; border-radius: 99px; font-weight: 600; box-shadow: inset 0 0 0 1px #4E1D22; margin-top: 0; }
+.mb-card-corpo .mb-estado.ok { background: #561C24; color: #FBF6F4; box-shadow: none; } .mb-card-corpo .mb-estado.atual { background: #C9180C; color: #FFFFFF; box-shadow: none; }
+.capa-curso { aspect-ratio: 4 / 5; border-radius: 20px; }
+.capa-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.capa-curso.fechada { background: #070707; } .capa-curso.fechada .capa-img { opacity: .4; }
+.mb-card.atual .capa-curso { box-shadow: 0 0 0 2px var(--luz); }
+.capa-faixa { position: absolute; left: 0; bottom: 0; width: 86%; padding: 14px 18px 18px; border-radius: 0 22px 0 0; background: #270707; display: flex; flex-direction: column; gap: 6px; }
+.mb-card.atual .capa-faixa { background: radial-gradient(40% 90% at 106% 112%, rgba(255, 42, 26, .9), rgba(103, 6, 38, 0) 85%), linear-gradient(120deg, #270707, #561C24); }
+.capa-curso.fechada .capa-faixa { background: rgba(7, 7, 7, .84); }
+.capa-faixa small { font-size: max(12px, 5cqw); color: #CDB9B6; line-height: 1.1; } .capa-faixa b { font-weight: 600; font-size: max(17px, 8.4cqw); line-height: 1.04; letter-spacing: -.03em; color: #F7F5F2; }
+.capa-ok, .capa-cadeado { position: absolute; top: 14px; right: 14px; width: 30px; height: 30px; border-radius: 99px; display: grid; place-items: center; background: #270707; color: #F7F5F2; opacity: 1; font-size: 14px; }
+.capa-prog { background: var(--luz); height: 5px; z-index: 1; }
+.mb-player { border-radius: 22px; } .mb-player .capa-curso { border-radius: 0; aspect-ratio: auto; }
+.capa-curso.grande .capa-faixa { display: none; } .capa-curso.grande::after { content: ""; position: absolute; inset: 0; background: rgba(39, 7, 7, .35); }
+.mb-player-aviso span { background: rgba(39, 7, 7, .9); border-radius: 18px; }
+.mb-item.ativo { background: #561C24; } .mb-item.ativo .bola { background: var(--luz); border-color: var(--luz); color: #070707; } .mb-item.ativo small { color: #E9DAD6; }
+.mb-item.vista .bola { background: #561C24; border-color: #561C24; color: #F7F5F2; }
+.mb-bloco { border-radius: 18px; padding: 24px; } .mb-bloco h3 { font-size: calc(21 * var(--k)); line-height: 1.1; }
+.mb-bloco.escuro { background: var(--brilho); border: 0; } .mb-bloco.escuro small, .mb-bloco.escuro p { color: #F0D9D5; }
+@media (max-width: 780px) {
+  .mb-vitrine { min-height: 0; } .mb-vitrine .mb-hero-txt { padding: 8px 20px 24px; } .mb-hero-foto { min-height: 260px; }
+  .mb-hero-foto::before { background: linear-gradient(0deg, #270707 0%, rgba(39, 7, 7, 0) 60%); }
+  .login-arte h1 { font-size: calc(32 * var(--k)); }
+}

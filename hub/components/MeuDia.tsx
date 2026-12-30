@@ -4,7 +4,7 @@ import { EmAtualizacao } from "@/components/EmAtualizacao";
 import { CicloNoMeuDia } from "@/components/CicloNoMeuDia";
 import Link from "next/link";
 import { useState } from "react";
-import { Carregando, useDados, useHub, useLojaFoco } from "@/lib/hub";
+import { Carregando, ondeFicou, useDados, useEscondida, useHub, useLojaFoco } from "@/lib/hub";
 import { dataCurta, moeda } from "@/lib/formato";
 import { Copiar } from "@/components/Copiar";
 import { buscarFotoEstoque, fmtPa, pmDoEstoque } from "@/lib/caixa";
@@ -38,8 +38,9 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
   // Loja com o Planner escondido do menu: o "como fazer" não leva para uma página que ela não acha.
   const ocultos = useHub().portal?.menu_oculto ?? [];
   const comPlanner = !ocultos.includes("/consultoria/planner");
+  const escondida = useEscondida();
   // Área escondida desta loja (PLANEJE, Ações do Mês): o botão da atitude leva ao Plano de ação.
-  const destino = (a: { href: string; botao: string }) => (ocultos.includes(a.href.split("?")[0]) ? { href: "/plano", botao: "Ver o plano de ação" } : a);
+  const destino = (a: { href: string; botao: string }) => (ocultos.includes(a.href.split("?")[0]) ? (ondeFicou(a.href) ? { href: ondeFicou(a.href), botao: "Ver o plano do mês" } : { href: "/plano", botao: "Ver o plano de ação" }) : a);
   // O planner é de cada loja: com as lojas juntas, ele não aparece aqui.
   const lojaPlanner = lojas.length > 1 ? (loja || null) : "";
   const { dados, recarregar } = useDados(async () => ({ d: await buscarMeuDia(portalId, modo, lojaPlanner, loja), m: await buscarMetodo().catch(() => null), foto: await buscarFotoEstoque(portalId, loja).catch(() => null) }), [portalId, modo.solo, modo.vendaDiaria, modo.apoio, lojaPlanner, loja]);
@@ -56,7 +57,8 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
   // Loja sem equipe: a dona não recebe feedback de vendedora sobre ela mesma.
   const vs = modo.solo ? [] : vendedoras(d, pmDoEstoque(estoque, dados.foto)?.valor ?? null);
   const padrao = modo.solo ? null : padraoPm(d, pmDoEstoque(estoque, dados.foto)?.valor ?? null);
-  const lista = tarefas(d, p, vs);
+  // Tarefa que manda planejar por conta própria sai na loja em que a equipe entrega o plano pronto.
+  const lista = tarefas(d, p, vs).filter((t) => !t.href || !escondida(t.href) || !ondeFicou(t.href));
   const feitosHoje = r.feitos[d.agora] ?? [];
   const at = atitudes(d, problemaDaLoja(vs, d.caixa), vs.filter((v) => v.vendas > 0).length);
   const ac = acompanhamento({ ...d, rotina: r });
@@ -202,7 +204,7 @@ export function MeuDia({ portalId, estoque, modo = {}, lojas = [], canais = [], 
         <>
           <div className="linha entre" id="seu-time">
             <div className="secao">Seu time no mês <EmAtualizacao portalId={portalId} superficie="metas_vendedoras" /></div>
-            <Link className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} href={`/planeje/mes?m=${d.agora.slice(0, 7)}`}>Ajustar a meta de cada vendedora →</Link>
+            {!escondida("/planeje/mes") && <Link className="link-loja" style={{ fontSize: "var(--fs-apoio)" }} href={`/planeje/mes?m=${d.agora.slice(0, 7)}`}>Ajustar a meta de cada vendedora →</Link>}
           </div>
           {padrao && <div className="aviso mb"><b>Padrão da loja:</b> {padrao.texto}</div>}
           <div className="grade g2 mb">

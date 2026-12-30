@@ -1,8 +1,8 @@
 // Teste de tela (plano aprovado pela Camilla em 23/12/2026): o Montador no formato Canva.
-// Loja: atalhos por segmento + Datas comemorativas + Avisos; dentro do segmento, Modelos do mês (sem a referência ao post
-// original), Coleções (capa + carrosséis dentro) e Imagem única (sem as peças de carrossel aprovado). O carrossel abre
+// Loja: Campanhas por mês (os 12 meses; dentro, campanhas, datas comemorativas e carrosséis do mês), atalhos por segmento
+// e Avisos; primeiro o segmento; dentro dele, só as pastas dele: Campanhas por mês, Carrosséis e Imagem única (sem as peças de carrossel aprovado). O carrossel abre
 // como unidade (telas em ordem, baixar e salvar com data juntas). Carrossel em revisão não aparece para a loja.
-// Datas: uma pasta por data. Equipe: a fila de carrosséis recompostos com a sequência e o Aprovar.
+// Equipe: a fila de carrosséis recompostos com a sequência e o Aprovar.
 // Rode com o site servido: node testes/montador-indice.mjs [porta]
 import { createRequire } from "node:module";
 import { conteudoLiberado, lojaBase, simular } from "./simulado.mjs";
@@ -69,18 +69,16 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await page.goto(`${BASE}/conteudo/montador/`);
   const indice = page.locator("[data-indice-montador]");
   await indice.waitFor({ timeout: 20000 });
-  await page.locator("[data-secao=mes]").waitFor({ timeout: 20000 });
+  await page.locator("[data-secao=unica]").waitFor({ timeout: 20000 });
   const abas = await indice.getByRole("tab").allInnerTexts();
-  ok(abas.some((a) => /Feminino/.test(a)) && abas.some((a) => /Datas comemorativas/.test(a)) && !abas.some((a) => /Masculino/.test(a)), `atalhos do segmento da loja e Datas (${abas.join(" · ")})`);
-  ok(["Modelos do mês · dezembro", "Coleções", "Imagem única"].every((x) => abas.some((a) => a.includes(x))), "Modelos do mês, Coleções e Imagem única são atalhos do índice");
-  ok(await page.locator("[data-indice-fechado]").count() === 1 && await page.locator("[data-modelos-do-mes], [data-colecoes]").count() === 0, "nada abre sozinho: só o índice");
-  await page.locator("[data-secao=mes]").click();
-  ok(await indice.getByRole("link", { name: /Avisos da loja/ }).count() === 1, "atalho Avisos da loja");
-  let txt = await indice.innerText();
-  ok(/Modelos do mês · dezembro de 2026/.test(txt) && /Coleção nova em poucas fotos/.test(txt), "Modelos do mês abre pelo atalho");
-  ok(await page.locator("[data-colecoes]").count() === 0, "abre só a seção escolhida (Coleções fechada)");
+  ok(JSON.stringify(abas.map((a) => a.trim())) === JSON.stringify(["Feminino", "Para todos os segmentos", "Campanhas por mês", "Carrosséis · 1", "Imagem única · 3"]), `primeiro o segmento da loja e, dentro dele, só as pastas dele (${abas.join(" · ")})`);
+  ok(await page.locator("[data-indice-fechado]").count() === 1 && await page.locator("[data-meses], [data-segmento]").count() === 0, "nada abre sozinho: só o índice");
+  await page.locator("[data-segmento-aba=todos]").click();
+  ok(await indice.getByRole("link", { name: /Avisos da loja/ }).count() === 1, "Avisos da loja fica em Para todos os segmentos");
+  await page.locator("[data-segmento-aba=feminino]").click();
+  ok(await indice.getByRole("link", { name: /Avisos da loja/ }).count() === 0, "dentro do segmento, só o que é dele");
   await page.locator("[data-secao=unica]").click();
-  txt = await indice.innerText();
+  const txt = await indice.innerText();
   ok(!/Referência/.test(await page.locator("main").innerText()), "a loja não vê a referência ao post original");
   // Imagem única: sem as peças do carrossel aprovado; as do carrossel em revisão continuam soltas.
   const unicas = await indice.locator("[data-segmento] .capa-nome").allInnerTexts();
@@ -88,16 +86,15 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   ok(!/Carrossel em revisão/.test(txt), "carrossel em revisão não aparece para a loja");
   ok(!/É amanhã|Proposta/.test(txt), "as artes da campanha do mês ficam na pasta dela, não na Imagem única");
   ok(!/Feliz Natal teste/.test(txt), "o modelo de Natal fica na pasta da data, não no segmento");
-  // Coleção: capa + carrosséis dentro; o carrossel abre como unidade.
-  await page.locator("[data-secao=colecoes]").click();
-  await indice.getByRole("button", { name: "Abrir a coleção Coleção Teste" }).click();
+  // O carrossel abre como unidade.
+  await page.locator("[data-secao=carrosseis]").click();
   await page.waitForTimeout(1500);
   const capaTxt = await page.frameLocator("[data-carrossel-capa=k1] iframe").locator("body").innerText().catch(() => "");
   ok(/Texto do carrossel/.test(capaTxt), "a capa do carrossel mostra o texto reescrito do carrossel (a peça não muda)");
   await indice.getByRole("button", { name: "Abrir o carrossel Carrossel aprovado" }).click();
   const unidade = page.locator("[data-carrossel-unidade]");
   await unidade.waitFor({ timeout: 20000 });
-  const telas = await unidade.getByRole("tab").allInnerTexts();
+  const telas = await unidade.locator("[data-slide] b").allInnerTexts();
   ok(telas.length === 3 && /Capa/.test(telas[0]), `o carrossel abre inteiro, com as telas em ordem (${telas.join(" · ")})`);
   ok(await unidade.getByRole("button", { name: "Baixar o carrossel (3 imagens)" }).count() === 1, "baixar o carrossel inteiro");
   await unidade.locator("input[type=date]").fill(amanha);
@@ -105,15 +102,16 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await unidade.getByText(/já está no Conteúdo da semana/).waitFor({ timeout: 30000 }).catch(() => null);
   const post = banco.tabelas.loja_posts[0];
   ok(post && post.formato === "Carrossel" && (post.imagens ?? []).length === 3 && post.status === "Programado", `com data, as 3 telas entram juntas num post Programado (${post ? `${post.formato}, ${(post.imagens ?? []).length} imagens` : "sem post"})`);
-  // Campanhas do mês: uma pasta por mês e, dentro, uma por campanha; dentro, carrosséis e artes por tipo.
-  await indice.getByRole("tab", { name: "Campanhas do mês" }).click();
+  // Campanhas por mês: uma pasta por mês e, dentro, uma por campanha; dentro, carrosséis e artes por tipo.
+  await indice.getByRole("tab", { name: "Campanhas por mês" }).click();
   const meses = await page.locator("[data-meses] .capa-nome").allInnerTexts();
-  ok(JSON.stringify(meses) === JSON.stringify(["Dezembro", "Janeiro"]), `uma pasta por mês (${meses.join(", ")})`);
+  ok(JSON.stringify(meses) === JSON.stringify(["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]), `os 12 meses, na ordem do ano (${meses.join(", ")})`);
   // A capa de cada mês é a do Calendário; mês sem capa (ou que falha) mostra a pasta e continua abrindo.
   await page.locator("[data-meses] img[data-capa-calendario]").first().waitFor({ timeout: 10000 }).catch(() => null);
   const capaDe = (m) => page.locator(`[data-secao="campanha:${m}"] img[data-capa-calendario]`);
   ok(/capas\/12-dezembro/.test(await capaDe("dezembro").getAttribute("src").catch(() => "") ?? ""), "Dezembro mostra a capa de dezembro do Calendário");
   ok(await capaDe("janeiro").count() === 0 && await page.locator('[data-secao="campanha:janeiro"] .quadrado-vazio').count() === 1, "mês sem capa cai na pasta simples");
+  ok(await page.locator("[data-meses] .selo").count() === 1 && /Modelos em breve/.test(await page.locator('[data-secao="campanha:abril"]').innerText()), "um selo Este mês, e mês sem conteúdo diz Modelos em breve");
   if (process.argv[4]) await page.locator("[data-meses]").screenshot({ path: process.argv[4] });
   await page.getByRole("button", { name: "Abrir Dezembro" }).click();
   const dez = page.locator("[data-campanhas=dezembro]");
@@ -139,12 +137,23 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await camp.getByRole("button", { name: "← Janeiro" }).click();
   await camp.getByRole("button", { name: "Abrir a pasta Summer Sale" }).click();
   ok(/Carrossel da Sale/.test(await camp.innerText()) && await camp.locator("[data-tipo=Feed]").count() === 1, "a Summer Sale tem o carrossel e o Feed dela");
-  // Datas: uma pasta por data; a de Mães com o carrossel e as soltas.
-  await indice.getByRole("tab", { name: /Datas comemorativas/ }).click();
-  const pastas = await page.locator("[data-datas] .capa-nome").allInnerTexts();
-  ok(pastas.includes("Dia das Mães") && pastas.includes("Natal e Ano Novo") && pastas.indexOf("Dia das Mães") < pastas.indexOf("Natal e Ano Novo"), `uma pasta por data, na ordem do ano (${pastas.join(", ")})`);
+  // Novembro tem os carrosséis de novembro; abril ainda não tem nada e diz isso.
+  await camp.getByRole("button", { name: "← Janeiro" }).click();
+  await camp.getByRole("button", { name: "← Todos os meses" }).click();
+  await page.getByRole("button", { name: "Abrir Novembro" }).click();
+  await page.getByRole("button", { name: "Abrir a pasta Carrosséis do mês" }).click();
+  ok(/Lote antigo/.test(await page.locator("[data-campanhas=novembro]").innerText()), "os carrosséis de novembro ficam em Novembro");
+  await page.getByRole("button", { name: "← Novembro" }).click();
+  await page.getByRole("button", { name: "← Todos os meses" }).click();
+  await page.getByRole("button", { name: "Abrir Abril" }).click();
+  ok(await page.locator("[data-mes-vazio]").count() === 1, "mês sem conteúdo abre e avisa que os modelos entram ali");
+  await page.getByRole("button", { name: "← Todos os meses" }).click();
+  // Data comemorativa: a pasta dela dentro do mês; a de Mães com o carrossel e as soltas.
+  await page.getByRole("button", { name: "Abrir Maio" }).click();
+  const mai = page.locator("[data-campanhas=maio]");
+  ok(JSON.stringify(await mai.locator(".capa-nome").allInnerTexts()) === JSON.stringify(["Dia das Mães"]), "o Dia das Mães fica dentro de Maio");
   await page.getByRole("button", { name: "Abrir a pasta Dia das Mães" }).click();
-  const dt = await page.locator("[data-datas]").innerText();
+  const dt = await mai.innerText();
   ok(/Homenagem teste/.test(dt) && /Oferta com botão/.test(dt) && !/Notas do celular\n/.test(dt.split("Imagem única")[1] ?? ""), "na pasta da data: o carrossel e, à parte, as soltas que não estão nele");
   await page.close();
 }
@@ -178,17 +187,18 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await page.close();
 }
 
-// Loja com moda masculina: a pasta masculina aparece, por último.
+// Loja com moda masculina: a pasta masculina aparece dentro do segmento Masculino.
 {
   const { t } = tabelas();
   Object.assign(t.portais[0], { segmentos: ["feminino", "masculino"] });
   const page = await browser.newPage({ viewport: { width: 390, height: 1400 } });
   await simular(page, { tabelas: t, rpc });
   await page.goto(`${BASE}/conteudo/montador/`);
-  await page.locator("[data-secao=campanhas]").click({ timeout: 20000 });
+  await page.locator("[data-segmento-aba=masculino]").click({ timeout: 20000 });
+  await page.locator("[data-secao=campanhas]").click();
   await page.locator('[data-secao="campanha:janeiro"]').click();
   const pc = await page.locator("[data-campanhas] .capa-nome").allInnerTexts();
-  ok(pc.at(-1) === "Moda masculina" && pc.length === 3, `loja com masculino vê a pasta Moda masculina (${pc.join(", ")})`);
+  ok(pc[0] === "Moda masculina" && pc.length === 3, `no Masculino, a campanha dele vem primeiro e depois as de todos (${pc.join(", ")})`);
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no celular, sem sobra lateral");
   await page.close();
 }
@@ -202,8 +212,8 @@ const rpc = { meu_contrato: () => [], contrato_foco: () => [] };
   await simular(page, { tabelas: t, rpc });
   await page.goto(`${BASE}/conteudo/montador/`);
   await page.locator("[data-secao=campanhas]").click({ timeout: 20000 });
-  await page.locator('[data-secao="campanha:dezembro"]').waitFor({ timeout: 20000 });
-  ok(await page.locator('[data-secao="campanha:janeiro"]').count() === 0, "loja de utilidades e livraria não recebe a campanha de moda de janeiro");
+  await page.locator('[data-secao="campanha:janeiro"]').click({ timeout: 20000 });
+  ok(await page.locator("[data-mes-vazio]").count() === 1 && await page.locator("[data-campanhas=janeiro] .capa-modelo").count() === 0, "loja de utilidades e livraria não recebe a campanha de moda de janeiro");
   await page.close();
 }
 

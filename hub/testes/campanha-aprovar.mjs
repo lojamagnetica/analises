@@ -17,7 +17,7 @@ const pontos = real?.pontos ?? [{ n: 1, grupo: "A campanha", titulo: "Nome", pro
 const browser = await chromium.launch();
 const l = lojaBase();
 
-async function abrir({ gerente = false, largura = 390, caminho = "/campanha/aprovar/" } = {}) {
+async function abrir({ gerente = false, largura = 390, caminho = "/campanha/aprovar/", equipe = false, guardado = l.portal } = {}) {
   const page = await browser.newPage({ viewport: { width: largura, height: 844 }, deviceScaleFactor: 1 });
   page.setDefaultTimeout(20000);
   const erros = []; page.on("pageerror", (e) => erros.push(e.message));
@@ -26,14 +26,19 @@ async function abrir({ gerente = false, largura = 390, caminho = "/campanha/apro
     dias: { "semana-1": { destaque: "**Preparo:** deixar tudo pronto." }, "2027-01-02": { itens: [{ id: "p1", titulo: "Post 1", texto: "Kit por R$ [valor]" }, { id: "p2", titulo: "Post 2", texto: "Oi, [nome]!" }] } } },
     aberta: true, livro, pontos, respostas: {}, enviada_em: null, enviada_por: null, pode_responder: !gerente };
   const rpc = {
-    campanha_aprovacao_abrir: () => a,
+    campanha_aprovacao_abrir: (x) => (x.p_portal === l.portal ? a : null),
     campanha_aprovacao_responder: (x) => (a.respostas = { ...a.respostas, [x.p_n]: { r: x.p_r, obs: x.p_obs } }),
     campanha_aprovacao_enviar: () => (a.enviada_em = "2026-12-28T12:00:00Z"),
   };
   const tabelas = structuredClone(l.tabelas);
   if (gerente) Object.assign(tabelas.perfis[0], { so_caixa: true, gerente: true });
+  if (equipe) {
+    Object.assign(tabelas.perfis[0], { papel: "equipe", portal_id: null, aprova: true, monta: true });
+    tabelas.portais.push({ ...tabelas.portais[0], id: "p-outra", loja: "OUTRA" });
+    tabelas.campanha_aprovacao = [{ campanha_id: "camp1", portal_id: l.portal, created_at: "2026-12-27T00:00:00Z" }];
+  }
   const banco = await simular(page, { tabelas, rpc });
-  await page.addInitScript((id) => { try { localStorage.setItem("lm_portal", id); } catch {} }, l.portal);
+  await page.addInitScript((id) => { try { if (id && !localStorage.getItem("lm_portal")) localStorage.setItem("lm_portal", id); } catch {} }, guardado);
   await page.goto(BASE + caminho);
   return { page, banco, a, erros };
 }
@@ -98,6 +103,13 @@ const foto = async (page, nome) => { if (PRINTS) await page.screenshot({ path: `
   await page.goto(`${BASE}/campanha/aprovar/?aba=aprovar`);
   await page.waitForURL(/\/login/);
   ok((await page.evaluate(() => localStorage.getItem("lm_depois_login"))) === "/campanha/aprovar/?aba=aprovar", "depois da senha, volta para o link da aprovação");
+  await page.close();
+}
+// 5) Equipe pelo link, sem portal aberto ou com outra loja aberta: cai na loja da campanha, nunca na Empresa.
+for (const [guardado, caso] of [[null, "sem portal aberto"], ["p-outra", "com outra loja aberta"]]) {
+  const { page } = await abrir({ equipe: true, guardado });
+  await page.locator(".lv-f").first().waitFor();
+  ok(/campanha\/aprovar/.test(page.url()), `a equipe ${caso} abre a campanha pelo link`);
   await page.close();
 }
 await browser.close();

@@ -208,7 +208,14 @@ export function HubProvider({ children }: { children: React.ReactNode }) {
     const { data: perfil, error: ePerfil } = await sb.from("perfis").select("nome, email, papel, portal_id, foto, estudio, so_caixa, ve_conteudo, aprova, monta, conversas_equipe, loja_padrao, loja_acesso, vendedora, gerente, perfil_conteudo").eq("id", user.id).maybeSingle();
     if (ePerfil) throw new Error(ePerfil.message);
     const equipe = perfil?.papel === "equipe";
-    const portalId = equipe ? lerPortalEscolhido() : perfil?.portal_id;
+    let portalId = equipe ? lerPortalEscolhido() : perfil?.portal_id;
+    // Link da aprovação sem ?portal=: a equipe cai na loja daquela campanha, com qualquer portal aberto antes.
+    if (equipe && /\/campanha\/aprovar\/?$/.test(window.location.pathname) && !new URLSearchParams(window.location.search).get("portal")) {
+      const { data: ap } = await sb.from("campanha_aprovacao").select("campanha_id, portal_id").order("created_at", { ascending: false });
+      const id = new URLSearchParams(window.location.search).get("id");
+      const certa = id ? ap?.find((x) => x.campanha_id === id) : ap?.find((x) => x.portal_id === portalId) ?? ap?.[0];
+      if (certa) { portalId = certa.portal_id as string; try { localStorage.setItem(CHAVE_PORTAL, certa.portal_id as string); } catch { /* sem armazenamento */ } }
+    }
 
     let portal: Portal | null = null;
     const pers = new Map<number, { respostas: Respostas; concluida: boolean }>();
